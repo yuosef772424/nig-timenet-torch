@@ -33,7 +33,8 @@ from nig_timenet_torch.workflow.run_common import decode_anchors, input_keys, pr
 from nig_timenet_torch.workflow.settings import RunSettings, TrainSettings
 
 __all__ = ["HEAD_KINDS", "LAMBDA_SCHEDULES", "anchors_by_name", "flat_inputs", "model_settings", "trainer_config",
-           "make_trainer", "fit_settings_of", "predict_stage", "epoch_line", "row_coins", "batch_set"]
+           "make_trainer", "trainer_for_model", "fit_settings_of", "predict_stage", "epoch_line", "row_coins",
+           "batch_set"]
 
 HEAD_KINDS = ("nig_regression", "binary_classification")
 BALANCED_TARGET = "close"   # the price target whose label has both signs (a high / low move has one)
@@ -179,6 +180,12 @@ def _trainer(settings: RunSettings, model, targets) -> Trainer:
                    optimizer=lambda ps: torch.optim.AdamW(
                        param_groups(t.weight_decay_groups, model, ps, t.weight_decay), lr=t.lr,
                        weight_decay=t.weight_decay))
+
+
+def trainer_for_model(settings: RunSettings, model, targets) -> Trainer:
+    """The Trainer of an ALREADY built model (the experiment layer builds the model through its own provider). The
+    model and the trainer config are exactly those of ``make_trainer``; this only separates the two steps."""
+    return _trainer(settings, model, targets)
 
 
 def fit_settings_of(settings: RunSettings) -> FitSettings:

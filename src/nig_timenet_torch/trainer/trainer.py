@@ -31,7 +31,14 @@ from nig_timenet_torch.trainer.groups import BATCH_ORDERS, group_batches, group_
 from nig_timenet_torch.trainer.identity import RunIdentity
 from nig_timenet_torch.trainer.log_groups import GroupedLogs, tensor_logs
 from nig_timenet_torch.trainer.loss_balance import make_balancer
-from nig_timenet_torch.trainer.schedules import LrSettings, ParamSchedule, apply_schedules, lr_at
+from nig_timenet_torch.trainer.schedules import (
+    LrSettings,
+    ParamSchedule,
+    PerStepLrSettings,
+    apply_schedules,
+    lr_at,
+    per_step_lr,
+)
 from nig_timenet_torch.trainer.selection_metric import (
     GROUP_KEY,
     SELECTION_METRICS,
@@ -79,6 +86,11 @@ class FitSettings:
     # owner 2026-11-20 (D-039, off by default): day-balanced, failure-weighted loss (trainer.day_weights); ``fit``
     # then needs ``day_groups`` (the UTC day of every training row); left out of the identity at default (None)
     day_weights: DayWeightSettings | None = None
+    # owner 2026-11-30 (off by default): a learning rate that changes after EVERY optimizer step
+    # (trainer.schedules.PerStepLrSettings; None = the epoch LR / LrSettings decide, exactly as before).
+    # ``total_steps=None`` derives it from the batches of one epoch x epochs; set it for a resumable run whose epoch
+    # budget may grow, so the trajectory does not move.
+    lr_per_step: PerStepLrSettings | None = None
 
     def __post_init__(self):
         BATCH_ORDERS.entry(self.batch_order)  # unknown names raise now
@@ -183,6 +195,8 @@ class Trainer:
         validate_trainer_config(tasks_cfg)
         check_selectable(selection_metric)
         self.selection_metric = selection_metric
+        #: the lr written before each optimizer step of the last training epoch when ``FitSettings.lr_per_step`` is on
+        self._per_step_lr: list[float] = []
         #: True = the last input channel is a group (timestamp) id: batches and evaluation chunks hold whole groups
         self.group_channel = False
         #: timestamp id of every TRAIN row (aligned to ``x_train`` of ``fit``); read only by a ``batch_order`` that
@@ -357,6 +371,7 @@ class Trainer:
         ``batch_groups``: one batch per group (all its rows), the groups in a shuffled order (``batch_by``).
         With a ``day_weighter`` the rows carry its weights of this epoch (their summary joins the logs)."""
         logs, dev = GroupedLogs(settings.steps_per_execution), self.device
+        self._per_step_lr = []
         weights, day_logs = (None, {}) if self.day_weighter is None else self.day_weighter.epoch_weights(
             self, x, y, epoch)
         if batch_groups is not None:
@@ -366,7 +381,16 @@ class Trainer:
         else:
             batches = BATCH_ORDERS.entry(settings.batch_order).meta["fn"](
                 len(x), settings.batch_size, self.row_times, settings.time_block_bars)
-        for ix in batches:
+        batches = list(batches)
+        steps_this_epoch = len(batches)
+        per_step_total = (None if settings.lr_per_step is None
+                          else int(settings.lr_per_step.total_steps or steps_this_epoch * settings.epochs))
+        for local_step, ix in enumerate(batches):
+            if settings.lr_per_step is not None and self.optimizer is not None:
+                value = per_step_lr(settings.lr_per_step, epoch * steps_this_epoch + local_step, per_step_total)
+                for group in self.optimizer.param_groups:
+                    group["lr"] = value
+                self._per_step_lr.append(value)
             if monitor is not None:
                 monitor.before_step(self, epoch, ix)
             gb = None if self.row_times is None else self.row_times[ix].to(dev)
@@ -523,6 +547,9 @@ class Trainer:
         """One epoch: schedules, the training pass, validation (the EMA copy when there is one) and the trace."""
         row = {"epoch": epoch + 1, "lr": self._begin_epoch(epoch, settings, self.schedules)}
         train_logs = self._train_epoch(x_train, y_train, settings, ema, batch_monitor, epoch, groups)
+        if settings.lr_per_step is not None and self._per_step_lr:
+            row["lr"] = self._per_step_lr[0]
+            row["lr_end"] = self._per_step_lr[-1]
         row.update({f"train_{k}": v for k, v in train_logs.items()})
         val = self._evaluate_with(None if ema is None else ema.shadow, x_val, y_val, settings.batch_size,
                                   self.val_times)

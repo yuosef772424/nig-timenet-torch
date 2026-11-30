@@ -151,6 +151,17 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `eval/verification_trading.py` | Block c of the integrated verification (old TF section 7-b): does the accuracy rise with confidence (slice picked on VAL, judged on TEST) and do R:R trades with a model-set stop pay, each against a random-direction control. | verification, selective direction, confidence slice, rr trades, stop distance, wilson, day t-stat |
 | `eval/vol_baseline.py` | Rule C1 for the high / low heads: volatility baselines from the model's own input window (last-bar range, HAR means, ATR-type true range), the model's rank IC net of them, a HAR OLS table and 80 % intervals at matched calibration. | volatility baseline, rule c1, high low heads, har, atr, partial rank ic, interval sharpness, range forecast |
 
+### experiment
+
+| module | what it is for | tags |
+|---|---|---|
+| `experiment/contracts.py` | The contracts of one modular experiment: the dataset bundle a data provider returns, the model and trainer protocols a new implementation follows, and the one validator that turns every contract violation into a readable message. | experiment, contract, data provider, model provider, trainer backend, dataset bundle, validation, plugins |
+| `experiment/data.py` | The data-provider seam: ``DATA_PROVIDERS`` plus the artifact provider (the existing loader and split, so current behaviour is unchanged) and an in-memory array provider for tests and small experiments. | data provider, registry, artifact provider, array provider, dataset bundle, loader, split, contract |
+| `experiment/models.py` | The model-provider seam: ``MODEL_PROVIDERS`` and the default ``architectures`` provider, which builds from the existing ``ARCHITECTURES`` registry and checks the output boundary of the built module. | model provider, registry, architectures, model contract, output keys, build model, plugin |
+| `experiment/pipeline.py` | The one entry point of a modular experiment: read ``ExperimentSettings``, load and validate the data, build the model, run the selected trainer, and return the bundle, the model and the training result. | experiment pipeline, run experiment, data provider, model provider, trainer backend, config driven |
+| `experiment/spec.py` | PURPOSE: The one configuration of a modular experiment: the existing ``RunSettings`` plus the three selector names |  |
+| `experiment/trainers.py` | The trainer seam: ``TRAINERS`` plus the default ``torch`` backend, which composes the existing Trainer without changing it, and a ``dry_run`` backend that proves a data/model pipeline without training. | trainer backend, registry, torch trainer, components, dry run, fit settings, per-step lr, contract |
+
 ### jobs
 
 | module | what it is for | tags |
@@ -208,7 +219,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `trainer/identity.py` | RunIdentity: the persisted, immutable fingerprint of a run (settings hash incl. the WHOLE trainer config, seed, data fingerprint, code sha); ``check_resume`` refuses a resume whose identity changed. | run identity, fingerprint, resume, settings hash, checkpoint, ResumeMismatchError |
 | `trainer/log_groups.py` | Device-side training logs and their grouped read-back (Keras steps_per_execution): the logs of N steps stay 0-d tensors and are moved to the host together, one sync per group instead of one per step. | steps per execution, training logs, host sync, grouped logs, epoch means, tensor logs |
 | `trainer/loss_balance.py` | Registered per-head loss balancers (LOSS_BALANCERS: none, equal_grad_norm): multipliers on the per-target losses so that every head's gradient on the shared representation has the same norm (B-060, gate A5; FX2). | loss balance, gradient normalisation, gradnorm, multi-task, head gradient share, gate a5, b-060, registry |
-| `trainer/schedules.py` | Lambda (loss weight) and learning-rate schedules as pure functions of the epoch number: ``ParamSchedule`` / ``schedule_value`` / ``apply_schedules`` and ``LrSettings`` / ``lr_at`` (warm-up, constant, cosine, restarts). | schedules, lambda schedule, learning rate, warmup, cosine, warm restarts, epoch, resume |
+| `trainer/schedules.py` | Lambda (loss weight) and learning-rate schedules as pure functions of the epoch number: ``ParamSchedule`` / ``schedule_value`` / ``apply_schedules`` and ``LrSettings`` / ``lr_at`` (warm-up, constant, cosine, restarts). | schedules, lambda schedule, learning rate, warmup, cosine, warm restarts, epoch, resume, per-step lr |
 | `trainer/selection_metric.py` | SELECTION_METRICS registry: named, fixed validation metrics for checkpoint / early-stopping selection (val_raw_loss, per-head AUC and pinball). | selection metric, early stopping, checkpoint selection, validation, auc, pinball |
 | `trainer/staged.py` | Staged training (ROADMAP ST1, card F): train on part of the rows until the train probe and the fixed validation show memorisation, restore the best weights, add rows, lower the lr; plus B1 / B2 / B3 plans. A step loop of the ONE Trainer. | staged training, memorisation sign, growth arms, train probe, stage table, lr decay, equal budget baselines, st1 |
 | `trainer/switches.py` | Registered training switches of TR1 / D-021: weight initialisation (INITS: torch, keras), weight-decay parameter groups (WEIGHT_DECAY_GROUPS: all_params, exclude_norm_bias) and the EMA copy of the weights of fit. | training switches, init registry, keras init, glorot, orthogonal, weight decay groups, ema weights, tr1 |
@@ -262,6 +273,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | batch_order | `BATCH_ORDERS` | `trainer/groups.py` | `rows`, `time_blocks` |
 | calibrator | `CALIBRATORS` | `eval/calibrator.py` | `isotonic` |
 | custom_feature | `CUSTOM_FEATURES` | `data/custom_registry.py` | `ath_distance`, `calendar`, `crash_rebound`, `direction_consistency`, `fisher`, `fractal`, `jump`, `mean_reversion`, `position_in_range`, `psar`, `range_rel`, `returns`, `risk_adj_momentum`, `rsi_divergence`, `rvi`, `supertrend`, `trend_age`, `vol_asymmetry`, `vol_estimators`, `vol_ratio`, `vol_term_structure`, `volume_z` |
+| data provider | `DATA_PROVIDERS` | `experiment/data.py` | `arrays`, `artifact` |
 | encoder | `ENCODERS` | `model/encoders.py` | `conv_transformer`, `gru`, `itransformer`, `tcn`, `transformer` |
 | growth | `GROWTH` | `trainer/staged.py` | `coins`, `stride`, `time` |
 | head | `HEAD_REGISTRY` | `model/heads.py` | `binary_classification`, `multiclass_classification`, `nig_regression`, `side_payoff`, `upper_quantile` |
@@ -270,12 +282,15 @@ line range). A module without a card shows its first docstring line; it gets a c
 | input_skip | `INPUT_SKIP_VARIANTS` | `model/parts.py` | `concat_each_block`, `dense_skip`, `late_raw`, `no_proj`, `none` |
 | label_scale | `LABEL_SCALES` | `model/label_scale.py` | `fixed`, `train_std` |
 | loss_balance | `LOSS_BALANCERS` | `trainer/loss_balance.py` | `equal_grad_norm`, `none` |
+| model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
+| model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_reg`, `val_raw_loss` |
 | source | `SOURCES` | `data/sources.py` | `files`, `synthetic` |
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
 | target_raw | `TARGET_RAW` | `data/targets.py` | `entry_range`, `magnitude`, `return`, `return_close`, `scaled`, `volnorm`, `window_scale` |
 | task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `evidential`, `pinball`, `regression`, `side_payoff` |
+| trainer | `TRAINERS` | `experiment/trainers.py` | `dry_run`, `torch` |
 | weight_decay_groups | `WEIGHT_DECAY_GROUPS` | `trainer/switches.py` | `all_params`, `exclude_norm_bias` |
 
 ## Entry points
