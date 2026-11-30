@@ -110,6 +110,9 @@ The full suite has **not yet been run on Colab after** commit `126a858`; that is
 - Colab has torch 2.14.1 while `pyproject.toml` asks `>=2.15,<2.16`; tests are run with `--no-deps` (the repo's own
   notebook does the same). This was recorded, not changed.
 - Never write the Colab bridge token or tunnel URL into a file (project rule).
+- The Colab quick tunnel used in this session ended (the hostname no longer resolves). Start a fresh Colab runtime,
+  run its bridge cell, and connect the new URL/token before running the suite there. Local Windows tests above are
+  the evidence so far.
 
 ## The train-vs-validation question (already written up)
 
