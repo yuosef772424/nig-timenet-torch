@@ -84,3 +84,25 @@ def test_updated_helper_on_a_plain_dataclass():
     assert o == Outer(Inner(5), 3)
     with pytest.raises(ValueError, match="b is not a settings section"):
         cfg.updated(Outer(), {"b.x": 1})
+
+
+def test_coins_command_lists_the_artifact_coins_from_metadata(capsys):
+    from tests.contract_doc import DATASET_DIR
+    assert main(["coins", "--from-artifact", str(DATASET_DIR)]) == 0
+    assert capsys.readouterr().out.split() == [f"C{i}USDT" for i in range(6)]
+    with pytest.raises(SystemExit, match="meta.pkl"):
+        main(["coins", "--from-artifact", str(DATASET_DIR.parent)])
+
+
+def test_fetch_coins_file_replaces_coins_and_drops_sealed(tmp_path, monkeypatch, capsys):
+    from nig_timenet_torch.data import cli
+    from nig_timenet_torch.data_io.lock import load_lock
+    sealed = load_lock().sealed[0]
+    f = tmp_path / "coins.txt"
+    f.write_text(f"# my coins\nAAAUSDT\n\n  BBBUSDT  # trailing\n{sealed}\n", encoding="utf-8")
+    assert cli.read_coins_file(str(f)) == ["AAAUSDT", "BBBUSDT", sealed]
+    seen = {}
+    monkeypatch.setattr(cli, "fetch_all", lambda src, names: seen.update(names=names) or {n: 1 for n in names})
+    assert main(["fetch", "--coins-file", str(f), "--set", "source.coins=[\"ZZZUSDT\"]"]) == 0
+    assert seen["names"] == ["AAAUSDT", "BBBUSDT"]
+    assert "1 sealed coins dropped" in capsys.readouterr().out

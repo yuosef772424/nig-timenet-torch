@@ -2,7 +2,7 @@
 
 PURPOSE: Build, fetch or show the resolved settings of the native data pipeline from the command line (python -m
     nig_timenet_torch.data.cli).
-TAGS: cli, nig-data, console script, build, fetch, settings override
+TAGS: cli, nig-data, console script, build, fetch, coins file, artifact coins, settings override
 PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the G8 orphan scan reads the script
     table; unknown dotted keys raise.
 
@@ -12,11 +12,15 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
            builds the dataset and writes it when output.path is set
     fetch  the same options; downloads the candles of the configured coins (SourceSettings.fetch) and stops
     show   print the resolved settings as JSON
+    coins  --from-artifact DIR   print the coin names of an artifact's asset_bounds (metadata only), one per line
+    fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
+           sealed coins are dropped and their count printed
 """
 
 import argparse
 import json
 import logging
+import pickle
 import sys
 from pathlib import Path
 
@@ -28,7 +32,7 @@ from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
 
-__all__ = ["main", "settings_from_args"]
+__all__ = ["main", "settings_from_args", "artifact_coins", "read_coins_file"]
 
 
 def _value(text: str):
@@ -51,14 +55,39 @@ def settings_from_args(presets: list[str], config: str = "", sets: list[str] = (
     return s.updated(patch) if patch else s
 
 
+def artifact_coins(directory: str) -> list[str]:
+    """Coin names of an artifact's ``asset_bounds``, read from meta.pkl only (no array is loaded)."""
+    meta_path = Path(directory) / "meta.pkl"
+    if not meta_path.is_file():
+        raise SystemExit(f"no meta.pkl in {directory}: not an npy_dir artifact")
+    with open(meta_path, "rb") as f:
+        meta = pickle.load(f)   # trusted: written by the project's own pipeline
+    if "asset_bounds" not in meta:
+        raise SystemExit(f"{meta_path} has no asset_bounds")
+    return [str(b["name"]) for b in meta["asset_bounds"]]
+
+
+def read_coins_file(path: str) -> list[str]:
+    """Symbols of a text file, one per line; blank lines and ``#`` comments (whole-line or trailing) are ignored."""
+    lines = (ln.split("#", 1)[0].strip() for ln in Path(path).read_text(encoding="utf-8").splitlines())
+    return [ln for ln in lines if ln]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "fetch", "show"))
+    ap.add_argument("command", choices=("build", "fetch", "show", "coins"))
     ap.add_argument("--preset", action="append", default=[], choices=sorted(PRESETS))
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
+    ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
+    ap.add_argument("--coins-file", default="", help="fetch: text file, one symbol per line (replaces source.coins)")
     a = ap.parse_args(argv)
+    if a.command == "coins":
+        if not a.from_artifact:
+            raise SystemExit("coins needs --from-artifact DIR")
+        print("\n".join(artifact_coins(a.from_artifact)))
+        return 0
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     s = settings_from_args(a.preset, a.config, a.sets)
     if a.command == "show":
@@ -67,7 +96,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.command == "fetch":
         lock = load_lock()
-        names = [n for n in resolve_coins(s.source) if not is_sealed(n, lock)]
+        if a.coins_file:
+            s = s.updated({"source.coins": read_coins_file(a.coins_file)})
+        resolved = resolve_coins(s.source)
+        names = [n for n in resolved if not is_sealed(n, lock)]
+        if a.coins_file:
+            print(f"{len(resolved) - len(names)} sealed coins dropped from {a.coins_file}")
         added = fetch_all(s.source, names)
         print(f"{sum(added.values())} rows added for {len(added)} coins")
         return 0
