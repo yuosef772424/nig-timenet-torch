@@ -4,3 +4,6 @@ PURPOSE:  Importing this module registers every listed sources component; commen
 TAGS:     catalog, sources, component list, data store
 PITFALLS: every sibling module must be listed here and register a component (rule G9, tests/test_components_rule.py).
 """
+# ruff: noqa: F401, I001
+from . import csv_files
+from . import synthetic
