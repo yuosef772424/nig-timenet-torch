@@ -1,5 +1,5 @@
 {
- "fingerprint": "a51306991adc21f9",
+ "fingerprint": "49ca9180ae789cfd",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1546,6 +1546,10 @@
   "nig_timenet_torch.trainer.batch_set.representative_batches(min_coins)": "32",
   "nig_timenet_torch.trainer.batch_set.representative_batches(n_batches)": "16",
   "nig_timenet_torch.trainer.batch_set.representative_batches(seed)": "0",
+  "nig_timenet_torch.trainer.channel_batches.ChannelX(device)": "'cpu'",
+  "nig_timenet_torch.trainer.channel_batches.channel_rows(chunk)": "4096",
+  "nig_timenet_torch.trainer.channel_batches.channel_rows(device)": "'cpu'",
+  "nig_timenet_torch.trainer.channel_batches.channel_rows(label_map)": "None",
   "nig_timenet_torch.trainer.day_weights.DayWeightSettings(balance)": "True",
   "nig_timenet_torch.trainer.day_weights.DayWeightSettings(every)": "1",
   "nig_timenet_torch.trainer.day_weights.DayWeightSettings(max_ratio)": "5.0",
@@ -1689,6 +1693,9 @@
   "nig_timenet_torch.workflow.battery_run.run_tables(out_dir)": "None",
   "nig_timenet_torch.workflow.battery_run.run_tables(trim)": "'best'",
   "nig_timenet_torch.workflow.battery_run.stage_atr(timeframes)": "()",
+  "nig_timenet_torch.workflow.channel_fit.fit_on_channel(label_map)": "None",
+  "nig_timenet_torch.workflow.channel_fit.fit_on_channel(train_role)": "'train'",
+  "nig_timenet_torch.workflow.channel_fit.fit_on_channel(val_role)": "'val'",
   "nig_timenet_torch.workflow.chicks_run.ChicksSettings(batch_analysis_size)": "100",
   "nig_timenet_torch.workflow.chicks_run.ChicksSettings(calibrate)": "True",
   "nig_timenet_torch.workflow.chicks_run.ChicksSettings(calibration_method)": "'isotonic'",

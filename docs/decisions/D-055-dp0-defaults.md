@@ -14,6 +14,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - Stage P3 (C1, spec `docs/plans/2026-12-05-p3-p6-spec.md`): the column engine (`ensure(workers=1, report=print)`) and `IndicatorParams(name='rsi', value=14)` are new; a column file's fingerprint holds the store source and its coin layout, so adding a coin recomputes the columns (rows shift). Verified on the two-coin real store: 4 columns x 442,724 rows in 0.2 s, cached on the second call.
 - Stage P4 (D1, D2a): `IndexSettings` defaults (frame 4h, epoch grid, embargo None = max(window, stats_bars) + horizon, qc_skip of the dead / bad bars, gap_free) and `build_samples` are new. Verified on the two-coin real store (4h, window 32, stats_bars 64, horizon 2): train 4,736 / val 504 / test 1,062 samples; the delisted LINAUSDT is absent from test (its bars after 2025-03-27 are stale); the last test anchor is 2026-09-30 16:00 (target ends at the seal); val and test start one embargo (11 days) after the previous role.
 - Stages P5 and P6 (C3, D2b): the normalisers (`window_scale` robust / clip 5 / eps 1e-8 as `data/scaling.py`; `pct_change`, `logret_std`, `none`) and `ChannelSettings` / `StoreChannel` / `save_batches` are new. Kinds `flag`, `time`, `target` pass unchanged (the old binary_flag became x*2-1); `price_level` columns use their own window statistics (`price_ref=-1`). Lead decisions: a column fingerprint also holds the store's build time (a rebuilt store never reuses old columns); `build_samples` drops an anchor whose window holds a non-finite input value. Verified on the two real coins: `store-batches` (4h, window 32, 7 inputs, 3 labels) writes train (4736, 32, 7) / val (504, 32, 7) / test (1062, 32, 7) in 2 s, no NaN, values within +-5.
+- C2 (column families) and P8a: 23 per-coin and 8 panel column components wrap the old family / context code (parity <= 3.8e-6 per coin, <= 5.7e-8 panel, float32 storage); their params defaults are the old settings' first values. `channel_rows` / `fit_on_channel` are new: the trainer reads a role's x lazily from a channel (`trainer.py` unchanged); tensor path and channel path give bit-equal losses on one seed (3 epochs, CPU).
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -135,4 +136,11 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(days)`: `<new>` -> `30`
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(freq)`: `<new>` -> `'15m'`
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(chunk)`: `<new>` -> `4096`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(train_role)`: `<new>` -> `'train'`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(val_role)`: `<new>` -> `'val'`
 - `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`
