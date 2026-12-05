@@ -317,3 +317,28 @@ What the owner touches to change something:
 
 Effect on the work: about 1-2 sessions less than section 10 (no second channel, no caches, fewer registries); with
 the quality items of section 12 the total stays about 9-11 sessions.
+
+## 14. Long-term complexity (round 7: the owner means months and years of additions, not the build)
+
+How a design like this usually decays as it grows, and what is built in from the start against each. The principle:
+a small, stable core (contracts, store, index) and everything else as components that DECLARE what they are, so the
+tools (validation, leakage checks, docs, dependency graph, usage report) are derived from the declarations and cannot
+go stale.
+
+| Long-term risk | Counter-measure (stage) |
+|---|---|
+| Hundreds of near-duplicate components (`rsi_14`, `rsi_21`, ...) | a variant is a param, never a new component; the registry refuses a second component with the same code and family (P1) |
+| Dead components nobody uses | a usage report: every component vs the settings files and run records that name it; unused ones are listed at each R-REVIEW for deletion (rule F3) (P1 tool) |
+| Long chains of columns built on columns; one change invalidates many | a column declares its inputs; the dependency graph is generated (MAP) and its depth is capped (raw -> column -> column, deeper needs a reason); cycles raise (P3) |
+| New kinds of data that are not "one value per coin per bar" (funding, open interest, a market-wide daily series, news events) | the store is built on TABLES with a time axis and an optional coin axis from the start: per-coin bars, market-level series (one row per time, e.g. USDT supply), events; columns join them by time, causally (P2). Today's `market_channel` tool is the first market-level table. |
+| The channel contract must grow for new models (cross-coin graphs, several frames, extra inputs) | the four members stay; new inputs travel in `Batch.extra` under keys DECLARED in `ChannelSpec`; the model declares what it needs and a mismatch raises when the model is built (P1) |
+| Settings files multiply and drift (copied blocks) | a run's settings = a base file + a small patch (the old project's presets, done strictly); every run stores its resolved settings and prints its diff from the base (P1) |
+| A component's params change and old settings break silently | the component's version is in its fingerprint; old settings fail loudly with the component's message (no compatibility layer, owner 2026-12-05) |
+| The store grows with columns and fills the GPU | a run loads ONLY the columns its settings name, never the whole store (P6) |
+| Section boundaries erode (a shortcut import from one section into another) | contracts live in `core`; the import-direction ratchet of Track A; the assembler is the only module that imports every section |
+| The test suite slows down as components grow (rule E3, 5 minutes) | per-component checks are generated from the registry and run on one tiny fixture; anything slower is marked `slow` (P1) |
+| Docs go stale | the list of components with their params, kinds, warm-up and inputs is generated from the registry into MAP; nothing is hand-written about them (P1) |
+| A past run cannot be reproduced after components are deleted | the run record keeps the resolved settings, the store / column fingerprints and the commit; checking out that commit rebuilds the same data |
+
+Cost: these are small when built in at the start (mostly declarations and generated listings in P1-P3, the table
+axis in P2); about one more session in total. Added later they would each need a refactor of every component.
