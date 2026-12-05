@@ -54,7 +54,7 @@ used in practice. v2 must make every one of them usable without the session dyin
 | Base candles once, raw | **do — core of v2** | F1: 4-32x smaller than windows (W / stride). Prices kept in float64. |
 | Base candles normalised, stored per bar | **do for per-bar normalisers only** | Possible when a bar's value depends only on that bar and the bars before it (log moves, pct change, train-fitted standardisation of those): stored once as columns. NOT possible for window-relative ones (`window_scale`: the same bar has a different value in each window): those are computed per batch (lazy) or written per window (prepared). |
 | Two modes + anchor key | **do** | Both modes give every sample `anchor` = its row in the raw store (coin + last timestamp). Evaluation reads the entry price from the raw store, never from a normaliser inverse. Condition (rule below): targets are defined from raw prices relative to the entry price, separately from input normalisation; otherwise an uninvertible target normalisation would still block the decode of predictions. |
-| Any frame via a converter | **do** | The raw store keeps the FINEST frame available (e.g. 1h or 15m); a frame is a resample of it (cached as its own table, rebuilt on demand). Limit: no frame finer than the stored base. |
+| Any frame via a converter | **do** | The base frame (15m, O-8) is stored exactly as downloaded, never converted, whatever frame the settings ask for. A larger settings frame is made by the converter FROM the stored base at run time; its table is only a cache (deletable, rebuilt from the base, owner 2026-12-05). Limit: no frame finer than the stored base. |
 | Window, stride, horizon, filters, split as settings | **do — index parameters, no rebuild** | They change only the sample index (int arrays), built in seconds. This is what removes the RAM deaths: no setting change materialises windows. |
 | Stride per split | **do** | A per-role setting of the index. Watch: overlapping test rows are correlated (stride 2 with window 32 shares 30 bars); more rows do not mean proportionally more evidence, so CIs stay day-block bootstrap (rule C4, `stats.metrics.block_bootstrap_ci`). All coins keep the same grid per role (stride 2 contains the stride-4 grid). |
 | Normalisation statistics over another span (32 shown, 64 for the statistics) | **do** | A normaliser parameter `stats_bars`; the gather takes max(window, stats_bars) bars, all ending at the anchor (causal). Coins lose their first `stats_bars - 1` anchors; the index builder accounts for it. |
@@ -120,7 +120,9 @@ Settings of the pipeline, as the owner will edit them:
 <store>/
   manifest.json                     coins, base frame, columns, fingerprints, time seal, sealed coins dropped
   coins.json                        [{name, start, end, first_ts, last_ts}]   contiguous rows per coin
-  raw/<frame>/  ts open high low close volume quote_volume .npy             float64 / int64, never normalised
+  raw/15m/      ts open high low close volume quote_volume .npy             the base as downloaded: float64 / int64,
+                                    never converted, never normalised (the source of truth)
+  cache/<frame>/                    larger frames made by the converter from raw/15m: a cache, deletable
   cols/<frame>/<column>.npy + .json one file per feature or per-bar normalised channel: producer, params, inputs,
                                     fingerprint, dtype
   prepared/<fingerprint>/           prepared mode only: X windows (memmap) + anchor.npy (+ normaliser state)
@@ -228,3 +230,27 @@ Calendar time depends on the owner's merge rhythm (one PR a day => about 2-3 wee
 Usable earlier (recommended order): P1 -> P2 -> P4 (current targets only) -> P5 (`window_scale`, `logret_std`) ->
 P6 (lazy only) -> P8 gives training on the new pipeline after ~6-7 sessions; the remaining columns (P3), the
 prepared mode, the new targets and P7 / P9 follow without blocking training.
+
+## 11. Speed-ups (round 4: proposed to the owner, ranked by gain / cost)
+
+Development speed:
+1. Start the 15m download now (a Colab job, resumable per coin) so the data is ready when P2 needs it, not after.
+2. Wrap, do not rewrite: the indicator and custom-family functions are already pure per-coin functions; P3 registers
+   them through a thin component wrapper (params class + one line) instead of porting them => P3 ~1 session, not 2.
+3. A small real 15m fixture (about 10 coins x 3 months from the Binance archive, a few MB, built by a tool like
+   `data/vision_slice.py`) committed for the tests, so every stage is checked on the CPU without a Colab trip.
+4. Mechanical parts to Sonnet subagents in their own worktrees (rule A4): the P3 wrappers, moving the 30 `run.x`
+   readers in P8; the lead checks them before use.
+5. Parity on the CPU first: P7 compares v2 with the current build code on the fixture (fast suite); the GPU job only
+   measures time and memory, once.
+
+Run speed:
+6. Cache by fingerprint the sample index, the fitted normaliser state and the converted frames, so a run start does
+   not recompute them.
+7. Model channels in float16 / bfloat16 on the device (raw prices stay float64 in the store): half the memory and
+   bandwidth of every gather.
+8. The build of features with processes instead of threads where pandas holds the GIL; measure first on Colab (2 to
+   8 cores) and keep it only if the build time falls.
+9. Later, measured first: compute the simple per-bar columns (log moves, returns, ranges) in torch on the GPU over a
+   (coins, bars) tensor at build time; mixed precision in the trainer is a model change (rule C6), not part of this
+   plan.
