@@ -138,9 +138,13 @@ def train_model(data, F, seed, epochs, detach=True, bs=256, lr=1e-3, log=None, d
             opt.step(); sched.step()
         m.eval()
         with torch.no_grad():
-            vr = ((m.dec(m.encode(Xv, vmask)) - Xv) ** 2)[vmask].mean().item()
-            mu, lv = m.forecast(m.encode(Xv))
-            vf = gnll(mu, lv, yv).item()
+            vr_s, vf_s, nv = 0.0, 0.0, 0
+            for j in range(0, len(Xv), 2048):          # chunked: the whole val set at once does not fit next to a second job
+                xv, yb, mk_v = Xv[j:j + 2048], yv[j:j + 2048], vmask[j:j + 2048]
+                vr_s += ((m.dec(m.encode(xv, mk_v)) - xv) ** 2)[mk_v].sum().item() / F
+                mu, lv = m.forecast(m.encode(xv))
+                vf_s += gnll(mu, lv, yb).item() * len(xv); nv += len(xv)
+            vr = vr_s / (vmask.sum().item()); vf = vf_s / nv
         if log: log(f"  ep{ep:02d} rec_tr={loss_rec.item():.3f} fc_tr={loss_fc.item():.3f} | val rec={vr:.3f} nll={vf:.4f}")
         if vr + vf < best:
             best, best_state = vr + vf, {k: v.clone() for k, v in m.state_dict().items()}
