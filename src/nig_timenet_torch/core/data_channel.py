@@ -23,7 +23,6 @@ import torch
 
 __all__ = ["ChannelSpec", "SampleIndex", "Batch", "DataChannel", "stack", "check_channel", "SHARD_BY"]
 
-SHARD_BY = ("phase", "coin", "time")
 META_KEYS = ("anchor", "coin", "time")
 
 
@@ -101,24 +100,38 @@ class SampleIndex:
             raise ValueError(f"unknown shard kind {by!r}; known: {list(SHARD_BY)}")
         if not isinstance(n, (int, np.integer)) or n < 1:
             raise ValueError(f"shard count must be an int >= 1, got {n!r}")
-        total = len(self)
-        which = np.zeros(total, dtype=np.int64)
-        if by == "phase":
-            order = np.lexsort((np.arange(total), self.time, self.coin))   # coin, then time, then position
-            coins = self.coin[order]
-            start = np.r_[0, np.flatnonzero(np.diff(coins)) + 1] if total else np.zeros(0, dtype=np.int64)
-            first = np.repeat(start, np.diff(np.r_[start, total]))
-            which[order] = (np.arange(total) - first) % n
-        elif by == "coin":
-            uniq = np.unique(self.coin)
-            which = np.searchsorted(uniq, self.coin) % n
-        else:
-            uniq = np.unique(self.time)
-            block = np.empty(len(uniq), dtype=np.int64)
-            for k, chunk in enumerate(np.array_split(np.arange(len(uniq)), n)):
-                block[chunk] = k
-            which = block[np.searchsorted(uniq, self.time)]
+        which = SHARD_BY[by](self, n)
         return [self.select(np.flatnonzero(which == k)) for k in range(n)]
+
+
+def _shard_phase(ix: "SampleIndex", n: int) -> np.ndarray:
+    """Within each coin, its samples ordered by time: rank % n (neighbouring anchors go to different shards)."""
+    total = len(ix)
+    which = np.zeros(total, dtype=np.int64)
+    order = np.lexsort((np.arange(total), ix.time, ix.coin))   # coin, then time, then position
+    coins = ix.coin[order]
+    start = np.r_[0, np.flatnonzero(np.diff(coins)) + 1] if total else np.zeros(0, dtype=np.int64)
+    first = np.repeat(start, np.diff(np.r_[start, total]))
+    which[order] = (np.arange(total) - first) % n
+    return which
+
+
+def _shard_coin(ix: "SampleIndex", n: int) -> np.ndarray:
+    """The i-th sorted coin id goes to shard i % n (a shard holds whole coins)."""
+    return np.searchsorted(np.unique(ix.coin), ix.coin).astype(np.int64) % n
+
+
+def _shard_time(ix: "SampleIndex", n: int) -> np.ndarray:
+    """n contiguous blocks of the sorted unique times (near-equal counts of unique times)."""
+    uniq = np.unique(ix.time)
+    block = np.empty(len(uniq), dtype=np.int64)
+    for k, chunk in enumerate(np.array_split(np.arange(len(uniq)), n)):
+        block[chunk] = k
+    return block[np.searchsorted(uniq, ix.time)]
+
+
+#: how a SampleIndex is split into shards: name -> fn(index, n) -> shard number per position
+SHARD_BY = {"phase": _shard_phase, "coin": _shard_coin, "time": _shard_time}
 
 
 @dataclass(frozen=True)

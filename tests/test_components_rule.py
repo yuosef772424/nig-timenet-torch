@@ -6,14 +6,13 @@ The allowlist only shrinks and a module a PR changes may not be on it. Base of t
 """
 
 import ast
-import gc
 import importlib
 import os
 import sys
 
 import pytest
 
-from nig_timenet_torch.core.components import ComponentRegistry
+from nig_timenet_torch.core.components import registries
 from tests.cards import PKG_REL, ROOT, base_text, changed_modules, read_allowlist, resolve_base
 
 ALLOWLIST_REL = "tests/components_allowlist.txt"
@@ -42,7 +41,7 @@ def component_folder_problems(src_root, folders=None) -> list[str]:
             importlib.import_module(f"{pkg}.catalog")
         finally:
             sys.path.remove(str(src_root))
-        registered = {c["module"] for r in gc.get_objects() if isinstance(r, ComponentRegistry) for c in r.describe()}
+        registered = {c["module"] for r in registries() for c in r.describe()}
         problems += [f"{pkg}.{m}: registers no component" for m in sorted(mods & listed)
                      if f"{pkg}.{m}" not in registered]
     return problems

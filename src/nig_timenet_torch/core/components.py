@@ -21,6 +21,7 @@ import hashlib
 import importlib
 import inspect
 import json
+import weakref
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any
@@ -28,7 +29,7 @@ from typing import Any
 from nig_timenet_torch.core.config import from_dict, to_dict
 from nig_timenet_torch.core.registry import Contract, DuplicateNameError, Registry
 
-__all__ = ["Component", "ComponentRegistry", "fingerprint", "load_catalog"]
+__all__ = ["Component", "ComponentRegistry", "fingerprint", "load_catalog", "registries"]
 
 _SPEC_KEYS = ("name", "params")
 
@@ -62,6 +63,7 @@ class ComponentRegistry:
         self.kind = kind
         self.required = tuple(required)
         self._reg = Registry(kind, Contract(kind))
+        _REGISTRIES.add(self)
 
     def register(self, name: str, *, params: type, **decl: Any) -> Callable[[Callable], Callable]:
         """Decorator: registers the function under ``name``; returns it unchanged."""
@@ -118,6 +120,14 @@ class ComponentRegistry:
             out.append({"name": c.name, "module": c.module, "params": fields,
                         "decl": {k: shown(v) for k, v in c.decl.items()}})
         return out
+
+
+_REGISTRIES = weakref.WeakSet()
+
+
+def registries() -> list["ComponentRegistry"]:
+    """Every live ComponentRegistry of this process (what rule G9 and the generated docs read)."""
+    return list(_REGISTRIES)
 
 
 def fingerprint(component: Component, params: Any, inputs: Mapping[str, str] | None = None) -> str:
