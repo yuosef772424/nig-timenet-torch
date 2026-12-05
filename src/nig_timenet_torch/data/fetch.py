@@ -200,9 +200,16 @@ def vision_months(symbol: str, interval: str, http: Http) -> list[pd.Period]:
     return sorted(months)
 
 
+def _now() -> pd.Timestamp:
+    """The current UTC time (one place, so tests can fix it)."""
+    return pd.Timestamp.now(tz="UTC")
+
+
 def _vision_fetch(http: Http, symbol: str, interval: str, lo: int, hi: int) -> tuple[list[list], bool]:
     """(rows, listed): the listed monthly zips overlapping [lo, hi), plus daily zips of the months after the last
-    listed one (the still-open month). ``listed`` is False when the archive has no monthly zip of the coin."""
+    listed one that may not be archived yet: only the current UTC month and the one before it (the archive publishes
+    a month's zip a few days after it closes), so a delisted coin asks for no daily zip at all. ``listed`` is False
+    when the archive has no monthly zip of the coin."""
     listed = vision_months(symbol, interval, http)
     if not listed or hi <= lo:
         return [], bool(listed)
@@ -211,7 +218,8 @@ def _vision_fetch(http: Http, symbol: str, interval: str, lo: int, hi: int) -> t
     for month in listed:
         if first <= month <= last:
             rows.extend(_zip_rows(http.get_bytes(monthly_url(symbol, interval, month))))
-    for month in pd.period_range(max(first, listed[-1] + 1), last, freq="M"):
+    open_from = _now().tz_localize(None).to_period("M") - 1
+    for month in pd.period_range(max(first, listed[-1] + 1, open_from), last, freq="M"):
         for day in pd.date_range(month.start_time, month.end_time.normalize(), freq="D"):
             if (day + pd.Timedelta(days=1)).value // 1_000_000 <= lo or day.value // 1_000_000 >= hi:
                 continue
@@ -291,7 +299,7 @@ def _fetch_symbol(s: SourceSettings, name: str, http: Http) -> tuple[int, int | 
     if s.fetch == "futures":
         rows = _futures_rows(http, name, s.interval, lo, hi)
     else:
-        hi = min(hi, int(pd.Timestamp.now(tz="UTC").timestamp() * 1000))
+        hi = min(hi, int(_now().timestamp() * 1000))
         rows, listed = _vision_fetch(http, name, s.interval, lo, hi)
     rows = sorted((r for r in rows if lo <= r[0] < hi), key=lambda r: r[0])
     if rows:

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from nig_timenet_torch.data import fetch as fetch_mod
 from nig_timenet_torch.data.fetch import (
     CSV_HEADER,
     FAPI,
@@ -151,7 +152,8 @@ def test_futures_download_pages_and_resumes(tmp_path):
     assert read_registry(s)[0]["n_gaps"] == "0"
 
 
-def test_vision_download_monthly_then_daily(tmp_path):
+def test_vision_download_monthly_then_daily(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch_mod, "_now", lambda: pd.Timestamp("2024-02-02 12:00", tz="UTC"))
     jan = [r for r in klines(24 * 31, start=int(pd.Timestamp("2024-01-01", tz="UTC").timestamp() * 1000))]
     feb_day1 = klines(24, start=int(pd.Timestamp("2024-02-01", tz="UTC").timestamp() * 1000))
     base = f"{VISION}/data/futures/um"
@@ -239,7 +241,8 @@ def vision_fixture(tmp_path, months, daily_days=(), **kw):
     return settings(tmp_path, fetch="vision", **kw), FakeHttp([], zips)
 
 
-def test_vision_requests_only_listed_months_and_daily_after_the_last(tmp_path):
+def test_vision_requests_only_listed_months_and_daily_after_the_last(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch_mod, "_now", lambda: pd.Timestamp("2024-06-10", tz="UTC"))
     s, http = vision_fixture(tmp_path, ["2024-03", "2024-05"], ["2024-06-01"], start="2024-01-01", end="2024-06-03")
     lines = []
     assert fetch_all(s, ["AAAUSDT"], http, report=lines.append) == {"AAAUSDT": 72}
@@ -250,6 +253,16 @@ def test_vision_requests_only_listed_months_and_daily_after_the_last(tmp_path):
     assert not any("2024-04" in u or "2024-01" in u or "2024-02" in u for u in urls)      # no gap/leading fallback
     assert lines[0].startswith("[1/1] ok AAAUSDT: +72 rows (2024-03-01 00:00 .. 2024-06-01 23:00 UTC) ")
     assert lines[1] == "done 1, empty 0, failed 0"
+
+
+
+def test_vision_delisted_coin_asks_for_no_daily_zip(tmp_path, monkeypatch):
+    """A coin whose last monthly zip is years old (delisted): no daily zip of the months after it is requested,
+    only the current month and the one before it may be missing from the monthly archive."""
+    monkeypatch.setattr(fetch_mod, "_now", lambda: pd.Timestamp("2026-12-05", tz="UTC"))
+    s, http = vision_fixture(tmp_path, ["2023-03", "2023-05"], start="2023-01-01", end="2026-10-01")
+    assert fetch_all(s, ["AAAUSDT"], http, report=lambda _: None) == {"AAAUSDT": 48}
+    assert not any("/daily/" in c[0] for c in http.calls)
 
 
 def test_vision_months_outside_the_window_are_not_requested(tmp_path):
