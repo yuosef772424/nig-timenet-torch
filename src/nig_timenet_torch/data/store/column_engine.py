@@ -8,7 +8,8 @@ PITFALLS: `store` is a path, a RawStore or a FrameView of the frame (reused, not
           coin added shifts every row) + the fingerprints of the columns it calls through Bars.col, found by a dry run
           on the first coin's first rows and checked against the real run; the FrameView of the frame holds every
           coin's bars in RAM (the lead's layout); a column is written to <fp16>.tmp and renamed, so a cut run leaves no
-          half column; NaN is forced before `warmup` rows of every coin; scope="panel" columns are not built here yet.
+          half column; NaN is forced before `warmup` rows of every coin; a scope="panel" column
+          is computed in ONE call over every coin of the frame (no Bars.col inputs).
 """
 
 import hashlib
@@ -63,18 +64,23 @@ def base_inputs(store) -> dict:
     return _base_inputs(_store(store))
 
 
-def _call_fn(comp, p, bars_cols: dict, frame_ms: int, resolver) -> np.ndarray:
-    """Run the column on one coin; (n, k) float64."""
-    bars = Bars("", "", bars_cols, frame_ms, resolver)
+def _shaped(comp, p, out, n: int, who: str = "") -> np.ndarray:
+    """(n, k) float64 copy of a column's result, NaN before the warm-up rows; the shape is checked."""
     n_out = len(comp.decl["outputs"](p))
-    out = np.asarray(comp.fn(bars, p), dtype=np.float64)
+    out = np.asarray(out, dtype=np.float64)
     if out.ndim == 1:
         out = out[:, None]
-    if out.shape != (bars.n, n_out):
-        raise ValueError(f"column {comp.name!r} returned shape {out.shape}, expected ({bars.n}, {n_out})")
+    if out.shape != (n, n_out):
+        raise ValueError(f"column {comp.name!r}{who} returned shape {out.shape}, expected ({n}, {n_out})")
     out = out.copy()
     out[: int(comp.decl["warmup"](p))] = np.nan
     return out
+
+
+def _call_fn(comp, p, bars_cols: dict, frame_ms: int, resolver) -> np.ndarray:
+    """Run the column on one coin; (n, k) float64."""
+    bars = Bars("", "", bars_cols, frame_ms, resolver)
+    return _shaped(comp, p, comp.fn(bars, p), bars.n)
 
 
 def _dry_value(comp, p, bars_cols: dict, frame_ms: int, record: list | None = None) -> np.ndarray:
@@ -109,9 +115,8 @@ def _resolve(spec, view: FrameView, base: dict, cache: dict) -> dict:
             raise RecursionError(f"column {comp.name!r} depends on itself")
         return cache[key]
     cache[key] = None
-    if comp.decl.get("scope") == "panel":
-        raise NotImplementedError(f"column {comp.name!r} has scope='panel': the engine builds per-coin columns only")
-    deps = [(d, _resolve(d, view, base, cache)) for d in _dry_deps(comp, p, view)]
+    dry = [] if comp.decl.get("scope", "coin") == "panel" else _dry_deps(comp, p, view)
+    deps = [(d, _resolve(d, view, base, cache)) for d in dry]
     inputs = {**base, **{f"{d['name']}:{r['fp'][:16]}": r["fp"] for d, r in deps}}
     fp = fingerprint(comp, p, inputs)
     rec = {"comp": comp, "p": p, "fp": fp, "deps": deps, "inputs": inputs,
@@ -173,6 +178,30 @@ def _find(rec, spec) -> dict:
     raise RuntimeError(f"column {rec['comp'].name!r} called {spec!r}, which the dry run did not see")
 
 
+def _fill_coin(rec, view: FrameView, store: RawStore, out: dict, workers: int) -> None:
+    """Per-coin columns: one coin at a time per worker."""
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        list(pool.map(lambda n: _coin_job(n, rec, view, store.path, out), view.coins))
+
+
+def _fill_panel(rec, view: FrameView, store: RawStore, out: dict, workers: int) -> None:
+    """Panel columns (decl scope="panel"): one call over every coin's bars of the frame, results scattered back."""
+    comp, p = rec["comp"], rec["p"]
+    live = [n for n in view.coins if view.span(n)[1] > view.span(n)[0]]
+    panel = {n: Bars(n, view.frame, view.bars(n), view.frame_ms) for n in live}
+    res = comp.fn(panel, p)
+    if set(res) != set(live):
+        raise ValueError(f"panel column {comp.name!r} returned coins {sorted(set(res) ^ set(live))[:5]} wrongly")
+    for n in live:
+        s, e = view.span(n)
+        arr = _shaped(comp, p, res[n], e - s, f" for {n}")
+        for k, o in enumerate(_outputs(rec)):
+            out[o][s:e] = arr[:, k].astype(out[o].dtype)
+
+
+_FILLERS = {"coin": _fill_coin, "panel": _fill_panel}
+
+
 def _build(rec, view: FrameView, store: RawStore, workers: int) -> float:
     t0 = time.monotonic()
     final = store.path / "cols" / rec["rel"]
@@ -181,8 +210,7 @@ def _build(rec, view: FrameView, store: RawStore, workers: int) -> float:
         shutil.rmtree(tmp)
     tmp.mkdir(parents=True)
     out = _open_out(tmp, rec, view.n)
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        list(pool.map(lambda n: _coin_job(n, rec, view, store.path, out), view.coins))
+    _FILLERS[rec["comp"].decl.get("scope", "coin")](rec, view, store, out, workers)
     for m in out.values():
         m.flush()
     comp, p = rec["comp"], rec["p"]
