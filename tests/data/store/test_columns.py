@@ -1,5 +1,6 @@
 """Column engine and the first columns: round trip, incremental files, fingerprints, inputs, leakage, parity."""
 
+import dataclasses
 import hashlib
 import json
 from dataclasses import dataclass
@@ -61,7 +62,9 @@ def digest(path) -> dict:
 def test_registered_kinds_and_looks_are_valid():
     for name in COLUMNS.names():
         comp = COLUMNS.get(name)
-        p = comp.params()
+        required = {f.name: 2 for f in dataclasses.fields(comp.params)
+                    if f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING}
+        p = comp.params(**required)   # e.g. a target's horizon has no default
         kinds = comp.decl["kinds"](p)
         assert len(kinds) == len(comp.decl["outputs"](p)) and set(kinds) <= set(KINDS), name
         assert comp.decl["look"] in LOOKS
