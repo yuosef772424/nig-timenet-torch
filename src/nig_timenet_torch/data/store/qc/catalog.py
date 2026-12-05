@@ -4,3 +4,7 @@ PURPOSE:  Importing this module registers every listed qc component; commenting 
 TAGS:     catalog, qc, component list, data store
 PITFALLS: every sibling module must be listed here and register a component (rule G9, tests/test_components_rule.py).
 """
+# ruff: noqa: F401, I001
+from . import stale
+from . import ohlc
+from . import grid
