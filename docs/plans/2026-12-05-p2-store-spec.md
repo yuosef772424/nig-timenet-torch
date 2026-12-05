@@ -65,3 +65,11 @@ Parent plan: `docs/plans/2026-12-05-data-pipeline-v2.md` (sections 5, 7 row P2, 
 
 ## Not in P2
 Column components (P3), the index / targets / time-seal enforcement (P4), normalisers (P5), the channel (P6).
+
+## Verified on real data (2026-12-05, two coins, owner: "test on two coins; if it works that is enough")
+Downloaded from the archive (its S3 endpoint; the same objects as data.binance.vision) with `fetch_all`: BTCUSDT
+242,880 15m rows (2020-01-01 .. 2026-12-04, 84 s) and LINAUSDT (delisted) 199,844 rows (2021-03-19 .. 2026-12-04).
+`nig-data store` (2 workers): peak RSS 178 MB, 75 MB on disk with the parts kept. `store-info`: LINAUSDT last real
+trade 2025-03-27 09:00 UTC, 59,291 of its bars marked `stale` (the archive's padding), BTCUSDT 0; `after_gap` 2,
+other checks 0. `RawStore.bars(frame=...)` equals `data.sources.resample_ohlcv` on the old loader's frames for 15m, 4h
+and 1D (same index; max abs difference 0 for 15m, <= 2e-5 for 1D volume sums: float summation order).
