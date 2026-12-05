@@ -1,6 +1,6 @@
 # Plan — Data pipeline v2: a bar store, a sample index and batches made on the device (owner task 2026-12-05)
 
-Status: plan, revised after the owner's answers (round 2). No code yet. Branch `claude/data-processing-upgrade-plan-21ybf7`.
+Status: plan, revised after the owner's answers (rounds 2 and 3). No code yet. Branch `claude/data-processing-upgrade-plan-21ybf7`.
 Step id `DP0`.
 
 ## 1. What the owner asked (2026-12-05, paraphrased from Arabic; three messages)
@@ -192,6 +192,39 @@ Answered (round 2): any frame, through a converter from the stored base; the sou
 compatibility (old path deleted in P9); components register themselves in their own file and are dropped by
 commenting out their catalogue line.
 
-Open:
-- **O-8** The finest base frame to store first (1h, or 15m to allow path targets such as `first_touch`).
-- **O-9** Package names: keep them and add the component pattern + doors (recommended), or rename into five packages.
+Answered (round 3, 2026-12-05):
+- **O-8 -> 15m.** The raw store keeps 15m candles (Binance archive, `data/fetch.py` already reads 15m monthly zips).
+  Size: the 4h universe is ~2.52 M bars, so ~40 M 15m bars; 7 raw columns (int64 time + float64 prices / volumes)
+  ~2.3 GB on disk, read as memmap, never whole in RAM (the build streams one coin, ~4 MB, per worker). Only the
+  training frame's channels go to the GPU (4h: ~0.2 GB); the 15m bars are read on the CPU to make path targets
+  (`first_touch`, triple barrier) once, stored as label columns of the training frame. The first download of 535
+  coins is a Colab job of a few hours (resumable per coin).
+- **O-9 -> keep the package names; every file a PR touches follows the new structure.** New rule (added to
+  `docs/RULES.md` in P1 together with its check, like B7): a module that a PR changes in a component folder must be a
+  self-registering component (params class + registration + one catalogue line) or carry the section door; an
+  allowlist of not-yet-converted modules only shrinks (same mechanism as `tests/cards_allowlist.txt`).
+
+## 10. Expected amount of work
+
+Estimates from the size of the code each stage replaces or adds (the current `data/` modules that move into
+components hold ~2,800 lines; 17 test files read the window artifact or `flat_inputs`). One stage = one session = one
+PR; the spread is the uncertainty.
+
+| Stage | New / changed source lines | Test lines | Sessions | Risk |
+|---|---|---|---|---|
+| P1 contracts, component pattern, rule + ratchet | ~400 | ~300 | 1 | low |
+| P2 raw 15m store, frame converter, streaming build, reporter, resume | ~900 | ~500 | 1-2 | medium (+ the Colab download job) |
+| P3 column components (indicators, custom, cross-coin, 5 derived tools) | ~1,500 moved / adapted | ~600 | 2 | medium (equality vs the current values) |
+| P4 index builder, per-role stride, shards, targets incl. path targets | ~800 | ~700 | 1-2 | high (leakage: D1 / D2) |
+| P5 normalisers in torch, `stats_bars`, TF oracle | ~500 | ~400 | 1 | medium |
+| P6 lazy + prepared channels, probe, explain | ~600 | ~400 | 1 | medium |
+| P7 parity with the 4h artifact + GPU timing job | ~200 | ~200 | 1 (+ job wait) | low |
+| P8 trainer / eval read the channel, 30 `run.x` readers moved | ~500 across ~15 modules | ~400 | 1-2 | high (touches the trainer) |
+| P9 default switch, delete the old path | -3,000 to -4,000 deleted | tests rewired | 1 | medium |
+| **Total** | **~5,400 new, ~3,500 deleted** | **~3,500** | **10-13** | |
+
+Calendar time depends on the owner's merge rhythm (one PR a day => about 2-3 weeks), plus the 15m download.
+
+Usable earlier (recommended order): P1 -> P2 -> P4 (current targets only) -> P5 (`window_scale`, `logret_std`) ->
+P6 (lazy only) -> P8 gives training on the new pipeline after ~6-7 sessions; the remaining columns (P3), the
+prepared mode, the new targets and P7 / P9 follow without blocking training.
