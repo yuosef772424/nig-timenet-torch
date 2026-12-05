@@ -25,7 +25,7 @@ def _outputs(p: MomentumRankParams) -> tuple[str, ...]:
 
 @COLUMNS.register("momentum_rank", params=MomentumRankParams,
                   description="percentile of the coin's h-bar log return among all coins at the same time",
-                  outputs=_outputs, kinds=lambda p: ("ratio",),
+                  outputs=_outputs, kinds=lambda p: ("unit",),
                   warmup=lambda p: p.horizon, look="past", scope="panel")
 def momentum_rank(panel: dict[str, Bars], p: MomentumRankParams) -> dict[str, np.ndarray]:
     return column_math.run_cross(panel, "rank", {"horizons": [p.horizon]}, _outputs(p))

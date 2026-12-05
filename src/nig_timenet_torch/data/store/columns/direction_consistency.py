@@ -24,7 +24,7 @@ def _outputs(p: DirectionConsistencyParams) -> tuple[str, ...]:
 
 @COLUMNS.register("direction_consistency", params=DirectionConsistencyParams,
                   description="share of the last w bars whose return has the sign of the previous bar's",
-                  outputs=_outputs, kinds=lambda p: ("ratio",),
+                  outputs=_outputs, kinds=lambda p: ("unit",),
                   warmup=lambda p: p.window + 1, look="past")
 def direction_consistency(bars: Bars, p: DirectionConsistencyParams) -> np.ndarray:
     return column_math.run_family(

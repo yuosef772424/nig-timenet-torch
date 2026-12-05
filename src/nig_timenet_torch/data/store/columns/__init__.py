@@ -18,7 +18,7 @@ __all__ = ["COLUMNS", "KINDS", "LOOKS", "Bars"]
 
 COLUMNS = ComponentRegistry("column", required=("description", "outputs", "kinds", "warmup", "look"))
 
-KINDS = ("log_return", "price_level", "osc_0_100", "osc_signed", "ratio", "volume", "flag", "time", "target")
+KINDS = ("log_return", "price_level", "osc_0_100", "osc_signed", "ratio", "unit", "volume", "flag", "time", "target")
 LOOKS = ("past", "future")
 
 
