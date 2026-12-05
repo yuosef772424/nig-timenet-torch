@@ -1,8 +1,9 @@
 """nig-data command line
 
-PURPOSE: Build, fetch or show the resolved settings of the native data pipeline from the command line (python -m
-    nig_timenet_torch.data.cli).
-TAGS: cli, nig-data, console script, build, fetch, coins file, artifact coins, archive coins, settings override
+PURPOSE: Build, fetch, show the resolved settings of the native data pipeline, or build the raw bar store, from the
+    command line (python -m nig_timenet_torch.data.cli).
+TAGS: cli, nig-data, console script, build, fetch, store, raw bar store, coins file, artifact coins, archive coins,
+    settings override
 PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the G8 orphan scan reads the script
     table; unknown dotted keys raise.
 
@@ -15,6 +16,9 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     coins  --from-artifact DIR   print the coin names of an artifact's asset_bounds (metadata only), one per line
     coins  --from-archive [--quote Q]   print every USD-M futures symbol of the Binance archive ending with Q
            (default USDT; "" = any quote; dated contracts left out), one per line
+    store  [--config FILE.json] [--set key=VALUE ...] [--coins-file FILE]
+           builds the raw bar store (data/store: StoreSettings keys, e.g. out, source, workers, base_frame);
+           --coins-file replaces the coins; sealed coins are dropped; a second run resumes finished coins
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -32,6 +36,8 @@ from nig_timenet_torch.data.pipeline import build_artifact
 from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
+from nig_timenet_torch.data.store.build import build_store
+from nig_timenet_torch.data.store.settings import StoreSettings, read_coins_file
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
 
 __all__ = ["main", "settings_from_args", "artifact_coins", "read_coins_file"]
@@ -69,12 +75,6 @@ def artifact_coins(directory: str) -> list[str]:
     return [str(b["name"]) for b in meta["asset_bounds"]]
 
 
-def read_coins_file(path: str) -> list[str]:
-    """Symbols of a text file, one per line; blank lines and ``#`` comments (whole-line or trailing) are ignored."""
-    lines = (ln.split("#", 1)[0].strip() for ln in Path(path).read_text(encoding="utf-8").splitlines())
-    return [ln for ln in lines if ln]
-
-
 def _coins(a) -> int:
     if bool(a.from_artifact) == a.from_archive:
         raise SystemExit("coins needs exactly one of --from-artifact DIR or --from-archive")
@@ -83,20 +83,39 @@ def _coins(a) -> int:
     return 0
 
 
-_NO_SETTINGS = {"coins": _coins}
+def _store(a) -> int:
+    """Build the raw bar store: StoreSettings from --config, then --set key=value, then --coins-file."""
+    base = json.loads(Path(a.config).read_text(encoding="utf-8")) if a.config else {}
+    patch = {}
+    for item in a.sets:
+        key, sep, val = item.partition("=")
+        if not sep:
+            raise SystemExit(f"--set expects key=VALUE, got {item!r}")
+        patch[key] = _value(val)
+    if a.coins_file:
+        patch["coins_file"] = a.coins_file
+        patch["coins"] = []
+    s = StoreSettings.from_dict(base)
+    s = s.updated(patch) if patch else s
+    manifest = build_store(s)
+    print(f"store written to {s.out} ({manifest['rows']} rows, {manifest['coins']} coins)")
+    return 0
+
+
+_NO_SETTINGS = {"coins": _coins, "store": _store}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "fetch", "show", "coins"))
+    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store"))
     ap.add_argument("--preset", action="append", default=[], choices=sorted(PRESETS))
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
-    ap.add_argument("--coins-file", default="", help="fetch: text file, one symbol per line (replaces source.coins)")
+    ap.add_argument("--coins-file", default="", help="fetch, store: file of symbols, one per line (replaces the coins)")
     a = ap.parse_args(argv)
     if a.command in _NO_SETTINGS:   # commands that need no data settings
         return _NO_SETTINGS[a.command](a)
