@@ -27,5 +27,7 @@ def fetch(sym, start, end, out):
     print(sym, len(df), pd.to_datetime(df.open_time.iloc[0], unit="ms"), pd.to_datetime(df.open_time.iloc[-1], unit="ms"))
 
 if __name__ == "__main__":
-    for s in ["BTCUSDT", "ETHUSDT", "SOLUSDT"]:
+    syms = sys.argv[1].split(",") if len(sys.argv) > 1 else ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    import os; os.makedirs("data", exist_ok=True)
+    for s in syms:
         fetch(s, "2023-01", "2025-10", f"data/{s}_1h.csv")

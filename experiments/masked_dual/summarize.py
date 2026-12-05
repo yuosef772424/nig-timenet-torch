@@ -19,6 +19,8 @@ for name, runs in R["runs"].items():
         print(f"-- forecast {split}")
         for k in ["nll", "nll_base", "nll_rv", "dnll", "dnll_vs_rv", "ic", "dir_acc", "r2", "z_std", "cov68", "cov95"]:
             print(f"   {k:11s} {ms([r[split][k] for r in runs])}")
+    if "ridge" in runs[0]:
+        print(f"-- ridge baseline (last 8 returns + realised vol): val IC {ms([r['ridge']['val']['ic'] for r in runs])}  test IC {ms([r['ridge']['test']['ic'] for r in runs])}  test dir_acc {ms([r['ridge']['test']['dir_acc'] for r in runs])}")
     print("-- reconstruction (masked MSE, normalised units; mean-baseline = 1.0)")
     for k in ["train_masked_mse", "val_masked_mse", "test_masked_mse"]:
         print(f"   {k:17s} {ms([r['rec'][k] for r in runs], '{:.3f}')}")

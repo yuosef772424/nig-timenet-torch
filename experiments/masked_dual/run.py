@@ -107,21 +107,25 @@ def gnll(mu, logvar, y):
     return 0.5 * (logvar + (y - mu) ** 2 * torch.exp(-logvar)).mean()
 
 
-def train_model(data, F, seed, epochs, detach=True, bs=256, lr=1e-3, log=None):
+DEV = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def train_model(data, F, seed, epochs, detach=True, bs=256, lr=1e-3, log=None, d=64, layers=2):
     torch.manual_seed(seed); np.random.seed(seed)
     gen = torch.Generator().manual_seed(seed); rng = np.random.default_rng(seed)
-    m = DualModel(F)
+    m = DualModel(F, d=d, layers=layers).to(DEV)
+    pool = block_mask(40000, rng).to(DEV)          # pre-generated block masks, sampled per batch (fast on GPU)
     opt = torch.optim.AdamW(m.parameters(), lr=lr, weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=epochs * math.ceil(len(data["train"][1]) / bs))
-    Xtr, ytr = data["train"]; Xv, yv = data["val"]
-    vmask = block_mask(len(Xv), np.random.default_rng(123))
+    Xtr, ytr = (t.to(DEV) for t in data["train"]); Xv, yv = (t.to(DEV) for t in data["val"])
+    vmask = block_mask(len(Xv), np.random.default_rng(123)).to(DEV)
     best, best_state = 1e9, None
     for ep in range(epochs):
         m.train()
-        perm = torch.randperm(len(Xtr), generator=gen)
+        perm = torch.randperm(len(Xtr), generator=gen).to(DEV)
         for i in range(0, len(perm), bs):
             ix = perm[i:i + bs]; x, y = Xtr[ix], ytr[ix]
-            mk = block_mask(len(ix), rng)
+            mk = pool[torch.randint(0, len(pool), (len(ix),), device=DEV)]
             z_m = m.encode(x, mk)
             rec = (m.dec(z_m) - x) ** 2
             loss_rec = rec[mk].mean()
@@ -150,14 +154,14 @@ def infer(m: DualModel, X: torch.Tensor, n_masks=10, seed=7, bs=2048):
     g = np.random.default_rng(seed)
     mus, lvs, errs = [], [], []
     for i in range(0, len(X), bs):
-        x = X[i:i + bs]
+        x = X[i:i + bs].to(DEV)
         mu, lv = m.forecast(m.encode(x))
-        e = torch.zeros(len(x))
+        e = torch.zeros(len(x), device=DEV)
         for _ in range(n_masks):
-            mk = block_mask(len(x), g)
+            mk = block_mask(len(x), g).to(DEV)
             r = ((m.dec(m.encode(x, mk)) - x) ** 2).mean(-1)          # (B,W) per-candle error
             e += (r * mk).sum(1) / mk.sum(1)
-        mus.append(mu); lvs.append(lv); errs.append(e / n_masks)
+        mus.append(mu.cpu()); lvs.append(lv.cpu()); errs.append((e / n_masks).cpu())
     return torch.cat(mus).numpy(), torch.cat(lvs).numpy(), torch.cat(errs).numpy()
 
 
@@ -208,10 +212,23 @@ def pick_rule(val, thr_grid, min_trades=50):
     return bp
 
 
-def run_one(data, meta, seed, epochs, detach, log):
+def ridge_baseline(data, k=8, lam=10.0):
+    """Linear reference: ridge on the last k candles of ret_c + realised vol of the window -> next return."""
+    def feat(X):
+        X = X.numpy(); return np.concatenate([X[:, -k:, 0], np.abs(X[:, :, 0]).mean(1, keepdims=True), np.ones((len(X), 1))], 1)
+    A = feat(data["train"][0]); y = data["train"][1].numpy()
+    w = np.linalg.solve(A.T @ A + lam * np.eye(A.shape[1]), A.T @ y)
+    res = {}
+    for k_ in ["val", "test"]:
+        p = feat(data[k_][0]) @ w; yy = data[k_][1].numpy()
+        res[k_] = dict(ic=ic(p, yy), dir_acc=float((np.sign(p) == np.sign(yy)).mean()))
+    return res
+
+
+def run_one(data, meta, seed, epochs, detach, log, d=64, layers=2):
     F = data["train"][0].shape[-1]
     t0 = time.time()
-    m = train_model(data, F, seed, epochs, detach, log=log)
+    m = train_model(data, F, seed, epochs, detach, log=log, d=d, layers=layers)
     out = {}
     mean0, std0 = meta["mean"][0], meta["std"][0]
     # reference distribution of reconstruction error: train windows
@@ -263,6 +280,7 @@ def run_one(data, meta, seed, epochs, detach, log):
         nog = lambda d: np.abs(d["mu_raw"]) >= rule["thr"]
         rules["mu-only(same thr)"] = {k: trade(inf[k]["mu_raw"], inf[k]["y_raw"], nog(inf[k])) for k in ["val", "test"]}
     out["rules"] = rules
+    out["ridge"] = ridge_baseline(data)
     out["secs"] = time.time() - t0
     return out
 
@@ -272,19 +290,26 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--coins", default="BTCUSDT,ETHUSDT,SOLUSDT")
+    ap.add_argument("--d", type=int, default=64)
+    ap.add_argument("--layers", type=int, default=2)
+    ap.add_argument("--train-stride", type=int, default=2)
+    ap.add_argument("--placebo", action="store_true", help="control: shuffle the targets inside each split (no relation window->y)")
     ap.add_argument("--ablate", action="store_true", help="also run the joint (no detach) variant")
     ap.add_argument("--out", default=str(HERE / "results.json"))
     a = ap.parse_args()
-    torch.set_num_threads(4)
-    data, meta = build(a.coins.split(","))
+    torch.set_num_threads(4); print('device', DEV, flush=True)
+    data, meta = build(a.coins.split(","), train_stride=a.train_stride)
+    if a.placebo:
+        pg = torch.Generator().manual_seed(999)
+        data = {k: (X, y[torch.randperm(len(y), generator=pg)]) for k, (X, y) in data.items()}
     print("windows", meta["sizes"], "candles/coin", meta["n_candles"], flush=True)
-    res = {"meta": dict(sizes=meta["sizes"], coins=a.coins, epochs=a.epochs), "runs": {}}
+    res = {"meta": dict(sizes=meta["sizes"], coins=a.coins, epochs=a.epochs, d=a.d, layers=a.layers, placebo=a.placebo, device=str(DEV)), "runs": {}}
     variants = [("detach", True)] + ([("joint", False)] if a.ablate else [])
     for name, det in variants:
         res["runs"][name] = []
         for s in range(a.seeds):
             print(f"== {name} seed {s}", flush=True)
-            r = run_one(data, meta, s, a.epochs, det, log=print if s == 0 and name == "detach" else None)
+            r = run_one(data, meta, s, a.epochs, det, log=print if s == 0 and name == "detach" else None, d=a.d, layers=a.layers)
             print(f"   test dNLL={r['test']['dnll']:+.4f} IC={r['test']['ic']:+.4f} rec_mse={r['rec']['test_masked_mse']:.3f} ({r['secs']:.0f}s)", flush=True)
             res["runs"][name].append(r)
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
