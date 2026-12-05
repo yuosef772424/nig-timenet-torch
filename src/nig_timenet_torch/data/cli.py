@@ -19,7 +19,8 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     store  [--config FILE.json] [--set key=VALUE ...] [--coins-file FILE]
            builds the raw bar store (data/store: StoreSettings keys, e.g. out, source, workers, base_frame);
            --coins-file replaces the coins; sealed coins are dropped; a second run resumes finished coins
-    store-info --store DIR      summary of a built store: coins, rows, span, QC counts, and the coins with stale
+    store-info --store DIR [--frame F]   summary of a built store: coins, rows, span, QC counts (and the bars of
+           frame F), and the coins with stale
            (dead / flat zero-volume) bars, worst first
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
@@ -41,6 +42,7 @@ from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data.store.build import build_store
+from nig_timenet_torch.data.store.frame_view import FrameView
 from nig_timenet_torch.data.store.reader import open_store
 from nig_timenet_torch.data.store.settings import StoreSettings, read_coins_file
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
@@ -125,6 +127,10 @@ def _store_info(a) -> int:
         for k, v in r["qc"].items():
             totals[k] = totals.get(k, 0) + v
     print("qc bars: " + ", ".join(f"{k} {v:,}" for k, v in sorted(totals.items())))
+    if a.frame:
+        fv = FrameView(st, a.frame)
+        print(f"frame {a.frame}: {fv.n:,} full bars; marked: "
+              + ", ".join(f"{k} {int(fv.qc(k).sum()):,}" for k in sorted(m["qc"])))
     stale = sorted(((r["qc"].get("stale", 0), n) for n, r in report.items() if r["qc"].get("stale", 0)), reverse=True)
     print(f"{len(stale)} coins with stale bars (name, stale bars / rows, last real trade):")
     for k, n in stale:
@@ -145,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
     ap.add_argument("--store", default="", help="store-info: the store folder")
+    ap.add_argument("--frame", default="", help="store-info: also count the bars of this frame (e.g. 4h)")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
     ap.add_argument("--coins-file", default="", help="fetch, store: file of symbols, one per line (replaces the coins)")

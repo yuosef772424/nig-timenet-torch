@@ -24,6 +24,8 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
 - `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.build.build_store(reporter)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.columns.Bars(resolver)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.frame_view.FrameView(frame)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
 - `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`
 - `nig_timenet_torch.data.store.settings.StoreSettings(coins)`: `<new>` -> `()`

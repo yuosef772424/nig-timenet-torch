@@ -49,7 +49,8 @@ def test_real_components_mark_the_dead_tail_and_resample(tmp_path, capsys):
     assert len(hour["ts"]) == 240 and hour["high"][0] == base["high"][:4].max() and hour["volume"][1] == base[
         "volume"][4:8].sum()
     capsys.readouterr()
-    assert main(["store-info", "--store", str(out)]) == 0
+    assert main(["store-info", "--store", str(out), "--frame", "4h"]) == 0
     text = capsys.readouterr().out
-    assert "2 coins, 2,240 rows of 15m" in text and "1 coins with stale bars" in text
+    assert "2 coins, 2,240 rows of 15m" in text and "frame 4h: 140 full bars; marked:" in text
+    assert "stale 50" in text and "1 coins with stale bars" in text
     assert "DEADXUSDT: 800 / 1,280, last real trade 2024-01-05 23:45" in text

@@ -13,7 +13,7 @@ import pandas as pd
 
 from nig_timenet_torch.data.sources import normalize_tf
 
-__all__ = ["frame_ms", "resample"]
+__all__ = ["frame_ms", "full_buckets", "resample"]
 
 _DAY_MS = 86_400_000
 _SUM = ("volume", "quote_volume", "trades", "taker_buy_volume", "taker_buy_quote_volume")
@@ -30,31 +30,41 @@ def frame_ms(frame: str) -> int:
     return ms
 
 
-def resample(cols: dict, base_ms: int, frame: str) -> dict:
-    """Base bars (dict of arrays, `ts` in ms) -> the bars of `frame`; see the module card."""
+def full_buckets(ts: np.ndarray, base_ms: int, frame: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """(on, starts, full, step): `on` = on-grid rows; over ts[on], `starts` = first row of every epoch bucket and
+    `full` = buckets holding all step/base bars. The one bucket rule of `resample` and of frame QC masks."""
     step = frame_ms(frame)
     base_ms = int(base_ms)
-    if step == base_ms:
-        return cols
     if step < base_ms:
         raise ValueError(f"frame {frame!r} is finer than the base ({base_ms} ms): bars cannot be split")
     if step % base_ms:
         raise ValueError(f"frame {frame!r} is not a whole multiple of the base ({base_ms} ms)")
     if step % _DAY_MS and _DAY_MS % step:
         raise ValueError(f"frame {frame!r} must divide one day or be a whole number of days")
-    ts = np.asarray(cols["ts"], dtype="int64")
+    ts = np.asarray(ts, dtype="int64")
     on = ts % base_ms == 0
+    t = ts[on]
+    if len(t) == 0:
+        return on, np.zeros(0, dtype=np.int64), np.zeros(0, dtype=bool), step
+    bucket = t // step
+    starts = np.r_[0, np.flatnonzero(np.diff(bucket)) + 1]
+    counts = np.diff(np.r_[starts, len(t)])
+    # a full count of unique on-grid bars in one bucket == every slot present (ts sorted and unique)
+    return on, starts, counts == step // base_ms, step
+
+
+def resample(cols: dict, base_ms: int, frame: str) -> dict:
+    """Base bars (dict of arrays, `ts` in ms) -> the bars of `frame`; see the module card."""
+    if frame_ms(frame) == int(base_ms):
+        return cols
+    on, starts, full, step = full_buckets(cols["ts"], base_ms, frame)
     if not on.all():
         cols = {k: np.asarray(v)[on] for k, v in cols.items()}
-        ts = ts[on]
-    want = step // base_ms
+    ts = np.asarray(cols["ts"], dtype="int64")
     if len(ts) == 0:
         return {k: np.asarray(v)[:0] for k, v in cols.items()}
-    bucket = ts // step
-    starts = np.r_[0, np.flatnonzero(np.diff(bucket)) + 1]
     counts = np.diff(np.r_[starts, len(ts)])
-    full = counts == want
-    # a full count of unique on-grid bars in one bucket == every slot present (ts sorted and unique)
+    bucket = ts // step
     s, e = starts[full], (starts + counts - 1)[full]
     out = {"ts": bucket[s] * step}
     for k, v in cols.items():
