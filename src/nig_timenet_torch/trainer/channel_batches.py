@@ -1,7 +1,7 @@
 """channel_batches: the trainer's (x, y) of one role read from a DataChannel instead of one big CPU tensor.
 
 PURPOSE:  `channel_rows(channel, positions, label_map, ...) -> (ChannelX, y)`: a lazy x gathering each batch from the
-          channel (optional time / coin channels) and label tensors, for `Trainer.fit`; `fit_inputs` bounds x for scalers.
+          channel (optional time / coin channels) and label tensors, for `Trainer.fit`; `fit_inputs` bounds x for fits.
 TAGS:     channel batches, data channel, trainer, lazy x, batch source, label map, tensor path, group ids, P8
 PITFALLS: label_map values are "output" or "output:transform" (TRANSFORMS: positive = 1.0 where > 0); the time / coin
           channel ids are ranks over the whole channel index (a group id, not the dataset's time_ids values);
