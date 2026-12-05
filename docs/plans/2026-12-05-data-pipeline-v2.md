@@ -82,7 +82,7 @@ schedules; eval: reports). A component is ONE file that holds:
 class RsiParams:
     length: int = 14
 
-@COLUMNS.register("rsi", params=RsiParams, kind="osc_0_100", warmup=lambda p: p.length, look="past", version=1)
+@COLUMNS.register("rsi", params=RsiParams, kind="osc_0_100", warmup=lambda p: p.length, look="past")
 def rsi(bars: Bars, p: RsiParams) -> np.ndarray:   # bars: this coin's raw base + already computed columns
     ...
 ```
@@ -342,3 +342,24 @@ go stale.
 
 Cost: these are small when built in at the start (mostly declarations and generated listings in P1-P3, the table
 axis in P2); about one more session in total. Added later they would each need a refactor of every component.
+
+## 15. Cost of the rules per change (round 8: do they make an update harder or easier?)
+
+Per-change cost of each rule, and what it saves; the two items marked "changed" lower the cost further.
+
+| Rule | Cost when adding / changing something | What it saves |
+|---|---|---|
+| Component = one file + one catalogue line | none beyond writing the code (~15-30 lines for an indicator) | today: a settings field, the code module, often the kind prefix table and the exclude list, then a full artifact rebuild |
+| Declarations (kind, warm-up, look) | ~1 line | the normaliser, the index and the leakage check read them; nothing to wire by hand |
+| Version | **changed: no manual version.** The fingerprint holds a hash of the component's source, so an edited component is recomputed by itself (a cosmetic edit recomputes one column: seconds) | forgetting to bump a version can no longer serve stale data |
+| Generated tests (leakage, shape, warm-up, CPU == GPU) | none; a failure message names the component and the fix | writing those tests per feature |
+| Generated docs / dependency graph | none | hand-written lists that go stale |
+| Strict settings (unknown keys raise) | rarely a fix of a typo | silent wrong runs (TF C2: 19 dead keys) |
+| Base settings + patch | none | copied blocks drifting between experiments |
+| Dependency depth cap | almost never triggers; a deeper chain needs one line of reason | hidden cascades |
+| Usage report | none per change; read at R-REVIEW only | dead code piling up |
+| Touched file follows the new structure | the ONE real cost: a small fix in a not-yet-converted module first converts that module (once per module) | the old and new structures living side by side for ever; P3 converts the data families in bulk so few old files remain |
+| Scaffold | **changed: `python -m tools.new_component <kind> <name>`** writes the file with its params class, declarations and registration, and adds the catalogue line | the boilerplate is never typed by hand (P1) |
+
+Net: the cost is paid once in P1-P3 (the pattern, the generators, the bulk conversion); afterwards an addition is one
+file written from the scaffold, and a change to frame / window / stride / coins / split is a settings edit.
