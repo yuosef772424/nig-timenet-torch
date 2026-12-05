@@ -1,0 +1,22 @@
+# D-055 — Data pipeline v2 plan (bar store, sample index, batches on the device)
+
+Date: 2026-12-05
+Owner decision: the owner's messages of 2026-12-05 (the data pipeline v2 plan, `docs/plans/2026-12-05-data-pipeline-v2.md`, rounds 1-8; "start with the download, then stage P1").
+Why: stage P1 adds the data-channel contract, the self-registering components and the TensorChannel; the 15m download needed a downloader that lists the archive and reports per coin (plan F3-F5: the old vision walk asked for every month since 1970 with a 30-request daily fallback per missing month, and one failing coin stopped the whole download). Nothing here changes a result of an existing run.
+
+## What changes behaviour
+- Every key below is NEW (`<new>`): a class or function that did not exist before. Code that never calls them behaves as before. `fetch_all(report=None)` prints one line per coin and a summary (the old call printed nothing; its return value is unchanged except that a failing coin now maps to -1 instead of raising).
+- Other behaviour changes of the downloader (no default involved): the vision source requests only the monthly zips the archive lists, and daily zips only for the current UTC month and the one before it; a coin that raises no longer stops the others; a new file is written to `<file>.tmp` and replaced into place. Restore: none needed (no run depends on the old request pattern).
+
+- `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
+- `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
+- `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(extra)`: `<new>` -> `()`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(normalizer)`: `<new>` -> `''`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(store_fingerprint)`: `<new>` -> `''`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(timeframes)`: `<new>` -> `()`
+- `nig_timenet_torch.core.data_channel.SampleIndex(roles)`: `<new>` -> `{}`
+- `nig_timenet_torch.core.data_channel.check_channel(n_rows)`: `<new>` -> `8`
+- `nig_timenet_torch.core.data_channel.check_channel(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`

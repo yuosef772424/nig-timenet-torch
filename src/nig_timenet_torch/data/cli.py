@@ -73,6 +73,16 @@ def read_coins_file(path: str) -> list[str]:
     return [ln for ln in lines if ln]
 
 
+def _coins(a) -> int:
+    if not a.from_artifact:
+        raise SystemExit("coins needs --from-artifact DIR")
+    print("\n".join(artifact_coins(a.from_artifact)))
+    return 0
+
+
+_NO_SETTINGS = {"coins": _coins}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -83,11 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
     ap.add_argument("--coins-file", default="", help="fetch: text file, one symbol per line (replaces source.coins)")
     a = ap.parse_args(argv)
-    if a.command == "coins":
-        if not a.from_artifact:
-            raise SystemExit("coins needs --from-artifact DIR")
-        print("\n".join(artifact_coins(a.from_artifact)))
-        return 0
+    if a.command in _NO_SETTINGS:   # commands that need no data settings
+        return _NO_SETTINGS[a.command](a)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     s = settings_from_args(a.preset, a.config, a.sets)
     if a.command == "show":
