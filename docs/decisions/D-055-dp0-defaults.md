@@ -12,6 +12,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - Stage P2 (`data/store/`, spec `docs/plans/2026-12-05-p2-store-spec.md`): every `StoreSettings`, source and QC params default is new. `StaleParams(min_run_hours=168.0)` is the owner-approved threshold of the TF project (its D-010); `CsvFilesParams` defaults are the downloader's layout (`candles/{name}.csv.gz`); `StoreSettings(qc=())` means every catalog check; `keep_parts=True` keeps the per-coin parts so a rebuild resumes. The archive pads delisted coins with flat zero-volume months (OMGUSDT 2026-10: 2,976 bars): they are kept in the store and marked by `stale`.
 
 - Stage P3 (C1, spec `docs/plans/2026-12-05-p3-p6-spec.md`): the column engine (`ensure(workers=1, report=print)`) and `IndicatorParams(name='rsi', value=14)` are new; a column file's fingerprint holds the store source and its coin layout, so adding a coin recomputes the columns (rows shift). Verified on the two-coin real store: 4 columns x 442,724 rows in 0.2 s, cached on the second call.
+- Stage P4 (D1, D2a): `IndexSettings` defaults (frame 4h, epoch grid, embargo None = max(window, stats_bars) + horizon, qc_skip of the dead / bad bars, gap_free) and `build_samples` are new. Verified on the two-coin real store (4h, window 32, stats_bars 64, horizon 2): train 4,736 / val 504 / test 1,062 samples; the delisted LINAUSDT is absent from test (its bars after 2025-03-27 are stale); the last test anchor is 2026-09-30 16:00 (target ends at the seal); val and test start one embargo (11 days) after the previous role.
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -31,7 +32,21 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(name)`: `<new>` -> `'rsi'`
 - `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(value)`: `<new>` -> `14`
 - `nig_timenet_torch.data.store.frame_view.FrameView(frame)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.IndexSettings(coins)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.index.IndexSettings(embargo)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.IndexSettings(filters)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.index.IndexSettings(frame)`: `<new>` -> `'4h'`
+- `nig_timenet_torch.data.store.index.IndexSettings(gap_free)`: `<new>` -> `True`
+- `nig_timenet_torch.data.store.index.IndexSettings(grid_anchor)`: `<new>` -> `'1970-01-01'`
+- `nig_timenet_torch.data.store.index.IndexSettings(qc_skip)`: `<new>` -> `('stale', 'bad_ohlc', 'bad_volume', 'off_grid')`
+- `nig_timenet_torch.data.store.index.IndexSettings(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.index.build_index(filters)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.build_index(warmup)`: `<new>` -> `0`
 - `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
+- `nig_timenet_torch.data.store.sample_set.build_samples(inputs)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.sample_set.build_samples(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.sample_set.build_samples(targets)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.sample_set.build_samples(workers)`: `<new>` -> `1`
 - `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`
 - `nig_timenet_torch.data.store.settings.StoreSettings(coins)`: `<new>` -> `()`
 - `nig_timenet_torch.data.store.settings.StoreSettings(coins_file)`: `<new>` -> `''`
