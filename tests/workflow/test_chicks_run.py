@@ -13,6 +13,7 @@ from nig_timenet_torch.data_io.target_codec import ReturnCodec
 from nig_timenet_torch.workflow import chicks_run
 from nig_timenet_torch.workflow import run as steps
 from nig_timenet_torch.workflow.chicks_run import CALIBRATORS_JSON, ChicksSettings, run_chicks
+from nig_timenet_torch.workflow.run_summary import SUMMARY, write_summary
 from nig_timenet_torch.workflow.settings import RunSettings
 from tests.contract_doc import DATASET_DIR
 from tests.data_io.helpers import write_manifest
@@ -72,6 +73,8 @@ def test_run_chicks_writes_the_report_files_of_a_finished_run(finished, capsys):
         saved = json.loads((out / CALIBRATORS_JSON).read_text(encoding="utf-8"))
         assert set(saved) == set(res["calibrators"])
     assert run.extra["chicks"] is res
+    summary = write_summary(run)        # the report holds DataFrames: the JSON summary must leave it out (PR #82 CI)
+    assert "chicks" not in summary and (run.out / SUMMARY).is_file()
 
 
 @pytest.mark.slow
