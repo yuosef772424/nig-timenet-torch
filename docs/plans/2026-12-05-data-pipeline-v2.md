@@ -254,3 +254,35 @@ Run speed:
 9. Later, measured first: compute the simple per-bar columns (log moves, returns, ranges) in torch on the GPU over a
    (coins, bars) tensor at build time; mixed precision in the trainer is a model change (rule C6), not part of this
    plan.
+
+## 12. Quality (round 5: proposed to the owner, ranked by value; each lands in the stage named)
+
+1. **Leakage is tested by construction (P1 conformance, P4).** One generic check run on EVERY registered component and
+   channel: change any bar after the anchor's time (and every row outside the train index for `fit`) and assert the
+   batch, the columns and the normaliser state of that anchor do not change. One guard for the whole class (rule B3)
+   instead of a test per feature.
+2. **A column declares its kind and warm-up at registration (P3).** The normaliser kind comes from the column's own
+   declaration (price level, return, oscillator 0-100, ...), not from its name prefix: in the TF code an unknown
+   prefix fell back silently to a default kind (TF `data/normalize.py` PITFALLS); here an undeclared kind raises. The
+   declared warm-up tells the index builder which anchors are not yet valid: no NaN is filled silently.
+3. **Raw data quality control at ingestion (P2).** Per coin: gaps, duplicate times, off-grid times, OHLC consistency
+   (low <= open, close <= high), price spikes that revert at once (bad ticks), zero-volume / unchanged-price tails of
+   dead coins (TF `research/stale_bars`). Bad bars are kept as-is in the raw store and marked in a QC mask column; the
+   index skips them by a filter component, so the decision is visible and reversible. A QC report per build.
+4. **Point-in-time universe (P4).** A coin enters the index only from its listing and leaves at its last real bar;
+   liquidity filters use only volume up to the anchor; cross-coin columns use only the coins that had data at that
+   time. Removes survivorship bias.
+5. **Honest labels (P4).** Path targets on 15m mark a 15m bar that touches both barriers as ambiguous (order unknown
+   even there) instead of guessing; every target prints its base rates per split and its trivial baselines (rule C1).
+   The embargo is max(window, stats_bars) + horizon, so the normalisation span cannot cross a split boundary.
+6. **Reproducibility (P1, P6).** Every component has a version; a column's fingerprint holds its code version, params
+   and inputs; the run identity records the store, index and normaliser fingerprints; lazy and prepared modes give
+   identical batches on the same index (test); CPU and GPU agree on the probe.
+7. **Live = training (P8).** A test builds the live batch of the newest bar and the training batch of the same anchor
+   and asserts they are equal.
+8. **A data report per build (P2-P4):** coverage per coin, QC flags, rows and distinct days per split and stride,
+   label balance, store and device sizes; written next to the store, so a session reads it instead of re-deriving.
+9. **Later (model work, its own card):** sample weights by label uniqueness when strides overlap.
+
+Cost: items 1-8 add about 1-2 sessions in total (mostly tests in P1, P2 and P4); they replace checks that today are
+spread over several modules or are missing.
