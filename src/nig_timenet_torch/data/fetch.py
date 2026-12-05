@@ -3,8 +3,9 @@
 PURPOSE: Download raw candles (Binance USDT-perpetual API and the public data.binance.vision archive) into the
     layout the old project reads.
 TAGS: fetch, binance, klines, csv layout, asset registry, resume
-PITFALLS: network code, not exercised by CI (tests use a fake Http); files resume from the last row, so a corrupt
-    last row must be removed by hand.
+PITFALLS: network code, not exercised by CI (tests use a fake Http); a NEW file is written to <file>.tmp and replaced
+    into place (a crash leaves no half file); appending on resume is not atomic: a corrupt last row of a resumed file
+    must be removed by hand; vision lists the archive first, so a coin it does not list is skipped, not probed.
 
 Download raw candles into the layout crypto-signal-prediction reads, with the same file and column names:
 
@@ -14,15 +15,20 @@ Download raw candles into the layout crypto-signal-prediction reads, with the sa
 
 Two sources, the same two the reference tools use: the live USDT-perpetual futures API (fapi.binance.com
 ``/fapi/v1/klines``) and the public archive data.binance.vision (monthly zips, daily zips for the open month).
-Both resume from the last row already in a file. All network access goes through ``Http`` so tests inject a fake.
+Both resume from the last row already in a file. The vision source lists the monthly zips that exist (S3 listing) and
+asks for daily zips only after the last listed month. All network access goes through ``Http`` so tests inject a fake.
 """
 
 import csv
 import gzip
 import io
+import json
 import os
+import time
+import xml.etree.ElementTree as ET
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import pandas as pd
@@ -33,7 +39,7 @@ from nig_timenet_torch.data.settings import SourceSettings
 
 __all__ = ["CSV_HEADER", "Http", "VISION_MONTHLY", "archive_tag", "monthly_url", "daily_url", "unzip_first",
            "kline_row", "fmt_dt", "raw_path", "fetch_symbol", "fetch_all", "update_registry", "file_stats",
-           "read_registry", "vision_klines", "recent_klines"]
+           "read_registry", "vision_klines", "recent_klines", "vision_months"]
 
 CSV_HEADER = ["timestamp", "datetime_utc", *OHLCV_COLUMNS, QUOTE_VOLUME_COL, "trades",
               "taker_buy_volume", "taker_buy_quote_volume"]
@@ -43,6 +49,8 @@ VISION = "https://data.binance.vision"
 #: (``data.vision_slice`` uses these helpers too; ``nig_backtest`` keeps its own copy on purpose)
 VISION_MONTHLY = f"{VISION}/data/futures/um/monthly/klines"
 VISION_DAILY = f"{VISION}/data/futures/um/daily/klines"
+#: the S3 listing endpoint of the same bucket (which monthly zips exist)
+VISION_LIST = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 PAGE = 1500
 REGISTRY_COLUMNS = ["name", "status", "onboard_date_utc", "first_candle_utc", "last_candle_utc", "interval",
                     "n_candles", "n_gaps", "missing_candles", "max_gap_hours", "zero_volume_candles",
@@ -80,8 +88,8 @@ def raw_path(s: SourceSettings, name: str) -> Path:
     return Path(s.root) / s.raw_dir / s.pattern.format(name=name, interval=s.interval)
 
 
-def _open_text(path: Path, mode: str):
-    if str(path).endswith(".gz"):
+def _open_text(path: Path, mode: str, gz: bool | None = None):
+    if str(path).endswith(".gz") if gz is None else gz:
         return gzip.open(path, mode + "t", newline="", encoding="utf-8")
     return open(path, mode, newline="", encoding="utf-8")
 
@@ -98,13 +106,18 @@ def _last_ts(path: Path) -> int | None:
 
 
 def _append(path: Path, rows: list[list]) -> None:
+    """Append to an existing file; a new file is written to ``<file>.tmp`` and replaced into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
-    with _open_text(path, "a") as f:
+    target = path.with_name(path.name + ".tmp") if new else path
+    gz = str(path).endswith(".gz")
+    with _open_text(target, "a", gz) as f:
         w = csv.writer(f)
         if new:
             w.writerow(CSV_HEADER)
         w.writerows(rows)
+    if new:
+        os.replace(target, path)
 
 
 def _ms(text: str) -> int:
@@ -160,17 +173,54 @@ def _zip_rows(blob: bytes | None) -> list[list]:
     return [kline_row(r) for r in csv.reader(io.StringIO(text)) if r and r[0].isdigit()]
 
 
-def _vision_rows(http: Http, symbol: str, interval: str, lo: int, hi: int) -> list[list]:
+def vision_months(symbol: str, interval: str, http: Http) -> list[pd.Period]:
+    """The months whose monthly zip exists in the archive (S3 listing, ``.CHECKSUM`` keys ignored), ascending."""
+    prefix = f"data/futures/um/monthly/klines/{symbol}/{interval}/"
+    stem = f"{symbol}-{interval}-"
+    months, marker = set(), ""
+    while True:
+        url = f"{VISION_LIST}?prefix={prefix}&delimiter=/" + (f"&marker={marker}" if marker else "")
+        blob = http.get_bytes(url)
+        if blob is None:
+            break
+        root = ET.fromstring(blob)
+        keys = [e.text or "" for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "Key"]
+        for key in keys:
+            name = key.rsplit("/", 1)[-1]
+            if name.startswith(stem) and name.endswith(".zip"):
+                try:
+                    months.add(pd.Period(name[len(stem):-4], freq="M"))
+                except ValueError:
+                    continue
+        truncated = any(e.tag.rsplit("}", 1)[-1] == "IsTruncated" and (e.text or "").strip() == "true"
+                        for e in root.iter())
+        if not truncated or not keys:
+            break
+        marker = keys[-1]
+    return sorted(months)
+
+
+def _vision_fetch(http: Http, symbol: str, interval: str, lo: int, hi: int) -> tuple[list[list], bool]:
+    """(rows, listed): the listed monthly zips overlapping [lo, hi), plus daily zips of the months after the last
+    listed one (the still-open month). ``listed`` is False when the archive has no monthly zip of the coin."""
+    listed = vision_months(symbol, interval, http)
+    if not listed or hi <= lo:
+        return [], bool(listed)
+    first, last = pd.Timestamp(lo, unit="ms").to_period("M"), pd.Timestamp(hi - 1, unit="ms").to_period("M")
     rows = []
-    for month in pd.period_range(pd.Timestamp(lo, unit="ms"), pd.Timestamp(hi - 1, unit="ms"), freq="M"):
-        blob = http.get_bytes(monthly_url(symbol, interval, month))
-        if blob is not None:
-            rows.extend(_zip_rows(blob))
-            continue
+    for month in listed:
+        if first <= month <= last:
+            rows.extend(_zip_rows(http.get_bytes(monthly_url(symbol, interval, month))))
+    for month in pd.period_range(max(first, listed[-1] + 1), last, freq="M"):
         for day in pd.date_range(month.start_time, month.end_time.normalize(), freq="D"):
-            blob = http.get_bytes(daily_url(symbol, interval, month, day.day))
-            rows.extend(_zip_rows(blob))
-    return rows
+            if (day + pd.Timedelta(days=1)).value // 1_000_000 <= lo or day.value // 1_000_000 >= hi:
+                continue
+            rows.extend(_zip_rows(http.get_bytes(daily_url(symbol, interval, month, day.day))))
+    return rows, True
+
+
+def _vision_rows(http: Http, symbol: str, interval: str, lo: int, hi: int) -> list[list]:
+    return _vision_fetch(http, symbol, interval, lo, hi)[0]
 
 
 def vision_klines(symbol: str, interval: str, start, end, http: Http | None = None) -> pd.DataFrame:
@@ -231,21 +281,27 @@ def _utc(t) -> pd.Timestamp:
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
 
-def fetch_symbol(s: SourceSettings, name: str, http: Http | None = None) -> int:
-    """Download `name` (resuming after the last stored row); returns how many rows were added."""
-    http = http or Http()
+def _fetch_symbol(s: SourceSettings, name: str, http: Http) -> tuple[int, int | None, int | None, bool]:
+    """(rows added, first ts, last ts, in_archive); in_archive is False only for a vision coin the archive lacks."""
     path = raw_path(s, name)
     last = _last_ts(path)
     lo = max(_ms(s.start), (last + 1) if last is not None else 0)
     hi = _ms(s.end) or 2 ** 62
-    fn = _futures_rows if s.fetch == "futures" else _vision_rows
-    if fn is _vision_rows:
+    listed = True
+    if s.fetch == "futures":
+        rows = _futures_rows(http, name, s.interval, lo, hi)
+    else:
         hi = min(hi, int(pd.Timestamp.now(tz="UTC").timestamp() * 1000))
-    rows = [r for r in fn(http, name, s.interval, lo, hi) if lo <= r[0] < hi]
-    rows.sort(key=lambda r: r[0])
+        rows, listed = _vision_fetch(http, name, s.interval, lo, hi)
+    rows = sorted((r for r in rows if lo <= r[0] < hi), key=lambda r: r[0])
     if rows:
         _append(path, rows)
-    return len(rows)
+    return len(rows), (rows[0][0] if rows else None), (rows[-1][0] if rows else None), listed
+
+
+def fetch_symbol(s: SourceSettings, name: str, http: Http | None = None) -> int:
+    """Download `name` (resuming after the last stored row); returns how many rows were added."""
+    return _fetch_symbol(s, name, http or Http())[0]
 
 
 def file_stats(path: Path, interval_ms: int) -> dict:
@@ -313,12 +369,45 @@ def update_registry(s: SourceSettings, names: list[str]) -> int:
     return len(rows)
 
 
-def fetch_all(s: SourceSettings, names: list[str], http: Http | None = None) -> dict[str, int]:
-    """Download every coin of `names` (`s.fetch` picks the source) and refresh the registry."""
+def _print_flush(line: str) -> None:
+    print(line, flush=True)
+
+
+def fetch_all(s: SourceSettings, names: list[str], http: Http | None = None,
+              report: Callable[[str], None] | None = None) -> dict[str, int]:
+    """Download every coin of `names` (`s.fetch` picks the source) and refresh the registry.
+
+    One report line per finished coin (``report``, default print) and a summary; a coin that raises is recorded
+    (-1 in the result) and does not stop the others."""
     if s.fetch not in ("futures", "vision"):
         raise ValueError(f"SourceSettings.fetch must be 'futures' or 'vision', got {s.fetch!r}")
-    http = http or Http()
-    with ThreadPoolExecutor(max_workers=max(1, min(s.fetch_workers, len(names)))) as pool:
-        added = dict(zip(names, pool.map(lambda n: fetch_symbol(s, n, http), names), strict=True))
-    update_registry(s, names)
-    return added
+    http, report = http or Http(), report or _print_flush
+    total, added, failed, empty = len(names), {}, [], 0
+
+    def job(name: str):
+        t0 = time.monotonic()
+        return (*_fetch_symbol(s, name, http), time.monotonic() - t0)
+
+    with ThreadPoolExecutor(max_workers=max(1, min(s.fetch_workers, total))) as pool:
+        futures = {pool.submit(job, n): n for n in names}
+        for i, fut in enumerate(as_completed(futures), 1):
+            name, tag = futures[fut], f"[{i}/{total}]"
+            try:
+                n, first, last, listed, secs = fut.result()
+            except Exception as e:   # one coin must not stop the rest
+                added[name] = -1
+                failed.append(name)
+                report(f"{tag} !! {name}: error {type(e).__name__}: {e}")
+                continue
+            added[name] = n
+            if n:
+                report(f"{tag} ok {name}: +{n:,} rows ({fmt_dt(first)[:16]} .. {fmt_dt(last)[:16]} UTC) {secs:.1f} s")
+            else:
+                empty += 1
+                report(f"{tag} -- {name}: " + ("no new rows" if listed else "not in the archive"))
+    ok = [n for n in names if added.get(n, -1) >= 0]
+    update_registry(s, ok)
+    report(f"done {total - empty - len(failed)}, empty {empty}, failed {len(failed)}")
+    if failed:
+        report("exclude: " + json.dumps(sorted(failed)))
+    return {n: added[n] for n in names}

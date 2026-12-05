@@ -13,12 +13,14 @@ from nig_timenet_torch.data.fetch import (
     CSV_HEADER,
     FAPI,
     VISION,
+    VISION_LIST,
     Http,
     fetch_all,
     kline_row,
     raw_path,
     read_registry,
     update_registry,
+    vision_months,
 )
 from nig_timenet_torch.data.settings import SourceSettings
 from nig_timenet_torch.data.sources import make_loader, resolve_coins, synthetic_market
@@ -59,6 +61,31 @@ def zip_of(rows, header=True):
     with zipfile.ZipFile(out, "w") as z:
         z.writestr("data.csv", buf.getvalue())
     return out.getvalue()
+
+
+def listing(symbol, interval, months, truncate_at=None):
+    """Fake S3 listing answers {url: xml}: monthly zips + their .CHECKSUM keys; optionally paged (1 key a page)."""
+    pre = f"data/futures/um/monthly/klines/{symbol}/{interval}/"
+    keys = [f"{pre}{symbol}-{interval}-{m}.zip{ext}" for m in months for ext in ("", ".CHECKSUM")]
+
+    def xml(chunk, more):
+        body = "".join(f"<Contents><Key>{k}</Key><Size>1</Size></Contents>" for k in chunk)
+        return (f'<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+                f"<IsTruncated>{'true' if more else 'false'}</IsTruncated>{body}</ListBucketResult>").encode()
+
+    base = f"{VISION_LIST}?prefix={pre}&delimiter=/"
+    if not truncate_at:
+        return {base: xml(keys, False)}
+    out, marker = {}, ""
+    for i in range(0, len(keys), truncate_at):
+        chunk = keys[i:i + truncate_at]
+        out[base + (f"&marker={marker}" if marker else "")] = xml(chunk, i + truncate_at < len(keys))
+        marker = chunk[-1]
+    return out
+
+
+def ms_of(day):
+    return int(pd.Timestamp(day, tz="UTC").timestamp() * 1000)
 
 
 def settings(tmp_path, **kw):
@@ -128,7 +155,8 @@ def test_vision_download_monthly_then_daily(tmp_path):
     jan = [r for r in klines(24 * 31, start=int(pd.Timestamp("2024-01-01", tz="UTC").timestamp() * 1000))]
     feb_day1 = klines(24, start=int(pd.Timestamp("2024-02-01", tz="UTC").timestamp() * 1000))
     base = f"{VISION}/data/futures/um"
-    zips = {f"{base}/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip": zip_of(jan),
+    zips = {**listing("AAAUSDT", "1h", ["2024-01"]),
+            f"{base}/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip": zip_of(jan),
             f"{base}/daily/klines/AAAUSDT/1h/AAAUSDT-1h-2024-02-01.zip": zip_of(feb_day1, header=False)}
     s = settings(tmp_path, fetch="vision", start="2024-01-01", end="2024-02-02")
     assert fetch_all(s, ["AAAUSDT"], FakeHttp([], zips)) == {"AAAUSDT": 24 * 31 + 24}
@@ -192,3 +220,76 @@ def test_resample_ohlcv_combines_bars_and_keeps_only_full_ones():
     assert resample_ohlcv(df, "1h") is df  # the base timeframe is a no-op, same object
     with pytest.raises(ValueError, match="cannot be split"):
         resample_ohlcv(df, "30min")  # a target finer than the base can never be built
+
+
+def test_vision_months_parses_listing_pages_and_skips_checksums():
+    http = FakeHttp([], listing("AAAUSDT", "15m", ["2024-06", "2024-07", "2024-09"], truncate_at=2))
+    assert vision_months("AAAUSDT", "15m", http) == [pd.Period(m, freq="M") for m in ("2024-06", "2024-07", "2024-09")]
+    assert len(http.calls) == 3 and "&marker=" in http.calls[1][0]
+    assert vision_months("ZZZUSDT", "15m", FakeHttp([], {})) == []
+
+
+def vision_fixture(tmp_path, months, daily_days=(), **kw):
+    base = f"{VISION}/data/futures/um"
+    zips = listing("AAAUSDT", "1h", months)
+    for m in months:
+        zips[f"{base}/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-{m}.zip"] = zip_of(klines(24, start=ms_of(f"{m}-01")))
+    for d in daily_days:
+        zips[f"{base}/daily/klines/AAAUSDT/1h/AAAUSDT-1h-{d}.zip"] = zip_of(klines(24, start=ms_of(d)), header=False)
+    return settings(tmp_path, fetch="vision", **kw), FakeHttp([], zips)
+
+
+def test_vision_requests_only_listed_months_and_daily_after_the_last(tmp_path):
+    s, http = vision_fixture(tmp_path, ["2024-03", "2024-05"], ["2024-06-01"], start="2024-01-01", end="2024-06-03")
+    lines = []
+    assert fetch_all(s, ["AAAUSDT"], http, report=lines.append) == {"AAAUSDT": 72}
+    urls = [c[0] for c in http.calls if c[0].startswith(VISION)]
+    assert urls[:2] == [f"{VISION}/data/futures/um/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-{m}.zip"
+                        for m in ("2024-03", "2024-05")]
+    assert all("/daily/" in u and "2024-06-" in u for u in urls[2:]) and len(urls) == 4   # day 1, 2 (day 3 is >= hi)
+    assert not any("2024-04" in u or "2024-01" in u or "2024-02" in u for u in urls)      # no gap/leading fallback
+    assert lines[0].startswith("[1/1] ok AAAUSDT: +72 rows (2024-03-01 00:00 .. 2024-06-01 23:00 UTC) ")
+    assert lines[1] == "done 1, empty 0, failed 0"
+
+
+def test_vision_months_outside_the_window_are_not_requested(tmp_path):
+    s, http = vision_fixture(tmp_path, ["2024-03", "2024-05"], start="2024-05-01", end="2024-05-20")
+    assert fetch_all(s, ["AAAUSDT"], http, report=lambda _: None) == {"AAAUSDT": 24}
+    assert [c[0] for c in http.calls if "monthly/klines/AAAUSDT/1h/AAAUSDT" in c[0]] == [
+        f"{VISION}/data/futures/um/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-05.zip"]
+
+
+def test_vision_coin_not_listed_gives_no_rows_and_a_line(tmp_path):
+    s = settings(tmp_path, fetch="vision", start="2024-01-01", end="2024-03-01")
+    http, lines = FakeHttp([], {}), []
+    assert fetch_all(s, ["AAAUSDT"], http, report=lines.append) == {"AAAUSDT": 0}
+    assert len(http.calls) == 1                                                            # only the listing
+    assert lines[0] == "[1/1] -- AAAUSDT: not in the archive" and lines[1] == "done 0, empty 1, failed 0"
+    assert not raw_path(s, "AAAUSDT").exists()
+
+
+class Boom(FakeHttp):
+    def get_json(self, url, params=None):
+        if params["symbol"] == "BADUSDT":
+            raise RuntimeError("boom")
+        return super().get_json(url, params)
+
+
+def test_one_failing_coin_does_not_stop_the_others(tmp_path):
+    s = SourceSettings(root=str(tmp_path), coins=("AAAUSDT", "BADUSDT", "CCCUSDT"), fetch="futures")
+    lines = []
+    out = fetch_all(s, ["AAAUSDT", "BADUSDT", "CCCUSDT"], Boom(klines(10)), report=lines.append)
+    assert out == {"AAAUSDT": 10, "BADUSDT": -1, "CCCUSDT": 10}
+    assert any("!! BADUSDT: error RuntimeError: boom" in ln for ln in lines)
+    assert "done 2, empty 0, failed 1" in lines and lines[-1] == 'exclude: ["BADUSDT"]'
+    assert {r["name"] for r in read_registry(s)} == {"AAAUSDT", "CCCUSDT"}
+
+
+def test_new_file_is_written_via_tmp_and_replaced(tmp_path):
+    s = settings(tmp_path, fetch="futures")
+    fetch_all(s, ["AAAUSDT"], FakeHttp(klines(5)), report=lambda _: None)
+    assert sorted(p.name for p in (tmp_path / "history_1h").iterdir()) == ["AAAUSDT.csv"]
+    gz = SourceSettings(root=str(tmp_path), coins=("BBBUSDT",), fetch="futures", pattern="{name}.csv.gz")
+    fetch_all(gz, ["BBBUSDT"], FakeHttp(klines(5)), report=lambda _: None)
+    assert (tmp_path / "history_1h" / "BBBUSDT.csv.gz").read_bytes()[:2] == b"\x1f\x8b"
+    assert not list((tmp_path / "history_1h").glob("*.tmp"))
