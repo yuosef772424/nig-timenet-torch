@@ -27,7 +27,7 @@ from nig_timenet_torch.data.store.columns import catalog as _catalog  # noqa: F4
 from nig_timenet_torch.data.store.frame_view import FrameView
 from nig_timenet_torch.data.store.reader import RawStore, open_store
 
-__all__ = ["ensure", "load", "column_dir", "VERSION"]
+__all__ = ["ensure", "load", "column_dir", "base_inputs", "VERSION"]
 
 VERSION = 1
 _DRY_ROWS = 2000
@@ -54,6 +54,11 @@ def _layout_digest(store: RawStore) -> str:
 
 def _base_inputs(store: RawStore) -> dict:
     return {"__source__": str(store.manifest.get("source_fingerprint", "")), "__layout__": _layout_digest(store)}
+
+
+def base_inputs(store) -> dict:
+    """What every column fingerprint of the store starts from: the source fingerprint and the layout digest."""
+    return _base_inputs(_store(store))
 
 
 def _call_fn(comp, p, bars_cols: dict, frame_ms: int, resolver) -> np.ndarray:

@@ -58,10 +58,11 @@ def _drop(index: SampleIndex, keep: np.ndarray) -> SampleIndex:
 
 
 def build_samples(store, settings: IndexSettings, inputs=(), targets=(), workers: int = 1,
-                  report=print) -> tuple[SampleIndex, dict]:
-    """The index of `settings` over `store` (path or RawStore) and the target reports per role."""
+                  report=print, view: FrameView | None = None) -> tuple[SampleIndex, dict]:
+    """The index of `settings` over `store` (path or RawStore) and the target reports per role; `view` = an already
+    built FrameView of settings.frame (the channel passes its own, so the frame is read once)."""
     st = store if isinstance(store, RawStore) else open_store(store)
-    view = FrameView(st, settings.frame)
+    view = view or FrameView(st, settings.frame)
     eng.ensure(view, settings.frame, [*settings.filters, *inputs, *targets], workers=workers, report=report)
     filters = {filter_key(s): _filter_array(view, s) for s in settings.filters}
     index = build_index(view, settings, filters, warmup=_warmup(inputs))
