@@ -29,6 +29,10 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
            FILE.json = {"index": IndexSettings, "inputs": [column specs], "targets": [column specs]}; computes the
            filter / target columns, builds the sample index and prints per role its samples, coins, first / last
            anchor time and the target reports (data/store/sample_set.py)
+    store-batches --store DIR --channel FILE.json --out DIR [--workers N]
+           FILE.json = ChannelSettings without "store" (index, inputs, targets, normalizer, device, ...); builds the
+           channel, fits the normaliser on the train role, prints the spec and the shapes per role, and saves the
+           batches of each role to OUT/<role>/ (the prepared mode; data/store/channel.py)
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -50,6 +54,7 @@ from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data.store.build import build_store
+from nig_timenet_torch.data.store.channel import ChannelSettings, StoreChannel, save_batches
 from nig_timenet_torch.data.store.column_engine import ensure as ensure_columns
 from nig_timenet_torch.data.store.frame_view import FrameView
 from nig_timenet_torch.data.store.index import IndexSettings
@@ -178,8 +183,27 @@ def _store_index(a) -> int:
     return 0
 
 
+def _store_batches(a) -> int:
+    """Build the channel of --channel on --store, fit on train, save the batches of every role under --out."""
+    if not (a.store and a.channel and a.out):
+        raise SystemExit("store-batches needs --store DIR, --channel FILE.json and --out DIR")
+    d = json.loads(Path(a.channel).read_text(encoding="utf-8"))
+    ch = StoreChannel(ChannelSettings.from_dict({**d, "store": a.store}))
+    ix = ch.index()
+    train = "train" if "train" in ix.roles else next(iter(ix.roles))
+    ch.fit(ix.role(train))
+    s = ch.spec
+    print(f"channel: window {s.window}, inputs {list(s.inputs)}, labels {list(s.label_keys)}, "
+          f"normalizer {s.normalizer} (fitted on role {train}), store {s.store_fingerprint[:16]}")
+    for role in ix.roles:
+        sub = ix.role(role)
+        out = save_batches(ch, sub, Path(a.out) / role)
+        print(f"role {role}: x {(len(sub), s.window, len(s.inputs))}, y {(len(sub), len(s.label_keys))} -> {out}")
+    return 0
+
+
 _NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info, "store-columns": _store_columns,
-                "store-index": _store_index}
+                "store-index": _store_index, "store-batches": _store_batches}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--frame", default="", help="store-info: also count the bars of this frame (e.g. 4h)")
     ap.add_argument("--columns", default="", help="store-columns: JSON file, a list of column specs")
     ap.add_argument("--index", default="", help="store-index: JSON file {index, inputs, targets}")
+    ap.add_argument("--channel", default="", help="store-batches: JSON file, the channel settings")
+    ap.add_argument("--out", default="", help="store-batches: the folder the batches are saved to")
     ap.add_argument("--workers", type=int, default=1, help="store-columns: coins computed in parallel")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
