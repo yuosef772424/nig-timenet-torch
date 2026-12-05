@@ -3,7 +3,8 @@
 PURPOSE:  `ensure(store, frame, specs, workers, report)` writes cols/<frame>/<name>/<fp16>/<output>.npy (FrameView
           layout, float32) + column.json for the specs not on disk; `load(store, frame, spec)` maps the outputs.
 TAGS:     column engine, ensure, load, fingerprint, stale, memmap, per coin, workers, Bars.col, P3
-PITFALLS: inputs of a fingerprint = the store source fingerprint + a digest of the store layout (coins and rows: a
+PITFALLS: `store` is a path, a RawStore or a FrameView of the frame (reused, not rebuilt); inputs of a fingerprint =
+          the store source fingerprint + a digest of the store layout (coins and rows: a
           coin added shifts every row) + the fingerprints of the columns it calls through Bars.col, found by a dry run
           on the first coin's first rows and checked against the real run; the FrameView of the frame holds every
           coin's bars in RAM (the lead's layout); a column is written to <fp16>.tmp and renamed, so a cut run leaves no
@@ -34,6 +35,16 @@ _DRY_ROWS = 2000
 
 def _store(store) -> RawStore:
     return store if isinstance(store, RawStore) else open_store(store)
+
+
+def _open(store, frame: str) -> tuple[RawStore, FrameView]:
+    """(RawStore, FrameView of `frame`) from a path, a RawStore, or an already built FrameView (reused, not rebuilt)."""
+    if isinstance(store, FrameView):
+        if store.frame != frame:
+            raise ValueError(f"the FrameView is of frame {store.frame!r}, asked for {frame!r}")
+        return store.store, store
+    st = _store(store)
+    return st, FrameView(st, frame)
 
 
 def _layout_digest(store: RawStore) -> str:
@@ -104,8 +115,8 @@ def _resolve(spec, view: FrameView, base: dict, cache: dict) -> dict:
 
 def column_dir(store, frame: str, spec) -> Path:
     """Folder of a spec's column files (it may not exist yet: call `ensure` first)."""
-    st = _store(store)
-    return st.path / "cols" / _resolve(spec, FrameView(st, frame), _base_inputs(st), {})["rel"]
+    st, view = _open(store, frame)
+    return st.path / "cols" / _resolve(spec, view, _base_inputs(st), {})["rel"]
 
 
 def _outputs(rec) -> tuple[str, ...]:
@@ -202,8 +213,7 @@ def _order(recs: list) -> list:
 def ensure(store, frame: str, specs, workers: int = 1, report=print) -> dict:
     """Make every column of `specs` exist for `frame` (missing or stale ones are computed, the rest untouched); returns
     {"<name>/<fp16>": folder} per spec (and per column they depend on)."""
-    st = _store(store)
-    view = FrameView(st, frame)
+    st, view = _open(store, frame)
     base, cache = _base_inputs(st), {}
     recs = _order([_resolve(s, view, base, cache) for s in specs])
     paths = {}
@@ -221,8 +231,8 @@ def ensure(store, frame: str, specs, workers: int = 1, report=print) -> dict:
 
 def load(store, frame: str, spec) -> dict:
     """{output: read-only memmap (FrameView rows)} of a column that `ensure` has written."""
-    st = _store(store)
-    rec = _resolve(spec, FrameView(st, frame), _base_inputs(st), {})
+    st, view = _open(store, frame)
+    rec = _resolve(spec, view, _base_inputs(st), {})
     if not _done(st, rec):
         raise FileNotFoundError(f"column {rec['rel']} is not built: call column_engine.ensure(store, {frame!r}, specs)")
     return _maps(st.path / "cols" / rec["rel"], rec, "r")

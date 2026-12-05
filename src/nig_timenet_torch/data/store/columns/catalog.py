@@ -8,3 +8,7 @@ PITFALLS: every sibling module must be listed here and register a component (rul
 from . import log_moves
 from . import log_volume
 from . import indicator
+from . import close_return
+from . import excursions
+from . import dominant_excursion
+from . import excursion_ratio
