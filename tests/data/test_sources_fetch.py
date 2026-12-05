@@ -16,6 +16,7 @@ from nig_timenet_torch.data.fetch import (
     VISION,
     VISION_LIST,
     Http,
+    archive_symbols,
     fetch_all,
     kline_row,
     raw_path,
@@ -306,3 +307,31 @@ def test_new_file_is_written_via_tmp_and_replaced(tmp_path):
     fetch_all(gz, ["BBBUSDT"], FakeHttp(klines(5)), report=lambda _: None)
     assert (tmp_path / "history_1h" / "BBBUSDT.csv.gz").read_bytes()[:2] == b"\x1f\x8b"
     assert not list((tmp_path / "history_1h").glob("*.tmp"))
+
+
+def prefix_listing(names, per_page):
+    """Fake S3 listing of the klines root: CommonPrefixes only, ``per_page`` a page, NextMarker on truncated pages."""
+    root = "data/futures/um/monthly/klines/"
+    base = f"{VISION_LIST}?prefix={root}&delimiter=/"
+    out, marker = {}, ""
+    for i in range(0, len(names), per_page):
+        chunk = [f"{root}{n}/" for n in names[i:i + per_page]]
+        more = i + per_page < len(names)
+        body = "".join(f"<CommonPrefixes><Prefix>{p}</Prefix></CommonPrefixes>" for p in chunk)
+        nxt = f"<NextMarker>{chunk[-1]}</NextMarker>" if more else ""
+        out[base + (f"&marker={marker}" if marker else "")] = (
+            f'<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+            f"<Prefix>{root}</Prefix><IsTruncated>{'true' if more else 'false'}</IsTruncated>{nxt}{body}"
+            f"</ListBucketResult>").encode()
+        marker = chunk[-1]
+    return out
+
+
+def test_archive_symbols_follows_pages_and_filters_quote_and_dated():
+    names = ["1000PEPEUSDT", "AAAUSDTSETTLED", "BTCUSDC", "BTCUSDT", "BTCUSDT_240628", "ETHBTC", "ETHUSDT"]
+    http = FakeHttp([], prefix_listing(names, per_page=3))
+    assert archive_symbols(http) == ["1000PEPEUSDT", "BTCUSDT", "ETHUSDT"]
+    assert len(http.calls) == 3
+    assert archive_symbols(FakeHttp([], prefix_listing(names, 3)), quote="USDC") == ["BTCUSDC"]
+    assert archive_symbols(FakeHttp([], prefix_listing(names, 3)), quote="") == [
+        "1000PEPEUSDT", "AAAUSDTSETTLED", "BTCUSDC", "BTCUSDT", "ETHBTC", "ETHUSDT"]

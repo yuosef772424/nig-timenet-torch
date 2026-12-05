@@ -94,6 +94,16 @@ def test_coins_command_lists_the_artifact_coins_from_metadata(capsys):
         main(["coins", "--from-artifact", str(DATASET_DIR.parent)])
 
 
+def test_coins_command_lists_the_archive_and_needs_one_source(monkeypatch, capsys):
+    from nig_timenet_torch.data import cli
+    monkeypatch.setattr(cli, "archive_symbols", lambda http, quote: [f"A{quote}", f"B{quote}"])
+    assert main(["coins", "--from-archive", "--quote", "USDC"]) == 0
+    assert capsys.readouterr().out.split() == ["AUSDC", "BUSDC"]
+    for argv in (["coins"], ["coins", "--from-archive", "--from-artifact", "x"]):
+        with pytest.raises(SystemExit, match="exactly one"):
+            main(argv)
+
+
 def test_fetch_coins_file_replaces_coins_and_drops_sealed(tmp_path, monkeypatch, capsys):
     from nig_timenet_torch.data import cli
     from nig_timenet_torch.data_io.lock import load_lock

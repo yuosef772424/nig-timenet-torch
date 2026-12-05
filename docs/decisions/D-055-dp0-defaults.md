@@ -7,6 +7,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 ## What changes behaviour
 - Every key below is NEW (`<new>`): a class or function that did not exist before. Code that never calls them behaves as before. `fetch_all(report=None)` prints one line per coin and a summary (the old call printed nothing; its return value is unchanged except that a failing coin now maps to -1 instead of raising).
 - Other behaviour changes of the downloader (no default involved): the vision source requests only the monthly zips the archive lists, and daily zips only for the current UTC month and the one before it; a coin that raises no longer stops the others; a new file is written to `<file>.tmp` and replaced into place. Restore: none needed (no run depends on the old request pattern).
+- `archive_symbols(quote="USDT")` (owner 2026-12-05: "all coins, their whole history"): the USDT perpetuals of the archive listing; dated contracts are always left out (they expire), `quote=""` keeps every quote. Sealed coins are still dropped by `fetch` (rule D1).
 
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
@@ -18,5 +19,6 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.core.data_channel.SampleIndex(roles)`: `<new>` -> `{}`
 - `nig_timenet_torch.core.data_channel.check_channel(n_rows)`: `<new>` -> `8`
 - `nig_timenet_torch.core.data_channel.check_channel(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
 - `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
 - `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`

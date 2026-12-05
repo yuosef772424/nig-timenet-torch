@@ -2,7 +2,7 @@
 
 PURPOSE: Build, fetch or show the resolved settings of the native data pipeline from the command line (python -m
     nig_timenet_torch.data.cli).
-TAGS: cli, nig-data, console script, build, fetch, coins file, artifact coins, settings override
+TAGS: cli, nig-data, console script, build, fetch, coins file, artifact coins, archive coins, settings override
 PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the G8 orphan scan reads the script
     table; unknown dotted keys raise.
 
@@ -13,6 +13,8 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     fetch  the same options; downloads the candles of the configured coins (SourceSettings.fetch) and stops
     show   print the resolved settings as JSON
     coins  --from-artifact DIR   print the coin names of an artifact's asset_bounds (metadata only), one per line
+    coins  --from-archive [--quote Q]   print every USD-M futures symbol of the Binance archive ending with Q
+           (default USDT; "" = any quote; dated contracts left out), one per line
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -25,7 +27,7 @@ import sys
 from pathlib import Path
 
 from nig_timenet_torch.data.build import feature_order
-from nig_timenet_torch.data.fetch import fetch_all
+from nig_timenet_torch.data.fetch import Http, archive_symbols, fetch_all
 from nig_timenet_torch.data.pipeline import build_artifact
 from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
@@ -74,9 +76,10 @@ def read_coins_file(path: str) -> list[str]:
 
 
 def _coins(a) -> int:
-    if not a.from_artifact:
-        raise SystemExit("coins needs --from-artifact DIR")
-    print("\n".join(artifact_coins(a.from_artifact)))
+    if bool(a.from_artifact) == a.from_archive:
+        raise SystemExit("coins needs exactly one of --from-artifact DIR or --from-archive")
+    names = archive_symbols(Http(), a.quote) if a.from_archive else artifact_coins(a.from_artifact)
+    print("\n".join(names))
     return 0
 
 
@@ -91,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
+    ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
+    ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
     ap.add_argument("--coins-file", default="", help="fetch: text file, one symbol per line (replaces source.coins)")
     a = ap.parse_args(argv)
     if a.command in _NO_SETTINGS:   # commands that need no data settings

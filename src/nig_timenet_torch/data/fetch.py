@@ -39,7 +39,7 @@ from nig_timenet_torch.data.settings import SourceSettings
 
 __all__ = ["CSV_HEADER", "Http", "VISION_MONTHLY", "archive_tag", "monthly_url", "daily_url", "unzip_first",
            "kline_row", "fmt_dt", "raw_path", "fetch_symbol", "fetch_all", "update_registry", "file_stats",
-           "read_registry", "vision_klines", "recent_klines", "vision_months"]
+           "read_registry", "vision_klines", "recent_klines", "vision_months", "archive_symbols", "s3_list"]
 
 CSV_HEADER = ["timestamp", "datetime_utc", *OHLCV_COLUMNS, QUOTE_VOLUME_COL, "trades",
               "taker_buy_volume", "taker_buy_quote_volume"]
@@ -173,30 +173,52 @@ def _zip_rows(blob: bytes | None) -> list[list]:
     return [kline_row(r) for r in csv.reader(io.StringIO(text)) if r and r[0].isdigit()]
 
 
-def vision_months(symbol: str, interval: str, http: Http) -> list[pd.Period]:
-    """The months whose monthly zip exists in the archive (S3 listing, ``.CHECKSUM`` keys ignored), ascending."""
-    prefix = f"data/futures/um/monthly/klines/{symbol}/{interval}/"
-    stem = f"{symbol}-{interval}-"
-    months, marker = set(), ""
+def _tag(e) -> str:
+    return e.tag.rsplit("}", 1)[-1]
+
+
+def s3_list(http: Http, prefix: str) -> tuple[list[str], list[str]]:
+    """(keys, common prefixes) of the archive under ``prefix`` with ``/`` as delimiter, every page followed (S3
+    marker paging: ``NextMarker`` when given, else the last key or prefix of the page)."""
+    keys, prefixes, marker = [], [], ""
     while True:
         url = f"{VISION_LIST}?prefix={prefix}&delimiter=/" + (f"&marker={marker}" if marker else "")
         blob = http.get_bytes(url)
         if blob is None:
             break
         root = ET.fromstring(blob)
-        keys = [e.text or "" for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "Key"]
-        for key in keys:
-            name = key.rsplit("/", 1)[-1]
-            if name.startswith(stem) and name.endswith(".zip"):
-                try:
-                    months.add(pd.Period(name[len(stem):-4], freq="M"))
-                except ValueError:
-                    continue
-        truncated = any(e.tag.rsplit("}", 1)[-1] == "IsTruncated" and (e.text or "").strip() == "true"
-                        for e in root.iter())
-        if not truncated or not keys:
+        page_keys = [e.text or "" for e in root.iter() if _tag(e) == "Key"]
+        page_pre = [e.text or "" for e in root.iter() if _tag(e) == "Prefix" and e.text and e.text != prefix]
+        keys += page_keys
+        prefixes += page_pre
+        flags = {_tag(e): (e.text or "").strip() for e in root if _tag(e) in ("IsTruncated", "NextMarker")}
+        last = flags.get("NextMarker") or max(page_keys + page_pre, default="")
+        if flags.get("IsTruncated") != "true" or not last:
             break
-        marker = keys[-1]
+        marker = last
+    return keys, prefixes
+
+
+def archive_symbols(http: Http, quote: str = "USDT") -> list[str]:
+    """Every USD-M futures symbol of the archive with monthly klines whose name ends with ``quote``
+    (``""`` = any quote), ascending. Dated contracts (``BTCUSDT_240628``) are left out: they expire."""
+    _, prefixes = s3_list(http, "data/futures/um/monthly/klines/")
+    names = (p.rstrip("/").rsplit("/", 1)[-1] for p in prefixes)
+    return sorted(n for n in names if n.endswith(quote) and "_" not in n)
+
+
+def vision_months(symbol: str, interval: str, http: Http) -> list[pd.Period]:
+    """The months whose monthly zip exists in the archive (S3 listing, ``.CHECKSUM`` keys ignored), ascending."""
+    keys, _ = s3_list(http, f"data/futures/um/monthly/klines/{symbol}/{interval}/")
+    stem = f"{symbol}-{interval}-"
+    months = set()
+    for key in keys:
+        name = key.rsplit("/", 1)[-1]
+        if name.startswith(stem) and name.endswith(".zip"):
+            try:
+                months.add(pd.Period(name[len(stem):-4], freq="M"))
+            except ValueError:
+                continue
     return sorted(months)
 
 
