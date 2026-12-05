@@ -133,3 +133,29 @@ def test_store_index_command(sdir, tmp_path, capsys):
     assert "close_return.close_return: n " in out and "always-up acc" in out and "zero-forecast MAE" in out
     with pytest.raises(SystemExit):
         main(["store-index", "--store", str(sdir)])
+
+
+@dataclass(frozen=True)
+class TGapInParams:
+    every: int = 40
+
+
+@COLUMNS.register("t_gapin", params=TGapInParams, description="test input: 1, NaN on every `every`-th bar of a coin",
+                  outputs=lambda p: ("g",), kinds=lambda p: ("ratio",), warmup=lambda p: 0, look="past")
+def t_gapin(bars: Bars, p: TGapInParams) -> np.ndarray:
+    out = np.ones(bars.n)
+    out[20::p.every] = np.nan
+    return out
+
+
+def test_an_input_nan_inside_the_window_drops_exactly_those_anchors(sdir):
+    s = cfg()
+    full, _ = build_samples(sdir, s, inputs=(), targets=(CLOSE_RET,), report=lambda m: None)
+    idx, _ = build_samples(sdir, s, inputs=({"name": "t_gapin"},), targets=(CLOSE_RET,), report=lambda m: None)
+    view = FrameView(open_store(sdir), "1h")
+    nan_rows = set()
+    for name in view.coins:
+        a, b = view.span(name)
+        nan_rows |= {a + r for r in range(20, b - a, 40)}
+    expect = [x for x in full.anchor if not any(x - W < r <= x for r in nan_rows)]
+    assert list(idx.anchor) == expect and len(expect) < len(full.anchor)

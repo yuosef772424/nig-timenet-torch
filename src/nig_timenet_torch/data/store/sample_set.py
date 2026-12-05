@@ -1,13 +1,13 @@
 """sample_set: the SampleIndex of a store with its filters, warm-up and targets taken from the column engine.
 
-PURPOSE:  `build_samples(store, settings, inputs, targets, workers, report)` -> (SampleIndex, {target output:
-          target_report per role}): computes the filter and target columns, applies filters and the inputs' warm-up,
-          drops NaN-target anchors.
+PURPOSE:  `build_samples(...)` -> (SampleIndex, target reports per role): computes filter, input and target columns,
+          applies filters and warm-up, drops anchors with a NaN target or a non-finite input in their window.
 TAGS:     samples, sample set, index, filters, warm-up, targets, column engine, target report, P4
 PITFALLS: ONE FrameView of settings.frame serves the engine and the index; a filter column must have one output and is
           True where value > 0.5 (NaN = False); the warm-up is the max over the `inputs` specs only (the filters and
-          targets are not inputs); the NaN-target drop runs after the roles are set, so a role may lose samples the
-          embargo already counted; report keys are "<column>.<output>" and two targets giving one key raise.
+          targets are not inputs); the NaN drop (targets, input windows) runs after the roles are set, so a role may
+          lose samples the embargo already counted; report keys are "<column>.<output>"; two targets giving one key
+          raise.
 """
 
 import numpy as np
@@ -16,7 +16,7 @@ from nig_timenet_torch.core.data_channel import SampleIndex
 from nig_timenet_torch.data.store import column_engine as eng
 from nig_timenet_torch.data.store.columns import COLUMNS
 from nig_timenet_torch.data.store.frame_view import FrameView
-from nig_timenet_torch.data.store.index import IndexSettings, build_index, filter_key
+from nig_timenet_torch.data.store.index import IndexSettings, build_index, filter_key, gather_span
 from nig_timenet_torch.data.store.reader import RawStore, open_store
 from nig_timenet_torch.data.store.target_report import target_report
 
@@ -50,6 +50,16 @@ def _target_values(view: FrameView, targets) -> dict[str, np.ndarray]:
     return values
 
 
+def _finite_windows(view: FrameView, inputs, anchors: np.ndarray, span: int) -> np.ndarray:
+    """True for anchors whose gathered rows (anchor - span + 1 .. anchor) hold only finite input values."""
+    bad = np.zeros(view.n, dtype=bool)
+    for spec in inputs:
+        for arr in eng.load(view, view.frame, spec).values():
+            bad |= ~np.isfinite(np.asarray(arr))
+    cs = np.r_[0, np.cumsum(bad, dtype=np.int64)]
+    return (cs[anchors + 1] - cs[anchors + 1 - span]) == 0
+
+
 def _drop(index: SampleIndex, keep: np.ndarray) -> SampleIndex:
     """`index` without the positions where `keep` is False (roles renumbered)."""
     new = np.cumsum(keep) - 1
@@ -67,7 +77,8 @@ def build_samples(store, settings: IndexSettings, inputs=(), targets=(), workers
     filters = {filter_key(s): _filter_array(view, s) for s in settings.filters}
     index = build_index(view, settings, filters, warmup=_warmup(inputs))
     values = _target_values(view, targets)
-    if values:
-        finite = np.logical_and.reduce([np.isfinite(v[index.anchor]) for v in values.values()])
-        index = _drop(index, finite)
+    keep = _finite_windows(view, inputs, index.anchor, gather_span(settings))
+    for v in values.values():
+        keep &= np.isfinite(v[index.anchor])
+    index = _drop(index, keep)
     return index, {k: target_report(view, index, v) for k, v in values.items()}

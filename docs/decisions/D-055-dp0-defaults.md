@@ -13,6 +13,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 
 - Stage P3 (C1, spec `docs/plans/2026-12-05-p3-p6-spec.md`): the column engine (`ensure(workers=1, report=print)`) and `IndicatorParams(name='rsi', value=14)` are new; a column file's fingerprint holds the store source and its coin layout, so adding a coin recomputes the columns (rows shift). Verified on the two-coin real store: 4 columns x 442,724 rows in 0.2 s, cached on the second call.
 - Stage P4 (D1, D2a): `IndexSettings` defaults (frame 4h, epoch grid, embargo None = max(window, stats_bars) + horizon, qc_skip of the dead / bad bars, gap_free) and `build_samples` are new. Verified on the two-coin real store (4h, window 32, stats_bars 64, horizon 2): train 4,736 / val 504 / test 1,062 samples; the delisted LINAUSDT is absent from test (its bars after 2025-03-27 are stale); the last test anchor is 2026-09-30 16:00 (target ends at the seal); val and test start one embargo (11 days) after the previous role.
+- Stages P5 and P6 (C3, D2b): the normalisers (`window_scale` robust / clip 5 / eps 1e-8 as `data/scaling.py`; `pct_change`, `logret_std`, `none`) and `ChannelSettings` / `StoreChannel` / `save_batches` are new. Kinds `flag`, `time`, `target` pass unchanged (the old binary_flag became x*2-1); `price_level` columns use their own window statistics (`price_ref=-1`). Lead decisions: a column fingerprint also holds the store's build time (a rebuilt store never reuses old columns); `build_samples` drops an anchor whose window holds a non-finite input value. Verified on the two real coins: `store-batches` (4h, window 32, 7 inputs, 3 labels) writes train (4736, 32, 7) / val (504, 32, 7) / test (1062, 32, 7) in 2 s, no NaN, values within +-5.
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -26,6 +27,16 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
 - `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.build.build_store(reporter)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(fit_samples)`: `<new>` -> `4096`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(index)`: `<new>` -> `{}`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(inputs)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(normalizer)`: `<new>` -> `{'name': 'window_scale'}`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(store)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(targets)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.channel.StoreChannel(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.channel.save_batches(batch_size)`: `<new>` -> `4096`
 - `nig_timenet_torch.data.store.column_engine.ensure(report)`: `<new>` -> `<callable builtins.print>`
 - `nig_timenet_torch.data.store.column_engine.ensure(workers)`: `<new>` -> `1`
 - `nig_timenet_torch.data.store.columns.Bars(resolver)`: `<new>` -> `None`
@@ -42,10 +53,30 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.store.index.IndexSettings(stats_bars)`: `<new>` -> `0`
 - `nig_timenet_torch.data.store.index.build_index(filters)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.index.build_index(warmup)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalize.apply_normalizer(state)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.none.NoneParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(price_pct_clip)`: `<new>` -> `100.0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.scale(limits)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
 - `nig_timenet_torch.data.store.sample_set.build_samples(inputs)`: `<new>` -> `()`
 - `nig_timenet_torch.data.store.sample_set.build_samples(report)`: `<new>` -> `<callable builtins.print>`
 - `nig_timenet_torch.data.store.sample_set.build_samples(targets)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.sample_set.build_samples(view)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.sample_set.build_samples(workers)`: `<new>` -> `1`
 - `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`
 - `nig_timenet_torch.data.store.settings.StoreSettings(coins)`: `<new>` -> `()`

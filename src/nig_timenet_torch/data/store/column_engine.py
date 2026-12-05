@@ -53,11 +53,13 @@ def _layout_digest(store: RawStore) -> str:
 
 
 def _base_inputs(store: RawStore) -> dict:
-    return {"__source__": str(store.manifest.get("source_fingerprint", "")), "__layout__": _layout_digest(store)}
+    return {"__source__": str(store.manifest.get("source_fingerprint", "")), "__layout__": _layout_digest(store),
+            "__built__": str(store.manifest.get("created_utc", ""))}   # a rebuilt store never reuses old columns
 
 
 def base_inputs(store) -> dict:
-    """What every column fingerprint of the store starts from: the source fingerprint and the layout digest."""
+    """What every column fingerprint of the store starts from: the source fingerprint, the layout digest and the
+    store's build time (raw bars rewritten with the same layout still invalidate every column)."""
     return _base_inputs(_store(store))
 
 
