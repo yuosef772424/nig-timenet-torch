@@ -1,0 +1,3 @@
+# One line ending in the repository (a branch that saved whole files as CRLF made every merge conflict).
+* text=auto eol=lf
+*.ipynb text eol=lf

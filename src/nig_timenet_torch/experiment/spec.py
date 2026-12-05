@@ -1,6 +1,5 @@
-"""PURPOSE:  The one configuration of a modular experiment: the existing ``RunSettings`` plus the three selector names
-          (data provider, model provider, trainer) and their private options. ``from_dict`` is strict, so an unknown
-          selector or option is named before anything runs.
+"""PURPOSE:  The one configuration of a modular experiment: ``RunSettings`` plus the three selector names (data
+          provider, model provider, trainer) and their private options; ``from_dict`` is strict (unknown names raise).
 TAGS:     experiment settings, config, data provider, model provider, trainer, strict settings, from dict, one cell
 PITFALLS: The selectors are NOT added to ``RunSettings`` / ``TrainSettings`` / ``LoaderSettings``: those classes are
           hashed into the RunIdentity and pinned by tests. This wrapper is the only place a swap is configured.
