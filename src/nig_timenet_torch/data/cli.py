@@ -25,6 +25,10 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     store-columns --store DIR --frame F --columns FILE.json [--workers N]
            computes the column specs of the JSON list ({"name", "params"} each) for frame F into the store's cols/
            (only the missing or stale ones; data/store/column_engine.py)
+    store-index --store DIR --index FILE.json [--workers N]
+           FILE.json = {"index": IndexSettings, "inputs": [column specs], "targets": [column specs]}; computes the
+           filter / target columns, builds the sample index and prints per role its samples, coins, first / last
+           anchor time and the target reports (data/store/sample_set.py)
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -36,6 +40,7 @@ import pickle
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from nig_timenet_torch.data.build import feature_order
@@ -47,7 +52,9 @@ from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data.store.build import build_store
 from nig_timenet_torch.data.store.column_engine import ensure as ensure_columns
 from nig_timenet_torch.data.store.frame_view import FrameView
+from nig_timenet_torch.data.store.index import IndexSettings
 from nig_timenet_torch.data.store.reader import open_store
+from nig_timenet_torch.data.store.sample_set import build_samples
 from nig_timenet_torch.data.store.settings import StoreSettings, read_coins_file
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
 
@@ -152,13 +159,33 @@ def _store_columns(a) -> int:
     return 0
 
 
-_NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info, "store-columns": _store_columns}
+def _store_index(a) -> int:
+    """Build the sample index of --index (JSON: index settings, inputs, targets) and print it per role."""
+    if not (a.store and a.index):
+        raise SystemExit("store-index needs --store DIR and --index FILE.json")
+    d = json.loads(Path(a.index).read_text(encoding="utf-8"))
+    ix, reports = build_samples(a.store, IndexSettings.from_dict(d["index"]), tuple(d.get("inputs", ())),
+                                tuple(d.get("targets", ())), workers=a.workers)
+    for role, pos in ix.roles.items():
+        t = ix.time[pos]
+        span = f"{_utc(int(t.min()))} .. {_utc(int(t.max()))} UTC" if len(t) else "empty"
+        print(f"role {role}: {len(pos):,} samples, {len(np.unique(ix.coin[pos]))} coins, anchors {span}")
+        for key, rep in ((k, r[role]) for k, r in reports.items()):
+            if rep["n"]:
+                print(f"  {key}: n {rep['n']:,} mean {rep['mean']:.5f} std {rep['std']:.5f} up {rep['up']:.3f} "
+                      f"down {rep['down']:.3f} always-up acc {rep['always_up_accuracy']:.3f} "
+                      f"zero-forecast MAE {rep['zero_forecast_mae']:.5f}")
+    return 0
+
+
+_NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info, "store-columns": _store_columns,
+                "store-index": _store_index}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store", "store-info", "store-columns"))
+    ap.add_argument("command", choices=("build", "fetch", "show", *_NO_SETTINGS))
     ap.add_argument("--preset", action="append", default=[], choices=sorted(PRESETS))
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
@@ -166,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--store", default="", help="store-info: the store folder")
     ap.add_argument("--frame", default="", help="store-info: also count the bars of this frame (e.g. 4h)")
     ap.add_argument("--columns", default="", help="store-columns: JSON file, a list of column specs")
+    ap.add_argument("--index", default="", help="store-index: JSON file {index, inputs, targets}")
     ap.add_argument("--workers", type=int, default=1, help="store-columns: coins computed in parallel")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
