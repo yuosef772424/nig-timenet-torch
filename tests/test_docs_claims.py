@@ -31,6 +31,8 @@ def _live_docs() -> tuple[str, ...]:
 LIVE_DOCS = _live_docs()
 PATH_IN_BACKTICKS = re.compile(r"`((?:docs|tests|tools|src|reference|notebooks|\.github)/[^`\s]*)`")
 
+_MODULAR_PLANNED = ("planned by docs/plans/2026-11-30-modular-experiments.md; the open handoff of 2026-11-30 "
+                    "lists it as still to write (remove the entry when it lands)")
 #: quoted paths that are legitimately absent today -> the reason (remove the entry the day the file exists; the
 #: test below fails on a stale entry)
 ABSENT_ON_PURPOSE = {
@@ -44,6 +46,12 @@ ABSENT_ON_PURPOSE = {
     "tools/export_torch_artifact.py": "the TF project's export tool (the only change there, PLANNER_HANDOFF)",
     "tools/holdout_guard.py": "the TF project's holdout guard, quoted by the data contract and RULES D1",
     "tools/check_patterns.py": "the TF project's pattern check, quoted by RULES as the origin of a rule",
+    "docs/MODULAR_EXPERIMENTS.md": _MODULAR_PLANNED,
+    "docs/MODULAR_RECIPES.md": _MODULAR_PLANNED,
+    "docs/CHANGELOG_MODULAR.md": _MODULAR_PLANNED,
+    "notebooks/modular_experiments.ipynb": _MODULAR_PLANNED,
+    "tests/experiment/test_data_contract.py": _MODULAR_PLANNED,
+    "tests/experiment/test_model_contract.py": _MODULAR_PLANNED,
 }
 
 

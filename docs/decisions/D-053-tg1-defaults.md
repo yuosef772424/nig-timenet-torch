@@ -1,4 +1,4 @@
-# D-052 — Full verification, target modes with decode, settings listing (owner 2026-11-23)
+# D-053 — Full verification, target modes with decode, settings listing (owner 2026-11-23)
 
 Date: 2026-11-23
 Owner decision: owner message 2026-11-23 (translated): "add to the torch project the same tests as `run_full_verification` of the old project; add `retarget_splits` (return, return_close, scaled, magnitude, entry_range, +relative) with decoding for each; update the pipeline so every tunable setting is shown, preferably the same settings as the old project or better"; follow-up: the verification output also shows true move, error of the move and the price error per target in the latest-samples format.
@@ -8,7 +8,7 @@ Why: the TF project had a one-call verdict table (data integrity, baselines, con
 ## What changes behaviour
 - `evaluation.verification.match_old` (False): True sets every choice below to the old project's, charges its 0.08 % round-trip cost (0.0004 per side, instead of `evaluation.battery.cost_per_side`) and leaves out the latest-samples table. Off = today's behaviour.
 - `evaluation.verification.lang` ("en"), `stop_width` ("predictive_std"; "student_t" = the old Student-t scale), `bootstrap_unit` ("day"; "timestamp" = the old raw bar time): the same choices one by one. Defaults reproduce the behaviour before this decision.
-- The summary rows of block b now list the direction rows of every target first, then the MAE rows (the old order); the report columns `test_days` are named `test_dates` as in the old project (both new in D-052, unreleased).
+- The summary rows of block b now list the direction rows of every target first, then the MAE rows (the old order); the report columns `test_days` are named `test_dates` as in the old project (both new in D-053, unreleased).
 - The printed heading of the verdict table is `INTEGRATED VERIFICATION` between rules of the old width (text only).
 - `evaluation.verification.*` (new section, enabled=True, but it only runs when the step or the notebook cell is called; no existing run changes). The R:R cost is the battery's round trip 2 x cost_per_side = 0.16 % (TF used 0.08 %); the nig stop uses the NIG predictive sd (TF used the Student-t scale); the bootstrap unit is the UTC day.
 - `split.target_mode` (None = the pipeline targets, today's behaviour), `split.entry_close_reg` ('abs_return', the TF default) and `split.target_clip` (None = the mode's own clip): the run-time target switch; with the defaults the run identity and every result are unchanged. `data.targets` gains `retarget_splits`, `decode_affine`, `entry_range_to_prices`, `TargetInfo.centers` and the optional decode arguments `sign` / `range_prices` / `center` (all default None: today's calls are unchanged).

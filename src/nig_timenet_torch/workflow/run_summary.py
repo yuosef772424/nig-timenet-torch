@@ -2,6 +2,8 @@
 TAGS: run summary, baseline summary json, test lines, flat scalars, step seconds per batch
 PITFALLS: ``write_summary`` needs a trained Run; ``extra`` (device, gpu name, ...) is merged in by the caller; the
     per-batch time divides by the batches the fit really used (``batches_per_epoch``), not by rows / batch_size.
+    ``run.extra`` keys in ``IN_MEMORY_ONLY`` (tables, the chicks report) stay out of the JSON: a new step that keeps
+    a DataFrame in ``run.extra`` must be listed there.
 """
 
 import statistics
@@ -13,6 +15,9 @@ from nig_timenet_torch.workflow.run_train import batches_per_epoch
 __all__ = ["SUMMARY", "flat_scalars", "test_lines", "write_summary"]
 
 SUMMARY = "baseline_summary.json"
+#: ``run.extra`` keys that hold in-memory results (prediction tables, the chicks report with its DataFrames); their
+#: files are written by their own steps, so the JSON summary leaves them out
+IN_MEMORY_ONLY = ("tables", "chicks")
 
 
 def flat_scalars(d, prefix=""):
@@ -49,7 +54,7 @@ def write_summary(run: Run, extra: dict | None = None) -> dict:
                "max_rows": s.split.max_rows, "model_overrides": run.ms.overrides,
                "data_fingerprint": run.art.manifest.data_fingerprint, "identity_fingerprint": run.ident.fingerprint(),
                "run_dir": str(s.run_dir), "history": res.history,
-               **{k: v for k, v in run.extra.items() if k != "tables"}, **(extra or {})}
+               **{k: v for k, v in run.extra.items() if k not in IN_MEMORY_ONLY}, **(extra or {})}
     if run.out is not None:
         run_common.write_json(run.out / SUMMARY, summary)
     return summary
