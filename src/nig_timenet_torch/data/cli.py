@@ -19,6 +19,8 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     store  [--config FILE.json] [--set key=VALUE ...] [--coins-file FILE]
            builds the raw bar store (data/store: StoreSettings keys, e.g. out, source, workers, base_frame);
            --coins-file replaces the coins; sealed coins are dropped; a second run resumes finished coins
+    store-info --store DIR      summary of a built store: coins, rows, span, QC counts, and the coins with stale
+           (dead / flat zero-volume) bars, worst first
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -30,6 +32,8 @@ import pickle
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 from nig_timenet_torch.data.build import feature_order
 from nig_timenet_torch.data.fetch import Http, archive_symbols, fetch_all
 from nig_timenet_torch.data.pipeline import build_artifact
@@ -37,6 +41,7 @@ from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data.store.build import build_store
+from nig_timenet_torch.data.store.reader import open_store
 from nig_timenet_torch.data.store.settings import StoreSettings, read_coins_file
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
 
@@ -102,17 +107,44 @@ def _store(a) -> int:
     return 0
 
 
-_NO_SETTINGS = {"coins": _coins, "store": _store}
+def _utc(ms) -> str:
+    return "-" if ms is None else str(pd.Timestamp(int(ms), unit="ms", tz="UTC"))[:16]
+
+
+def _store_info(a) -> int:
+    """Print the store summary and the coins with stale bars (most first)."""
+    if not a.store:
+        raise SystemExit("store-info needs --store DIR")
+    st = open_store(a.store)
+    m = st.manifest
+    report = json.loads((Path(a.store) / "qc_report.json").read_text(encoding="utf-8"))
+    print(f"{m['coins']} coins, {m['rows']:,} rows of {m['base_frame']}, up to {_utc(m['max_ts'])} UTC; "
+          f"time seal {m['time_seal']}; {len(m['sealed_dropped'])} sealed coins dropped")
+    totals = {}
+    for r in report.values():
+        for k, v in r["qc"].items():
+            totals[k] = totals.get(k, 0) + v
+    print("qc bars: " + ", ".join(f"{k} {v:,}" for k, v in sorted(totals.items())))
+    stale = sorted(((r["qc"].get("stale", 0), n) for n, r in report.items() if r["qc"].get("stale", 0)), reverse=True)
+    print(f"{len(stale)} coins with stale bars (name, stale bars / rows, last real trade):")
+    for k, n in stale:
+        c = st.info(n)
+        print(f"  {n}: {k:,} / {c['rows']:,}, last real trade {_utc(c['last_real_ts'])}")
+    return 0
+
+
+_NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store"))
+    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store", "store-info"))
     ap.add_argument("--preset", action="append", default=[], choices=sorted(PRESETS))
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
+    ap.add_argument("--store", default="", help="store-info: the store folder")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
     ap.add_argument("--coins-file", default="", help="fetch, store: file of symbols, one per line (replaces the coins)")

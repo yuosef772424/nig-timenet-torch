@@ -20,11 +20,13 @@ from pathlib import Path
 import numpy as np
 
 from nig_timenet_torch.core import config as cfg
-from nig_timenet_torch.core.components import fingerprint, load_catalog
+from nig_timenet_torch.core.components import fingerprint
 from nig_timenet_torch.data.store.qc import QC_CHECKS
+from nig_timenet_torch.data.store.qc import catalog as _qc_catalog  # noqa: F401  (registers the checks)
 from nig_timenet_torch.data.store.reporter import BuildReporter, malloc_trim, rss_mb
 from nig_timenet_torch.data.store.settings import StoreSettings
 from nig_timenet_torch.data.store.sources import RAW_COLUMNS, REQUIRED_COLUMNS, SOURCES
+from nig_timenet_torch.data.store.sources import catalog as _src_catalog  # noqa: F401  (registers sources)
 from nig_timenet_torch.data_io.lock import is_sealed, load_lock
 
 __all__ = ["build_store", "VERSION"]
@@ -175,12 +177,54 @@ def _dir_size(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
+def _pass2(out: Path, base_frame: str, good: list, results: dict, qc_names: list,
+           reporter: BuildReporter) -> tuple[list, int]:
+    """Concatenate the parts of the `good` coins into the store arrays (memmap, coin by coin); write coins.json and
+    qc_report.json; the old manifest is removed first (a store without one is incomplete)."""
+    parts = out / "parts"
+    total = sum(results[n]["rows"] for n in good)
+    base_dir = out / "raw" / base_frame
+    qc_dir = out / "qc"
+    est = total * 8 * (len(RAW_COLUMNS) + len(qc_names) / 8)
+    free = shutil.disk_usage(out).free
+    reporter.note(f"store size estimate {est / 1e6:,.1f} MB for {total:,} rows of {len(good)} coins "
+                  f"(free disk {free / 1e6:,.1f} MB)")
+    if free < est:
+        raise OSError(f"not enough free disk for the store: need about {est / 1e6:,.1f} MB, "
+                      f"{free / 1e6:,.1f} MB free at {out}")
+
+    (out / "manifest.json").unlink(missing_ok=True)   # a store without a manifest is incomplete
+    base_dir.mkdir(parents=True, exist_ok=True)
+    qc_dir.mkdir(parents=True, exist_ok=True)
+    arrays = {c: np.lib.format.open_memmap(base_dir / f"{c}.npy", mode="w+",
+                                           dtype=np.int64 if c == "ts" else np.float64, shape=(total,))
+              for c in RAW_COLUMNS}
+    masks = {n: np.lib.format.open_memmap(qc_dir / f"{n}.npy", mode="w+", dtype=bool, shape=(total,))
+             for n in qc_names}
+    coins, report, pos = [], {}, 0
+    for name in good:
+        r = results[name]
+        end = pos + r["rows"]
+        for c in RAW_COLUMNS:
+            arrays[c][pos:end] = np.load(parts / name / f"{c}.npy", mmap_mode="r")
+        for n in qc_names:
+            masks[n][pos:end] = np.load(parts / name / f"qc_{n}.npy", mmap_mode="r")
+        coins.append({"name": name, "start": pos, "end": end, "first_ts": r["first_ts"], "last_ts": r["last_ts"],
+                      "rows": r["rows"], "last_real_ts": r["last_real_ts"]})
+        report[name] = dict(r["stats"])
+        pos = end
+    for m in (*arrays.values(), *masks.values()):
+        m.flush()
+    del arrays, masks
+    _write_json(out / "coins.json", coins)
+    _write_json(out / "qc_report.json", report)
+    return coins, total
+
+
 def build_store(settings: StoreSettings, reporter: BuildReporter | None = None) -> dict:
     """Build the raw bar store at ``settings.out`` and return its manifest (see the spec's layout section)."""
     if not settings.out:
         raise ValueError("StoreSettings.out is empty: give the store folder")
-    load_catalog("nig_timenet_torch.data.store.sources")
-    load_catalog("nig_timenet_torch.data.store.qc")
     src_comp, src_params = SOURCES.resolve(settings.source)
     qc_specs = settings.qc or tuple({"name": n} for n in QC_CHECKS.names())   # empty = every registered check
     qc_resolved = {}
@@ -216,42 +260,7 @@ def build_store(settings: StoreSettings, reporter: BuildReporter | None = None) 
     if not good:
         reporter.summary()
         raise ValueError("no coin produced any row: nothing to store")
-    total = sum(results[n]["rows"] for n in good)
-    base_dir = out / "raw" / settings.base_frame
-    qc_dir = out / "qc"
-    est = total * 8 * (len(RAW_COLUMNS) + len(qc_resolved) / 8)
-    free = shutil.disk_usage(out).free
-    reporter.note(f"store size estimate {est / 1e6:,.1f} MB for {total:,} rows of {len(good)} coins "
-                  f"(free disk {free / 1e6:,.1f} MB)")
-    if free < est:
-        raise OSError(f"not enough free disk for the store: need about {est / 1e6:,.1f} MB, "
-                      f"{free / 1e6:,.1f} MB free at {out}")
-
-    (out / "manifest.json").unlink(missing_ok=True)   # a store without a manifest is incomplete
-    base_dir.mkdir(parents=True, exist_ok=True)
-    qc_dir.mkdir(parents=True, exist_ok=True)
-    arrays = {c: np.lib.format.open_memmap(base_dir / f"{c}.npy", mode="w+",
-                                           dtype=np.int64 if c == "ts" else np.float64, shape=(total,))
-              for c in RAW_COLUMNS}
-    masks = {n: np.lib.format.open_memmap(qc_dir / f"{n}.npy", mode="w+", dtype=bool, shape=(total,))
-             for n in qc_resolved}
-    coins, report, pos = [], {}, 0
-    for name in good:
-        r = results[name]
-        end = pos + r["rows"]
-        for c in RAW_COLUMNS:
-            arrays[c][pos:end] = np.load(parts / name / f"{c}.npy", mmap_mode="r")
-        for n in qc_resolved:
-            masks[n][pos:end] = np.load(parts / name / f"qc_{n}.npy", mmap_mode="r")
-        coins.append({"name": name, "start": pos, "end": end, "first_ts": r["first_ts"], "last_ts": r["last_ts"],
-                      "rows": r["rows"], "last_real_ts": r["last_real_ts"]})
-        report[name] = dict(r["stats"])
-        pos = end
-    for m in (*arrays.values(), *masks.values()):
-        m.flush()
-    del arrays, masks
-    _write_json(out / "coins.json", coins)
-    _write_json(out / "qc_report.json", report)
+    coins, total = _pass2(out, settings.base_frame, good, results, list(qc_resolved), reporter)
     manifest = {"version": VERSION, "base_frame": settings.base_frame, "base_ms": base_ms,
                 "columns": list(RAW_COLUMNS), "coins": len(coins), "rows": total, "source": dict(settings.source),
                 "source_fingerprint": src_fp, "qc": {n: cfg.to_dict(p) for n, (_, p) in qc_resolved.items()},

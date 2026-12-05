@@ -9,10 +9,11 @@ PITFALLS: register a new source in its own file and list it in catalog.py (rule 
 """
 
 from nig_timenet_torch.core.components import ComponentRegistry
+from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 
 __all__ = ["SOURCES", "REQUIRED_COLUMNS", "RAW_COLUMNS"]
 
 SOURCES = ComponentRegistry("store_source", required=("description",))
 
-REQUIRED_COLUMNS = ("ts", "open", "high", "low", "close", "volume")
+REQUIRED_COLUMNS = ("ts", *OHLCV_COLUMNS)
 RAW_COLUMNS = (*REQUIRED_COLUMNS, "quote_volume", "trades", "taker_buy_volume", "taker_buy_quote_volume")

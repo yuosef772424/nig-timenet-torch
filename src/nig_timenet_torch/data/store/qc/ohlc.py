@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.store.qc import QC_CHECKS
 
 
@@ -27,7 +28,7 @@ class BadVolumeParams:
 @QC_CHECKS.register("bad_ohlc", params=BadOhlcParams,
                     description="low above min(open, close), high below max(open, close), or a price <= 0 or NaN")
 def bad_ohlc(cols: dict, p: BadOhlcParams, base_ms: int) -> np.ndarray:
-    o, h, low, c = (np.asarray(cols[k], dtype="float64") for k in ("open", "high", "low", "close"))
+    o, h, low, c = (np.asarray(cols[k], dtype="float64") for k in OHLCV_COLUMNS[:4])
     with np.errstate(invalid="ignore"):
         ok = (low <= np.minimum(o, c)) & (h >= np.maximum(o, c)) & (low > 0) & (o > 0) & (h > 0) & (c > 0)
     return ~ok   # NaN makes every comparison False -> bad

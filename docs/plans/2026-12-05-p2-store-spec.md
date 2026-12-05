@@ -10,7 +10,7 @@ Parent plan: `docs/plans/2026-12-05-data-pipeline-v2.md` (sections 5, 7 row P2, 
   The archive keeps publishing months for delisted coins, filled with flat zero-volume bars (checked 2026-12-05:
   `OMGUSDT-15m-2026-10.zip` = 2,976 bars, open = high = low = close = 0.2910, volume 0). Those bars stay in the store
   and are MARKED by the `stale` QC check; the index skips them (P4). The old project's definition is ported exactly
-  (TF `tools/stale_bars_audit.py`: real trade = volume > 0 AND a price change; stale = the tail after the last real
+  (TF project file tools/stale_bars_audit.py in crypto-signal-prediction: real trade = volume > 0 AND a price change; stale = the tail after the last real
   trade if >= min_run bars, plus every run of >= min_run flat zero-volume bars; owner-approved threshold
   `min_run_hours = 168`, TF D-010).
 - Sealed coins (holdout lock, rule D1) never enter the store; the time seal is recorded in the manifest and enforced

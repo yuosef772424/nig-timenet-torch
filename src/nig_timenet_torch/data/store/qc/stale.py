@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.store.qc import QC_CHECKS
 
 
@@ -22,7 +23,7 @@ class StaleParams:
 
 
 def _ohlcv(cols: dict):
-    return [np.asarray(cols[c], dtype="float64") for c in ("open", "high", "low", "close", "volume")]
+    return [np.asarray(cols[c], dtype="float64") for c in OHLCV_COLUMNS]
 
 
 def flat_zero_volume(cols: dict) -> np.ndarray:

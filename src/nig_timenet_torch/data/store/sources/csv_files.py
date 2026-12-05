@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.sources import read_candles
 from nig_timenet_torch.data.store.sources import RAW_COLUMNS, SOURCES
 
@@ -55,7 +56,7 @@ def csv_files(p: CsvFilesParams, name: str) -> dict:
     df = read_candles(_find(p, name))
     df.columns = [str(c).lower() for c in df.columns]
     ts = _ts_ms(df, name)
-    missing = [c for c in ("open", "high", "low", "close") if c not in df.columns]
+    missing = [c for c in OHLCV_COLUMNS[:4] if c not in df.columns]
     if missing:
         raise ValueError(f"[{name}] missing price columns {missing}; columns: {list(df.columns)}")
     if "volume" not in df.columns:

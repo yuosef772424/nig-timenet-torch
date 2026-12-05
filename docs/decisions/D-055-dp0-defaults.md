@@ -9,6 +9,8 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - Other behaviour changes of the downloader (no default involved): the vision source requests only the monthly zips the archive lists, and daily zips only for the current UTC month and the one before it; a coin that raises no longer stops the others; a new file is written to `<file>.tmp` and replaced into place. Restore: none needed (no run depends on the old request pattern).
 - `archive_symbols(quote="USDT")` (owner 2026-12-05: "all coins, their whole history"): the USDT perpetuals of the archive listing; dated contracts are always left out (they expire), `quote=""` keeps every quote. Sealed coins are still dropped by `fetch` (rule D1).
 
+- Stage P2 (`data/store/`, spec `docs/plans/2026-12-05-p2-store-spec.md`): every `StoreSettings`, source and QC params default is new. `StaleParams(min_run_hours=168.0)` is the owner-approved threshold of the TF project (its D-010); `CsvFilesParams` defaults are the downloader's layout (`candles/{name}.csv.gz`); `StoreSettings(qc=())` means every catalog check; `keep_parts=True` keeps the per-coin parts so a rebuild resumes. The archive pads delisted coins with flat zero-volume months (OMGUSDT 2026-10: 2,976 bars): they are kept in the store and marked by `stale`.
+
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -21,4 +23,20 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.core.data_channel.check_channel(seed)`: `<new>` -> `0`
 - `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
 - `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.build.build_store(reporter)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
+- `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`
+- `nig_timenet_torch.data.store.settings.StoreSettings(coins)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.settings.StoreSettings(coins_file)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.settings.StoreSettings(keep_parts)`: `<new>` -> `True`
+- `nig_timenet_torch.data.store.settings.StoreSettings(qc)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.settings.StoreSettings(ram_cap_mb)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.settings.StoreSettings(source)`: `<new>` -> `{'name': 'csv_files'}`
+- `nig_timenet_torch.data.store.settings.StoreSettings(time_seal)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.settings.StoreSettings(workers)`: `<new>` -> `4`
+- `nig_timenet_torch.data.store.sources.csv_files.CsvFilesParams(pattern)`: `<new>` -> `'{name}.csv.gz'`
+- `nig_timenet_torch.data.store.sources.csv_files.CsvFilesParams(raw_dir)`: `<new>` -> `'candles'`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(days)`: `<new>` -> `30`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(freq)`: `<new>` -> `'15m'`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(seed)`: `<new>` -> `0`
 - `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`

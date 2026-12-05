@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.sources import synthetic_market
 from nig_timenet_torch.data.store.sources import SOURCES
 
@@ -32,6 +33,6 @@ def synthetic(p: SyntheticParams, name: str) -> dict:
     seed = p.seed + zlib.crc32(name.encode()) % 100000
     df = synthetic_market([name], p.days, seed, p.freq)[name]
     out = {"ts": ((df.index - _EPOCH) // pd.Timedelta(milliseconds=1)).to_numpy(dtype="int64")}
-    for c in ("open", "high", "low", "close", "volume"):
+    for c in OHLCV_COLUMNS:
         out[c] = df[c].to_numpy(dtype="float64")
     return out
