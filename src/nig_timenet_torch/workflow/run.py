@@ -31,6 +31,7 @@ from nig_timenet_torch.data_io.loading import LoadedData
 from nig_timenet_torch.model.label_scale import fit_label_scale
 from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.model.target_norm import fit_target_norm
+from nig_timenet_torch.trainer.channel_batches import fit_inputs
 from nig_timenet_torch.trainer.groups import BATCH_ORDERS
 from nig_timenet_torch.workflow import flat_run, run_common
 from nig_timenet_torch.workflow.battery_run import battery_step
@@ -85,13 +86,10 @@ def prepare_split(settings: RunSettings, art: LoadedData, parts: tuple, bounds: 
 
 def _assemble(settings: RunSettings, art: LoadedData, targets: tuple, parts: tuple, bounds: tuple, out) -> Run:
     art = run_common.retarget_art(art, settings.split, targets, parts)   # a no-op without split.target_mode
-    ds = art.dataset
     run = Run(settings, art, targets, dict(zip(("train", "val", "test"), parts, strict=True)), bounds,
               run_common.pick_device(settings), None if out is None else Path(out))
     for stage in ("train", "val"):
-        run.x[stage], run.y[stage] = flat_run.flat_inputs(ds, run.idx[stage], settings.split.cross_section,
-                                                          settings.split.coin_channel,
-                                                          settings.data.input_timeframes)
+        run.x[stage], run.y[stage] = run.inputs_of(stage)
     return run
 
 
@@ -105,7 +103,7 @@ def build(run: Run) -> Run:
                                         run.device)
     if BATCH_ORDERS.entry(s.train.batch_order).meta["needs_times"]:      # the TRAIN rows' timestamp ids (no channel)
         for attr, stage in (("row_times", "train"), ("val_times", "val")):
-            ids = flat_run.time_ids(run.dataset, run.idx[stage])
+            ids = run.times_of(stage)
             setattr(run.trainer, attr, torch.as_tensor(ids, dtype=torch.int64))
     tn_state = fit_target_norm(run.trainer.model, run.y["train"])   # TRAIN labels only; None = the model has none
     if tn_state is not None:
@@ -113,7 +111,7 @@ def build(run: Run) -> Run:
     fit_label_scale(run.trainer.model, run.y["train"])   # FX2: a fitted NIG label scale learns from TRAIN only
     # train-fitted state of the model (input scaler, NIG label scale): TRAIN rows only; a resume / restore then
     # loads the same values from the checkpoint. Empty for a model without such modules.
-    x_fit = run.x["train"][..., :-1] if s.split.cross_section else run.x["train"]   # without the timestamp channel
+    x_fit = fit_inputs(run.x["train"], s.split.cross_section)   # without the timestamp channel; a channel: <= 100k rows
     run.extra["fitted_scalers"] = fit_scalers(run.trainer.model, x_fit, run.y["train"])
     run.fit_settings = flat_run.fit_settings_of(s)
     run.ident = run_common.run_identity(run.trainer, run.fit_settings, run.ms, run.art, s)

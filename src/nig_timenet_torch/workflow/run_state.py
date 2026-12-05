@@ -5,6 +5,7 @@ PITFALLS: ``Run`` is mutable and filled step by step (prepare -> build -> train 
     ``workflow.run.Run`` (the public name), not from here; the training data stay on the CPU (B-019).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +43,18 @@ class Run:
     staged: StagedResult | None = None   # ST1: what train_staged produced (the baselines read its steps and stages)
     plan: list | None = None             # ST1: the StageSpec list train_staged ran
     extra: dict = field(default_factory=dict)  # numbers later steps add to the summary
+    # where a stage's inputs come from (P8b): inputs_of(stage) -> (x, y), times_of(stage) -> timestamp ids of its rows.
+    # Default (None): the artifact through flat_inputs / time_ids; a channel run sets both (workflow/channel_run.py)
+    inputs_of: Callable | None = None
+    times_of: Callable | None = None
+
+    def __post_init__(self):
+        if self.inputs_of is None:
+            s = self.settings
+            self.inputs_of = lambda stage: flat_run.flat_inputs(self.dataset, self.idx[stage], s.split.cross_section,
+                                                                s.split.coin_channel, s.data.input_timeframes)
+        if self.times_of is None:
+            self.times_of = lambda stage: flat_run.time_ids(self.dataset, self.idx[stage])
 
     @property
     def dataset(self) -> dict:
@@ -51,10 +64,7 @@ class Run:
         """PredictionTable of ALL rows of ``stage`` (the model holds the weights ``weights_label`` names)."""
         need(self, "result", "train")
         if stage not in self.x:
-            self.x[stage], self.y[stage] = flat_run.flat_inputs(self.dataset, self.idx[stage],
-                                                                self.settings.split.cross_section,
-                                                                self.settings.split.coin_channel,
-                                                                self.settings.data.input_timeframes)
+            self.x[stage], self.y[stage] = self.inputs_of(stage)
         return flat_run.predict_stage(self.trainer, self.dataset, self.idx[stage], self.x[stage], self.ident,
                                       self.device, stage=stage, train_end=self.bounds[0],
                                       chunk=self.settings.evaluation.chunk, fold=self.fold)
