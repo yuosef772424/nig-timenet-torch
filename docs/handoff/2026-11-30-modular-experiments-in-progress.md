@@ -1,6 +1,6 @@
 # Handoff — modular experiments (owner task 2026-11-30)
 
-Status: **open** (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
+Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
 Branch: `refactor/modular-experiments`
 Base: `registers/collect-20261130-1705` (the newest branch; it is `main` plus three collected register docs).
 `main` was not touched.
@@ -28,7 +28,7 @@ New package `src/nig_timenet_torch/experiment/`:
 - `models.py`: `MODEL_PROVIDERS` registry; `ArchitecturesModelProvider` (reuses `flat_run.model_settings` +
   `ARCHITECTURES.build_model`; architecture is still `run.model.architecture`), plus `validate_model_outputs`.
 - `trainers.py`: `TRAINERS` registry; `TorchTrainerBackend` (the existing `Trainer`, and `components()` exposes
-  objective / step / evaluate / loop for partial use) and `DryRunTrainer`.
+  objective / step / evaluate / loop for partial use) and `DryRunBackend`.
 - `spec.py`: strict `ExperimentSettings` wrapper (`run: RunSettings` + the three selector names and their options).
   The selectors are deliberately NOT added to `RunSettings` / `TrainSettings` (those are hashed into `RunIdentity`
   and pinned by tests).

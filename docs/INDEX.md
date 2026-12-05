@@ -111,11 +111,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-11-21-hardening-2026-11b.md`: Status: closed (PR #75 merged 2026-11-22 as 2d0404c; the items under "Left" stay open in the plan and STATUS)
 - `docs/handoff/2026-11-22-dy1-daily.md`: Status: closed (`docs/results/dy1-daily-001.md`)
 - `docs/handoff/2026-11-23-reports-charts-pipeline.md`: Status: open (plan written 2026-11-23 before the work starts; the owner is asleep, the lead runs it alone)
-- `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: **open** (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
+- `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
 
 ## Decisions
 
-52 decisions (format: `docs/decisions/README.md`).
+53 decisions (format: `docs/decisions/README.md`).
 
 - `docs/decisions/D-001-trainer-fit-defaults.md`: D-001 — trainer fit: schedule, early-stopping and fit defaults (ROADMAP T1)
 - `docs/decisions/D-002-colab-runner-defaults.md`: D-002 — Colab runner and notebook support: new defaults (ROADMAP T3)
@@ -168,7 +168,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-050-n8-capital-account.md`: D-050 — Evaluation in a capital account (audit E1-E3, E5)
 - `docs/decisions/D-051-dy1-defaults.md`: D-051 — A daily model, 2-day label, read as money after costs (N3 through the daily frame)
 - `docs/decisions/D-052-lv1-defaults.md`: D-052 — Latest-samples table, trade selection, chart and live prediction (owner 2026-11-23)
-- `docs/decisions/D-052-tg1-defaults.md`: D-052 — Full verification, target modes with decode, settings listing (owner 2026-11-23)
+- `docs/decisions/D-053-tg1-defaults.md`: D-053 — Full verification, target modes with decode, settings listing (owner 2026-11-23)
+- `docs/decisions/D-054-chicks-modular-defaults.md`: D-054 — Defaults of the chicks port, the run-name guard and the modular-experiments layer (merged in MG5)
 
 ## Job files
 

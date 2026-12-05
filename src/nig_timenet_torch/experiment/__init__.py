@@ -25,7 +25,7 @@ from nig_timenet_torch.experiment.data import DATA_PROVIDERS, ArrayDataProvider,
 from nig_timenet_torch.experiment.models import MODEL_PROVIDERS, ArchitecturesModelProvider
 from nig_timenet_torch.experiment.pipeline import ExperimentResult, build_experiment_model, load_bundle, run_experiment
 from nig_timenet_torch.experiment.spec import ExperimentSettings
-from nig_timenet_torch.experiment.trainers import TRAINERS, DryRunTrainer, TorchTrainerBackend
+from nig_timenet_torch.experiment.trainers import TRAINERS, DryRunBackend, TorchTrainerBackend
 
 __all__ = [
     "DATA_PROVIDERS",
@@ -52,5 +52,5 @@ __all__ = [
     "ArrayDataProvider",
     "ArchitecturesModelProvider",
     "TorchTrainerBackend",
-    "DryRunTrainer",
+    "DryRunBackend",
 ]

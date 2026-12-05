@@ -1,6 +1,8 @@
 # train-val-gap-reading-001: why does training improve while validation does not?
 
 Owner question 2026-11-30. This is a **reading of recorded runs**, not a new experiment: no model was trained for it.
+
+Failure reading: not applicable (a reading of recorded runs, no new arm was trained; the arms' own failure readings are in the notes it cites).
 Sources: `docs/results/baseline-001.md` section 8, `docs/results/rolling-memorisation-001.md`,
 `docs/results/staged-cpu-smoke-001.md`, `docs/results/more-data-flat-001.md`, the bottleneck rows B-038 / B-041 / B-057 /
 B-058 / B-075, and the hypotheses H-M1 .. H-M9 of `docs/MODEL_DEV_PROTOCOL.md` section 5.

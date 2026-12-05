@@ -1,4 +1,4 @@
-﻿"""The data contract: every provider returns the same bundle shape, and a bad bundle names its own problem."""
+"""The data contract: every provider returns the same bundle shape, and a bad bundle names its own problem."""
 
 import dataclasses
 

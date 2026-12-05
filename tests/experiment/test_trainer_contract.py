@@ -1,9 +1,9 @@
-﻿"""The trainer contract: the default backend exposes usable parts and the dry-run backend is a real swap."""
+"""The trainer contract: the default backend exposes usable parts and the dry-run backend is a real swap."""
 
 from nig_timenet_torch.experiment import TRAINERS, ExperimentSettings, build_experiment_model, run_experiment
 from nig_timenet_torch.experiment.contracts import validate_components, validate_training_result
 from nig_timenet_torch.experiment.models import MODEL_PROVIDERS
-from nig_timenet_torch.experiment.trainers import DryRunTrainer, TorchTrainerBackend
+from nig_timenet_torch.experiment.trainers import DryRunBackend, TorchTrainerBackend
 from tests.experiment.contract_checks import check_trainer_backend
 from tests.experiment.helpers import make_bundle, make_run
 
@@ -25,7 +25,7 @@ def test_the_torch_backend_exposes_its_parts_and_trains_one_epoch(tmp_path):
 
 def test_the_dry_run_backend_is_registered_and_needs_no_training(tmp_path):
     backend = TRAINERS.get("dry_run")
-    assert isinstance(backend, DryRunTrainer)
+    assert isinstance(backend, DryRunBackend)
     bundle = make_bundle()
     result = run_experiment(
         ExperimentSettings(run=make_run(tmp_path), data_provider="arrays", data_options={"bundle": bundle},

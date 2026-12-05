@@ -26,7 +26,7 @@ from nig_timenet_torch.experiment.contracts import (
 )
 from nig_timenet_torch.trainer.schedules import PerStepLrSettings
 
-__all__ = ["TRAINERS", "TorchTrainerBackend", "DryRunTrainer", "TORCH_OPTION_KEYS"]
+__all__ = ["TRAINERS", "TorchTrainerBackend", "DryRunBackend", "TORCH_OPTION_KEYS"]
 
 TORCH_OPTION_KEYS = ("run_dir", "out", "checkpoint", "epochs", "batch_size", "grad_clip_norm", "ema_decay", "init",
                      "per_sample_lr", "on_epoch")
@@ -140,7 +140,7 @@ class TorchTrainerBackend:
         return components
 
 
-class DryRunTrainer:
+class DryRunBackend:
     """A backend that trains nothing and reports one zero row. It lets a data provider + model provider be exercised
     from the configuration, and it is the smallest proof that a trainer can be swapped by one setting."""
 
@@ -166,5 +166,5 @@ class DryRunTrainer:
 
 TRAINERS.register("torch", TorchTrainerBackend(), version=1,
                   description="the existing Trainer via workflow.flat_run (same config, fit settings and fitted state)")
-TRAINERS.register("dry_run", DryRunTrainer(), version=1,
+TRAINERS.register("dry_run", DryRunBackend(), version=1,
                   description="no training; one zero history row (pipeline/probe backend)")
