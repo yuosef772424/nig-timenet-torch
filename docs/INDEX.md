@@ -96,7 +96,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Handoffs
 
-14 handoffs (each carries a `Status:` line: open or closed with a pointer).
+15 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
 - `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
@@ -112,6 +112,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-11-22-dy1-daily.md`: Status: closed (`docs/results/dy1-daily-001.md`)
 - `docs/handoff/2026-11-23-reports-charts-pipeline.md`: Status: open (plan written 2026-11-23 before the work starts; the owner is asleep, the lead runs it alone)
 - `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
+- `docs/handoff/2026-12-05-data-pipeline-v2.md`: Status: open (P1-P6 and P8a/P8b built, tested, pushed; no PR yet)
 
 ## Decisions
 

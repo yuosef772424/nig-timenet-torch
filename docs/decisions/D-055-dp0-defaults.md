@@ -16,6 +16,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - Stages P5 and P6 (C3, D2b): the normalisers (`window_scale` robust / clip 5 / eps 1e-8 as `data/scaling.py`; `pct_change`, `logret_std`, `none`) and `ChannelSettings` / `StoreChannel` / `save_batches` are new. Kinds `flag`, `time`, `target` pass unchanged (the old binary_flag became x*2-1); `price_level` columns use their own window statistics (`price_ref=-1`). Lead decisions: a column fingerprint also holds the store's build time (a rebuilt store never reuses old columns); `build_samples` drops an anchor whose window holds a non-finite input value. Verified on the two real coins: `store-batches` (4h, window 32, 7 inputs, 3 labels) writes train (4736, 32, 7) / val (504, 32, 7) / test (1062, 32, 7) in 2 s, no NaN, values within +-5.
 - C2 (column families) and P8a: 23 per-coin and 8 panel column components wrap the old family / context code (parity <= 3.8e-6 per coin, <= 5.7e-8 panel, float32 storage); their params defaults are the old settings' first values. `channel_rows` / `fit_on_channel` are new: the trainer reads a role's x lazily from a channel (`trainer.py` unchanged); tensor path and channel path give bit-equal losses on one seed (3 epochs, CPU).
 - C4: `mean_reversion`, `vol_estimators`, `jump`, `orth_natr` are native numpy (parity <= 5e-15; orth_natr <= 5.7e-8); new kind `unit` ((x - 0.5) * 2) for the 0..1 outputs (POS_, WICK_, DIR_CONSISTENCY_, JUMP_RATIO_, MKT_BREADTH_, MOM_RANK_). Real two-coin store, 15m: every column together ~1.6 s per 100k rows (`python -m tools.time_columns`); mean_reversion was > 4.5 min for the two coins before.
+- P8b: a run can be prepared from a channel (`workflow/channel_run.prepare_from_channel`, `store_label_map`); `Run.inputs_of` / `times_of` default to the old flat_inputs / time_ids (old runs unchanged); scalers on a ChannelX are fitted on at most 100,000 strided rows (`fit_inputs(limit=100_000)`; a tensor is used whole, as before). A TensorChannel run gives a bit-equal history, weights, test report and val metrics on the tiny artifact; a StoreChannel run trains and evaluates (finite). Open items: the handoff `docs/handoff/2026-12-05-data-pipeline-v2.md`.
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -137,11 +138,23 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(days)`: `<new>` -> `30`
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(freq)`: `<new>` -> `'15m'`
 - `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(coin_channel)`: `<new>` -> `False`
 - `nig_timenet_torch.trainer.channel_batches.ChannelX(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(time_channel)`: `<new>` -> `False`
 - `nig_timenet_torch.trainer.channel_batches.channel_rows(chunk)`: `<new>` -> `4096`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(coin_channel)`: `<new>` -> `False`
 - `nig_timenet_torch.trainer.channel_batches.channel_rows(device)`: `<new>` -> `'cpu'`
 - `nig_timenet_torch.trainer.channel_batches.channel_rows(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(time_channel)`: `<new>` -> `False`
+- `nig_timenet_torch.trainer.channel_batches.fit_inputs(limit)`: `<new>` -> `100000`
+- `nig_timenet_torch.trainer.channel_batches.fit_inputs(strip_last)`: `<new>` -> `False`
 - `nig_timenet_torch.workflow.channel_fit.fit_on_channel(label_map)`: `<new>` -> `None`
 - `nig_timenet_torch.workflow.channel_fit.fit_on_channel(train_role)`: `<new>` -> `'train'`
 - `nig_timenet_torch.workflow.channel_fit.fit_on_channel(val_role)`: `<new>` -> `'val'`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(art)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(targets)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.store_label_map(targets)`: `<new>` -> `('high', 'low', 'close')`
+- `nig_timenet_torch.workflow.run_state.Run(inputs_of)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.run_state.Run(times_of)`: `<new>` -> `None`
 - `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`
