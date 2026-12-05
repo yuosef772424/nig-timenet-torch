@@ -25,7 +25,7 @@ def _outputs(p: CandleStructureParams) -> tuple[str, ...]:
 
 @COLUMNS.register("candle_structure", params=CandleStructureParams,
                   description="body and wick shares of the bar range",
-                  outputs=_outputs, kinds=lambda p: ("osc_signed", "ratio", "ratio"),
+                  outputs=_outputs, kinds=lambda p: ("osc_signed", "unit", "unit"),
                   warmup=lambda p: 0, look="past")
 def candle_structure(bars: Bars, p: CandleStructureParams) -> np.ndarray:
     return column_math.run_family(

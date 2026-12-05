@@ -5,11 +5,11 @@ PURPOSE:  Normaliser `window_scale`: statistics over the last `stats_bars` rows,
 TAGS:     normalizer, window scale, robust, minmax, kinds, price level, log return, oscillator, clip, torch, port
 PITFALLS: old -> new kinds: price_level -> price_level (centred and scaled by the median/IQR of column `price_ref`,
           or its own when price_ref = -1); price_scale (ATR...) -> price_level (centred too: a deviation);
-          percent -> ratio (/10); osc_0_100 -> osc_0_100; osc_sym_100 and sign_robust -> osc_signed (sign_robust:
-          x / (1.4826 MAD), std fallback; no centring); log_return -> the same rule; log_volume -> volume (the column
-          already holds log1p, so only the per-window standardise; log1p is NOT applied again); binary_flag -> flag
-          (PASSES unchanged, the old x*2-1 is dropped); time and target pass; unit_*, zscore, funding, cumulative
-          have no new kind; nanmedian is the LOWER median (numpy averages) when values are non-finite.
+          percent -> ratio (/10); unit_0_1 -> unit ((x-0.5)*2); osc_0_100 -> osc_0_100; osc_sym_100 and sign_robust
+          -> osc_signed (sign_robust: x / (1.4826 MAD), std fallback; no centring); log_return -> the same rule;
+          log_volume -> volume (the column already holds log1p, so only the per-window standardise); binary_flag ->
+          flag (PASSES unchanged, the old x*2-1 is dropped); time and target pass; unit_sym, zscore, funding,
+          cumulative have no new kind; nanmedian is the LOWER median (numpy averages) when values are non-finite.
 """
 
 from collections.abc import Callable
@@ -92,6 +92,7 @@ RULES: dict[str, Callable] = {
     "osc_signed": _sign_robust,
     "log_return": _sign_robust,
     "ratio": lambda xo, xs, p: xo / PERCENT_SCALE,
+    "unit": lambda xo, xs, p: (xo - 0.5) * 2.0,
     "volume": _standardize,
 }
 

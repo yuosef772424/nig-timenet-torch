@@ -25,7 +25,7 @@ def _outputs(p: PositionInRangeParams) -> tuple[str, ...]:
 
 @COLUMNS.register("position_in_range", params=PositionInRangeParams,
                   description="where the close sits inside the w-bar high/low range",
-                  outputs=_outputs, kinds=lambda p: ("ratio",),
+                  outputs=_outputs, kinds=lambda p: ("unit",),
                   warmup=lambda p: p.window - 1, look="past")
 def position_in_range(bars: Bars, p: PositionInRangeParams) -> np.ndarray:
     return column_math.run_family(

@@ -26,7 +26,7 @@ def _outputs(p: BreadthParams) -> tuple[str, ...]:
 
 @COLUMNS.register("breadth", params=BreadthParams,
                   description="the share of the coins whose h-bar return is positive at each time",
-                  outputs=_outputs, kinds=lambda p: ("ratio",),
+                  outputs=_outputs, kinds=lambda p: ("unit",),
                   warmup=lambda p: p.horizon, look="past", scope="panel")
 def breadth(panel: dict[str, Bars], p: BreadthParams) -> dict[str, np.ndarray]:
     return column_math.run_cross(panel, "breadth", {"horizons": [p.horizon]}, _outputs(p))

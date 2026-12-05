@@ -154,3 +154,10 @@ def test_non_finite_values_are_filled():
     x[1, 5, 1] = float("inf")
     out = apply_normalizer(x, ("log_return", "osc_signed"), {"name": "window_scale", "params": {"window": 16}})
     assert torch.isfinite(out).all() and float(out.abs().max()) <= 5.0
+
+
+@pytest.mark.parametrize("name", ["window_scale", "pct_change", "logret_std"])
+def test_unit_kind_is_centred_and_doubled(name):
+    x = torch.rand(3, 12, 2, dtype=torch.float64)
+    got = apply_normalizer(x, ("unit", "unit"), {"name": name, "params": {"window": 12}})
+    torch.testing.assert_close(got, (x - 0.5) * 2.0)
