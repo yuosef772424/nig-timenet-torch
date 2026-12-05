@@ -35,3 +35,11 @@ from . import crash_rebound_regime
 from . import risk_adj_momentum
 from . import ath_distance
 from . import vol_term_structure
+from . import market_return
+from . import market_lag_return
+from . import market_correlation
+from . import market_beta
+from . import market_crash_rebound
+from . import breadth
+from . import momentum_rank
+from . import orth_natr

@@ -11,14 +11,30 @@ PITFALLS: a plain module (not a component): every module in columns/ must regist
 import numpy as np
 import pandas as pd
 
+from nig_timenet_torch.core import config as cfg
 from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data import custom_features  # noqa: F401  (importing registers the families)
+from nig_timenet_torch.data.context import (
+    add_breadth,
+    add_market_context,
+    add_orth,
+    add_rank,
+    build_breadth,
+    build_orth,
+    build_rank,
+    market_return_frame,
+)
 from nig_timenet_torch.data.custom_registry import CUSTOM_FEATURES
 from nig_timenet_torch.data.custom_registry import Bars as FamilyBars
-from nig_timenet_torch.data.settings import CustomFeatureSettings
+from nig_timenet_torch.data.settings import (
+    CustomFeatureSettings,
+    FeatureSettings,
+    ScalingSettings,
+    WindowSettings,
+)
 from nig_timenet_torch.data.store.columns import Bars
 
-__all__ = ["run_family", "frame_of", "time_features", "DAY_MS"]
+__all__ = ["run_family", "frame_of", "time_features", "DAY_MS", "run_market", "run_cross"]
 
 DAY_MS = 86_400_000
 _EPOCH_DOW = 3          # 1970-01-01 was a Thursday; pandas counts Monday as 0
@@ -52,3 +68,49 @@ def time_features(ts: np.ndarray, hour: bool) -> np.ndarray:
         cols += [np.sin(2 * np.pi * h / 24.0), np.cos(2 * np.pi * h / 24.0)]
     cols += [np.sin(2 * np.pi * dow / 7.0), np.cos(2 * np.pi * dow / 7.0)]
     return np.stack(cols, axis=1)
+
+
+def _panel_data(panel: dict) -> tuple[str, dict]:
+    """(frame name, {coin: {frame: OHLCV frame}}) in the structure the old cross-asset builders read."""
+    tf = next(iter(panel.values())).frame
+    return tf, {coin: {tf: frame_of(b)} for coin, b in panel.items()}
+
+
+def run_market(panel: dict, reference: str, market: dict, outputs: tuple[str, ...]) -> dict:
+    """{coin: (n, k)} of the MKT_* columns `outputs` against the reference coin (zeros for the reference itself and
+    when the reference is not in the panel), through data.context.market_return_frame / add_market_context."""
+    tf, data = _panel_data(panel)
+    f = cfg.from_dict(FeatureSettings, {"market": {"reference_symbol": reference, **market}})
+    ref = {tf: market_return_frame(data[reference][tf], f)} if reference in data else None
+    return {coin: add_market_context({tf: d[tf]}, ref, coin == reference, f)[tf][list(outputs)].to_numpy(np.float64)
+            for coin, d in data.items()}
+
+
+def _breadth(data: dict, tf: str, o: dict) -> tuple:
+    f = cfg.from_dict(FeatureSettings, {"breadth": {"enabled": True, **o}})
+    shared = build_breadth(data, f, (tf,))
+    return f, {coin: shared for coin in data}, add_breadth
+
+
+def _rank(data: dict, tf: str, o: dict) -> tuple:
+    f = cfg.from_dict(FeatureSettings, {"momentum_rank": {"enabled": True, **o}})
+    return f, build_rank(data, f, (tf,)), add_rank
+
+
+def _orth(data: dict, tf: str, o: dict) -> tuple:
+    f = cfg.from_dict(FeatureSettings, {"orth_natr": {"enabled": True, **o["orth"]}})
+    w = cfg.from_dict(WindowSettings, {"tf_order": [tf], "window_sizes": {tf: o["norm_window"]}})
+    s = cfg.from_dict(ScalingSettings, {"clip_abs": o["clip"], "eps": o["eps"]})
+    return f, build_orth(data, f, w, s), add_orth
+
+
+CROSS = {"breadth": _breadth, "rank": _rank, "orth": _orth}
+
+
+def run_cross(panel: dict, kind: str, o: dict, outputs: tuple[str, ...]) -> dict:
+    """{coin: (n, k)} of the breadth / rank / orth columns `outputs` (`kind` in CROSS; `o` holds the family's settings)
+    through data.context.build_* / add_* (neutral values where a coin has no information)."""
+    tf, data = _panel_data(panel)
+    f, built, adder = CROSS[kind](data, tf, o)
+    return {coin: adder({tf: d[tf]}, (built or {}).get(coin), f)[tf][list(outputs)].to_numpy(np.float64)
+            for coin, d in data.items()}
