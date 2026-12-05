@@ -11,6 +11,7 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 
 - Stage P2 (`data/store/`, spec `docs/plans/2026-12-05-p2-store-spec.md`): every `StoreSettings`, source and QC params default is new. `StaleParams(min_run_hours=168.0)` is the owner-approved threshold of the TF project (its D-010); `CsvFilesParams` defaults are the downloader's layout (`candles/{name}.csv.gz`); `StoreSettings(qc=())` means every catalog check; `keep_parts=True` keeps the per-coin parts so a rebuild resumes. The archive pads delisted coins with flat zero-volume months (OMGUSDT 2026-10: 2,976 bars): they are kept in the store and marked by `stale`.
 
+- Stage P3 (C1, spec `docs/plans/2026-12-05-p3-p6-spec.md`): the column engine (`ensure(workers=1, report=print)`) and `IndicatorParams(name='rsi', value=14)` are new; a column file's fingerprint holds the store source and its coin layout, so adding a coin recomputes the columns (rows shift). Verified on the two-coin real store: 4 columns x 442,724 rows in 0.2 s, cached on the second call.
 - `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
 - `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
 - `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
@@ -24,7 +25,11 @@ Why: stage P1 adds the data-channel contract, the self-registering components an
 - `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
 - `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.build.build_store(reporter)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.column_engine.ensure(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.column_engine.ensure(workers)`: `<new>` -> `1`
 - `nig_timenet_torch.data.store.columns.Bars(resolver)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(name)`: `<new>` -> `'rsi'`
+- `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(value)`: `<new>` -> `14`
 - `nig_timenet_torch.data.store.frame_view.FrameView(frame)`: `<new>` -> `None`
 - `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
 - `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`

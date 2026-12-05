@@ -1,5 +1,5 @@
 {
- "fingerprint": "84e2f900acf1ea2b",
+ "fingerprint": "b5554f82a801fe2c",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -307,7 +307,11 @@
   "nig_timenet_torch.data.sources.resample_ohlcv(base)": "'1h'",
   "nig_timenet_torch.data.sources.synthetic_market(freq)": "'1h'",
   "nig_timenet_torch.data.store.build.build_store(reporter)": "None",
+  "nig_timenet_torch.data.store.column_engine.ensure(report)": "<callable builtins.print>",
+  "nig_timenet_torch.data.store.column_engine.ensure(workers)": "1",
   "nig_timenet_torch.data.store.columns.Bars(resolver)": "None",
+  "nig_timenet_torch.data.store.columns.indicator.IndicatorParams(name)": "'rsi'",
+  "nig_timenet_torch.data.store.columns.indicator.IndicatorParams(value)": "14",
   "nig_timenet_torch.data.store.frame_view.FrameView(frame)": "None",
   "nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)": "168.0",
   "nig_timenet_torch.data.store.settings.StoreSettings(base_frame)": "'15m'",
