@@ -22,6 +22,9 @@ PITFALLS: an entry point declared in pyproject.toml: nothing imports it, so the 
     store-info --store DIR [--frame F]   summary of a built store: coins, rows, span, QC counts (and the bars of
            frame F), and the coins with stale
            (dead / flat zero-volume) bars, worst first
+    store-columns --store DIR --frame F --columns FILE.json [--workers N]
+           computes the column specs of the JSON list ({"name", "params"} each) for frame F into the store's cols/
+           (only the missing or stale ones; data/store/column_engine.py)
     fetch  --coins-file FILE     one symbol per line (blank lines and # comments ignored) replaces source.coins;
            sealed coins are dropped and their count printed
 """
@@ -42,6 +45,7 @@ from nig_timenet_torch.data.presets import PRESETS, preset
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import resolve_coins
 from nig_timenet_torch.data.store.build import build_store
+from nig_timenet_torch.data.store.column_engine import ensure as ensure_columns
 from nig_timenet_torch.data.store.frame_view import FrameView
 from nig_timenet_torch.data.store.reader import open_store
 from nig_timenet_torch.data.store.settings import StoreSettings, read_coins_file
@@ -139,19 +143,30 @@ def _store_info(a) -> int:
     return 0
 
 
-_NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info}
+def _store_columns(a) -> int:
+    """Compute the column specs of --columns for --frame into the store (missing or stale ones only)."""
+    if not (a.store and a.frame and a.columns):
+        raise SystemExit("store-columns needs --store DIR, --frame F and --columns FILE.json")
+    specs = json.loads(Path(a.columns).read_text(encoding="utf-8"))
+    ensure_columns(a.store, a.frame, specs, workers=a.workers)
+    return 0
+
+
+_NO_SETTINGS = {"coins": _coins, "store": _store, "store-info": _store_info, "store-columns": _store_columns}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nig_timenet_torch.data.cli", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store", "store-info"))
+    ap.add_argument("command", choices=("build", "fetch", "show", "coins", "store", "store-info", "store-columns"))
     ap.add_argument("--preset", action="append", default=[], choices=sorted(PRESETS))
     ap.add_argument("--config", default="")
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--from-artifact", default="", help="coins: the artifact folder to list")
     ap.add_argument("--store", default="", help="store-info: the store folder")
     ap.add_argument("--frame", default="", help="store-info: also count the bars of this frame (e.g. 4h)")
+    ap.add_argument("--columns", default="", help="store-columns: JSON file, a list of column specs")
+    ap.add_argument("--workers", type=int, default=1, help="store-columns: coins computed in parallel")
     ap.add_argument("--from-archive", action="store_true", help="coins: list the Binance USD-M futures archive")
     ap.add_argument("--quote", default="USDT", help="coins --from-archive: keep symbols ending with this")
     ap.add_argument("--coins-file", default="", help="fetch, store: file of symbols, one per line (replaces the coins)")
