@@ -53,7 +53,7 @@ used in practice. v2 must make every one of them usable without the session dyin
 |---|---|---|
 | Base candles once, raw | **do — core of v2** | F1: 4-32x smaller than windows (W / stride). Prices kept in float64. |
 | Base candles normalised, stored per bar | **do for per-bar normalisers only** | Possible when a bar's value depends only on that bar and the bars before it (log moves, pct change, train-fitted standardisation of those): stored once as columns. NOT possible for window-relative ones (`window_scale`: the same bar has a different value in each window): those are computed per batch (lazy) or written per window (prepared). |
-| Two modes + anchor key | **do** | Both modes give every sample `anchor` = its row in the raw store (coin + last timestamp). Evaluation reads the entry price from the raw store, never from a normaliser inverse. Condition (rule below): targets are defined from raw prices relative to the entry price, separately from input normalisation; otherwise an uninvertible target normalisation would still block the decode of predictions. |
+| Two modes + anchor key | **do, as one code path (round 6)** | "Prepared" = the batches of the one channel saved and read back (`save`), never a second implementation. Both give every sample `anchor` = its row in the raw store (coin + last timestamp). Evaluation reads the entry price from the raw store, never from a normaliser inverse. Condition (rule below): targets are defined from raw prices relative to the entry price, separately from input normalisation; otherwise an uninvertible target normalisation would still block the decode of predictions. |
 | Any frame via a converter | **do** | The base frame (15m, O-8) is stored exactly as downloaded, never converted, whatever frame the settings ask for. A larger settings frame is made by the converter FROM the stored base at run time; its table is only a cache (deletable, rebuilt from the base, owner 2026-12-05). Limit: no frame finer than the stored base. |
 | Window, stride, horizon, filters, split as settings | **do — index parameters, no rebuild** | They change only the sample index (int arrays), built in seconds. This is what removes the RAM deaths: no setting change materialises windows. |
 | Stride per split | **do** | A per-role setting of the index. Watch: overlapping test rows are correlated (stride 2 with window 32 shares 30 bars); more rows do not mean proportionally more evidence, so CIs stay day-block bootstrap (rule C4, `stats.metrics.block_bootstrap_ci`). All coins keep the same grid per role (stride 2 contains the stride-4 grid). |
@@ -62,7 +62,7 @@ used in practice. v2 must make every one of them usable without the session dyin
 | Target method choice (up move vs down move) | **do — a target registry** | Targets computed from the raw future bars relative to the entry price: today's `close_return`, `high_excursion`, `low_excursion`, and new `dominant_excursion` (up excursion minus down excursion, sign = side, size = strength) and `excursion_ratio`. Watch 1: within one candle of the target frame we cannot know whether the high or the low came first; a trade that needs the path (stop hit before target) needs `first_touch` / triple-barrier labels from the finer base frame — possible because the base store keeps the finest frame. Watch 2: rule C1: each new target gets its trivial baselines (last candle's dominant side, shuffled, always-up) before it counts as evidence. |
 | Add / remove indicators without recomputing | **do** | One column file per feature with its fingerprint; adding computes only it, removing deletes its file / drops it from the settings. Exception: cross-coin columns (rank, breadth) depend on the whole coin list: adding a coin recomputes them. |
 | Every normalisation type | **do** | One `NORMALIZERS` registry in torch (CPU and GPU), TF numpy code as the test oracle: kinds table, `window_scale` (robust / minmax), `pct_change`, `logret_std`, `logret_sigma`, plus `stats_bars`. |
-| Memory management | **do, corrected, smaller** | Fix F3; port the streaming build of F4 for the BUILD and for the prepared mode; the lazy mode needs little of it. |
+| Memory management | **do, corrected, smaller** | Fix F3; port the streaming build of F4 for the BUILD and for `save`; training needs little of it. |
 | Per-coin progress | **do** | `BuildReporter`: the TF lines, the summary, a JSON build log. |
 | Prepare on the GPU | **do, CPU fallback behind the same interface** | The store fits: 4h, 535 coins, 20 channels ~0.2 GB; 1h ~0.85 GB (float16 ~0.4). 1h x 100 features ~4 GB: fine on L4, tight on T4 next to the model, so placement is a setting (`device` / `pinned_cpu`) and the size is printed before training. Indicators with warm-up and cross-coin columns stay CPU, computed once. |
 | Five sections, self-registering files | **do — this is the plugin pattern below** | Matches F9; fixes F10. Package names stay (renaming would touch ~1,460 tests for no gain). |
@@ -70,8 +70,11 @@ used in practice. v2 must make every one of them usable without the session dyin
 
 ## 4. Self-registering components (the owner's "each addition registers itself in its own file")
 
-Every pluggable thing of a section (data: sources, frame converters, columns, normalisers, targets, filters,
-samplers; model: architectures, heads; trainer: losses, schedules; eval: reports) is ONE file that holds:
+The pipeline has only TWO kinds of component (round 6, section 13): COLUMNS (anything computed per bar from the
+store: features, per-bar normalised channels, QC masks, filters as boolean columns, targets as future-looking columns)
+and NORMALISERS (per window, at batch time). Sources, the frame converter, the index (stride, roles, shards) are plain
+code with settings, not registries. Other sections use the same pattern (model: architectures, heads; trainer: losses,
+schedules; eval: reports). A component is ONE file that holds:
 
 ```python
 # pipeline/columns/rsi.py  — the whole component: its settings, its code, its registration
@@ -79,8 +82,8 @@ samplers; model: architectures, heads; trainer: losses, schedules; eval: reports
 class RsiParams:
     length: int = 14
 
-@COLUMNS.register("rsi", params=RsiParams)        # name used in the settings file
-def rsi(bars: Bars, p: RsiParams) -> np.ndarray:
+@COLUMNS.register("rsi", params=RsiParams, kind="osc_0_100", warmup=lambda p: p.length, look="past", version=1)
+def rsi(bars: Bars, p: RsiParams) -> np.ndarray:   # bars: this coin's raw base + already computed columns
     ...
 ```
 
@@ -104,14 +107,13 @@ Settings of the pipeline, as the owner will edit them:
 {"source":   {"name": "files", "params": {"path": ".../history_1h", "pattern": "{name}.csv"}},
  "base_frame": "1h", "frame": "4h",
  "coins":    {"categories": ["all_global"], "exclude": []},
- "columns":  [{"name": "log_moves"}, {"name": "rsi", "params": {"length": 14}}],
- "filters":  [{"name": "min_volume", "params": {"usd": 1e6}}],
+ "inputs":   [{"name": "log_moves"}, {"name": "rsi", "params": {"length": 14}}],
+ "filters":  [{"name": "expr", "params": {"expr": "quote_volume_24h > 1e6 and qc_ok"}}],
+ "target":   {"name": "dominant_excursion", "params": {"horizon": 2}},
  "normalizer": {"name": "window_scale", "params": {"scaler": "robust", "stats_bars": 64, "clip": 5}},
- "target":   {"name": "dominant_excursion", "params": {}},
- "index":    {"window": 32, "horizon": 2,
-              "roles": {"train": {"stride": 4}, "val": {"stride": 4}, "test": {"stride": 2}}},
- "shards":   {"by": "phase", "n": 2},
- "prep":     {"mode": "lazy", "device": "cuda"}}
+ "index":    {"window": 32, "roles": {"train": {"stride": 4}, "val": {"stride": 4}, "test": {"stride": 2}},
+              "shards": {"by": "phase", "n": 2}},
+ "device":   "cuda"}
 ```
 
 ## 5. Target layout
@@ -122,16 +124,19 @@ Settings of the pipeline, as the owner will edit them:
   coins.json                        [{name, start, end, first_ts, last_ts}]   contiguous rows per coin
   raw/15m/      ts open high low close volume quote_volume .npy             the base as downloaded: float64 / int64,
                                     never converted, never normalised (the source of truth)
-  cache/<frame>/                    larger frames made by the converter from raw/15m: a cache, deletable
-  cols/<frame>/<column>.npy + .json one file per feature or per-bar normalised channel: producer, params, inputs,
+  cols/<frame>/<column>.npy + .json one file per column (feature, per-bar normalised channel, QC mask, filter,
+                                    target): name, params, kind, warm-up, look (past / future), version, inputs,
                                     fingerprint, dtype
-  prepared/<fingerprint>/           prepared mode only: X windows (memmap) + anchor.npy (+ normaliser state)
+  saved/<fingerprint>/              only when asked (`channel.save(index)`): batches written by the SAME code, read
+                                    back as a cache (the "prepared" mode); anchor.npy kept
   probe/                            fixed sample of ~2,000 anchors: raw window, normalised window, state hash
   build_log.json                    per coin: status, rows, seconds, RSS
 ```
 
-- The sample index is rebuilt from `coins.json` + the `index` settings in seconds; it may be cached by fingerprint.
-- A column is stale when an input's fingerprint changed; `add_columns` computes only missing or stale columns.
+- Larger frames are resampled from `raw/15m` when the store is opened (per coin, numpy `reduceat`: seconds); no
+  frame cache until a measurement shows it is slow.
+- The sample index is rebuilt from `coins.json` + the `index` settings in seconds; no index cache.
+- A column is computed when it is missing or its fingerprint (code version, params, inputs) changed, and only it.
 
 ## 6. The channel (the only thing the other sections see)
 
@@ -144,18 +149,16 @@ class ChannelSpec:        # what the model is built from; hashed into the run id
 class SampleIndex:        # int arrays: anchors, coin, time
     def role(self, name) -> "SampleIndex"                 # train / val / test / fold k, each with its own stride
     def shard(self, n, by="phase" | "coin" | "time") -> list["SampleIndex"]
-class DataChannel(Protocol):
+class DataChannel(Protocol):                               # four members, nothing else
     spec: ChannelSpec
     def index(self) -> SampleIndex
     def fit(self, train: SampleIndex) -> dict              # normaliser state, stored with the model (rule B4)
     def batch(self, ix, device) -> Batch                   # x, y, meta (anchor, coin, time, entry price)
-    def batch_many(self, ixs, device) -> Batch             # (K, B, ...) for K models at once
-    def meta(self, ix) -> dict                             # raw prices by anchor: evaluation, reports
-    def explain(self, anchor) -> dict                      # raw vs normalised window + state
 ```
 
-Implementations: `LazyChannel` (gather + normalise on the device or pinned CPU), `PreparedChannel` (reads prepared
-windows; same `meta` through the anchor), and during the migration only `TensorChannel` (today's x / y).
+`explain(channel, anchor)`, `stack(batches)` (K models at once) and `save(channel, index)` are plain functions over
+these four members, not part of the contract. Implementations: ONE `StoreChannel` (gather + normalise; `device` =
+cuda or pinned CPU) and, during the migration only, `TensorChannel` (today's x / y).
 
 ## 7. Stages (one PR each, tests green before the next; rule A1)
 
@@ -165,9 +168,9 @@ windows; same `meta` through the anchor), and during the migration only `TensorC
 | P1 | Contracts `core/data_channel.py`, the conformance check, `TensorChannel`; the component pattern (params class + register + catalogue) with its tests | conformance passes for `TensorChannel`; pattern test; no behaviour change |
 | P2 | Raw store + frame converter + build runtime: sources as components, streaming per-coin write, RAM-capped workers, `malloc_trim`, RSS log, size estimate, per-coin resume, `BuildReporter` | peak RSS does not grow with the coin count (test); resume test; reporter test; resample equal to `data/sources.py` |
 | P3 | Column components: log moves (per-bar normalised OHLC), indicators, custom families, cross-coin (panel pass), the five derived tools as columns; `add_columns` / remove | adding a column leaves other files byte-identical; staleness test; values equal the current code on the fixture |
-| P4 | Index builder: window, per-role stride, grid, horizon, filters, multi-frame alignment, seal, split, purge, embargo, folds, shards; target components (`close_return`, excursions, `dominant_excursion`, `excursion_ratio`) from raw prices vs the entry price | D1 / D2 tests on the index; labels equal `data/windows.py` for the current targets; trivial baselines for the new ones (rule C1) |
+| P4 | Index builder: window, per-role stride, grid, filters (boolean columns + `expr`), multi-frame alignment, seal, split, purge, embargo, folds, shards; targets as future-looking columns (`close_return`, excursions, `dominant_excursion`, `excursion_ratio`, horizon a param) from raw prices vs the entry price | D1 / D2 tests on the index; labels equal `data/windows.py` for the current targets; trivial baselines for the new ones (rule C1) |
 | P5 | `NORMALIZERS` in torch with `stats_bars`; fit on train only; TF numpy oracle | parity with TF on the fixture (float32 tolerance stated); CPU == GPU on the probe |
-| P6 | `LazyChannel` and `PreparedChannel` (prepared windows written streaming to memmap with `anchor`), probe, `explain`, latest normalised candle per coin | conformance for both; lazy == prepared on the same index; timing inside the fast-suite budget (E3) |
+| P6 | `StoreChannel`, `save` (batches streamed to memmap with `anchor`) and read-back, probe, `explain`, latest normalised candle per coin | conformance; saved == live batches on the same index; timing inside the fast-suite budget (E3) |
 | P7 | Parity with the current 4h artifact + Colab smoke and timing job (E5): step time, peak RAM / VRAM, old vs new | parity test green; timing note |
 | P8 | Assembler: trainer and evaluation read batches from the channel; the 30 `run.x` readers moved; live through the channel | same indices => same losses on one seed (CPU bit-equal); full fast suite green |
 | P9 | Default switch, delete the window-artifact path and the five derived tools (decision file, rule B1) | decision merged |
@@ -219,7 +222,7 @@ PR; the spread is the uncertainty.
 | P3 column components (indicators, custom, cross-coin, 5 derived tools) | ~1,500 moved / adapted | ~600 | 2 | medium (equality vs the current values) |
 | P4 index builder, per-role stride, shards, targets incl. path targets | ~800 | ~700 | 1-2 | high (leakage: D1 / D2) |
 | P5 normalisers in torch, `stats_bars`, TF oracle | ~500 | ~400 | 1 | medium |
-| P6 lazy + prepared channels, probe, explain | ~600 | ~400 | 1 | medium |
+| P6 one channel + save, probe, explain | ~450 | ~300 | 1 | medium |
 | P7 parity with the 4h artifact + GPU timing job | ~200 | ~200 | 1 (+ job wait) | low |
 | P8 trainer / eval read the channel, 30 `run.x` readers moved | ~500 across ~15 modules | ~400 | 1-2 | high (touches the trainer) |
 | P9 default switch, delete the old path | -3,000 to -4,000 deleted | tests rewired | 1 | medium |
@@ -228,8 +231,8 @@ PR; the spread is the uncertainty.
 Calendar time depends on the owner's merge rhythm (one PR a day => about 2-3 weeks), plus the 15m download.
 
 Usable earlier (recommended order): P1 -> P2 -> P4 (current targets only) -> P5 (`window_scale`, `logret_std`) ->
-P6 (lazy only) -> P8 gives training on the new pipeline after ~6-7 sessions; the remaining columns (P3), the
-prepared mode, the new targets and P7 / P9 follow without blocking training.
+P6 (without `save`) -> P8 gives training on the new pipeline after ~6-7 sessions; the remaining columns (P3), the
+`save`, the new targets and P7 / P9 follow without blocking training.
 
 ## 11. Speed-ups (round 4: proposed to the owner, ranked by gain / cost)
 
@@ -276,7 +279,7 @@ Run speed:
    even there) instead of guessing; every target prints its base rates per split and its trivial baselines (rule C1).
    The embargo is max(window, stats_bars) + horizon, so the normalisation span cannot cross a split boundary.
 6. **Reproducibility (P1, P6).** Every component has a version; a column's fingerprint holds its code version, params
-   and inputs; the run identity records the store, index and normaliser fingerprints; lazy and prepared modes give
+   and inputs; the run identity records the store, index and normaliser fingerprints; live and saved batches give
    identical batches on the same index (test); CPU and GPU agree on the probe.
 7. **Live = training (P8).** A test builds the live batch of the newest bar and the training batch of the same anchor
    and asserts they are equal.
@@ -286,3 +289,31 @@ Run speed:
 
 Cost: items 1-8 add about 1-2 sessions in total (mostly tests in P1, P2 and P4); they replace checks that today are
 spread over several modules or are missing.
+
+## 13. Simplification (round 6: the owner asked how to keep the structure simple and more flexible)
+
+Where the plan had grown complex, and what replaces it:
+
+| Was | Now | Why it is simpler AND more flexible |
+|---|---|---|
+| 8 registries (sources, converters, columns, normalisers, targets, filters, samplers, shards) | 2 kinds of component: COLUMN and NORMALISER; the rest is plain code + settings | a target, a filter, a QC mask and a feature are all "a column of the store": one mechanism to compute, store, fingerprint, test for leakage and add / drop. A target is a column with `look="future"` (it may only go to y; the leakage check enforces it); a filter is a boolean column, plus one built-in `expr` filter over existing columns (the TF expression filters). |
+| Two preparation modes, two implementations | one `StoreChannel`; "prepared" = its batches saved and read back | one code path to test; the saved data can never differ from the live data |
+| Channel with 7 methods | 4 members (`spec`, `index`, `fit`, `batch`); `explain`, `stack`, `save` are functions over them | a new channel (another source, a test channel) implements 4 things |
+| Frame cache, index cache, with invalidation | computed on open (seconds), cached only after a measurement | no stale-cache bugs |
+| A component declares only its code | it also declares kind, warm-up, look and version at registration | the index, the normaliser and the leakage check read the declaration; nothing is guessed from names |
+
+What stays complex because the problem is: the index builder (time seal, purge, embargo, per-role strides, shards,
+point-in-time universe). It stays ONE module with the D1 / D2 tests and the generic leakage check, and nothing else
+touches those rules.
+
+What the owner touches to change something:
+
+| Change | Where |
+|---|---|
+| frame, window, stride per split, shards, coins, source path, device | the settings file only |
+| add an indicator / feature / target / filter | one new column file + one catalogue line (+ its name in the settings) |
+| add a normalisation | one new normaliser file + one catalogue line |
+| drop any of them | comment out its catalogue line |
+
+Effect on the work: about 1-2 sessions less than section 10 (no second channel, no caches, fewer registries); with
+the quality items of section 12 the total stays about 9-11 sessions.
