@@ -250,6 +250,7 @@ class Trainer:
         self.objectives = None
         #: the branch audit of the last ``fit`` (trainer.branch_audit), None before / without objectives
         self.audit_report = None
+        self.ema = None
         if "objectives" in config:
             self._init_objectives(config["objectives"], loss_cfg)
         self.optimizer = self._attach_optimizer(optimizer)
@@ -568,6 +569,7 @@ class Trainer:
         tracker = BestTracker(settings.early_stop, SELECTION_METRICS.entry(self.selection_metric).meta[
             "higher_is_better"])
         ema, history, best_weights = self._start_or_resume(settings, run_dir, identity, resume, tracker)
+        self.ema = ema       # read-only for an on_epoch probe (the EMA copy it should evaluate); None without EMA
         if self.objectives is not None:      # refuse a run whose losses leak out of their branches (owner rule)
             self.audit_report = self._audit(x_train, y_train, settings.batch_size)
             fit_state.save_branch_audit(run_dir, self.audit_report)
