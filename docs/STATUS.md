@@ -7,11 +7,12 @@ Closed rows, the port record, the finished hardening campaign 2026-11, the done 
 Launched 2026-11-21 (owner: structure and clarity). HB1 done in MG4 #74 (D-041). HB2-HB8 merged in PR #75 (2026-11-22, 2d0404c; D-042..D-048; HB3-HB8 by Sonnet agents in worktrees, checked by the lead): rows in `docs/status_archive.md`, the plan's Outcome. Left for later / owner decisions: B-14 (market-neutral numbers), A-09, A-18 (which label-scale component stays), D-16 / D-33 / D-35 (manifests), C-16 (job defaults), C-35, the E3 budget.
 
 ## Roadmap (`docs/ROADMAP.md`, rules `docs/RULES.md`, protocol `docs/MODEL_DEV_PROTOCOL.md`)
-PRs since last R-REVIEW: 7 (#74 the review itself, merged; fifth review 2026-11-21 in MG4, `docs/reviews.md`, covered #48-#73; the counter had stayed at 5 for 14 merges; it is hand-kept until H7 derives it).
+PRs since last R-REVIEW: 8 (#74 the review itself, merged; fifth review 2026-11-21 in MG4, `docs/reviews.md`, covered #48-#73; the counter had stayed at 5 for 14 merges; it is hand-kept until H7 derives it).
 
 | Step | Title | State | PR / job | Note |
 |---|---|---|---|---|
 | MG5 | Merge DY1 (#79), chicks port, modular experiments, collected registers; light hardening | PR open | [#82](https://github.com/yuosef772424/nig-timenet-torch/pull/82) | branch `ccr-9e3fa384-742qcs` |
+| N11-plan | Plan: modular model (towers with own losses, routed experts, Bayesian layer) | in progress |  | branch `claude/multi-expert-model-improvement-h9lfiy` |
 | H7 | Register and review tooling (fourth R-REVIEW) | todo | | counter derived, CSV columns, check-job vs colab-results, rmtree ratchet; fifth review adds 12 suggestions (RunIdentity with split settings, PR-section CI check, merged-row archive) |
 | TR1 | Trainer switches (clip, wd groups, EMA, init, timing, train gap) | todo | | B-018, B-007, HF-37 |
 | G3r | Gates on the baseline configuration | todo | | 3 seeds |
@@ -22,4 +23,4 @@ PRs since last R-REVIEW: 7 (#74 the review itself, merged; fifth review 2026-11-
 | T8 | Ablate or diagnose, fix, propose default | todo | | needs T7r |
 | D1 / D2; F1, F3-F5 | Model doctor (checks / attribution + run); reproducibility + version, model card, final evaluation (owner asks), release | todo | | doctor: protocol section 6; F4 only on the owner's request (C5) |
 
-Owner decision 2026-11-07: the goal is **T-profit** (profit after costs, default 0.0008 per side, from any use of the outputs; T-skill / T-conf / T-sharp are means). **O-1 CLOSED**: close-head T-sharp is informational only. Direction suspended for high/low. Owner decisions open: **O-2** F2 walk-forward in or out; **O-3** model doctor before T7r instead of after T8; **O-4** I7 stays closed (reopen: confidence gate fails for every method); **O-5** 3 vs 2 seeds per arm in T7r; **O-6** holdout definition for F4; **O-7** which runs showed the memorization (run ids / settings).
+Owner decision 2026-11-07: the goal is **T-profit** (profit after costs, default 0.0008 per side, from any use of the outputs; T-skill / T-conf / T-sharp are means). **O-1 CLOSED**: close-head T-sharp is informational only. Direction suspended for high/low. Owner decisions open: **O-2** F2 walk-forward in or out; **O-3** model doctor before T7r instead of after T8; **O-4** I7 stays closed (reopen: confidence gate fails for every method); **O-5** 3 vs 2 seeds per arm in T7r; **O-6** holdout definition for F4; **O-7** which runs showed the memorization (run ids / settings); **O-8** label horizon of the MX arms (daily or 4 h, `docs/plans/2026-12-06-modular-model.md`); **O-9** the trunk's own objective in MX4 arm S3.
