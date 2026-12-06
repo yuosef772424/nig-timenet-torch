@@ -14,7 +14,7 @@ import torch
 from torch import nn
 
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
-from nig_timenet_torch.model.modular import stems, towers, trunks  # noqa: F401  (they register their components)
+from nig_timenet_torch.model.modular import experts, regime, stems, towers, trunks  # noqa: F401  (registrations)
 from nig_timenet_torch.model.modular.flow import Flow
 from nig_timenet_torch.model.modular.head_parts import Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
@@ -63,6 +63,7 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     ports["h"] = (2, d_h)
     plan = [Stage("stem", cfg.stem.kind, ("x",), ("tokens",), stem),
             Stage("trunk", cfg.trunk.kind, ("tokens",), ("h",), trunk)]
+    plan += [Stage(*a) for a in experts.build_expert_stages(cfg, n_features, stem.input_scaler, d_h, ports)]
     t = cfg.towers
     wanted = {"mean": t.mean, "uncertainty": t.uncertainty, "confidence": t.confidence}   # Heads.forward's order
     if cfg.heads.classification:
@@ -89,6 +90,8 @@ class ModularModel(nn.Module):
         self.stem, self.trunk, self.heads = by_name["stem"].module, by_name["trunk"].module, by_name["heads"].module
         self.towers = nn.ModuleDict({n.removeprefix("towers."): s.module for n, s in by_name.items()
                                      if n.startswith("towers.")})
+        self.regime, self.router, self.experts = (by_name[n].module if n in by_name else None
+                                                  for n in ("regime", "router", "experts"))
         self._plan = plan
 
     def forward_flow(self, x: torch.Tensor) -> Flow:
@@ -121,7 +124,13 @@ class ModularModel(nn.Module):
         return tuple(points)
 
     def regularization_loss(self) -> torch.Tensor:
-        return torch.zeros(())
+        """The router's z-loss of the last training forward (0 otherwise)."""
+        z = None if self.router is None else self.router.z_loss_term()
+        return torch.zeros(()) if z is None else z
+
+    def router_stats(self) -> dict:
+        """The router's diagnostics of the last forward (load, gate entropy, row share, bias); {} without experts."""
+        return {} if self.router is None else self.router.stats()
 
     def describe(self) -> list[dict]:
         """One row per stage: stage, kind, reads, writes, n_params, trunk_grad."""

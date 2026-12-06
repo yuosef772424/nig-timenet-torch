@@ -11,12 +11,11 @@ from nig_timenet_torch.core.seeds import seed_everything
 from nig_timenet_torch.eval.nig_floor import nig_floors
 from nig_timenet_torch.model.architectures import ARCHITECTURES, ModelSettings, architecture_contract, build_model
 from nig_timenet_torch.model.contract import check_contract
-from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.model.modular.assembly import build_modular
 from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.trainer.tracker import EarlyStopSettings
 from nig_timenet_torch.trainer.trainer import FitSettings, Trainer
-from tests.model.modular.helpers import TARGETS, F, T, data, fitted
+from tests.model.modular.helpers import TARGETS, F, T, data, fitted, grads_of, loss_of
 from tests.trainer.fixture_setup import load_fixture, trainer_config
 
 
@@ -30,34 +29,23 @@ def test_matches_the_tiny_mlp_contract():
     check_contract(model, architecture_contract(ModelSettings("tiny_mlp"), T, F), x[:4])
 
 
-def _grads(model, loss, prefixes):
-    params = {n: p for n, p in model.named_parameters() if n.split(".")[0] in prefixes}
-    grads = torch.autograd.grad(loss, list(params.values()), allow_unused=True)
-    return {n: (torch.zeros_like(params[n]) if g is None else g) for n, g in zip(params, grads, strict=True)}
-
-
-def _loss(model, x, suffixes):
-    out = model(x)
-    return sum(out[head_spec("nig_regression", t).output_keys[k]].sum() for t in TARGETS for k in suffixes)
-
-
 @pytest.mark.parametrize("keys, own", [(("nu", "alpha", "beta"), "towers.uncertainty"),
                                        (("confidence",), "towers.confidence")])
 def test_gradient_routing_table(keys, own):
     model, x, _ = fitted("tiny")
     trunk_side = {"stem", "trunk"}
-    g = _grads(model, _loss(model, x, keys), trunk_side)
+    g = grads_of(model, loss_of(model, x, keys), trunk_side)
     assert g and all(bool((v == 0).all()) for v in g.values()), "trunk_grad 0 must give EXACTLY zero"
-    mine = _grads(model, _loss(model, x, keys), {"towers"})
+    mine = grads_of(model, loss_of(model, x, keys), {"towers"})
     assert any(bool((v != 0).any()) for n, v in mine.items() if n.startswith(own))
     coupled, x2, _ = fitted("tiny", "coupled")
-    g2 = _grads(coupled, _loss(coupled, x2, keys), trunk_side)
+    g2 = grads_of(coupled, loss_of(coupled, x2, keys), trunk_side)
     assert any(bool((v != 0).any()) for v in g2.values()), "coupled: the loss reaches the trunk"
 
 
 def test_confidence_loss_does_not_reach_the_uncertainty_tower():
     model, x, _ = fitted("tiny")
-    g = _grads(model, _loss(model, x, ("confidence",)), {"towers"})
+    g = grads_of(model, loss_of(model, x, ("confidence",)), {"towers"})
     assert all(bool((v == 0).all()) for n, v in g.items() if n.startswith("towers.uncertainty"))
 
 

@@ -75,3 +75,11 @@ The `modular` architecture (`model/modular/`) is built like the data processor: 
   `tests/model/modular/test_model.py::test_gradient_routing_table` asserts it with `torch.autograd.grad`.
 - Output names come only from `heads.nig_outputs` / `heads.class_outputs` (rule G1). `describe()` lists one row per
   stage (kind, reads, writes, parameters, trunk_grad).
+- Routed experts (MX6): `experts.n_routed > 0` adds the stages `regime` -> `router` -> `experts` between the trunk and
+  the towers (`n_routed = 0`: none, the plain model). Add a regime input (`REGIME_INPUTS`: `fn(RegimeSettings,
+  n_features, scaler) -> (module, width)`), a router (`ROUTERS`: `fn(RouterSettings, n_routed, in_width, regime)`;
+  register `reads=(...)`, only `regime` and `h` are allowed, anything else raises at build; the module returns
+  `{"gates", "router_logits"}`) or an expert block (`EXPERTS`: `fn(ExpertsSettings, h_width)`, `(h, gates) -> h.moe`)
+  with one `register` line. The towers must read `h.moe` (presets `moe2`, `moe4`, `moe4_dense`, `fixed3` set it).
+  `ModularModel.router_stats()` gives the load per expert, the gate entropy, the row share and the bias of the last
+  forward; the Flow holds `gates` and `router_logits`.

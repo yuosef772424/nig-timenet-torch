@@ -51,7 +51,7 @@ def test_presets_compose_and_unknown_raises():
     assert preset("gru", base=preset("tiny")).stem.d_model == 8
     with pytest.raises(KeyError, match="unknown preset"):
         preset("nope")
-    assert set(PRESETS) == {"small", "coupled", "gru", "tiny"}
+    assert set(PRESETS) == {"small", "coupled", "gru", "tiny", "moe2", "moe4", "moe4_dense", "fixed3"}
 
 
 def test_flow_errors_name_the_stage_and_list_names():

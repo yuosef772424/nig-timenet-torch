@@ -9,7 +9,7 @@ PITFALLS: factory signatures differ per registry (see each); unknown names raise
 
 from nig_timenet_torch.core.registry import Contract, Registry
 
-__all__ = ["STEMS", "TRUNKS", "TOWERS"]
+__all__ = ["STEMS", "TRUNKS", "TOWERS", "REGIME_INPUTS", "ROUTERS", "EXPERTS"]
 
 #: fn(settings.StemSettings, n_features, seq_len) -> (module: x (B, T, F) -> tokens (B, P, d), d); the module has
 #: an ``n_tokens`` attribute
@@ -18,3 +18,10 @@ STEMS = Registry("stem", Contract("stem", required_meta=("doc",)))
 TRUNKS = Registry("trunk", Contract("trunk", required_meta=("doc",)))
 #: fn(settings.TowerSettings, in_width) -> (module: (B, in_width) -> (B, out_width), out_width)
 TOWERS = Registry("tower", Contract("tower", required_meta=("doc",)))
+#: fn(settings.RegimeSettings, n_features, scaler) -> (module: x (B, T, F) -> regime (B, width), width)
+REGIME_INPUTS = Registry("regime_input", Contract("regime_input", required_meta=("doc",)))
+#: fn(settings.RouterSettings, n_routed, in_width, regime_module) -> module reading ``meta["reads"]`` (+ h when
+#: read_h) and returning {"gates", "router_logits"}; ``reads`` must lie in the allowlist ``experts.ROUTER_READS``
+ROUTERS = Registry("router", Contract("router", required_meta=("doc", "reads")))
+#: fn(settings.ExpertsSettings, h_width) -> module (h, gates) -> h.moe
+EXPERTS = Registry("expert", Contract("expert", required_meta=("doc",)))
