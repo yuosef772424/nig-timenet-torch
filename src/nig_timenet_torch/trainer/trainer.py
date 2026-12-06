@@ -24,6 +24,7 @@ import torch
 from nig_timenet_torch.core.config import from_dict
 from nig_timenet_torch.core.seeds import epoch_seed, seed_everything
 from nig_timenet_torch.trainer import checkpoint, fit_state
+from nig_timenet_torch.trainer.branch_audit import branch_audit
 from nig_timenet_torch.trainer.cross_section_loss import CROSS_SECTION_LOSSES, cross_section_loss
 from nig_timenet_torch.trainer.day_weights import DayWeightSettings, make_day_weighter
 from nig_timenet_torch.trainer.direction_balance import direction_balance_loss
@@ -31,6 +32,7 @@ from nig_timenet_torch.trainer.groups import BATCH_ORDERS, group_batches, group_
 from nig_timenet_torch.trainer.identity import RunIdentity
 from nig_timenet_torch.trainer.log_groups import GroupedLogs, tensor_logs
 from nig_timenet_torch.trainer.loss_balance import make_balancer
+from nig_timenet_torch.trainer.objectives import TermContext, objective_loss, resolve_objectives
 from nig_timenet_torch.trainer.schedules import (
     LrSettings,
     ParamSchedule,
@@ -244,7 +246,59 @@ class Trainer:
         if self.direction_balance < 0 or unknown or (self.direction_balance > 0 and not self.balance_targets):
             raise ValueError(f"loss 'direction_balance' must be >= 0 and name targets of the config "
                              f"('direction_balance_targets'; unknown: {unknown})")
+        #: branched training (owner 2026-12-06, trainer.objectives): one loss per branch; None = per-target losses
+        self.objectives = None
+        #: the branch audit of the last ``fit`` (trainer.branch_audit), None before / without objectives
+        self.audit_report = None
+        if "objectives" in config:
+            self._init_objectives(config["objectives"], loss_cfg)
         self.optimizer = self._attach_optimizer(optimizer)
+
+    def _init_objectives(self, cfg: dict, loss_cfg: dict) -> None:
+        """Resolve the objectives against the model; the per-target switches that mix losses are refused with them
+        (Kendall, a loss balancer, the D-032 terms: a rank term is an objective term instead)."""
+        mixed = [k for k, bad in (("use_uncertainty_weighting", bool(loss_cfg["use_uncertainty_weighting"])),
+                                  ("balance", loss_cfg["balance"] != "none"),
+                                  ("cross_section", loss_cfg["cross_section"] != "none"),
+                                  ("direction_balance", float(loss_cfg["direction_balance"]) != 0.0)) if bad]
+        if mixed:
+            raise ValueError(f"branched training (trainer config 'objectives') refuses the loss switches {mixed}: "
+                             "they mix the losses of different branches")
+        self.objectives = resolve_objectives(cfg, self.model, self.targets_cfg)
+
+    def _branch_params(self) -> list[list[torch.nn.Parameter]]:
+        groups = self.model.param_groups()
+        return [[p for g in o.branch for p in groups[g]] for o in self.objectives]
+
+    def _branched_losses(self, y, sample_weight, outputs, groups):
+        """(total, raw, per-objective losses, stats): the sum of the objectives plus the model's extra losses."""
+        if sample_weight is not None and isinstance(sample_weight, Mapping):
+            raise NotImplementedError("branched training takes one sample-weight tensor, not a per-target mapping")
+        ctx = TermContext(self.targets_cfg, self.scheduled_vars, groups, sample_weight)
+        per, stats = {}, {}
+        for o in self.objectives:
+            loss, st = objective_loss(o, outputs, y, ctx)
+            per[o.name] = loss
+            stats.update({f"{o.name}_{k}": v for k, v in st.items()})
+        total = torch.stack(list(per.values())).sum()
+        extra_fn = getattr(self.model, "extra_losses", None)
+        extra = list(extra_fn().values()) if extra_fn is not None else []
+        if extra:
+            total = total + torch.stack([e.to(torch.float32) for e in extra]).sum()
+        return total, total, per, stats
+
+    def _audit(self, x, y, batch_size: int) -> dict:
+        """The branch audit (trainer.branch_audit) on the first ``batch_size`` training rows (whole timestamps in a
+        cross-section run)."""
+        dev = self.device
+        if self.group_channel:
+            ix = group_batches(row_groups(x), batch_size, shuffle=False)[0]
+        else:
+            ix = torch.arange(min(batch_size, len(x)))
+        xb, yb = x[ix].to(dev), {k: v[ix].to(dev) for k, v in y.items()}
+        gid = row_groups(xb) if self.group_channel else (None if self.row_times is None else self.row_times[ix].to(dev))
+        return branch_audit(self.model, self.objectives, xb, yb, TermContext(self.targets_cfg, self.scheduled_vars,
+                                                                             gid))
 
     def _attach_optimizer(self, optimizer):
         if optimizer is None or isinstance(optimizer, torch.optim.Optimizer):
@@ -276,6 +330,10 @@ class Trainer:
         a time-block batch); else they are read from the group channel of ``x``.
         ``plain``: the NIG / class losses only, without the D-032 terms
         (the per-head gradient trace, whose rows are not whole timestamps)."""
+        if self.objectives is not None:
+            outputs = self.model(x) if outputs is None else outputs
+            gid = groups if groups is not None else (row_groups(x) if self.group_channel and x is not None else None)
+            return self._branched_losses(y, sample_weight, outputs, gid)
         cross = CROSS_SECTION_LOSSES[self.cross_section] is not None
         if plain or (not cross and not self.direction_balance):
             return self._base_losses(x, y, sample_weight, training, outputs)
@@ -321,7 +379,10 @@ class Trainer:
                                                                  groups=groups)
         self.balancer.update(per_target, self._shared)
         total.backward()
-        if grad_clip_norm is not None:
+        if grad_clip_norm is not None and self.objectives is not None:   # each branch clipped on its own norm
+            for params in self._branch_params():
+                torch.nn.utils.clip_grad_norm_(params, grad_clip_norm)
+        elif grad_clip_norm is not None:
             torch.nn.utils.clip_grad_norm_(list(self.parameters()), grad_clip_norm)
         self.optimizer.step()
         if as_tensors:
@@ -507,6 +568,9 @@ class Trainer:
         tracker = BestTracker(settings.early_stop, SELECTION_METRICS.entry(self.selection_metric).meta[
             "higher_is_better"])
         ema, history, best_weights = self._start_or_resume(settings, run_dir, identity, resume, tracker)
+        if self.objectives is not None:      # refuse a run whose losses leak out of their branches (owner rule)
+            self.audit_report = self._audit(x_train, y_train, settings.batch_size)
+            fit_state.save_branch_audit(run_dir, self.audit_report)
         longest = 0.0
         if batch_monitor is not None:
             batch_monitor.start(self)

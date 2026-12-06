@@ -63,6 +63,8 @@ TRAIN_FIELD_ROLES: dict[str, tuple[str, ...]] = {
     "aux_variance_weight": ("dormant:model.aux_heads",),
     "lr_schedule": _C,
     "lr_min_ratio": ("dormant:lr_schedule",),
+    "objectives": _C,
+    "decision_loss": ("dormant:objectives",),
 }
 
 

@@ -48,6 +48,7 @@ TRAIN_CASES = {
     "time_block_bars": (2, {}), "day_weights": (DayWeightSettings(), {}), "aux_loss_weight": (0.5, {}),
     "aux_quantile": (0.8, {}), "aux_variance_weight": (1.0, {}), "lr_schedule": ("cosine", {}),
     "lr_min_ratio": (0.2, {"lr_schedule": "cosine"}),
+    "objectives": ("branched", {}), "decision_loss": ("path_direction", {"objectives": "branched"}),
 }
 
 SPLIT_CASES = {"train_end": {"train_end": "2024-01-01", "val_end": "2024-06-01"},
@@ -94,7 +95,19 @@ def test_every_train_and_split_field_is_classified():
     assert set(run_common.IDENTITY_SELECTION["split"]) == set(SPLIT_CASES)
 
 
-@pytest.mark.parametrize("name", sorted(TRAIN_CASES))
+#: fields whose non-default value needs a branched model (modular preset "branched"): checked on the trainer config
+#: (which the identity hashes) instead of through a built trainer
+BRANCHED_ONLY = ("objectives", "decision_loss")
+
+
+@pytest.mark.parametrize("name", BRANCHED_ONLY)
+def test_a_branched_field_moves_the_trainer_config(name):
+    value, shared = TRAIN_CASES[name]
+    cfg = lambda t: flat_run.trainer_config(tuple(TARGET_COLUMNS), 0.0, TrainSettings(**t))   # noqa: E731
+    assert cfg(dict(shared)) != cfg({**shared, name: value})
+
+
+@pytest.mark.parametrize("name", sorted(set(TRAIN_CASES) - set(BRANCHED_ONLY)))
 def test_a_train_field_moves_the_identity_unless_it_is_listed(model, name):
     value, shared = TRAIN_CASES[name]
     base, changed = _hashes(model, _settings(dict(shared))), _hashes(model, _settings({**shared, name: value}))

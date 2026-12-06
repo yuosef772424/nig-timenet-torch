@@ -6,9 +6,10 @@ PITFALLS: validation and resolution NEVER change the dict they read: ``Trainer.c
     ``LOSS_DEFAULTS`` / ``TARGET_DEFAULTS`` are pinned defaults (decision file); a task option's default lives in
     ``TASK_REGISTRY`` (``default_options``), not here.
 
-Trainer config shape: ``{"targets": {name: target}, "loss": {...}, optional "constraints": []}`` (constraints are
-not implemented: a non-empty list raises NotImplementedError; the empty list is accepted because it is hashed).
-A target needs
+Trainer config shape: ``{"targets": {name: target}, "loss": {...}, optional "constraints": [], optional
+"objectives": {...}}`` (branched training, ``trainer.objectives``; absent = the per-target losses as before)
+(constraints are not implemented: a non-empty list raises NotImplementedError; the empty list is accepted because
+it is hashed). A target needs
 ``true_key``, ``task_type`` and ``output_keys``; it may carry ``loss_weight``, ``flood_level`` and the options
 registered as the task's ``config_keys``. ``loss`` may carry ``use_uncertainty_weighting`` (Kendall),
 ``uncertainty_weighting_exclude_task_types`` (Kendall weights only the OTHER task types; the excluded ones are added
@@ -29,7 +30,7 @@ from nig_timenet_torch.trainer.tasks import TASK_REGISTRY, with_defaults
 __all__ = ["validate_trainer_config", "resolve_targets", "resolve_loss", "targets_config", "LOSS_DEFAULTS",
            "TARGET_DEFAULTS"]
 
-TOP_KEYS = ("targets", "loss", "constraints")
+TOP_KEYS = ("targets", "loss", "constraints", "objectives")
 LOSS_KEYS = ("use_uncertainty_weighting", "uncertainty_weighting_exclude_task_types", "schedules", "constraints",
              "balance", "kendall_init_logvar", "cross_section", "cross_section_weight", "direction_balance",
              "direction_balance_targets", "base_loss_weight")
@@ -64,6 +65,8 @@ def validate_trainer_config(cfg: dict) -> None:
         if k not in cfg:
             raise ValueError(f"trainer config lacks {k!r}")
     _check_keys("trainer config['loss']", cfg["loss"], LOSS_KEYS)
+    if "objectives" in cfg and not isinstance(cfg["objectives"], dict):   # resolved against the model by the Trainer
+        raise TypeError("trainer config['objectives'] must be a dict (trainer.objectives.resolve_objectives)")
     for where, constraints in (("trainer config", cfg), ("trainer config['loss']", cfg["loss"])):
         if "constraints" in constraints and constraints["constraints"]:
             raise NotImplementedError(f"{where}: output constraints are not implemented; 'constraints' must be [] (the "

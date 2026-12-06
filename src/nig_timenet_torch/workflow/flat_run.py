@@ -163,8 +163,25 @@ def trainer_config(targets, label_smoothing: float, train: TrainSettings | None 
                         "upper_quantile": {"loss_weight": t.aux_loss_weight, "quantile": t.aux_quantile},
                         "difficulty": {"loss_weight": t.aux_loss_weight, **(aux_options or {}).get("difficulty", {})}})
     used = {k for ks in kinds.values() for k in ks}
-    return {"targets": targets_config(kinds, options_by_kind={k: v for k, v in options.items() if k in used}),
-            "loss": loss, "constraints": []}
+    cfg = {"targets": targets_config(kinds, options_by_kind={k: v for k, v in options.items() if k in used}),
+           "loss": loss, "constraints": []}
+    if t.objectives != TrainSettings.objectives:      # TR: branched training (only when set: config pinned)
+        cfg["objectives"] = branched_objectives(t, loss, cost_per_side)
+    return cfg
+
+
+def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> dict:
+    """The trainer config's ``objectives`` section of ``TrainSettings.objectives`` (trainer.objectives); moves the
+    mixing switches out of ``loss`` (Kendall off; the rank term of the cross-section loss into each mean objective)."""
+    loss["use_uncertainty_weighting"] = False
+    rank = 0.0
+    if loss.pop("cross_section", "none") == "rank_ic":
+        rank = float(loss.pop("cross_section_weight", 1.0))
+    loss.pop("cross_section_weight", None)
+    cost = {"cost_per_side": cost_per_side}
+    return {"preset": t.objectives, "options": {
+        "rank_ic_weight": rank, "decision": dict.fromkeys(t.decision_loss.split("+"), 1.0),
+        "payoff_options": cost, "path_direction_options": cost}}
 
 
 def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int, n_features: int,

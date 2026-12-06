@@ -134,6 +134,10 @@ class SplitSettings:
             raise ValueError("split.coin_channel needs split.cross_section (the snapshot model reads whole timestamps)")
 
 
+#: TrainSettings.objectives values; the decision-head terms TrainSettings.decision_loss may join
+OBJECTIVE_MODES = ("none", "branched")
+DECISION_TERMS = ("payoff", "path_direction")
+
 @dataclass(frozen=True)
 class TrainSettings:
     epochs: int = 5                                        # passes over the training rows
@@ -198,8 +202,29 @@ class TrainSettings:
     # lr * lr_min_ratio at the last epoch). The run path never passed a schedule before, so every run was constant.
     lr_schedule: str = "constant"
     lr_min_ratio: float = 0.1                              # read only by a non-constant schedule; in (0, 1]
+    # TR (owner 2026-12-06, docs/plans/2026-12-06-modular-trainer.md): "none" = the per-target losses (as before);
+    # "branched" = one loss per branch (trainer.objectives), the trunk trained only by its own objective; needs a
+    # model with per-target towers (modular preset "branched"); Kendall is switched off with it; cross_section_loss
+    # "rank_ic" becomes a rank term of each mean objective (weight cross_section_weight)
+    objectives: str = "none"
+    # with "branched" and a model with a decision head: its losses, OBJECTIVE_TERMS names joined by "+"
+    # ("payoff", "path_direction" (needs the data path labels), "payoff+path_direction")
+    decision_loss: str = "payoff"
 
     def __post_init__(self):
+        if self.objectives not in OBJECTIVE_MODES:
+            raise ValueError(f"TrainSettings.objectives must be one of {OBJECTIVE_MODES}, not {self.objectives!r}")
+        bad = [k for k in self.decision_loss.split("+") if k not in DECISION_TERMS]
+        if bad or not self.decision_loss:
+            raise ValueError(f"TrainSettings.decision_loss: '+'-joined names of {DECISION_TERMS}, got "
+                             f"{self.decision_loss!r}")
+        if self.objectives != "none":
+            mixed = [n for n, on in (("loss_balance", self.loss_balance != "none"),
+                                     ("direction_balance", self.direction_balance != 0.0),
+                                     ("cross_section_loss 'ic'", self.cross_section_loss == "ic"),
+                                     ("base_loss_weight", self.base_loss_weight != 1.0)) if on]
+            if mixed:
+                raise ValueError(f"TrainSettings.objectives {self.objectives!r} refuses {mixed} (they mix branches)")
         if self.batch_by not in BATCHINGS:
             raise ValueError(f"TrainSettings.batch_by must be one of {sorted(BATCHINGS)}, not {self.batch_by!r}")
         BATCH_ORDERS.entry(self.batch_order)               # unknown names raise now
