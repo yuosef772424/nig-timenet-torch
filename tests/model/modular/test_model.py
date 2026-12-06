@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import torch
 
+from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.core.seeds import seed_everything
 from nig_timenet_torch.eval.nig_floor import nig_floors
 from nig_timenet_torch.model.architectures import ARCHITECTURES, ModelSettings, architecture_contract, build_model
@@ -72,9 +73,9 @@ def test_describe_rows_sum_to_the_parameter_count():
 def test_boundary_members():
     model = build_modular(T, F, preset=("tiny",))
     modules = dict(model.named_modules())
-    assert model.nig_targets == ["high", "close", "low"]
+    assert model.nig_targets == list(TARGET_COLUMNS)
     assert all(p in modules for p in model.default_probe_points + model.activation_points)
-    assert set(model.head_modules()) == {"high", "close", "low"} and float(model.regularization_loss()) == 0.0
+    assert set(model.head_modules()) == set(TARGET_COLUMNS) and float(model.regularization_loss()) == 0.0
 
 
 def test_ordered_means_and_label_scale():

@@ -170,7 +170,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-052-lv1-defaults.md`: D-052 — Latest-samples table, trade selection, chart and live prediction (owner 2026-11-23)
 - `docs/decisions/D-053-tg1-defaults.md`: D-053 — Full verification, target modes with decode, settings listing (owner 2026-11-23)
 - `docs/decisions/D-054-chicks-modular-defaults.md`: D-054 — Defaults of the chicks port, the run-name guard and the modular-experiments layer (merged in MG5)
-- `docs/decisions/D-056-n11-modular-model-defaults.md`: D-056 — n11 modular model defaults
+- `docs/decisions/D-055-n11-modular-model-defaults.md`: D-055 — n11 modular model defaults
 
 ## Job files
 

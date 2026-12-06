@@ -12,6 +12,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.heads import class_outputs, head_spec, nig_outputs
 from nig_timenet_torch.model.modular.settings import HeadSettings
 from nig_timenet_torch.model.nig_layers import NIGUncertainty
@@ -40,7 +41,7 @@ class MeanHead(_LabelScaled):
         super().__init__(h.label_scale)
         self.targets = tuple(h.targets)
         self.fc = nn.Linear(in_width, len(self.targets))
-        self.ordered = bool(h.ordered_means) and set(self.targets) == {"high", "close", "low"}
+        self.ordered = bool(h.ordered_means) and set(self.targets) == set(TARGET_COLUMNS)
 
     def forward(self, z: torch.Tensor) -> dict[str, torch.Tensor]:
         mu = self.fc(z)

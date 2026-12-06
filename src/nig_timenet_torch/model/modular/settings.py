@@ -101,7 +101,7 @@ class TowersSettings:
 @dataclass(frozen=True)
 class HeadSettings:
     """What the heads emit and the NIG parametrisation."""
-    targets: tuple[str, ...] = ("high", "close", "low")
+    targets: tuple[str, ...] = tuple(TARGET_COLUMNS)
     classification: bool = True       # a binary classification head per target
     ordered_means: bool = True        # mu_high = mu_close + softplus, mu_low = mu_close - softplus (all 3 targets only)
     nu_min: float = 0.1
