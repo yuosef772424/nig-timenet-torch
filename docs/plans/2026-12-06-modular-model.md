@@ -1,6 +1,6 @@
 # Plan — A modular model: towers with their own losses, routed experts, a Bayesian layer (owner task 2026-12-06)
 
-Status: plan (no code yet). Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
+Status: MX1 and MX5 in progress (2026-12-06, two Sonnet builder agents in worktrees, reviewed by the lead). Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
 `main` before the first MX step session starts.
 
 ## 1. What the owner asked (2026-12-06, translated)
@@ -50,23 +50,30 @@ The data processor (`data/`) has five traits; the modular model copies each:
 | A registry of feature families: one function + one decorator line, metadata `order` (`data/custom_registry.py::CUSTOM_FEATURES`) | Stage registries: `STEMS`, `TRUNKS`, `REGIME_INPUTS`, `ROUTERS`, `EXPERTS`, `TOWERS`, `TRUNK_OBJECTIVES`; a component = one class + one `register` line (rule G8) |
 | `Bars`: the one view every family reads and writes columns into | `Flow`: the one dict of named tensors every stage reads and writes (`x`, `tokens`, `h`, `regime`, `gates`, `z.<tower>`, outputs); every Flow entry is a probe point for `model/probe.py` automatically |
 | Two passes (light first pass for cross-asset columns, then per coin) and `skipped_assets` with a reason | Two passes: build (each stage declares what it reads / writes and its width; widths are inferred in order, a missing input raises with the stage name) then forward; `describe()` returns the stage table (name, reads, writes, parameters, trunk-gradient factor), written into the run summary |
-| Presets: named dicts of dotted overrides, composed in order (`data/presets.py::preset("hourly_4h_closed", ...)`) | Presets: `preset("v2")` (today's model), `preset("v2", "towers")`, `preset("v2", "towers", "moe4")`, `preset("v2", "bayes_last")` ... |
+| Presets: named dicts of dotted overrides, composed in order (`data/presets.py::preset("hourly_4h_closed", ...)`) | Presets: `preset("small")`, `preset("small", "coupled")` (every tower sends its gradient into the trunk), `preset("small", "moe4")`, `preset("small", "bayes_last")` ... |
 
 The modular model is ONE new architecture, `modular`, registered in `ARCHITECTURES` (`model/architectures.py`). The
 default architecture stays `nig_timenet_v2` (rule B1: nothing changes until an owner decision). Output keys come
 from `HEAD_REGISTRY` only (rule G1); no branching on a mode name, behaviour comes from the registries (rule G2);
 `model/` imports nothing from `workflow/` (rule G7).
 
-### 3.1 The anchor: preset `v2` equals today's model
+### 3.1 A clean new model, not a copy of `nig_timenet_v2` (owner decision 2026-12-06)
 
-`preset("v2")` builds the stages from today's parts (the stem / encoder / trunk of `NigTimeNetV2` through
-`ENCODERS`, the heads through `nig_layers` and `heads.nig_outputs` / `class_outputs` / `aux_outputs`) with towers of
-kind `identity` and every trunk-gradient factor 1.0. Accept rule of MX1: for the default config and every case of
-`tests/pins/model_assembly.json` that the modular path supports, the output dict of `modular` + `preset("v2")` equals
-`nig_timenet_v2`'s bit for bit (same seed, same weights loaded through a name map), forward AND gradients. Any
-option of `nig_timenet_v2` the modular path does not support raises `NotImplementedError` with its name (as the
-builder does for unported TF options). This is the refactor proof of rule B2, and every later arm is "v2 + one
-stage", so the baseline arm and the candidate share every line of code except the switch.
+Owner, 2026-12-06: the new structure must be GOOD; compatibility with the old model is not an obligation, because the
+old updates and steps must not pile up on the new one. Compatibility code is written only when a merge between the
+two needs it. So:
+
+- `modular` is built from its own components (stem, trunk, towers, heads); it does not wrap `NigTimeNetV2`, does not
+  inherit its switches (FX1 / FX2 / P-numbers, Keras attribute names) and has no bit-for-bit equivalence test with it.
+  Low-level parts that are plain math (the NIG floors, `NIGUncertainty`, the registry primitive, `grad_scale`) may be
+  reused; anything carrying old switches is not.
+- The ONE adapter is the boundary contract (`docs/model_plugin_howto.md`): the HEAD_REGISTRY-named output dict
+  (assembled through `heads.nig_outputs` / `class_outputs`), `head_modules()`, `default_probe_points`,
+  `activation_points`, `regularization_loss()`, `nig_targets`, and the train-fitted state through `fit_scalers`
+  (`InputScaler`, `FittedScale`, `fit_from_inputs`). Through it the same `Trainer`, `predict_table`, metrics, health
+  report and battery run unchanged (rule G5: one trainer).
+- The baseline arm of every MX experiment is the `modular` model with the switch under test off, on the same commit;
+  `nig_timenet_v2` runs beside it as a reference row, not as the anchor.
 
 ### 3.2 Towers and the gradient-routing table (owner request 2)
 
@@ -158,12 +165,12 @@ because added capacity in a model that memorises after one epoch can only be jus
 | Step | Type, size, agent | What | Done when | Needs |
 |---|---|---|---|---|
 | MX0 | `exp`, S, researcher | Model-free and gradient readings, no new model code: (a) on the real TRAIN / VAL rows (the daily DY1 rows and the 4 h rows), a pooled ridge against a ridge per regime (market volatility tercile; market up / down; coin beta tercile) and against a pooled ridge with regime interactions; per regime the VAL rank IC with a day-block CI; (b) Gate A (A5 / A6) on the baseline configuration on E1, E4 and E3p, 3 seeds: the cosine between the uncertainty, confidence, class and mean gradients in the trunk | results note `mx0-regimes-001.md` (under docs/results) with the seven C7 headings where an arm fails; it states whether a regime split beats the pooled ridge beyond its CI and whether the heads' trunk gradients conflict | - |
-| MX1 | `refactor` + `feat`, L, builder | `model/modular/`: `settings.py` (the strict tree), `flow.py`, the stage registries, `assembly.py` (two passes, `describe()`), `presets.py`; architecture `modular`; preset `v2` | the equivalence of section 3.1 (forward and gradients, bit for bit) on the default and the pinned assembly cases; strictness tests (unknown key, unknown stage, missing input names the stage); cards (B7), MAP, `docs/model_plugin_howto.md` section "How to add a stage"; no default changed | A2 |
-| MX2 | `feat`, M, builder | Towers (`identity`, `mlp`), the routing table, the NIG split (mean / uncertainty towers), `TRUNK_OBJECTIVES` (`none`, `difficulty`, `realised_vol`); Gate A reports the per-tower trunk share | the zero-gradient test of section 3.2; `preset("v2")` unchanged (MX1 test still green); each new option's default reproduces today (B1) | MX1 |
+| MX1 | `feat`, L, builder | `model/modular/`: `settings.py` (the strict tree), `flow.py`, the stage registries, `assembly.py` (two passes, `describe()`), `presets.py`, stems / trunks / towers / heads with the gradient-routing table; architecture `modular` (section 3.1) | the boundary contract checked (`model/contract.py`), one `Trainer.fit` epoch and `fit_scalers` on a fixture; strictness tests (unknown key, unknown stage, missing input names the stage); the zero-gradient test of section 3.2; cards (B7), MAP, `docs/model_plugin_howto.md` section "How to add a stage"; the default architecture unchanged | A2 |
+| MX2 | `feat`, M, builder | `TRUNK_OBJECTIVES` (`none`, `difficulty`, `realised_vol`); Gate A reports the per-tower trunk share | each new option's default leaves the MX1 model unchanged (B1) | MX1 |
 | MX3 | `feat`, M, builder | Two-stage training for the confidence and uncertainty towers: `FitSettings.trainable`, the purged TRAIN-A / TRAIN-B split, optional K = 2 cross-fitting; one run step calling `Trainer.fit` twice | default `trainable = "all"` reproduces today; a test that frozen parameters are bit-identical after stage 2; the purge test of rule D2 on the A / B boundary | MX2 |
-| MX4 | `exp`, M, researcher | Arms on one commit: S0 `preset("v2")`; S1 towers with uncertainty and confidence detached; S2 = S1 + beta-NLL on the mean; S3 = S1 + trunk objective `difficulty`; S4 = S1 + held-out confidence (MX3). Loop of `docs/PHILOSOPHY.md` section 2: E1 / E4 known answer, gates on 3 seeds, E3p / the daily slice, then 2-3 seeds on the real split of the horizon of owner decision O-8 | results note with the train-val gap per epoch, rank IC per head next to its baselines, T-conf deciles, coverage, T-profit; failure reading (C7) for every arm that fails; a switch that moved a diagnostic the right way stays (off by default) | MX2, MX3 |
+| MX4 | `exp`, M, researcher | Arms on one commit: S0 `preset("small", "coupled")` (every tower sends its gradient into the trunk, as today; `nig_timenet_v2` as a reference row); S1 towers with uncertainty and confidence detached; S2 = S1 + beta-NLL on the mean; S3 = S1 + trunk objective `difficulty`; S4 = S1 + held-out confidence (MX3). Loop of `docs/PHILOSOPHY.md` section 2: E1 / E4 known answer, gates on 3 seeds, E3p / the daily slice, then 2-3 seeds on the real split of the horizon of owner decision O-8 | results note with the train-val gap per epoch, rank IC per head next to its baselines, T-conf deciles, coverage, T-profit; failure reading (C7) for every arm that fails; a switch that moved a diagnostic the right way stays (off by default) | MX2, MX3 |
 | MX5 | `feat`, M, builder | Known-answer environment E5 (`nig-envs e5`): the E4 panel with an observable regime variable and a planted signal whose sign or feature changes with the regime (pooled IC near 0, per-regime IC known); the oracle columns plus the true regime per row | the generator's oracle reaches its planted IC per regime; a pooled ridge scores near 0 and a ridge with the true regime interaction near the oracle (the environment tests what it claims) | MX0 (to choose the regime variables) |
-| MX6 | `feat`, L, builder | `REGIME_INPUTS`, `ROUTERS` (`softmax_topk`, `dense`, `fixed_regime`), `EXPERTS` (`mlp`, stacked weights, `einsum`), shared experts, the bias balancer, optional z-loss; gate weights and expert load written through the prediction schema; the router-input guard test | `preset("v2")` unchanged; with `n_routed` 1 and no shared expert the modular model equals the v2 preset with an `mlp` readout (a reduction test); bias balancing test (an over-loaded expert's bias falls); the guard test fails on a planted coin-id input | MX2 |
+| MX6 | `feat`, L, builder | `REGIME_INPUTS`, `ROUTERS` (`softmax_topk`, `dense`, `fixed_regime`), `EXPERTS` (`mlp`, stacked weights, `einsum`), shared experts, the bias balancer, optional z-loss; gate weights and expert load written through the prediction schema; the router-input guard test | with experts off the MX1 model is unchanged; with `n_routed` 1, `top_k` 1 and no shared expert the expert stage equals one `mlp` block (a reduction test); bias balancing test (an over-loaded expert's bias falls); the guard test fails on a planted coin-id input | MX2 |
 | MX7 | `exp`, L, researcher | Arms: the best MX4 arm without experts; + `fixed_regime` router; + learned router with `n_routed` 2 and 4, top-1 / top-2 / dense; on E5, then E4, then the real split (O-8), >= 2 seeds | the arm table next to the baselines and the oracle; expert load, router entropy, mutual information with the regime groups; selective use by router confidence and by expert agreement (rules fitted on VAL); failure reading for every failed arm; the train-val gap per arm | MX4, MX5, MX6 |
 | MX8 | `feat`, M, builder | Tower kind `bayes_linear` (KL through `regularization_loss`, warm-up, eval sampling), MC dropout at eval (`n_samples`), and a seed-ensemble combiner over saved prediction tables | default off reproduces today; tests: with the switch off there is no KL term and the outputs equal today's, the sampled mean converges to the posterior-mean forward as `n_samples` grows, the ensemble combiner on two tables | MX2 |
 | MX9 | `exp`, M, researcher | NIG vs Bayesian last layer vs seed ensemble vs MC dropout: gates B and C, then the accept rule of section 3.4 on the walk-forward folds | results note; the method kept (or none) with its inference cost; failure readings | MX8 (MX7 not required) |
@@ -186,7 +193,7 @@ judges an arm (A4).
 | A detached uncertainty tower is worse calibrated (it can no longer shape the features it reads) | gate C coverage and T-conf of S1 against S0; the tower may read the raw window statistics |
 | The trunk objective `difficulty` turns the trunk into a volatility model | the mean head's rank IC against S1 on the same seeds |
 | The Bayesian layer under-fits or its spread is noise | KL warm-up; the accept rule compares it with the free seed ensemble on the same rows |
-| `model/modular/` becomes a second builder that drifts from `nig_timenet_v2` | the MX1 equivalence test stays in the fast suite; a change to v2 that breaks it fails CI |
+| `model/modular/` and `nig_timenet_v2` drift into two half-maintained models | `modular` is the line new model work goes into; v2 receives fixes only; a merge of the two gets its own compatibility code when it is needed (owner 2026-12-06) |
 
 ## 6. Owner decisions needed
 
