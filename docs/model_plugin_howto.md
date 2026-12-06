@@ -104,3 +104,28 @@ gets thin adapters only (plan 2026-12-06, section 3.6). A trainer needs exactly 
   ridge, tercile edges) on TRAIN rows, before the first step; it is `scalers.fit_scalers(model, ...)`.
 
 `tests/model/modular/test_interface.py` asserts each of these.
+
+## How to train the modular model (runs and jobs)
+
+The run settings select it like any architecture: `model = ModelSettings("modular", {"preset": [...], "overrides":
+{"dotted.key": value}})`; a job file sets `"architecture": "modular"` and `"model_overrides": {"preset": [...]}`
+(entries `rolling`, `gates`, `baseline`, `panel`). Presets compose in order (`model/modular/presets.py`):
+
+| preset | what it sets |
+|---|---|
+| `small` | the defaults (uncertainty and confidence towers detached from the trunk) |
+| `coupled` | every tower sends its gradient into the trunk (the old behaviour; an arm, not a default) |
+| `gru`, `tiny` | GRU trunk; a tiny model for tests |
+| `relative` | stem cross input: every row against the rows of its timestamp (panel runs, `split.cross_section`) |
+| `difficulty` | the trunk's own objective (sample difficulty, owner O-9) |
+| `moe2`, `moe4`, `moe4_dense`, `fixed3` | routed experts: 2 top-1, 4 top-2, 4 dense, 3 by the TRAIN terciles of a window statistic |
+| `bayes_last`, `bayes_tower` | the Bayesian mean layer / mean tower (exact predictive in eval, KL as an extra loss) |
+
+Panel recipe (the one that reads the coin-specific signal on E4 / E5): `relative` with `split.cross_section` true,
+`train.cross_section_loss rank_ic`, selection `val_rank_ic_reg`. Every workflow path runs it unchanged: the run
+steps, the health report (with `router_stats` of the validation rows), the test step (`router_stats_test`), the
+battery, the panel report (a per-regime `group_reading` on E5), the rolling folds (`router_stats` per fold row) and
+the gates. The cross-section's timestamp channel is dropped at the model's boundary. Do not set `split.coin_channel`:
+the modular model would read the coin id as a numeric feature. The gate run refuses `split.cross_section`, so
+`relative` is only gated without its peers. Job files: `docs/jobs/modular-rolling-smoke-001.json` (smoke of every
+new stage, rule E5) and `docs/jobs/modular-gates-001.json` (rule C6).

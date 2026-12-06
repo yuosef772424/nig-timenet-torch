@@ -1,6 +1,6 @@
 # Plan — A modular model: towers with their own losses, routed experts, a Bayesian layer (owner task 2026-12-06)
 
-Status: MX1, MX2, MX5, MX6 built and merged (2026-12-06, two Sonnet builder agents in worktrees, a follow-up task goes to the agent that already holds its context; reviewed by the lead). Next: MX3, MX8, then the arms MX4 / MX7 on E1 / E4 / E5 and the 4 h data. Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
+Status: MX1, MX2, MX3, MX5, MX6, MX8 built and merged (2026-12-06, two Sonnet builder agents in worktrees, reviewed by the lead); the model is ready for training: every workflow path runs it (run steps, health, test, battery, panel report with the per-regime reading, rolling folds, gates, checkpoint restore), the stem has the panel input `relative`, job files `modular-rolling-smoke-001` / `modular-gates-001`. MX7 on E5: round 1 read (`docs/results/mx7-e5-001.md`), round 2 (panel recipe) running. Next: the Colab smoke, the gates, then MX4 / MX7 on the real 4 h split (O-8). Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
 `main` before the first MX step session starts.
 
 ## 1. What the owner asked (2026-12-06, translated)
