@@ -12,6 +12,7 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `model.modular` trunk objective (MX2, owner O-9): `kind` "none" by default (no stage); preset `difficulty` adds a head on h predicting log(|close label - ridge| + 1e-4), the ridge fitted on TRAIN rows (l2 1.0, closed form) through the new `fit_from_rows` hook of `scalers.fit_scalers` (a model without such a module is unaffected); loss Huber (delta 1.0) at `train.aux_loss_weight`; its gradient reaches the trunk by design. E5 check: the target ranks the true noise sd at Spearman 0.349 on held-out rows.
 - `flat_run.trainer_config(aux_options=None)`: None leaves every existing config byte-equal; the model's `aux_options` passes the objective's eps to its loss.
 - `model.modular` Bayesian layer (MX8, owner 2026-12-06: a real Bayesian layer, no MC dropout): `HeadSettings.mean_layer` "linear" by default (the model above exactly, tested); "bayes" (preset `bayes_last`) makes the mean head's last layer a `BayesLinear` (mean-field Gaussian weights, prior N(0, 1), posterior sd initialised at 1e-3, closed-form KL / n_train as a named extra loss, local reparameterisation in training, exact predictive mean and variance in eval: its sd is the epistemic output); tower kind `bayes_mlp` (preset `bayes_tower`). `BayesSettings` prior_sd 1.0 / init_sd 1e-3 are the usual Bayes-by-Backprop starting values, not measured here.
+- `model.modular` stem cross input (readiness for the panel runs): `StemSettings.cross_input` "none" by default (the model above exactly); "relative" (preset `relative`) reuses `cross_coin.RelativeInputs`, the input of the panel reference arm (`cross_input relative` of nig_timenet_v2), so the modular arms can be compared with it on the same inputs.
 - `model.modular` interface (MX3): `extra_losses`, `param_groups`, `set_trainable`, `fit_state`; no default.
 
 - `nig_timenet_torch.data_io.synthetic_regime.RegimeSyntheticSettings(base_tf)`: `<new>` -> `'4h'`
@@ -71,7 +72,7 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.ModularSettings(heads)`: `<new>` -> `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0, mean_layer='linear')`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(regime)`: `<new>` -> `RegimeSettings(kind='window_stats', channels=(), recent_bars=4)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(router)`: `<new>` -> `RouterSettings(kind='softmax_topk', top_k=1, bias_rate=0.001, z_loss=0.0, read_h=False)`
-- `nig_timenet_torch.model.modular.settings.ModularSettings(stem)`: `<new>` -> `StemSettings(kind='patch_linear', d_model=32, patch_len=4, patch_stride=2, input_scaler='train_std', dropout=0.1)`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(stem)`: `<new>` -> `StemSettings(kind='patch_linear', d_model=32, patch_len=4, patch_stride=2, input_scaler='train_std', dropout=0.1, cross_input='none')`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(towers)`: `<new>` -> `TowersSettings(mean=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0), uncertainty=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0), confidence=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0), classification=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0))`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(trunk)`: `<new>` -> `TrunkSettings(kind='transformer', n_layers=2, n_heads=4, ffn_mult=2, dropout=0.1)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(trunk_objective)`: `<new>` -> `TrunkObjectiveSettings(kind='none', target='close', width=32, ridge_l2=1.0, eps=0.0001)`
@@ -83,6 +84,7 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.RouterSettings(read_h)`: `<new>` -> `False`
 - `nig_timenet_torch.model.modular.settings.RouterSettings(top_k)`: `<new>` -> `1`
 - `nig_timenet_torch.model.modular.settings.RouterSettings(z_loss)`: `<new>` -> `0.0`
+- `nig_timenet_torch.model.modular.settings.StemSettings(cross_input)`: `<new>` -> `'none'`
 - `nig_timenet_torch.model.modular.settings.StemSettings(d_model)`: `<new>` -> `32`
 - `nig_timenet_torch.model.modular.settings.StemSettings(dropout)`: `<new>` -> `0.1`
 - `nig_timenet_torch.model.modular.settings.StemSettings(input_scaler)`: `<new>` -> `'train_std'`
@@ -111,6 +113,7 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(n_layers)`: `<new>` -> `2`
 - `nig_timenet_torch.trainer.tasks.difficulty_task_loss(sample_weight)`: `<new>` -> `None`
 - `nig_timenet_torch.workflow.flat_run.trainer_config(aux_options)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.panel_report.group_reading(target)`: `<new>` -> `'close'`
 - `registry:head:difficulty.default_weight`: `<new>` -> `1.0`
 - `registry:task:difficulty.default_options.eps`: `<new>` -> `0.0001`
 - `registry:task:difficulty.default_options.huber_delta`: `<new>` -> `1.0`

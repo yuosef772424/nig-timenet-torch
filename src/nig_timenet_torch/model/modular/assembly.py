@@ -75,7 +75,7 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     ports["tokens"] = (3, d_model)
     trunk, d_h = TRUNKS.get(cfg.trunk.kind)(cfg.trunk, d_model, stem.n_tokens)
     ports["h"] = (2, d_h)
-    plan = [Stage("stem", cfg.stem.kind, ("x",), ("tokens",), stem),
+    plan = [Stage("stem", cfg.stem.kind, ("x", "group") if stem.reads_group else ("x",), ("tokens",), stem),
             Stage("trunk", cfg.trunk.kind, ("tokens",), ("h",), trunk)]
     plan += [Stage(*a) for a in experts.build_expert_stages(cfg, n_features, stem.input_scaler, d_h, ports)]
     t = cfg.towers
@@ -126,8 +126,10 @@ class ModularModel(nn.Module):
     def forward_flow(self, x: torch.Tensor) -> Flow:
         """Run every stage; the Flow holds every intermediate (x, tokens, h, z.<tower>, the outputs)."""
         flow = Flow()
-        x, _ = split_group(x, self.n_features)       # boundary adapter: the cross-section run's timestamp channel
+        x, group = split_group(x, self.n_features)   # boundary adapter: the cross-section run's timestamp channel
         flow.put("x", x)
+        if self.stem.reads_group:                     # stem.cross_input: the rows' timestamp ids (None = no peers)
+            flow.put("group", group)
         for st in self._plan:
             out = st.module(*[flow.get(r, st.name) for r in st.reads])
             for k, v in (out.items() if isinstance(out, dict) else [(st.writes[0], out)]):

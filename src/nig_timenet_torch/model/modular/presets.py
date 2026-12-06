@@ -21,6 +21,7 @@ PRESETS = {
     "bayes_last": {"heads.mean_layer": "bayes"},
     "bayes_tower": {"towers.mean.kind": "bayes_mlp"},
     "difficulty": {"trunk_objective.kind": "difficulty"},
+    "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "trunk.n_layers": 1},
     # routed experts (MX6): the towers read the expert stage's output

@@ -16,6 +16,7 @@ from typing import Any
 
 from nig_timenet_torch.core import config as cfg
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
+from nig_timenet_torch.model.cross_coin import CROSS_INPUTS
 from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
@@ -46,9 +47,14 @@ class StemSettings:
     patch_stride: int = 2             # patch_linear only
     input_scaler: str = "train_std"   # a name of scalers.INPUT_SCALERS ("none" = the raw window as it is)
     dropout: float = 0.1
+    cross_input: str = "none"         # a name of cross_coin.CROSS_INPUTS; "relative": after scaling, every bar of a
+    #                                   row becomes [own, own - group mean, z in the group, group mean] over the rows
+    #                                   of its timestamp (split.cross_section; without the group channel: zeros)
 
     def __post_init__(self):
         INPUT_SCALERS.entry(self.input_scaler)   # an unknown name raises with the known names
+        if self.cross_input not in CROSS_INPUTS:
+            raise ValueError(f"StemSettings.cross_input: one of {tuple(CROSS_INPUTS)}, got {self.cross_input!r}")
         _positive("StemSettings", d_model=self.d_model, patch_len=self.patch_len, patch_stride=self.patch_stride)
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"StemSettings.dropout must be in [0, 1), got {self.dropout}")
