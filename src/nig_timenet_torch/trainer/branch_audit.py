@@ -25,7 +25,8 @@ def _norms(loss: torch.Tensor, groups: dict[str, list[torch.nn.Parameter]]) -> d
     flat = [(g, p) for g, ps in groups.items() for p in ps if p.requires_grad]
     if not loss.requires_grad:
         return {g: 0.0 for g in groups}
-    grads = torch.autograd.grad(loss, [p for _, p in flat], retain_graph=True, allow_unused=True)
+    with torch.backends.cudnn.flags(enabled=False):     # cuDNN RNNs refuse autograd.grad on some graphs
+        grads = torch.autograd.grad(loss, [p for _, p in flat], retain_graph=True, allow_unused=True)
     out = dict.fromkeys(groups, 0.0)
     for (g, _), gr in zip(flat, grads, strict=True):
         if gr is not None:
