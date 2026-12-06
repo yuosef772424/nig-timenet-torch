@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import torch
 from torch import nn
 
-from nig_timenet_torch.model.heads import class_head_kind, head_width, kinds_with_task
+from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
 from nig_timenet_torch.model.modular import stems, towers, trunks  # noqa: F401  (they register their components)
 from nig_timenet_torch.model.modular.flow import Flow
 from nig_timenet_torch.model.modular.head_parts import Heads
@@ -83,6 +83,7 @@ class ModularModel(nn.Module):
         super().__init__()
         self.settings = settings
         self.nig_targets = list(settings.heads.targets)
+        self.head_specs = {t: head_spec("nig_regression", t) for t in self.nig_targets}   # read by model.taps / scalers
         plan = build_plan(settings, seq_len, n_features)
         by_name = {s.name: s for s in plan}
         self.stem, self.trunk, self.heads = by_name["stem"].module, by_name["trunk"].module, by_name["heads"].module
