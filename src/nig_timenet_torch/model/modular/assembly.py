@@ -218,9 +218,16 @@ class ModularModel(nn.Module):
         from nig_timenet_torch.model.scalers import fit_scalers
         return fit_scalers(self, x_train, y_train)
 
-    def router_stats(self) -> dict:
-        """The router's diagnostics of the last forward (load, gate entropy, row share, bias); {} without experts."""
-        return {} if self.router is None else self.router.stats()
+    def router_stats(self, accumulated: bool = False) -> dict:
+        """The router's diagnostics (load per expert, gate entropy, row share, bias); {} without experts.
+        ``accumulated=False``: the last forward; True: all eval-mode forwards since ``reset_router_stats()`` (a whole
+        evaluation pass over many batches)."""
+        return {} if self.router is None else self.router.stats(accumulated)
+
+    def reset_router_stats(self) -> None:
+        """Start a new accumulation window of ``router_stats(accumulated=True)`` (no-op without experts)."""
+        if self.router is not None:
+            self.router.reset_stats()
 
     def describe(self) -> list[dict]:
         """One row per stage: stage, kind, reads, writes, n_params, trunk_grad."""

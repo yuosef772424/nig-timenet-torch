@@ -37,6 +37,7 @@ class _Router(nn.Module):
         self.n_routed = n_routed
         self._last: tuple[torch.Tensor, torch.Tensor] | None = None
         self._z: torch.Tensor | None = None
+        self._acc: dict | None = None
 
     def bias_values(self) -> list[float]:
         return []
@@ -46,9 +47,31 @@ class _Router(nn.Module):
         the ModularModel.extra_losses protocol."""
         return self._z if self.training else None
 
-    def stats(self) -> dict:
-        """From the last forward: load per expert (share of rows that selected it), mean gate entropy, share of rows
-        whose largest gate is the expert, and the current bias values."""
+    def _record(self, gates: torch.Tensor, mask: torch.Tensor) -> None:
+        """Keep the forward's gates and mask; in eval mode also add them to the sums since ``reset_stats``."""
+        self._last = (gates, mask)
+        if not self.training:
+            top = torch.bincount(gates.argmax(-1), minlength=self.n_routed).double()
+            ent = -(gates * torch.log(gates.clamp_min(1e-12))).sum(-1).sum().double()
+            acc = self._acc or {"rows": 0, "mask": 0.0, "top": 0.0, "entropy": 0.0}
+            self._acc = {"rows": acc["rows"] + gates.shape[0], "mask": acc["mask"] + mask.double().sum(0),
+                         "top": acc["top"] + top, "entropy": acc["entropy"] + ent}
+
+    def reset_stats(self) -> None:
+        """Forget the eval-mode sums (start a new accumulation window, e.g. one validation pass)."""
+        self._acc = None
+
+    def stats(self, accumulated: bool = False) -> dict:
+        """Load per expert (share of rows that selected it), mean gate entropy, share of rows whose largest gate is
+        the expert, and the current bias values. ``accumulated=False``: the last forward; True: every eval-mode
+        forward since ``reset_stats`` (row-weighted, so equal to one pass over the union of the batches); {} if none."""
+        if accumulated:
+            if self._acc is None:
+                return {}
+            a = self._acc
+            return {"load": [float(v) for v in a["mask"] / a["rows"]], "gate_entropy": float(a["entropy"] / a["rows"]),
+                    "row_share": [float(v) for v in a["top"] / a["rows"]], "bias": self.bias_values(),
+                    "rows": int(a["rows"])}
         if self._last is None:
             return {}
         gates, mask = self._last
@@ -87,7 +110,7 @@ class SoftmaxTopK(_Router):
                     self.bias += self.bias_rate * torch.sign(load.mean() - load)
             if self.z_loss > 0:
                 self._z = self.z_loss * torch.logsumexp(logits, dim=-1).square().mean()
-        self._last = (gates.detach(), mask)
+        self._record(gates.detach(), mask)
         return {GATES: gates, LOGITS: logits}
 
 
@@ -119,7 +142,7 @@ class FixedRegime(_Router):
                                "its tercile edges (run.build does) or load a state_dict that holds them")
         bins = (regime[:, 0:1] > self.edges).sum(dim=-1)
         gates = F.one_hot(bins, self.n_routed).to(regime.dtype)
-        self._last = (gates.detach(), gates.detach() > 0)
+        self._record(gates.detach(), gates.detach() > 0)
         return {GATES: gates, LOGITS: torch.zeros_like(gates)}
 
 

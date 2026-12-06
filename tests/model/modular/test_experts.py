@@ -87,6 +87,37 @@ def test_bias_balancing_moves_in_training_only():
     assert torch.equal(router.bias, before)
 
 
+def test_accumulated_stats_cover_every_eval_batch_not_the_last_one():
+    router = SoftmaxTopK(RouterSettings(top_k=1, bias_rate=0.1), 3, 4)
+    with torch.no_grad():
+        router.fc.weight.zero_()
+        router.fc.weight[1, 0] = 10.0
+        router.fc.bias.copy_(torch.tensor([0.5, 0.0, 0.0]))
+    a, b = torch.randn(24, 4), torch.randn(8, 4)
+    a[:, 0], b[:, 0] = -1.0, 1.0                              # a routes to expert 0, b to expert 1
+    router.eval()
+    router.reset_stats()
+    router(a)
+    router(b)
+    last, union = router.stats(), router.stats(accumulated=True)
+    assert last["load"] == [0.0, 1.0, 0.0] and union["load"] == pytest.approx([0.75, 0.25, 0.0]) and union["rows"] == 32
+    router.reset_stats()
+    router(torch.cat([a, b]))
+    once = router.stats(accumulated=True)
+    assert once["load"] == pytest.approx(union["load"]) and once["gate_entropy"] == pytest.approx(union["gate_entropy"])
+    assert once["row_share"] == pytest.approx(union["row_share"])
+    router.reset_stats()
+    router.train()                                             # training forwards (the bias moves) are not accumulated
+    router(a)
+    assert router.stats(accumulated=True) == {}
+    model, x, _ = fitted("tiny", "moe4")
+    model.eval()
+    model.reset_router_stats()
+    model(x[:16])
+    model(x[16:])
+    assert model.router_stats(accumulated=True)["rows"] == len(x)
+
+
 def test_z_loss_only_when_asked_and_training():
     for z, training, nonzero in ((0.0, True, False), (0.5, True, True), (0.5, False, False)):
         model, x, _ = fitted("tiny", "moe4", overrides={"router.z_loss": z})
