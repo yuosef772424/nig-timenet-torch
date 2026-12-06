@@ -1,7 +1,8 @@
 """PURPOSE: The one batched predict that turns a model and its inputs into the canonical PredictionTable, with one
     writer and one validating reader.
 TAGS: prediction table, batched predict, table meta, table writer, table reader
-PITFALLS: meta arrays must align with x row by row; the timestamp column is taken by name (core.schema.TS_COL), never
+PITFALLS: a vector output of width w becomes w columns ``<key>_0 .. <key>_<w-1>`` (the decision logits: long, short,
+    flat); meta arrays must align with x row by row; the timestamp column is taken by name (core.schema.TS_COL), never
     by an integer subscript; a cross-section model needs ``groups`` so no batch splits a timestamp.
 
 ONE batched predict -> canonical PredictionTable, one writer, one validating reader (C5; BUILD_PLAN.md P27).
@@ -83,9 +84,11 @@ def predict_table(model: torch.nn.Module, x, meta: dict, identity: RunIdentity,
     })
     for k in sorted(chunks):
         arr = np.concatenate(chunks[k], axis=0)
-        if arr.shape[1] != 1:
-            raise ValueError(f"output {k!r} has {arr.shape[1]} columns per row; only scalar outputs are tabulated")
-        df[k] = arr[:, 0].astype(np.float64)
+        if arr.shape[1] == 1:
+            df[k] = arr[:, 0].astype(np.float64)
+        else:     # a vector output (the decision head's logits): one column per entry, ``<key>_<i>``
+            for i in range(arr.shape[1]):
+                df[f"{k}_{i}"] = arr[:, i].astype(np.float64)
     validate_table(df)
     return df
 

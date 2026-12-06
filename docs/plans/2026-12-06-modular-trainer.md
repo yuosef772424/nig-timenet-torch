@@ -1,7 +1,12 @@
 # Plan — A modular trainer: one loss per branch, no timid model, a path-aware direction loss, fast training (owner task 2026-12-06)
 
 Status: owner approved every proposal of section 6 (2026-12-06, "agreed to all your proposals, start building");
-building. Steps TR0-TR9 are in section 4; section 3.0 is the owner's isolation rule, which overrides 3.1 where they differ.
+building. Built (D-056): MT1 / MT2 core (trainer.objectives, trainer.branch_audit: one loss per branch, the trunk only
+by its own objective, exact audit, per-branch clip; `TrainSettings.objectives` / `decision_loss`;
+`val_rank_ic_min_reg`), MT4 model part (modular preset `branched`: per-target towers, decision head; ordered means
+off by default), MT5 (path labels, `add_path_labels_artifact`), MT6 decision terms `payoff` / `path_direction`
+(`crps_t` not built: torch has no Student-t CDF). Verified on CPU through the rolling job entry (test table, battery,
+panel report). Not built: MT0 timidity metrics, MT3 speed-ups, MT7 E6, MT8, per-branch early stop. Steps MT0-MT9 are in section 4; section 3.0 is the owner's isolation rule, which overrides 3.1 where they differ.
 It follows the modular model (`docs/plans/2026-12-06-modular-model.md`, N11) and its results:
 - `docs/results/mx-gates-001.md`
 - `docs/results/mx-real-4h-001.md`
@@ -23,7 +28,7 @@ Rule A2: this plan is merged to `main` before the first TR step session starts.
 
 - **One trainer only (rule G5).** A test forbids `.backward()` / `.step()` outside `trainer/` and a second `Trainer`
   class. So the new trainer cannot run beside today's. It replaces it in place. Today's behaviour becomes a preset
-  (`legacy`), and that preset must reproduce today's runs before the old code goes (TR1).
+  (`legacy`), and that preset must reproduce today's runs before the old code goes (MT1).
 - **Today's trainer** (`trainer/`, 23 files, about 3600 lines):
   - It sums every loss and does ONE backward (`trainer.py::compute_losses`).
   - Its switches grew one by one: Kendall weighting, D-032 cross-section loss, direction balance, loss balancers,
@@ -144,7 +149,7 @@ The run-level metric is the MINIMUM of the branches' normalised metrics, not the
 
 ### 3.3 Losses that do not breed timidity (owner request 2)
 
-Each item is a registry entry, off unless a preset turns it on, and measured by the timidity metrics in TR0.
+Each item is a registry entry, off unless a preset turns it on, and measured by the timidity metrics in MT0.
 
 | entry | branch | what it does | why it is not timid |
 |---|---|---|---|
@@ -158,7 +163,7 @@ Each item is a registry entry, off unless a preset turns it on, and measured by 
 **Not done: inflating the mean.** For example, a loss on sd(mu) / sd(y), or rewarding a large abs(mu) directly. It
 would make the mean wrong (section 2).
 
-**Timidity measured, not assumed (TR0):**
+**Timidity measured, not assumed (MT0):**
 - the share of rows with an expected move above the cost;
 - sd(mu) / sd(y) against the IC-implied level, rank IC × sd(y), which is the calibrated size;
 - the share of rows the decision branch leaves flat;
@@ -169,7 +174,7 @@ VAL book that does not get worse.
 
 ### 3.4 The path-aware direction loss (owner request 3)
 
-**Labels (data processor, TR5).**
+**Labels (data processor, MT5).**
 - For each row: r_k = c_k / e - 1 for the next K bars, where e is the entry (the window's last close) and c_k is the
   close of bar k.
 - Stored as `path_close_1..K`, with `label_end` = t + K bars.
@@ -202,7 +207,7 @@ as: bar 1 is wrong and bar 2 recovers. Decision D2 confirms the numbering. Optio
 - The label reads K bars ahead. A unit test plants a future spike at bar K + 1 and checks that it changes no label.
 - The fold split is re-checked with `check_split_purity` on `label_end`.
 
-**Known-answer check (TR7).** A synthetic env E6 with planted paths: one class of rows dips and then recovers at a
+**Known-answer check (MT7).** A synthetic env E6 with planted paths: one class of rows dips and then recovers at a
 known bar, another never recovers. Expectations:
 - The loss ranks the planted rows in the planted order.
 - A model trained with it takes the "recovers at bar 2" rows and leaves the "never" rows.
@@ -214,7 +219,7 @@ Each item is a `speedups` registry entry with a parity check. Every speed-up run
 - An exact speed-up keeps the VAL metrics within 1e-6.
 - A numerical one (fp16) keeps them within the seed spread.
 
-Ordered by expected gain per effort. The gains are the research's estimates, measured in TR3.
+Ordered by expected gain per effort. The gains are the research's estimates, measured in MT3.
 
 1. **Profile one epoch first** (`torch.profiler`): data, forward, backward, step. The baseline to beat is about 7 min
    per arm, 0.044 s per batch.
@@ -225,7 +230,7 @@ Ordered by expected gain per effort. The gains are the research's estimates, mea
 5. **Several seeds in one process.** The models are stacked with `torch.func` (`stack_module_state`, `vmap`): two seeds
    for about the price of one.
 6. **Frozen-trunk feature cache, for loss research.** The trunk is trained once and its `h` saved per row. Branches
-   and losses are then trained on the cached `h` in seconds per epoch, so TR4-TR6 can try many loss settings before
+   and losses are then trained on the cached `h` in seconds per epoch, so MT4-MT6 can try many loss settings before
    any full run.
    - What a cached run says is only about the branch.
    - A winner is confirmed by a full run.
@@ -244,26 +249,26 @@ accumulation. Memory is not the limit.
 
 | step | what | done when |
 |---|---|---|
-| TR0 | Timidity metrics in the test and panel reports (section 3.3), and the one-epoch profile | read on R0 / R4 of the 4 h runs; the numbers of section 2 are reproduced by the code |
-| TR1 | Skeleton: registries (objectives, branches), the objectives config, presets. `legacy` = today's code path, untouched: a config without objectives runs exactly as before, so parity holds by construction; the old switches are removed only after the branched preset is proven | the existing trainer tests pass unchanged; G5 still holds (one `Trainer`) |
-| TR2 | Branches: declared branches, the start-of-fit gradient audit, per-branch optimizer groups, clip, lr, logs, per-branch early stop, minimum-of-branches selection | the audit refuses a loss that reaches an undeclared branch (test); gate A runs on the new preset |
-| TR3 | Speed-ups 2-5 of section 3.5 | each passes its parity check; time per arm measured on the T4 |
-| TR4 | Model: the `decision` head group (modular), plus the `payoff`, `dead_zone` and `spread_floor` objectives | E1 / E5 known answers: the decision branch takes the planted side |
-| TR5 | Data: `path_close_1..K` labels (and touch labels if D3), `label_end` = t + K | leakage test; purity check; the artifact re-published with its fingerprint |
-| TR6 | The `path_direction` objective and the `crps_t` uncertainty objective | unit tests of the schedule; the loss's ranking on hand-made paths |
-| TR7 | E6: planted recovery paths (known answer) | the trained model separates "recovers at bar 2" from "never" |
-| TR8 | The frozen-trunk cache and stacked seeds (speed-ups 5-6) for loss research | a cached branch run reproduces a full run's branch metrics within the seed spread |
-| TR9 | Real 4 h arms, pre-registered: R4 against R4 + decision branch (payoff), against R4 + decision branch (path_direction) | read with rule C7; the 7-fold walk-forward decides |
+| MT0 | Timidity metrics in the test and panel reports (section 3.3), and the one-epoch profile | read on R0 / R4 of the 4 h runs; the numbers of section 2 are reproduced by the code |
+| MT1 | Skeleton: registries (objectives, branches), the objectives config, presets. `legacy` = today's code path, untouched: a config without objectives runs exactly as before, so parity holds by construction; the old switches are removed only after the branched preset is proven | the existing trainer tests pass unchanged; G5 still holds (one `Trainer`) |
+| MT2 | Branches: declared branches, the start-of-fit gradient audit, per-branch optimizer groups, clip, lr, logs, per-branch early stop, minimum-of-branches selection | the audit refuses a loss that reaches an undeclared branch (test); gate A runs on the new preset |
+| MT3 | Speed-ups 2-5 of section 3.5 | each passes its parity check; time per arm measured on the T4 |
+| MT4 | Model: the `decision` head group (modular), plus the `payoff`, `dead_zone` and `spread_floor` objectives | E1 / E5 known answers: the decision branch takes the planted side |
+| MT5 | Data: `path_close_1..K` labels (and touch labels if D3), `label_end` = t + K | leakage test; purity check; the artifact re-published with its fingerprint |
+| MT6 | The `path_direction` objective and the `crps_t` uncertainty objective | unit tests of the schedule; the loss's ranking on hand-made paths |
+| MT7 | E6: planted recovery paths (known answer) | the trained model separates "recovers at bar 2" from "never" |
+| MT8 | The frozen-trunk cache and stacked seeds (speed-ups 5-6) for loss research | a cached branch run reproduces a full run's branch metrics within the seed spread |
+| MT9 | Real 4 h arms, pre-registered: R4 against R4 + decision branch (payoff), against R4 + decision branch (path_direction) | read with rule C7; the 7-fold walk-forward decides |
 
 **Why this order.**
-- The metrics come first (TR0), so the cure is judged against a measured illness.
-- Parity comes before any new behaviour (TR1), so a change in a result is never the rewrite's.
-- Speed comes before the loss research (TR3), because TR4-TR9 need many arms.
+- The metrics come first (MT0), so the cure is judged against a measured illness.
+- Parity comes before any new behaviour (MT1), so a change in a result is never the rewrite's.
+- Speed comes before the loss research (MT3), because MT4-MT9 need many arms.
 - The known answers (E1 / E5 / E6) come before real data (rule C6).
 
 ## 5. Risks and how each is watched
 
-- **The rewrite changes results silently.** The `legacy` parity test to 1e-6 (TR1); the old code is removed only
+- **The rewrite changes results silently.** The `legacy` parity test to 1e-6 (MT1); the old code is removed only
   after it passes.
 - **The decision branch overfits** (the model memorises, B-038). It gets the per-branch train-VAL gap in every report,
   per-branch early stop, and a small tower.
