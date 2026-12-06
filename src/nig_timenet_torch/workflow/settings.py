@@ -214,6 +214,10 @@ class TrainSettings:
     # term's weight); None = the defaults. Round 3 (docs/results/mx-real-4h-002.md) showed the defaults make flat
     # optimal: e.g. {"payoff": {"bar": 5, "flat_cost": 0.0}, "path_direction": {"scale": 0.0134, "flat_cost": 0.0}}
     decision_options: dict | None = None
+    # label options of a target's mean / evidence / confidence objectives, {target: {"relative": bool, "risk_scaled":
+    # bool}} (trainer.objectives LABEL_OPTIONS; owner 2026-12-06: train on the coin's move beyond its timestamp, in
+    # units of the move the trunk expects); None = the stored labels
+    target_options: dict | None = None
 
     def __post_init__(self):
         if self.objectives not in OBJECTIVE_MODES:
@@ -227,6 +231,9 @@ class TrainSettings:
             if extra or not all(isinstance(v, dict) for v in self.decision_options.values()):
                 raise ValueError(f"TrainSettings.decision_options: {{term of decision_loss: {{option: value}}}}, got "
                                  f"{self.decision_options!r}")
+        if self.target_options is not None and not all(isinstance(v, dict) for v in self.target_options.values()):
+            raise ValueError(f"TrainSettings.target_options: {{target: {{option: value}}}}, got "
+                             f"{self.target_options!r}")
         if self.objectives != TrainSettings.objectives:
             mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
                                      ("direction_balance", self.direction_balance != 0.0),

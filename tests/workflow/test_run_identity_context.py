@@ -50,6 +50,7 @@ TRAIN_CASES = {
     "lr_min_ratio": (0.2, {"lr_schedule": "cosine"}),
     "objectives": ("branched", {}), "decision_loss": ("path_direction", {"objectives": "branched"}),
     "decision_options": ({"payoff": {"bar": 5}}, {"objectives": "branched"}),
+    "target_options": ({"close": {"relative": True}}, {"objectives": "branched"}),
 }
 
 SPLIT_CASES = {"train_end": {"train_end": "2024-01-01", "val_end": "2024-06-01"},
@@ -98,7 +99,7 @@ def test_every_train_and_split_field_is_classified():
 
 #: fields whose non-default value needs a branched model (modular preset "branched"): checked on the trainer config
 #: (which the identity hashes) instead of through a built trainer
-BRANCHED_ONLY = ("objectives", "decision_loss", "decision_options")
+BRANCHED_ONLY = ("objectives", "decision_loss", "decision_options", "target_options")
 
 
 @pytest.mark.parametrize("name", BRANCHED_ONLY)

@@ -261,3 +261,56 @@ def test_decision_options_reach_the_objectives_and_unknown_terms_are_refused():
     assert terms["path_direction"].weight == 0.5 and terms["path_direction"].options["scale"] == 0.0134
     with pytest.raises(ValueError, match="decision_options"):
         TrainSettings(objectives="branched", decision_loss="payoff", decision_options={"path_direction": {}})
+
+
+# ------------------------------------------------- round 5: the coin's surprise, in units of its expected move
+
+def test_risk_weight_is_mean_over_s_detached_and_clamped():
+    from nig_timenet_torch.trainer.objectives import risk_weight
+    pred = torch.log(torch.tensor([[1.0], [2.0], [4.0], [100.0]])).requires_grad_()
+    w = risk_weight({"y_close_difficulty": pred}, "close")
+    s = torch.tensor([1.0, 2.0, 4.0, 100.0])
+    assert torch.allclose(w, (s.mean() / s).clamp(0.2, 5.0)) and not w.requires_grad
+    with pytest.raises(KeyError, match="difficulty"):
+        risk_weight({}, "close")
+
+
+def test_label_options_change_the_label_of_the_nig_and_rank_terms_only_when_on():
+    from nig_timenet_torch.trainer.objectives import _label
+    y = {"y_close_reg": torch.tensor([[3.0], [1.0], [2.0], [6.0]])}
+    out = {"y_close_difficulty": torch.log(torch.tensor([[1.0], [1.0], [1.0], [3.0]]))}
+    ctx = TermContext({}, {}, torch.tensor([0, 0, 1, 1]))
+    assert _label(y, "y_close_reg", out, Term("nig_mean", "close_reg"), ctx) is y["y_close_reg"]
+    rel = _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {"relative": True}), ctx)
+    assert rel.reshape(-1).tolist() == [1.0, -1.0, -2.0, 2.0]
+    both = _label(y, "y_close_reg", out, Term("rank_ic", "close_reg", 1.0, {"relative": True, "risk_scaled": True}),
+                  ctx)
+    w = torch.tensor([1.5, 1.5, 1.5, 0.5])                          # mean(s) = 1.5
+    assert torch.allclose(both.reshape(-1), torch.tensor([1.0, -1.0, -2.0, 2.0]) * w)
+
+
+def test_payoff_risk_scaled_sizes_each_position_by_the_risk_weight():
+    out = {"y_close_decision_logits": torch.tensor([[20.0, 0.0, 0.0]] * 2),
+           "y_close_difficulty": torch.log(torch.tensor([[1.0], [3.0]]))}
+    y = {PATH_KEY: torch.tensor([[0.02], [0.06]])}
+    term = Term("payoff", None, 1.0, {**TERM_DEFAULTS["payoff"], "cost_per_side": 0.0, "risk_scaled": True})
+    loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+    assert loss.item() == pytest.approx(-(0.02 * 2.0 + 0.06 * (2.0 / 3.0)) / 2, abs=1e-6)
+
+
+def test_target_options_reach_every_term_of_the_target_and_unknown_targets_are_refused():
+    from nig_timenet_torch.workflow.flat_run import branched_objectives
+    from nig_timenet_torch.workflow.settings import TrainSettings
+    t = TrainSettings(objectives="branched", decision_loss="payoff",
+                      target_options={"close": {"relative": True, "risk_scaled": True}})
+    spec = branched_objectives(t, {"cross_section": "rank_ic"}, 0.0002)
+    objs = {o.name: o for o in resolve_objectives(spec, ToyBranched(), resolve_targets(_cfg()))}
+    for name in ("mean.close", "uncertainty.close", "confidence.close"):
+        assert all(term.options["relative"] and term.options["risk_scaled"] for term in objs[name].terms)
+    assert {term.kind for term in objs["mean.close"].terms} == {"nig_mean", "rank_ic"}
+    assert not any(term.options.get("relative") for o in objs.values() if o.name.endswith(".high") for term in o.terms)
+    bad = {**spec, "options": {**spec["options"], "target_options": {"volume": {"relative": True}}}}
+    with pytest.raises(ValueError, match="unknown targets"):
+        resolve_objectives(bad, ToyBranched(), resolve_targets(_cfg()))
+    with pytest.raises(ValueError, match="target_options"):
+        TrainSettings(objectives="branched", target_options={"close": True})

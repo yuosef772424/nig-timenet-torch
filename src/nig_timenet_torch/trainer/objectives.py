@@ -22,6 +22,14 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
   owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
   ``scale`` multiplies every penalty and flat_cost (scale ~ the mean |move| puts the term on payoff's return units).
   Round 3 (docs/results/mx-real-4h-002.md): flat_cost 0.25 below the mean side penalty 0.41 makes flat optimal.
+- ``risk_scaled`` (payoff): each row's position is sized by w = mean(s) / s, s = exp(the trunk's predicted log
+  difficulty of ``risk_target``), read detached: every trade carries the same expected risk, so a volatile coin is
+  not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
+
+Label options of the NIG / rank / confidence terms (owner 2026-12-06, "lower the weight of what is easy to
+predict"): ``relative`` takes the label minus its timestamp mean (the market's move is not the coin's surprise);
+``risk_scaled`` multiplies it by the same w (a move counts in units of the move the model expects for that row).
+Both off = today's label, byte-equal. The preset sets them per target with ``target_options`` {t: {...}}.
 """
 
 import math
@@ -49,16 +57,23 @@ OBJECTIVE_TERMS = Registry("objective_term", Contract("objective_term", required
 PATH_KEY = "path_close"
 #: the owner-approved schedule for K = 5 (T-2): right at bar 1..5, then "never within K"
 DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
-#: every option of a decision term and its default (filled into Term.options once, by ``with_term_defaults``)
+#: the label options of the NIG / rank / confidence terms and their defaults (today's label)
+LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close"}
+#: the clamp of the risk weight w = mean(s) / s (a row predicted 5 times calmer than the batch counts 5 times, no more)
+RISK_WEIGHT_RANGE = (0.2, 5.0)
+#: every option of a term and its default (filled into Term.options once, by ``_term``)
 TERM_DEFAULTS = {
     "payoff": {"logits_key": None, "bar": 1, "clip": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
-               "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False},
+               "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False, "risk_scaled": False,
+               "risk_target": "close"},
+    "nig_mean": dict(LABEL_OPTIONS), "nig_uncertainty": dict(LABEL_OPTIONS), "rank_ic": dict(LABEL_OPTIONS),
+    "confidence_calibration": dict(LABEL_OPTIONS),
     "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
                        "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0, "scale": 1.0},
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
-                   "path_direction_options": {}}
+                   "path_direction_options": {}, "target_options": {}}
 #: the model param groups that form the trunk branch (only those the model has are used)
 TRUNK_GROUPS = ("stem", "trunk", "regime", "router", "experts", "trunk_objective")
 
@@ -98,19 +113,47 @@ def _target(ctx: TermContext, name: str) -> dict:
     return ctx.targets_cfg[name]
 
 
+def risk_weight(outputs: dict, target: str) -> torch.Tensor:
+    """(n,) w = mean(s) / s, s = exp(the trunk's predicted log difficulty of ``target``), detached, clamped."""
+    key = head_spec("difficulty", target).output_keys["pred"]
+    if key not in outputs:
+        raise KeyError(f"risk_scaled reads {key!r}: the model has no difficulty trunk objective for {target!r} "
+                       "(model trunk_objective.kind 'difficulty')")
+    s = torch.exp(outputs[key].detach().to(torch.float32).reshape(-1))
+    return (s.mean() / s).clamp(*RISK_WEIGHT_RANGE)
+
+
+def _label(y: dict, key: str, outputs: dict, term: Term, ctx: TermContext) -> torch.Tensor:
+    """The label a NIG / rank / confidence term trains on: as stored, or relative and / or risk scaled."""
+    lab = y[key]
+    o = {**LABEL_OPTIONS, **term.options}       # a Term built by hand may leave its options empty
+    if not (o["relative"] or o["risk_scaled"]):
+        return lab
+    v = lab.to(torch.float32).reshape(-1)
+    if o["relative"]:
+        if ctx.groups is None:
+            raise ValueError(f"term {term.kind!r} relative=True needs whole-timestamp batches "
+                             "(SplitSettings.cross_section)")
+        v = v - _group_mean(v, ctx.groups)
+    if o["risk_scaled"]:
+        v = v * risk_weight(outputs, o["risk_target"])
+    return v.reshape(lab.shape).to(lab.dtype)
+
+
 def _nig(detach: tuple[str, ...]):
     def fn(outputs, y, term: Term, ctx: TermContext):
         tcfg = {**_target(ctx, term.target), "use_calibration_loss": False}
         view = _view(outputs, tcfg["output_keys"], detach)
-        return evidential_task_loss(y[tcfg["true_key"]], view, tcfg, ctx.scheduled_vars,
-                                    sample_weight=ctx.sample_weight)
+        return evidential_task_loss(_label(y, tcfg["true_key"], outputs, term, ctx), view, tcfg,
+                                    ctx.scheduled_vars, sample_weight=ctx.sample_weight)
     return fn
 
 
 def _confidence(outputs, y, term: Term, ctx: TermContext):
     tcfg = _target(ctx, term.target)
     keys = tcfg["output_keys"]
-    loss = compute_confidence_calibration_loss(y[tcfg["true_key"]], outputs[keys["mu"]].detach(),
+    loss = compute_confidence_calibration_loss(_label(y, tcfg["true_key"], outputs, term, ctx),
+                                               outputs[keys["mu"]].detach(),
                                                outputs[keys["confidence"]], sample_weight=ctx.sample_weight)
     return loss, {}
 
@@ -126,7 +169,7 @@ def _rank_term(outputs, y, term: Term, ctx: TermContext):
         raise ValueError("objective term 'rank_ic' needs whole-timestamp batches (SplitSettings.cross_section)")
     tcfg = _target(ctx, term.target)
     mu = outputs[tcfg["output_keys"]["mu"]].reshape(-1).to(torch.float32)
-    lab = y[tcfg["true_key"]].reshape(-1).to(torch.float32)
+    lab = _label(y, tcfg["true_key"], outputs, term, ctx).reshape(-1).to(torch.float32)
     ic = group_correlation(mu, group_ranks(lab, ctx.groups), ctx.groups)
     return 1.0 - ic, {"rank_ic": ic.detach()}
 
@@ -173,7 +216,10 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
         r = r - _group_mean(r, ctx.groups)
     rt = 2.0 * _cost(term)
     flat = float(term.options["flat_cost"])
-    pay = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt) - p[:, 2] * flat
+    side = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt)
+    if term.options["risk_scaled"]:
+        side = side * risk_weight(outputs, term.options["risk_target"])
+    pay = side - p[:, 2] * flat
     return -pay.mean(), {"share_flat": p[:, 2].mean().detach(), "mean_pay": pay.mean().detach()}
 
 
@@ -218,19 +264,23 @@ def _path_direction(outputs, y, term: Term, ctx: TermContext):
 
 
 OBJECTIVE_TERMS.register("nig_mean", _nig(("nu", "alpha", "beta", "confidence")), version=1, needs_target=True,
-                         options=(), doc="the NIG loss as a loss of the mean: the evidence is read detached")
-OBJECTIVE_TERMS.register("nig_uncertainty", _nig(("mu", "confidence")), version=1, needs_target=True, options=(),
+                         options=tuple(LABEL_OPTIONS),
+                         doc="the NIG loss as a loss of the mean: the evidence is read detached")
+OBJECTIVE_TERMS.register("nig_uncertainty", _nig(("mu", "confidence")), version=1, needs_target=True,
+                         options=tuple(LABEL_OPTIONS),
                          doc="the NIG loss as a loss of the evidence (nu, alpha, beta): the mean is read detached")
-OBJECTIVE_TERMS.register("confidence_calibration", _confidence, version=1, needs_target=True, options=(),
+OBJECTIVE_TERMS.register("confidence_calibration", _confidence, version=1, needs_target=True,
+                         options=tuple(LABEL_OPTIONS),
                          doc="the confidence calibration loss (the mean read detached; the head detaches the evidence)")
 OBJECTIVE_TERMS.register("class_bce", _classification, version=1, needs_target=True, options=(),
                          doc="the binary classification loss of a class target")
-OBJECTIVE_TERMS.register("rank_ic", _rank_term, version=1, needs_target=True, options=(),
+OBJECTIVE_TERMS.register("rank_ic", _rank_term, version=1, needs_target=True, options=tuple(LABEL_OPTIONS),
                          doc="1 - the rank IC inside each timestamp of a NIG target's mean (needs the group channel)")
 OBJECTIVE_TERMS.register("own_task", _task, version=1, needs_target=True, options=(),
                          doc="the target's own TASK_REGISTRY loss (trunk difficulty, auxiliary heads)")
 OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
-                         options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative"),
+                         options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative",
+                                  "risk_scaled", "risk_target"),
                          doc="the decision's expected payoff net of the round trip (linear in the move)")
 OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
                          options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",
@@ -287,15 +337,16 @@ CONFIDENCE_ROLE = "confidence"
 
 
 def _nig_objectives(name, t, c, have, options, rank_w):
-    mean_terms = [Term("nig_mean", name, float(options["nig_mean_weight"]))]
+    lab = dict(options["target_options"].get(t, {}))       # one label for every term of the target (mean, evidence)
+    mean_terms = [Term("nig_mean", name, float(options["nig_mean_weight"]), lab)]
     if rank_w > 0:
-        mean_terms.append(Term("rank_ic", name, rank_w))
+        mean_terms.append(Term("rank_ic", name, rank_w, lab))
     objs = [Objective(f"mean.{t}", have(f"towers.mean.{t}", f"heads.mean.{t}"), tuple(mean_terms)),
             Objective(f"uncertainty.{t}", have(f"towers.uncertainty.{t}", f"heads.evidence.{t}"),
-                      (Term("nig_uncertainty", name),))]
+                      (Term("nig_uncertainty", name, 1.0, lab),))]
     if CONFIDENCE_ROLE in c["output_keys"]:
         objs.append(Objective(f"confidence.{t}", have(f"towers.confidence.{t}", f"heads.confidence.{t}"),
-                              (Term("confidence_calibration", name),)))
+                              (Term("confidence_calibration", name, 1.0, lab),)))
     return objs
 
 
@@ -351,10 +402,14 @@ def resolve_objectives(cfg: dict, model, targets_cfg: dict) -> list[Objective]:
         if bad:
             raise ValueError(f"objectives preset options: unknown {bad}; known {list(PRESET_DEFAULTS)}")
         options = {**PRESET_DEFAULTS, **given}
+        unknown = sorted(set(options["target_options"]) - {n.rsplit("_", 1)[0] for n in targets_cfg})
+        if unknown:
+            raise ValueError(f"objectives preset target_options: unknown targets {unknown}")
         objectives = PRESETS[cfg["preset"]](model, targets_cfg, options)
-        for o in objectives:      # validates the term options of a preset as well
-            for t in o.terms:
-                _term({"kind": t.kind, **({"target": t.target} if t.target else {}), "weight": t.weight, **t.options})
+        # validates the term options of a preset as well, and fills their defaults
+        objectives = [Objective(o.name, o.branch, tuple(
+            _term({"kind": t.kind, **({"target": t.target} if t.target else {}), "weight": t.weight, **t.options})
+            for t in o.terms)) for o in objectives]
     else:
         objectives = [Objective(str(d["name"]), tuple(d["branch"]), tuple(_term(t) for t in d["terms"]))
                       for d in cfg["list"]]
