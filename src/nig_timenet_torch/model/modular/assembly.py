@@ -1,6 +1,6 @@
 """Modular model assembly
 
-PURPOSE: ModularModel and build_modular: stages stem -> trunk -> towers -> heads built in order from a
+PURPOSE: ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ trunk objective) built from a
     ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow.
 TAGS: modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture
 PITFALLS: the model needs scalers.fit_scalers on TRAIN rows before its first forward (input scaler and label scale);
@@ -14,11 +14,16 @@ import torch
 from torch import nn
 
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
-from nig_timenet_torch.model.modular import stems, towers, trunks  # noqa: F401  (they register their components)
+from nig_timenet_torch.model.modular import (  # noqa: F401  (they register their components)
+    objectives,
+    stems,
+    towers,
+    trunks,
+)
 from nig_timenet_torch.model.modular.flow import Flow
 from nig_timenet_torch.model.modular.head_parts import Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
-from nig_timenet_torch.model.modular.registry import STEMS, TRUNKS
+from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TRUNKS
 from nig_timenet_torch.model.modular.settings import ModularSettings
 from nig_timenet_torch.model.modular.towers import build_tower
 
@@ -71,7 +76,20 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     plan += [_tower_stage(n, s, ports) for n, s in wanted.items()]
     heads = Heads({n: ports[f"z.{n}"][1] for n in used}, cfg.heads)
     plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in used), tuple(heads.output_names()), heads))
-    return plan
+    objective = _objective_stage(cfg, seq_len, n_features, d_h, stem)
+    return plan + ([objective] if objective is not None else [])
+
+
+def _objective_stage(cfg: ModularSettings, seq_len: int, n_features: int, d_h: int, stem) -> Stage | None:
+    """The trunk's own objective (registry.TRUNK_OBJECTIVES), built after the heads so every other module is
+    initialised exactly as without it; None for kind "none"."""
+    o = cfg.trunk_objective
+    module = TRUNK_OBJECTIVES.get(o.kind)(o, seq_len, n_features, d_h, getattr(stem, "input_scaler", None))
+    if module is None:
+        return None
+    if o.target not in cfg.heads.targets:
+        raise ValueError(f"trunk_objective.target {o.target!r} is not among heads.targets {cfg.heads.targets}")
+    return Stage("trunk_objective", o.kind, ("x", "h"), tuple(module.keys.values()), module)
 
 
 class ModularModel(nn.Module):
@@ -90,6 +108,8 @@ class ModularModel(nn.Module):
         self.towers = nn.ModuleDict({n.removeprefix("towers."): s.module for n, s in by_name.items()
                                      if n.startswith("towers.")})
         self._plan = plan
+        self.trunk_objective = by_name["trunk_objective"].module if "trunk_objective" in by_name else None
+        self._output_stages = [by_name["heads"]] + ([by_name["trunk_objective"]] if self.trunk_objective else [])
 
     def forward_flow(self, x: torch.Tensor) -> Flow:
         """Run every stage; the Flow holds every intermediate (x, tokens, h, z.<tower>, the outputs)."""
@@ -103,7 +123,18 @@ class ModularModel(nn.Module):
 
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
         flow = self.forward_flow(x)
-        return {k: flow.get(k, "output") for k in self._plan[-1].writes}
+        return {k: flow.get(k, "output") for st in self._output_stages for k in st.writes}
+
+    @property
+    def aux_kinds(self) -> dict[str, list[str]]:
+        """{target: [auxiliary head kind]} of the trunk objective (the trainer adds its loss; {} = none)."""
+        kind = TRUNK_OBJECTIVES.entry(self.settings.trunk_objective.kind).meta["head_kind"]
+        return {} if kind is None else {self.settings.trunk_objective.target: [kind]}
+
+    @property
+    def aux_options(self) -> dict[str, dict]:
+        """{head kind: loss options} the objective's settings give the trainer config (trainer_config reads it)."""
+        return {k: {"eps": self.settings.trunk_objective.eps} for ks in self.aux_kinds.values() for k in ks}
 
     def head_modules(self) -> dict[str, nn.Module]:
         """{target: EvidenceHead}: the NIG floors (eval/nig_floor.py) are read from these."""

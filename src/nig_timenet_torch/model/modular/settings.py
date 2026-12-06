@@ -18,7 +18,8 @@ from nig_timenet_torch.core import config as cfg
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
-__all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "ModularSettings",
+__all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings",
+           "TrunkObjectiveSettings", "ModularSettings",
            "TOWER_NAMES"]
 
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
@@ -125,12 +126,30 @@ class HeadSettings:
 
 
 @dataclass(frozen=True)
+class TrunkObjectiveSettings:
+    """The trunk's own loss (owner O-9): ``kind`` "none" adds nothing; "difficulty" adds a head on h that predicts
+    log(|label - ridge| + eps), ``ridge`` = a closed-form ridge of the ``target`` label on the scaled input window,
+    fitted on TRAIN rows by scalers.fit_scalers."""
+    kind: str = "none"                # a name of registry.TRUNK_OBJECTIVES
+    target: str = "close"             # the price target whose regression label is the ridge's and the loss's
+    width: int = 32                   # hidden width of the difficulty head
+    ridge_l2: float = 1.0             # ridge penalty on the standardised window (the intercept is free)
+    eps: float = 1e-4                 # inside the log of the difficulty target (label units)
+
+    def __post_init__(self):
+        _positive("TrunkObjectiveSettings", width=self.width, ridge_l2=self.ridge_l2, eps=self.eps)
+        if self.target not in TARGET_COLUMNS:
+            raise ValueError(f"TrunkObjectiveSettings.target: one of {TARGET_COLUMNS}, got {self.target!r}")
+
+
+@dataclass(frozen=True)
 class ModularSettings:
     """The whole modular model."""
     stem: StemSettings = field(default_factory=StemSettings)
     trunk: TrunkSettings = field(default_factory=TrunkSettings)
     towers: TowersSettings = field(default_factory=TowersSettings)
     heads: HeadSettings = field(default_factory=HeadSettings)
+    trunk_objective: TrunkObjectiveSettings = field(default_factory=TrunkObjectiveSettings)
 
     @classmethod
     def from_dict(cls, d: dict, *, strict: bool = True) -> "ModularSettings":
