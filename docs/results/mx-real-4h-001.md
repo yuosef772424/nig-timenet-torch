@@ -62,7 +62,8 @@ rank IC of last_bar_asymmetry +0.058 (VAL +0.066), reversal_1d +0.040, momentum_
 ## Selective use
 None passes rule C4 in any arm (the CI at 1 - 0.05 / 5 never lies above 0).
 
-## Why it failed (R1-R3): one named cause, confirmed by R4
+## Why it failed
+R1-R3, one named cause, confirmed by R4:
 - With `heads.ordered_means` on (the default), one Linear on one mean tower gives mu_close. It also gives the base of
   mu_high = mu_close + softplus and mu_low = mu_close - softplus.
 - The rank-IC terms of high and low are large and easy (IC 0.4-0.5), and they move that shared base. The close term
