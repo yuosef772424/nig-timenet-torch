@@ -12,6 +12,8 @@ from nig_timenet_torch.model.modular.settings import TOWER_NAMES, ModularSetting
 
 __all__ = ["PRESETS", "preset"]
 
+_MOE = {f"towers.{n}.reads": ("h.moe",) for n in TOWER_NAMES}
+
 PRESETS = {
     "small": {},
     "coupled": {f"towers.{n}.trunk_grad": 1.0 for n in TOWER_NAMES},
@@ -19,6 +21,11 @@ PRESETS = {
     "difficulty": {"trunk_objective.kind": "difficulty"},
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "trunk.n_layers": 1},
+    # routed experts (MX6): the towers read the expert stage's output
+    "moe2": {**_MOE, "experts.n_routed": 2, "router.top_k": 1},
+    "moe4": {**_MOE, "experts.n_routed": 4, "router.top_k": 2},
+    "moe4_dense": {**_MOE, "experts.n_routed": 4, "router.top_k": 4},
+    "fixed3": {**_MOE, "experts.n_routed": 3, "router.kind": "fixed_regime"},
 }
 
 

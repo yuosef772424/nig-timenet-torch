@@ -18,9 +18,8 @@ from nig_timenet_torch.core import config as cfg
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
-__all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings",
-           "TrunkObjectiveSettings", "ModularSettings",
-           "TOWER_NAMES"]
+__all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
+           "RouterSettings", "ExpertsSettings", "TrunkObjectiveSettings", "ModularSettings", "TOWER_NAMES"]
 
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 
@@ -143,12 +142,58 @@ class TrunkObjectiveSettings:
 
 
 @dataclass(frozen=True)
+class RegimeSettings:
+    """The regime statistics the router reads (stage only built when experts.n_routed > 0)."""
+    kind: str = "window_stats"        # a name of registry.REGIME_INPUTS
+    channels: tuple[int, ...] = ()    # feature indices of the scaled input; () = all
+    recent_bars: int = 4              # window_stats: the mean over the last this-many bars
+
+    def __post_init__(self):
+        object.__setattr__(self, "channels", _tuple(self.channels))
+        if self.recent_bars < 1 or any(c < 0 for c in self.channels):
+            raise ValueError(f"RegimeSettings: recent_bars >= 1 and channels >= 0 are required (got {self})")
+
+
+@dataclass(frozen=True)
+class RouterSettings:
+    """Row -> experts routing."""
+    kind: str = "softmax_topk"        # a name of registry.ROUTERS
+    top_k: int = 1                    # softmax_topk: experts per row (= n_routed: dense soft mixture)
+    bias_rate: float = 0.001          # softmax_topk: step of the selection-only load-balancing bias
+    z_loss: float = 0.0               # softmax_topk: weight of mean(logsumexp(logits)^2) (0 = off)
+    read_h: bool = False              # also read h.detach() (the allowlist of router reads: regime, h)
+
+    def __post_init__(self):
+        if self.top_k < 1 or self.bias_rate < 0 or self.z_loss < 0:
+            raise ValueError(f"RouterSettings: top_k >= 1, bias_rate >= 0 and z_loss >= 0 are required (got {self})")
+
+
+@dataclass(frozen=True)
+class ExpertsSettings:
+    """Experts between the trunk and the towers. n_routed = 0: no expert stage at all (the plain model)."""
+    n_shared: int = 1                 # always-on experts, weight 1 / n_shared
+    n_routed: int = 0
+    depth: int = 1
+    width: int = 32
+    dropout: float = 0.1
+
+    def __post_init__(self):
+        if (self.n_shared < 0 or self.n_routed < 0 or self.depth < 1 or self.width < 1
+                or not 0.0 <= self.dropout < 1.0):
+            raise ValueError(f"ExpertsSettings: n_shared >= 0, n_routed >= 0, depth >= 1, width >= 1 and dropout in "
+                             f"[0, 1) are required (got {self})")
+
+
+@dataclass(frozen=True)
 class ModularSettings:
     """The whole modular model."""
     stem: StemSettings = field(default_factory=StemSettings)
     trunk: TrunkSettings = field(default_factory=TrunkSettings)
     towers: TowersSettings = field(default_factory=TowersSettings)
     heads: HeadSettings = field(default_factory=HeadSettings)
+    regime: RegimeSettings = field(default_factory=RegimeSettings)
+    router: RouterSettings = field(default_factory=RouterSettings)
+    experts: ExpertsSettings = field(default_factory=ExpertsSettings)
     trunk_objective: TrunkObjectiveSettings = field(default_factory=TrunkObjectiveSettings)
 
     @classmethod

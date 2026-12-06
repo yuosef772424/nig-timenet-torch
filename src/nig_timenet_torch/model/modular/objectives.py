@@ -72,7 +72,8 @@ class RidgeBaseline(nn.Module):
 
 
 class DifficultyObjective(nn.Module):
-    """(x, h) -> {pred: predicted log difficulty (B, 1), ridge: the ridge prediction (B, 1), detached}: (B, 1) like every output (docs/model_plugin_howto.md)."""
+    """(x, h) -> {pred: predicted log difficulty (B, 1), ridge: the ridge prediction (B, 1), detached}; (B, 1)
+    like every output of the contract (docs/model_plugin_howto.md)."""
 
     def __init__(self, s: TrunkObjectiveSettings, seq_len: int, n_features: int, d_h: int,
                  input_scaler: nn.Module | None, head_kind: str):

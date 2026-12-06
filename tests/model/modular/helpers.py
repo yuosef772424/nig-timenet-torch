@@ -2,6 +2,7 @@
 
 import torch
 
+from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.model.modular.assembly import build_modular
 from nig_timenet_torch.model.scalers import fit_scalers
 
@@ -26,3 +27,14 @@ def fitted(*preset: str, **kw):
     x, y = data()
     fit_scalers(model, x, y)
     return model, x, y
+
+
+def grads_of(model, loss, prefixes):
+    params = {n: p for n, p in model.named_parameters() if n.split(".")[0] in prefixes}
+    grads = torch.autograd.grad(loss, list(params.values()), allow_unused=True)
+    return {n: (torch.zeros_like(params[n]) if g is None else g) for n, g in zip(params, grads, strict=True)}
+
+
+def loss_of(model, x, suffixes):
+    out = model(x)
+    return sum(out[head_spec("nig_regression", t).output_keys[k]].sum() for t in TARGETS for k in suffixes)
