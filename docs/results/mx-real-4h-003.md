@@ -5,13 +5,13 @@ probe (owner 2026-12-06: "the signal is there early and is lost over the epochs"
 look.
 
 Runs:
-- R7-R9: code cc1037a, seed 0. Same fold, artifact (`/content/art1_path`, path labels K = 5), 100000 rows per
-  split, 8 epochs, as round 3. Outputs: `MyDrive/nig_timenet_runs/modular-rolling-r{7,8,9}-001/out` on the first
-  Colab account.
-- **Seed 1 is not read.** Its first try resumed seed 0's checkpoint of another commit and stopped with
-  `ResumeMismatchError` (the job runs every seed in one process). It was rerun alone at b5be90b and finished
-  (`.../out_s1`), but the runtime was then replaced by one on another Google account, whose Drive does not hold
-  the folders. Every rule below is read on seed 0 only, so none can be accepted (they need both seeds).
+- R7-R9: seed 0 at code cc1037a. Same fold, artifact (`/content/art1_path`, path labels K = 5), 100000 rows per
+  split, 8 epochs, as round 3.
+- Seed 1 at b5be90b. Its first try resumed seed 0's checkpoint of another commit and stopped with
+  `ResumeMismatchError` (the job runs every seed in one process), so it was rerun alone. Its early stop came at 4
+  epochs (best epoch 1).
+- Outputs: `MyDrive/crypto/nig_timenet_runs/modular-rolling-r{7,8,9}-001/out` (seed 0) and `.../out_s1` (seed 1).
+  The owner moved them to the shared folder from the first account.
 - Epoch probe: `python -m tools.epoch_probe docs/jobs/epoch-probe-p{1..4}.json --seed {0,1}` at b5be90b, fold 0, 12
   epochs, early stop off. VAL and TEST are read after every epoch, from the EMA copy when there is one. The
   per-epoch JSONs were on the first runtime's local disk and are lost with it; the numbers below are its printed lines.
@@ -25,20 +25,30 @@ Runs:
 | R7 payoff + path (return units) | 0 | 0.065 / 0.48 / 0.53 | 0.027 (3.7) | 1.00 | +1.096 % | 0.53 | 1.49 | +0.149 % |
 | R8 R7 + relative payoff | 0 | (= R7) | 0.003 (0.4) | 1.00 | +1.191 % | 0.56 | 1.19 | -0.089 % |
 | R9 payoff only | 0 | (= R7) | 0.332 (45.8) | 0.91 | +0.097 % | 0.47 | 1.19 | -0.151 % |
+| R7 | 1 | 0.051 / 0.42 / 0.46 | 0.179 (24.7) | 1.00 | +0.288 % | 0.48 | 1.26 | +0.015 % |
+| R8 | 1 | (= R7) | 0.014 (1.9) | 1.00 | +1.387 % | 0.53 | 1.56 | +0.432 % |
+| R9 | 1 | (= R7) | 0.436 (60.2) | 0.92 | +0.097 % | 0.48 | 1.17 | -0.079 % |
 
 Always long over the same 5-bar hold: -0.010 % net per trade (hit 0.48). Round trip 0.0016. The three arms of one
 seed have the same close / high / low: the decision branch does not reach the heads or the trunk, so the isolation
 holds again in a real run.
 
-- **H14 (the towers read the last bars): holds on seed 0** (seed 1 not read). Seed 0: high / low 0.48 / 0.53 against R5's 0.10 / 0.15 and
-  R6's 0.47 / 0.52; close 0.065 against R5's 0.042 and R6's 0.070. H15 is answered with it: the close comes back
+- **H14 (the towers read the last bars): holds on both seeds.**
+  - High / low are 0.48 / 0.53 and 0.42 / 0.46, against R5's 0.10 / 0.15 and R6's 0.47 / 0.52.
+  - Close is 0.065 and 0.051, against R5's 0.042 and R6's 0.070. H15 is answered with it: the close comes back
   most of the way when the towers read the bars, so the 0.028 loss of R5 had the same cause.
-- **H13 (the decision head trades): holds on seed 0 for R7 and R9** (2.7 % and 33 % of rows, net above 0); R8
-  trades on 0.3 % of rows, below the 1 % floor. But see the placebos below: the net is not skill.
-- **The path term (R7 against R9): holds on seed 0** (+1.10 % against +0.10 % per trade). It makes the head
-  selective (2.7 % of rows against 33 %).
-- **Relative against absolute (R8 against R7): refuted on seed 0 for the relative book** (-0.09 % against
-  +0.15 %); R8 almost stops trading.
+- **H13 (the decision head trades, 1-30 % of rows, net above 0 on both seeds): holds for R7 only.**
+  - R7 trades on 2.7 % and 17.9 % of rows, at +1.10 % and +0.29 % per trade.
+  - R8 trades on 0.3 % of rows on seed 0, below the 1 % floor.
+  - R9 trades on 43.6 % of rows on seed 1, above the 30 % ceiling.
+  - But see the placebos below: the net is not skill.
+- **The path term (R7 against R9): holds on both seeds** (+1.10 / +0.29 % against +0.10 / +0.10 % per trade). It
+  makes the head selective (2.7 / 17.9 % of rows against 33 / 44 %).
+- **Relative against absolute (R8 against R7, net per trade): holds on both seeds as written**, at +1.19 / +1.39 %
+  against +1.10 / +0.29 %.
+  - But R8 trades on only 0.3 / 1.4 % of rows.
+  - Its relative book is mixed: -0.09 / +0.43 %.
+  - The top-sigma placebo of the same size beats it on both seeds (absolute +2.51 / +1.69 %).
 
 ## Round 4: what the decision head learned (the placebos)
 A long book that wins in a rising market must beat the books that need no skill. Same number of rows as the head's
@@ -58,6 +68,11 @@ longs, 5-bar hold, net; "relative" subtracts the timestamp mean of the 5-bar mov
   +0.2 %). They concentrate on INJ, OP, APT and FIL.
 - 46 % of the trading days win; the best 5 days hold 246 % of the total.
 - R8's 61 longs: a mean 1-day return of +17 %; the high-volatility placebos make 2-3 times more.
+- Seed 1 gives the same picture. The top-sigma placebo beats every head, absolute and relative:
+  - R7: +0.27 % (relative +0.01 %) against +0.51 % (+0.09 %);
+  - R8: +1.39 % (+0.43 %) against +1.69 % (+0.68 %);
+  - R9: +0.13 % against +0.25 %.
+  - R7's longs again sit on INJ, OP and APT. 44 % of its days win, and the best 5 days hold 547 % of the total.
 - So the head learned "buy the volatile coin that has just risen": beta and momentum in a bull market. A placebo with
   no model does better, absolute and relative. Its relative book (hit 0.42, win / loss 1.5) has the shape the owner
   asked for, but a placebo with no model has the same shape.
