@@ -119,12 +119,14 @@ def model_settings(base: ModelSettings, targets: tuple[str, ...]) -> ModelSettin
 
 
 def trainer_config(targets, label_smoothing: float, train: TrainSettings | None = None, *,
-                   aux_kinds: dict | None = None, cost_per_side: float = DEFAULT_COST_PER_SIDE) -> dict:
+                   aux_kinds: dict | None = None, cost_per_side: float = DEFAULT_COST_PER_SIDE,
+                   aux_options: dict | None = None) -> dict:
     """The oracle's trainer config (reference/data_default/config.json) with the run's label smoothing; the per-target
     part comes from ``trainer.targets.targets_config`` (HeadSpec), only the options are the run's. ``train`` carries
     the D-021 loss switches; a switch at its default leaves the config byte-equal to the baseline's (pinned).
     ``aux_kinds`` ({target: [kind]}, the model's ``aux_kinds``; LS1): the auxiliary heads' targets join with a fixed
-    loss weight (``train.aux_loss_weight``, never Kendall), the side payoffs net of ``cost_per_side`` per side."""
+    loss weight (``train.aux_loss_weight``, never Kendall), the side payoffs net of ``cost_per_side`` per side;
+    ``aux_options`` ({head kind: options}, the model's ``aux_options``) adds the model's own options to a kind."""
     t = train or TrainSettings()
     options = {"nig_regression": {"use_calibration_loss": True, "lambda_reg_var": "lambda_reg",
                                   "lambda_calib_var": "lambda_calib"},
@@ -158,7 +160,8 @@ def trainer_config(targets, label_smoothing: float, train: TrainSettings | None 
             nig = head_spec("nig_regression", t_).output_keys
             side.update(variance_weight=t.aux_variance_weight, nig_keys={k: nig[k] for k in ("nu", "alpha", "beta")})
         options.update({"side_payoff": side,
-                        "upper_quantile": {"loss_weight": t.aux_loss_weight, "quantile": t.aux_quantile}})
+                        "upper_quantile": {"loss_weight": t.aux_loss_weight, "quantile": t.aux_quantile},
+                        "difficulty": {"loss_weight": t.aux_loss_weight, **(aux_options or {}).get("difficulty", {})}})
     used = {k for ks in kinds.values() for k in ks}
     return {"targets": targets_config(kinds, options_by_kind={k: v for k, v in options.items() if k in used}),
             "loss": loss, "constraints": []}
@@ -177,7 +180,8 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
 def _trainer(settings: RunSettings, model, targets) -> Trainer:
     t = settings.train
     cfg = trainer_config(targets, t.label_smoothing, t, aux_kinds=getattr(model, "aux_kinds", None),
-                         cost_per_side=settings.evaluation.battery.cost_per_side)
+                         cost_per_side=settings.evaluation.battery.cost_per_side,
+                         aux_options=getattr(model, "aux_options", None))
     return Trainer(model, cfg, selection_metric=t.selection_metric,
                    optimizer=lambda ps: torch.optim.AdamW(
                        param_groups(t.weight_decay_groups, model, ps, t.weight_decay), lr=t.lr,

@@ -201,11 +201,12 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `model/heads.py` | The ONE head vocabulary: HEAD_REGISTRY (a head KIND -> output keys, label key, task type, output width, forward), head_spec, and the nig_outputs / class_outputs helpers that assemble a head's output dict. | heads, head registry, head spec, output keys, nig outputs, class outputs, task type, output width |
 | `model/label_scale.py` | LABEL_SCALES, the registered NIG head scale component (B-052, FX2): ``fixed`` (the nig_scale override or none) or ``train_std`` (fit on the TRAINING labels: s = mean std of the NIG labels, stored as a model buffer). | label scale, nig scale, beta floor, b-052, learned state, fit on train, registry, model buffer |
 | `model/layers.py` | The layer classes of NIG-TimeNet v2 (instance norm, symlog, decomposition, patch embedding, relative GQA attention, transformer block, pooling, FiLM, gated fusion, Keras-style GRU) with TF-identical numerics. | layers, instance norm, stats mode, symlog, attention, transformer block, gru, film, keras port |
-| `model/modular/assembly.py` | ModularModel and build_modular: stages stem -> trunk -> towers -> heads built in order from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow. | modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture |
+| `model/modular/assembly.py` | ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ trunk objective) built from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow. | modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture |
 | `model/modular/flow.py` | The one container every stage of the modular model reads from and writes to, like Bars in the data processor; a missing name raises naming the requesting stage. | flow, named tensors, stages, modular model, probe points |
 | `model/modular/head_parts.py` | The heads of the modular model: MeanHead (ordered means), EvidenceHead per target (nu, alpha, beta), ConfidenceHead2, ClassHead; Heads assembles the HEAD_REGISTRY-named output dict from the tower outputs. | heads, nig, evidence head, mean head, confidence head, class head, label scale, output dict |
-| `model/modular/presets.py` | Named patches (dotted keys) for ModularSettings.updated, composed in order like data/presets.py: small (the defaults), coupled (every tower sends gradient into the trunk), gru, tiny (tests). | presets, modular model, settings, dotted keys, coupled, tiny |
-| `model/modular/registry.py` | The three registries of the modular model (STEMS, TRUNKS, TOWERS): a component is one factory function plus one register line, like a custom-feature family. | registry, stems, trunks, towers, modular model, factory, one component one function |
+| `model/modular/objectives.py` | The trunk's own loss (owner O-9): `difficulty` adds a head on h that predicts log(\|label - ridge\| + eps), ridge = a model-free closed-form fit of the label on the scaled window, fitted on TRAIN rows; `none` adds nothing. | trunk objective, sample difficulty, ridge, residual, auxiliary head, fit from rows, train fitted, modular model |
+| `model/modular/presets.py` | Named patches (dotted keys) for ModularSettings.updated, composed in order like data/presets.py: small (the defaults), coupled (every tower sends gradient into the trunk), gru, difficulty (trunk objective), tiny (tests). | presets, modular model, settings, dotted keys, coupled, tiny |
+| `model/modular/registry.py` | The registries of the modular model (STEMS, TRUNKS, TOWERS, TRUNK_OBJECTIVES): a component is one factory function plus one register line, like a custom-feature family. | registry, stems, trunks, towers, trunk objectives, modular model, factory, one component one function |
 | `model/modular/settings.py` | Strict frozen settings of the modular model: one dataclass per section (stem, trunk, towers, heads); unknown keys raise, the tree round-trips through JSON, dotted-key updates. | modular model, settings, frozen dataclass, dotted keys, towers, trunk gradient, round trip, strict |
 | `model/modular/stems.py` | Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model); patch_linear (strided patches) and linear (one token per bar), both behind an optional train-fitted InputScaler. | stem, patch embedding, input scaler, tokens, positional embedding, modular model |
 | `model/modular/towers.py` | Towers of the modular model: a small stack between the Flow entries it reads and a head group; the Tower wrapper concatenates its reads and applies grad_scale(trunk_grad) before its layers (the gradient routing table). | tower, gradient routing, grad scale, trunk grad, mlp, identity, modular model |
@@ -302,7 +303,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | data provider | `DATA_PROVIDERS` | `experiment/data.py` | `arrays`, `artifact` |
 | encoder | `ENCODERS` | `model/encoders.py` | `conv_transformer`, `gru`, `itransformer`, `tcn`, `transformer` |
 | growth | `GROWTH` | `trainer/staged.py` | `coins`, `stride`, `time` |
-| head | `HEAD_REGISTRY` | `model/heads.py` | `binary_classification`, `multiclass_classification`, `nig_regression`, `side_payoff`, `upper_quantile` |
+| head | `HEAD_REGISTRY` | `model/heads.py` | `binary_classification`, `difficulty`, `multiclass_classification`, `nig_regression`, `side_payoff`, `upper_quantile` |
 | init | `INITS` | `trainer/switches.py` | `keras`, `torch` |
 | input_scaler | `INPUT_SCALERS` | `model/scalers.py` | `none`, `train_std` |
 | input_skip | `INPUT_SKIP_VARIANTS` | `model/parts.py` | `concat_each_block`, `dense_skip`, `late_raw`, `no_proj`, `none` |
@@ -316,10 +317,11 @@ line range). A module without a card shows its first docstring line; it gets a c
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
 | target_raw | `TARGET_RAW` | `data/targets.py` | `entry_range`, `magnitude`, `return`, `return_close`, `scaled`, `volnorm`, `window_scale` |
-| task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `evidential`, `pinball`, `regression`, `side_payoff` |
+| task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `difficulty`, `evidential`, `pinball`, `regression`, `side_payoff` |
 | tower | `TOWERS` | `model/modular/registry.py` | `identity`, `mlp` |
 | trainer | `TRAINERS` | `experiment/trainers.py` | `dry_run`, `torch` |
 | trunk | `TRUNKS` | `model/modular/registry.py` | `gru`, `mlp`, `transformer` |
+| trunk_objective | `TRUNK_OBJECTIVES` | `model/modular/registry.py` | `difficulty`, `none` |
 | weight_decay_groups | `WEIGHT_DECAY_GROUPS` | `trainer/switches.py` | `all_params`, `exclude_norm_bias` |
 
 ## Entry points

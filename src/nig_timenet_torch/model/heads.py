@@ -130,7 +130,7 @@ def aux_outputs(spec: HeadSpec, values: torch.Tensor) -> dict:
 
 
 #: task types of the auxiliary heads (they read the label of their target's NIG head; model.builder ``aux_heads``)
-AUX_TASK_TYPES = ("side_payoff", "pinball")
+AUX_TASK_TYPES = ("side_payoff", "pinball", "difficulty")
 
 HEAD_REGISTRY.register(
     "nig_regression", None, version=1, head_name="{target}_reg",
@@ -161,3 +161,11 @@ HEAD_REGISTRY.register(
     "upper_quantile", aux_head_forward, version=1, head_name="{target}_upq",
     output_keys={"q": "y_{target}_upper_q"}, label_key=REG_LABEL_KEY, task_type="pinball",
     label_encoding="continuous", default_weight=1.0, eval_role="tail", output_width=1)
+# owner 2026-12-06 (O-9): the trunk's own objective of the modular model: a head on h predicts how hard the row is,
+# log(|label - ridge| + eps); it outputs that prediction and the (detached) ridge baseline the loss builds its target
+# from. No forward here: model/modular/objectives.py builds it (the old builder's aux heads refuse it).
+HEAD_REGISTRY.register(
+    "difficulty", None, version=1, head_name="{target}_difficulty",
+    output_keys={"pred": "y_{target}_difficulty", "ridge": "y_{target}_ridge"},
+    label_key=REG_LABEL_KEY, task_type="difficulty", label_encoding="continuous", default_weight=1.0,
+    eval_role="trunk")

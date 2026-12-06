@@ -29,7 +29,7 @@ from nig_timenet_torch.model.nig_layers import alpha_minus_one
 
 __all__ = ["TASK_REGISTRY", "register_task_type", "with_defaults", "evidential_task_loss", "regression_task_loss",
            "classification_task_loss", "nig_regularizer", "nig_w_st", "compute_confidence_calibration_loss",
-           "side_payoff_task_loss", "quantile_task_loss", "side_payoffs"]
+           "side_payoff_task_loss", "quantile_task_loss", "side_payoffs", "difficulty_task_loss"]
 
 KERAS_EPSILON = 1e-7  # keras.backend.epsilon(): probability clip of binary_crossentropy
 
@@ -307,6 +307,23 @@ register_task_type("side_payoff", side_payoff_task_loss, ["mae_long", "mae_short
                                 "nig_keys"),
                    default_options={"cost_per_side": DEFAULT_COST_PER_SIDE, "scale": 0.02, "huber_delta": 0.0,
                                     "short_weight": 1.0, "variance_weight": 0.0, "nig_keys": {}})
+
+
+def difficulty_task_loss(y_true, outputs, target_cfg, scheduled_vars, sample_weight=None):
+    """The trunk objective (owner O-9): the head's value regresses the row's difficulty ``log(|y - ridge| + eps)``,
+    ``ridge`` = the model's detached ridge baseline output; Huber loss with ``huber_delta`` (a log-scale error);
+    stat ``mae`` = mean |prediction - target|. The target carries no gradient, the prediction's gradient reaches the
+    trunk the head reads."""
+    keys = target_cfg["output_keys"]
+    w = None if sample_weight is None else _flat(sample_weight)
+    ridge = _flat(outputs[keys["ridge"]]).detach()
+    target = torch.log((_flat(y_true) - ridge).abs() + float(target_cfg["eps"])).detach()
+    error = _flat(outputs[keys["pred"]]) - target
+    return _wmean(_huber(error, float(target_cfg["huber_delta"])), w), {"mae": _wmean(error.abs(), w)}
+
+
+register_task_type("difficulty", difficulty_task_loss, ["mae"], supports_sample_weight=True,
+                   config_keys=("eps", "huber_delta"), default_options={"eps": 1e-4, "huber_delta": 1.0})
 
 
 def quantile_task_loss(y_true, outputs, target_cfg, scheduled_vars, sample_weight=None):
