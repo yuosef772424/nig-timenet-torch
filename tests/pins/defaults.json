@@ -1,5 +1,5 @@
 {
- "fingerprint": "1a1edc65e854acc2",
+ "fingerprint": "90835fbe06b034e2",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1354,7 +1354,7 @@
   "nig_timenet_torch.model.modular.settings.HeadSettings(unc_max)": "20.0",
   "nig_timenet_torch.model.modular.settings.ModularSettings(bayes)": "BayesSettings(prior_sd=1.0, init_sd=0.001)",
   "nig_timenet_torch.model.modular.settings.ModularSettings(experts)": "ExpertsSettings(n_shared=1, n_routed=0, depth=1, width=32, dropout=0.1)",
-  "nig_timenet_torch.model.modular.settings.ModularSettings(heads)": "HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0)",
+  "nig_timenet_torch.model.modular.settings.ModularSettings(heads)": "HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0, mean_layer='linear')",
   "nig_timenet_torch.model.modular.settings.ModularSettings(regime)": "RegimeSettings(kind='window_stats', channels=(), recent_bars=4)",
   "nig_timenet_torch.model.modular.settings.ModularSettings(router)": "RouterSettings(kind='softmax_topk', top_k=1, bias_rate=0.001, z_loss=0.0, read_h=False)",
   "nig_timenet_torch.model.modular.settings.ModularSettings(stem)": "StemSettings(kind='patch_linear', d_model=32, patch_len=4, patch_stride=2, input_scaler='train_std', dropout=0.1)",

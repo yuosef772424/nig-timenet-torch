@@ -11,6 +11,8 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `model.modular` experts (MX6): `ExpertsSettings.n_routed` 0 = no regime / router / expert stage (the model above exactly, tested); presets `moe2` / `moe4` / `moe4_dense` / `fixed3` switch them on. Router `softmax_topk`: selection by logits + a load bias updated in training only (`bias_rate` 0.001, DeepSeek-V3 auxiliary-loss-free balancing); gate = the softmax probability at top_k 1 (Switch) so the router learns, renormalised over the selected experts at top_k > 1 (DeepSeek); `z_loss` 0 (off). The router reads detached window statistics of the scaled input (`window_stats`: std, mean of the last 4 bars, last value per channel) and never the raw input (build-time allowlist). One shared expert (width 32). `fixed_regime` = terciles of the first channel's window std fitted on TRAIN (the known-regime baseline arm).
 - `model.modular` trunk objective (MX2, owner O-9): `kind` "none" by default (no stage); preset `difficulty` adds a head on h predicting log(|close label - ridge| + 1e-4), the ridge fitted on TRAIN rows (l2 1.0, closed form) through the new `fit_from_rows` hook of `scalers.fit_scalers` (a model without such a module is unaffected); loss Huber (delta 1.0) at `train.aux_loss_weight`; its gradient reaches the trunk by design. E5 check: the target ranks the true noise sd at Spearman 0.349 on held-out rows.
 - `flat_run.trainer_config(aux_options=None)`: None leaves every existing config byte-equal; the model's `aux_options` passes the objective's eps to its loss.
+- `model.modular` Bayesian layer (MX8, owner 2026-12-06: a real Bayesian layer, no MC dropout): `HeadSettings.mean_layer` "linear" by default (the model above exactly, tested); "bayes" (preset `bayes_last`) makes the mean head's last layer a `BayesLinear` (mean-field Gaussian weights, prior N(0, 1), posterior sd initialised at 1e-3, closed-form KL / n_train as a named extra loss, local reparameterisation in training, exact predictive mean and variance in eval: its sd is the epistemic output); tower kind `bayes_mlp` (preset `bayes_tower`). `BayesSettings` prior_sd 1.0 / init_sd 1e-3 are the usual Bayes-by-Backprop starting values, not measured here.
+- `model.modular` interface (MX3): `extra_losses`, `param_groups`, `set_trainable`, `fit_state`; no default.
 
 - `nig_timenet_torch.data_io.synthetic_regime.RegimeSyntheticSettings(base_tf)`: `<new>` -> `'4h'`
 - `nig_timenet_torch.data_io.synthetic_regime.RegimeSyntheticSettings(beta_dispersion)`: `<new>` -> `0.3`
@@ -45,7 +47,11 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.assembly.build_modular(overrides)`: `<new>` -> `None`
 - `nig_timenet_torch.model.modular.assembly.build_modular(preset)`: `<new>` -> `()`
 - `nig_timenet_torch.model.modular.assembly.build_modular(price_targets)`: `<new>` -> `None`
+- `nig_timenet_torch.model.modular.bayes.BayesLinear(init_sd)`: `<new>` -> `0.001`
+- `nig_timenet_torch.model.modular.bayes.BayesLinear(prior_sd)`: `<new>` -> `1.0`
 - `nig_timenet_torch.model.modular.presets.preset(base)`: `<new>` -> `None`
+- `nig_timenet_torch.model.modular.settings.BayesSettings(init_sd)`: `<new>` -> `0.001`
+- `nig_timenet_torch.model.modular.settings.BayesSettings(prior_sd)`: `<new>` -> `1.0`
 - `nig_timenet_torch.model.modular.settings.ExpertsSettings(depth)`: `<new>` -> `1`
 - `nig_timenet_torch.model.modular.settings.ExpertsSettings(dropout)`: `<new>` -> `0.1`
 - `nig_timenet_torch.model.modular.settings.ExpertsSettings(n_routed)`: `<new>` -> `0`
@@ -55,12 +61,14 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.HeadSettings(beta_min)`: `<new>` -> `0.01`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(classification)`: `<new>` -> `True`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(label_scale)`: `<new>` -> `'train_std'`
+- `nig_timenet_torch.model.modular.settings.HeadSettings(mean_layer)`: `<new>` -> `'linear'`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(nu_min)`: `<new>` -> `0.1`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(ordered_means)`: `<new>` -> `True`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(targets)`: `<new>` -> `('high', 'low', 'close')`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(unc_max)`: `<new>` -> `20.0`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(bayes)`: `<new>` -> `BayesSettings(prior_sd=1.0, init_sd=0.001)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(experts)`: `<new>` -> `ExpertsSettings(n_shared=1, n_routed=0, depth=1, width=32, dropout=0.1)`
-- `nig_timenet_torch.model.modular.settings.ModularSettings(heads)`: `<new>` -> `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0)`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(heads)`: `<new>` -> `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0, mean_layer='linear')`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(regime)`: `<new>` -> `RegimeSettings(kind='window_stats', channels=(), recent_bars=4)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(router)`: `<new>` -> `RouterSettings(kind='softmax_topk', top_k=1, bias_rate=0.001, z_loss=0.0, read_h=False)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(stem)`: `<new>` -> `StemSettings(kind='patch_linear', d_model=32, patch_len=4, patch_stride=2, input_scaler='train_std', dropout=0.1)`

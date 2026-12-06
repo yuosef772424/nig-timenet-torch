@@ -142,3 +142,16 @@ def test_bayes_presets_build_together_with_experts_and_the_objective(presets):
     out = model.eval()(x)
     assert out["y_close"].shape == (32, 1)
     assert any(r["kind"] == "bayes_mlp" for r in model.describe())
+
+
+def test_the_kl_reaches_the_model_loss_terms_through_extra_losses():
+    from tests.model.modular.helpers import fitted as _fitted
+    model, x, _ = _fitted("tiny", "bayes_last", "moe4")
+    model.train()
+    model(x)
+    terms = model.extra_losses()
+    names = [n for n in terms if n.startswith("heads.mean")]
+    assert names and all(float(terms[n]) > 0 for n in names)
+    assert torch.allclose(model.regularization_loss(), sum(terms.values()))
+    model.eval()
+    assert not any(n.startswith("heads.mean") for n in model.extra_losses())
