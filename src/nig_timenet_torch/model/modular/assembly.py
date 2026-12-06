@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import torch
 from torch import nn
 
+from nig_timenet_torch.model.cross_coin import split_group
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
 from nig_timenet_torch.model.modular import (  # noqa: F401  (they register their components)
     experts,
@@ -108,7 +109,7 @@ class ModularModel(nn.Module):
 
     def __init__(self, settings: ModularSettings, seq_len: int, n_features: int):
         super().__init__()
-        self.settings = settings
+        self.settings, self.n_features = settings, n_features
         self.nig_targets = list(settings.heads.targets)
         self.head_specs = {t: head_spec("nig_regression", t) for t in self.nig_targets}   # read by model.taps / scalers
         plan = build_plan(settings, seq_len, n_features)
@@ -125,6 +126,7 @@ class ModularModel(nn.Module):
     def forward_flow(self, x: torch.Tensor) -> Flow:
         """Run every stage; the Flow holds every intermediate (x, tokens, h, z.<tower>, the outputs)."""
         flow = Flow()
+        x, _ = split_group(x, self.n_features)       # boundary adapter: the cross-section run's timestamp channel
         flow.put("x", x)
         for st in self._plan:
             out = st.module(*[flow.get(r, st.name) for r in st.reads])
@@ -216,9 +218,16 @@ class ModularModel(nn.Module):
         from nig_timenet_torch.model.scalers import fit_scalers
         return fit_scalers(self, x_train, y_train)
 
-    def router_stats(self) -> dict:
-        """The router's diagnostics of the last forward (load, gate entropy, row share, bias); {} without experts."""
-        return {} if self.router is None else self.router.stats()
+    def router_stats(self, accumulated: bool = False) -> dict:
+        """The router's diagnostics (load per expert, gate entropy, row share, bias); {} without experts.
+        ``accumulated=False``: the last forward; True: all eval-mode forwards since ``reset_router_stats()`` (a whole
+        evaluation pass over many batches)."""
+        return {} if self.router is None else self.router.stats(accumulated)
+
+    def reset_router_stats(self) -> None:
+        """Start a new accumulation window of ``router_stats(accumulated=True)`` (no-op without experts)."""
+        if self.router is not None:
+            self.router.reset_stats()
 
     def describe(self) -> list[dict]:
         """One row per stage: stage, kind, reads, writes, n_params, trunk_grad."""
