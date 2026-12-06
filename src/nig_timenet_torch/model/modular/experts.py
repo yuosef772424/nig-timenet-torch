@@ -234,6 +234,8 @@ def build_expert_stages(cfg: ModularSettings, n_features: int, scaler: nn.Module
     used = {"mean": tw.mean, "uncertainty": tw.uncertainty, "confidence": tw.confidence}
     if cfg.heads.classification:
         used["classification"] = tw.classification
+    if cfg.heads.decision:
+        used["decision"] = tw.decision
     reading = [n for n, s in used.items() if "h.moe" in s.reads]
     if not reading:
         raise ValueError("experts.n_routed > 0 but no tower reads 'h.moe', so the experts would get no gradient: set "

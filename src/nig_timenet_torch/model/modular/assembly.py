@@ -1,10 +1,13 @@
 """Modular model assembly
 
-PURPOSE: ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ trunk objective) built from a
-    ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow.
-TAGS: modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture
-PITFALLS: the model needs scalers.fit_scalers on TRAIN rows before its first forward (input scaler and label scale);
-    activation_points lists the Linear layers of Sequential blocks that feed a GELU (the transformer's own feed-forward
+PURPOSE: ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ decision, trunk objective) built
+    from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow.
+TAGS: modular model, assembly, stages, flow, build pass, describe, param groups, per target, decision, architecture
+PITFALLS: towers.split per_target builds towers.<group>.<target> (ModuleDict nesting: model.towers["mean"]["close"]) and
+    param groups heads.<kind>.<target>; heads.decision adds towers.decision + heads.decision (output
+    y_close_decision_logits (B, 3)); trunk_objective.reads_h "h.moe" needs the experts on. The model needs
+    scalers.fit_scalers on TRAIN rows before its first forward (input scaler and label scale); activation_points
+    lists the Linear layers of Sequential blocks that feed a GELU (the transformer's own feed-forward
     is left out: its fused eval path skips forward hooks); head_kind kwargs other than binary classification raise.
 
 Model interface for trainers (a trainer needs nothing else; docs/model_plugin_howto.md): ``forward(x)`` -> the
@@ -30,7 +33,7 @@ from nig_timenet_torch.model.modular import (  # noqa: F401  (they register thei
     trunks,
 )
 from nig_timenet_torch.model.modular.flow import Flow
-from nig_timenet_torch.model.modular.head_parts import Heads
+from nig_timenet_torch.model.modular.head_parts import DecisionHead, Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
 from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TRUNKS
 from nig_timenet_torch.model.modular.settings import ModularSettings
@@ -83,29 +86,50 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     if cfg.heads.classification:
         wanted["classification"] = t.classification
     used = list(wanted)
-    plan += [_tower_stage(n, s, ports, cfg.bayes) for n, s in wanted.items()]
-    heads = Heads({n: ports[f"z.{n}"][1] for n in used}, cfg.heads, cfg.bayes)
-    plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in used), tuple(heads.output_names()), heads))
-    objective = _objective_stage(cfg, seq_len, n_features, d_h, stem)
-    return plan + ([objective] if objective is not None else [])
+    per_target = t.split == "per_target"
+    names = [f"{n}.{tg}" if per_target else n for n in used for tg in (cfg.heads.targets if per_target else (None,))]
+    plan += [_tower_stage(n, wanted[n.split(".")[0]], ports, cfg.bayes) for n in names]
+    heads = Heads({n: ports[f"z.{names[i * (len(names) // len(used))]}"][1] for i, n in enumerate(used)},
+                  cfg.heads, cfg.bayes, per_target)
+    plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in names), tuple(heads.output_names()), heads))
+    objective = _objective_stage(cfg, seq_len, n_features, ports, stem)
+    return plan + _decision_stages(cfg, ports) + ([objective] if objective is not None else [])
 
 
-def _objective_stage(cfg: ModularSettings, seq_len: int, n_features: int, d_h: int, stem) -> Stage | None:
+def _decision_stages(cfg: ModularSettings, ports: dict) -> list[Stage]:
+    """The decision branch (heads.decision): its own tower (reads towers.decision.reads, trunk_grad 0 by default) and a
+    3-logit head; built after the objective so every other module is initialised exactly as without it."""
+    if not cfg.heads.decision:
+        return []
+    tower = _tower_stage("decision", cfg.towers.decision, ports, cfg.bayes)
+    head = DecisionHead(ports["z.decision"][1])
+    keys = tuple(head_spec("decision", "close").output_keys.values())
+    return [tower, Stage("heads.decision", "decision", ("z.decision",), keys, head)]
+
+
+def _objective_stage(cfg: ModularSettings, seq_len: int, n_features: int, ports: dict, stem) -> Stage | None:
     """The trunk's own objective (registry.TRUNK_OBJECTIVES), built after the heads so every other module is
     initialised exactly as without it; None for kind "none"."""
     o = cfg.trunk_objective
+    if TRUNK_OBJECTIVES.entry(o.kind).meta["head_kind"] is not None and o.reads_h not in ports:
+        raise ValueError(f"trunk_objective.reads_h {o.reads_h!r} is not written by any stage (have {list(ports)}): "
+                         "'h.moe' needs experts.n_routed > 0")
+    d_h = ports[o.reads_h][1]
     module = TRUNK_OBJECTIVES.get(o.kind)(o, seq_len, n_features, d_h, getattr(stem, "input_scaler", None))
     if module is None:
         return None
     if o.target not in cfg.heads.targets:
         raise ValueError(f"trunk_objective.target {o.target!r} is not among heads.targets {cfg.heads.targets}")
-    return Stage("trunk_objective", o.kind, ("x", "h"), tuple(module.keys.values()), module)
+    return Stage("trunk_objective", o.kind, ("x", o.reads_h), tuple(module.keys.values()), module)
 
 
 class ModularModel(nn.Module):
     """x (B, T, F) -> the HEAD_REGISTRY-named output dict, through a Flow of named tensors."""
 
-    default_probe_points = ("stem", "trunk", "towers.mean")
+    @property
+    def default_probe_points(self) -> tuple[str, ...]:
+        mean = f"towers.mean.{self.nig_targets[0]}" if self.settings.towers.split == "per_target" else "towers.mean"
+        return ("stem", "trunk", mean)
 
     def __init__(self, settings: ModularSettings, seq_len: int, n_features: int):
         super().__init__()
@@ -115,14 +139,23 @@ class ModularModel(nn.Module):
         plan = build_plan(settings, seq_len, n_features)
         by_name = {s.name: s for s in plan}
         self.stem, self.trunk, self.heads = by_name["stem"].module, by_name["trunk"].module, by_name["heads"].module
-        self.towers = nn.ModuleDict({n.removeprefix("towers."): s.module for n, s in by_name.items()
-                                     if n.startswith("towers.")})
+        self.towers = nn.ModuleDict()
+        for n, s in by_name.items():   # "towers.mean" -> ["mean"]; per_target "towers.mean.close" -> ["mean"]["close"]
+            if n.startswith("towers."):
+                group, _, target = n.removeprefix("towers.").partition(".")
+                if target:
+                    self.towers[group] = self.towers[group] if group in self.towers else nn.ModuleDict()
+                    self.towers[group][target] = s.module
+                else:
+                    self.towers[group] = s.module
+        self.decision_head = by_name["heads.decision"].module if "heads.decision" in by_name else None
         self.regime, self.router, self.experts = (by_name[n].module if n in by_name else None
                                                   for n in ("regime", "router", "experts"))
         self._plan = plan
         self._reads_group = any("group" in st.reads for st in plan)
         self.trunk_objective = by_name["trunk_objective"].module if "trunk_objective" in by_name else None
-        self._output_stages = [by_name["heads"]] + ([by_name["trunk_objective"]] if self.trunk_objective else [])
+        self._output_stages = ([by_name["heads"]] + ([by_name["heads.decision"]] if self.decision_head else [])
+                               + ([by_name["trunk_objective"]] if self.trunk_objective else []))
 
     def forward_flow(self, x: torch.Tensor) -> Flow:
         """Run every stage; the Flow holds every intermediate (x, tokens, h, z.<tower>, the outputs)."""
@@ -186,13 +219,25 @@ class ModularModel(nn.Module):
 
     def param_groups(self) -> dict[str, list[nn.Parameter]]:
         """{group: parameters} (only groups that exist): stem, trunk, regime, router, experts, towers.<name>,
-        heads.mean / heads.evidence / heads.confidence / heads.classification, trunk_objective. Every parameter of the
-        model is in exactly one group (a parameter in none raises)."""
+        heads.mean / heads.evidence / heads.confidence / heads.classification, trunk_objective; with towers.split
+        per_target the towers and heads are per target (towers.<name>.<target>, heads.<kind>.<target>); with
+        heads.decision also towers.decision and heads.decision. Every parameter of the model is in exactly one group
+        (a parameter in none raises)."""
         mods = {"stem": self.stem, "trunk": self.trunk, "regime": self.regime, "router": self.router,
-                "experts": self.experts, **{f"towers.{n}": m for n, m in self.towers.items()},
-                "heads.mean": self.heads.mean, "heads.evidence": self.heads.evidence,
-                "heads.confidence": self.heads.confidence, "heads.classification": self.heads.classes,
-                "trunk_objective": self.trunk_objective}
+                "experts": self.experts}
+        for n, m in self.towers.items():
+            if isinstance(m, nn.ModuleDict):
+                mods.update({f"towers.{n}.{t}": tm for t, tm in m.items()})
+            else:
+                mods[f"towers.{n}"] = m
+        heads = {"mean": self.heads.mean, "evidence": self.heads.evidence, "confidence": self.heads.confidence,
+                 "classification": self.heads.classes}
+        for kind, m in heads.items():
+            if self.heads.per_target:
+                mods.update({f"heads.{kind}.{t}": tm for t, tm in m.items()})
+            else:
+                mods[f"heads.{kind}"] = m
+        mods["heads.decision"], mods["trunk_objective"] = self.decision_head, self.trunk_objective
         groups = {n: list(m.parameters()) for n, m in mods.items() if m is not None}
         groups = {n: ps for n, ps in groups.items() if ps}
         grouped = {id(p) for ps in groups.values() for p in ps}

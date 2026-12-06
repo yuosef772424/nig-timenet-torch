@@ -1,9 +1,8 @@
 """Modular model presets
 
-PURPOSE: Named patches (dotted keys) for ModularSettings.updated, composed in order like data/presets.py:
-    small (the defaults), coupled (every tower sends gradient into the trunk), gru, difficulty (trunk objective),
-    tiny (tests).
-TAGS: presets, modular model, settings, dotted keys, coupled, tiny
+PURPOSE: Named patches (dotted keys) for ModularSettings.updated, composed in order like data/presets.py: small
+    (defaults), coupled, gru, difficulty, branched (a branch per target and loss), experts, tiny (tests).
+TAGS: presets, modular model, settings, dotted keys, coupled, branched, tiny
 PITFALLS: a preset is a patch, not a full config: unknown keys raise when applied; later presets win over earlier
     ones on the same key.
 """
@@ -12,7 +11,7 @@ from nig_timenet_torch.model.modular.settings import TOWER_NAMES, ModularSetting
 
 __all__ = ["PRESETS", "preset"]
 
-_MOE = {f"towers.{n}.reads": ("h.moe",) for n in TOWER_NAMES}
+_MOE = {f"towers.{n}.reads": ("h.moe",) for n in (*TOWER_NAMES, "decision")}
 
 PRESETS = {
     "small": {},
@@ -21,9 +20,14 @@ PRESETS = {
     "bayes_last": {"heads.mean_layer": "bayes"},
     "bayes_tower": {"towers.mean.kind": "bayes_mlp"},
     "difficulty": {"trunk_objective.kind": "difficulty"},
+    # the owner's isolation rule (plan 3.0): one tower and head set per target, no tower pushes the trunk (the trunk
+    # learns from its own difficulty objective only), a decision branch; the means are not ordered (it inverts close)
+    "branched": {"towers.split": "per_target", **{f"towers.{n}.trunk_grad": 0.0 for n in (*TOWER_NAMES, "decision")},
+                 "heads.ordered_means": False, "trunk_objective.kind": "difficulty", "heads.decision": True},
     "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
-             "towers.confidence.width": 8, "towers.classification.width": 8, "trunk.n_layers": 1},
+             "towers.confidence.width": 8, "towers.classification.width": 8, "towers.decision.width": 8,
+             "trunk.n_layers": 1},
     # routed experts (MX6): the towers read the expert stage's output
     "moe2": {**_MOE, "experts.n_routed": 2, "router.top_k": 1},
     "moe4": {**_MOE, "experts.n_routed": 4, "router.top_k": 2},
