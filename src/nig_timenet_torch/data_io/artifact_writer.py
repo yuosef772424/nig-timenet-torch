@@ -3,8 +3,9 @@
 PURPOSE: Write a built dataset as a contract artifact (npy_dir plus manifest export block) that
     data_io.load_artifact accepts, dropping sealed coins and windows after the time seal.
 TAGS: artifact writer, contract artifact, manifest, time seal, sealed coins, sha256
-PITFALLS: windows at or after the time seal are dropped, never clipped (rule D1); the folder is renamed into place,
-    manifest last, so a half-written artifact never loads.
+PITFALLS: windows at or after the time seal are dropped, never clipped (rule D1); the label bar is the
+    max(forecast_horizon, path_bars)-th (core.label_time.label_bars); the folder is renamed into place, manifest
+    last, so a half-written artifact never loads.
 
 Write a built dataset as a contract artifact (npy_dir + manifest ``export`` block) that
 ``data_io.artifact.load_artifact`` accepts.
@@ -23,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from nig_timenet_torch.core.label_time import label_bar_open
+from nig_timenet_torch.core.label_time import label_bar_open, label_bars
 from nig_timenet_torch.core.schema import TS_COL
 from nig_timenet_torch.core.timeframe import tf_timedelta
 from nig_timenet_torch.data_io import npy_dir
@@ -50,7 +51,7 @@ def restrict_to_time_seal(dataset: dict, lock: HoldoutLock) -> dict:
     last = np.asarray(dataset["last_candles"])
     n = len(last)
     bar_ns = int(tf_timedelta(dataset["base_tf"]).value)
-    label_ns = label_bar_open(last[:, TS_COL].astype("int64"), dataset["forecast_horizon"], bar_ns)
+    label_ns = label_bar_open(last[:, TS_COL].astype("int64"), label_bars(dataset), bar_ns)
     keep = label_ns < lock.time_seal.value
     for b in dataset["asset_bounds"]:
         if is_sealed(b["name"], lock):
@@ -95,7 +96,7 @@ def write_artifact(dataset: dict, out_dir: str | Path, *, source_commit: str = "
             "schema": SCHEMA, "source_commit": sha, "producer": producer or "nig_timenet_torch.data",
             "coins": [b["name"] for b in dataset["asset_bounds"]], "sealed_excluded": sorted(lock.sealed),
             "lock_sha256": lock.sha256, "time_seal": lock.time_seal.isoformat(),
-            "max_bar_time": iso(label_bar_open(ts.max(), dataset["forecast_horizon"], bar_ns)),
+            "max_bar_time": iso(label_bar_open(ts.max(), label_bars(dataset), bar_ns)),
             "max_window_time": iso(ts.max()), "rows": n,
             "base_tf": dataset["base_tf"], "timeframes": [str(t) for t in dataset["timeframes"]], "files": files,
             "data_sha256": hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()}

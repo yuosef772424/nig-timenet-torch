@@ -42,10 +42,11 @@ def branch_audit(model, objectives: list[Objective], x, y: dict, ctx: TermContex
     was_training = model.training
     model.train()
     try:
-        outputs = model(x)
-        table = {o.name: _norms(objective_loss(o, outputs, y, ctx)[0], groups) for o in objectives}
-        extra_fn = getattr(model, "extra_losses", None)
-        extra = {n: _norms(v, groups) for n, v in (extra_fn() if extra_fn else {}).items()}
+        with torch.backends.cudnn.flags(enabled=False):    # cuDNN RNNs refuse autograd.grad on some graphs
+            outputs = model(x)
+            table = {o.name: _norms(objective_loss(o, outputs, y, ctx)[0], groups) for o in objectives}
+            extra_fn = getattr(model, "extra_losses", None)
+            extra = {n: _norms(v, groups) for n, v in (extra_fn() if extra_fn else {}).items()}
     finally:
         model.train(was_training)
     problems = []

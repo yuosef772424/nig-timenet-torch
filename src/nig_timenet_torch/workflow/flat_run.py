@@ -4,7 +4,7 @@ TAGS: flat run, run steps, trainer config, stage inputs, anchors by name, head k
 PITFALLS: heads come from head_spec / targets_config (never a literal output name); price anchors and last_close are
     taken by column NAME (LAST_COLUMN_INDEX), never by position (the target-mode codec needs ``dataset=``); the
     trainer config must stay byte-equal to the baseline's (it is hashed into the RunIdentity,
-    tests/pins/trainer_config.json).
+    tests/pins/trainer_config.json); ``path_close`` (n, K) joins the label dict only when the artifact has it.
 SOURCE: ported from feat/ar-stream aa0f3dd (workflow/flat_run.py); changes: trainer config from
     trainer.targets.targets_config (not flat_trainer_config), price targets read from the artifact, predict per stage.
 """
@@ -16,6 +16,7 @@ import pandas as pd
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.label_time import PATH_KEY
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TARGET_COLUMNS, TS_COL
 from nig_timenet_torch.data_io.asset_index import asset_ids, row_coins
 from nig_timenet_torch.data_io.target_codec import TARGET_CODECS, anchor_column
@@ -105,7 +106,10 @@ def flat_inputs(dataset: dict, idx: np.ndarray, time_channel: bool = False, coin
         gid = torch.as_tensor(time_ids(dataset, idx), dtype=torch.float32)
         x = torch.cat([x, gid[:, None, None].expand(-1, x.shape[1], 1)], dim=-1)
     keys = [head_spec(kind, t).label_key for t in price_targets(dataset) for kind in HEAD_KINDS]
-    return x, {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
+    y = {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
+    if PATH_KEY in dataset:      # path labels (TargetSettings.path_bars = K > 0): (n, K), the same rows as every label
+        y[PATH_KEY] = torch.as_tensor(np.asarray(dataset[PATH_KEY])[idx], dtype=torch.float32)
+    return x, y
 
 
 def model_settings(base: ModelSettings, targets: tuple[str, ...]) -> ModelSettings:

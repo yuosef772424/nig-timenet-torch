@@ -5,7 +5,8 @@ PITFALLS: provenance is NOT proven (the source commit is unknown, nothing says t
     wrote): only what the data shows is checked, so the manifest says ``derived=True`` and its fingerprint starts with
     ``unsigned:`` (a run on it never has the identity of a run on a signed artifact); a dataset without the contract
     keys (``asset_bounds``, ``last_candles``, ``base_tf``, ``forecast_horizon``) gets NO manifest (None) and cannot be
-    trained on; the sealed list is the packaged, hash-pinned lock, never the file's own claim.
+    trained on; the sealed list is the packaged, hash-pinned lock, never the file's own claim; the label bar is the
+    label_bars-th (max of forecast_horizon and path_bars).
 
 Why (owner, 2026-11-23): a processed dataset of the old project (``crypto_model_latest.pkl.gz``, the same arrays as
 its artifact folder) loaded only with ``allow_unchecked=True`` and then failed in ``build`` (``art.manifest`` was None,
@@ -17,7 +18,7 @@ still refused.
 import numpy as np
 import pandas as pd
 
-from nig_timenet_torch.core.label_time import label_bar_open
+from nig_timenet_torch.core.label_time import label_bar_open, label_bars
 from nig_timenet_torch.core.schema import TS_COL
 from nig_timenet_torch.data_io.artifact import TIME_SEAL, ArtifactError, ArtifactManifest, norm_coin
 from nig_timenet_torch.data_io.lock import HoldoutLock, is_sealed, load_lock
@@ -48,7 +49,7 @@ def derive_manifest(dataset: dict, fingerprint: str, where="dataset", lock: Hold
                             "sealed coin must never be in a training dataset; rebuild the file without them")
     bar = pd.Timedelta(dataset["base_tf"])
     ts = np.asarray(dataset["last_candles"])[:, TS_COL].astype("int64")
-    latest = pd.Timestamp(int(label_bar_open(ts.max(), dataset["forecast_horizon"], int(bar.value))), tz="UTC")
+    latest = pd.Timestamp(int(label_bar_open(ts.max(), label_bars(dataset), int(bar.value))), tz="UTC")
     if latest >= TIME_SEAL:
         raise ArtifactError(f"{where}: a window's label bar ({latest.isoformat()}) is at or after the time seal "
                             f"{TIME_SEAL.isoformat()} (rule D1)")

@@ -4,7 +4,7 @@ PURPOSE: Turn the raw candles of many coins into the dataset dict every other mo
     cross-asset columns see the whole universe.
 TAGS: dataset build, two pass, cross asset, windows, skipped assets, feature order
 PITFALLS: sealed coins are never loaded; a too-short coin is recorded in skipped_assets with its reason, not
-    silently dropped.
+    silently dropped; path_close / path_bars exist in the dataset only when targets.path_bars > 0.
 
 Raw candles of many coins -> the dataset dict every other module reads (the same keys as the npy_dir format).
 
@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from nig_timenet_torch.core.coins import norm_coin
+from nig_timenet_torch.core.label_time import PATH_KEY
 from nig_timenet_torch.core.prediction_schema import OUTPUT_PREFIX
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.data.align import HLC_AGG, is_closed_mode, keep_full_bars, resample_frames
@@ -204,7 +205,8 @@ def _spill(outcomes: list[_Outcome], spill_dir: str) -> None:
         if o.result is None:
             continue
         r = o.result
-        np.savez(root / f"{o.name}.npz", bases=r.bases, last=r.last,
+        extra = {} if r.path is None else {PATH_KEY: r.path}
+        np.savez(root / f"{o.name}.npz", bases=r.bases, last=r.last, **extra,
                  **{f"X_{tf}": a for tf, a in r.X.items()}, **{f"{OUTPUT_PREFIX}{h}": a for h, a in r.y.items()})
         o.extra["spilled"] = root / f"{o.name}.npz"
         o.result = AssetWindows({}, {}, np.empty((r.n, 2), "float32"), np.empty((r.n, 0)), [])
@@ -222,6 +224,8 @@ def _merge(outcomes: list[_Outcome], settings: DataSettings, n_feat: int) -> tup
         out[f"X_{tf}"] = np.empty((total, w.window_sizes[tf], n_feat), x_dtype)
     for h in heads:
         out[f"{OUTPUT_PREFIX}{h}"] = np.empty(total, "float32")
+    if settings.targets.path_bars:
+        out[PATH_KEY] = np.empty((total, settings.targets.path_bars), "float32")
     bounds, pos = [], 0
     for o in kept:
         n = o.result.n
@@ -233,6 +237,8 @@ def _merge(outcomes: list[_Outcome], settings: DataSettings, n_feat: int) -> tup
                     out[f"X_{tf}"][sl] = z[f"X_{tf}"]
                 for h in heads:
                     out[f"{OUTPUT_PREFIX}{h}"][sl] = z[f"{OUTPUT_PREFIX}{h}"]
+                if PATH_KEY in out:
+                    out[PATH_KEY][sl] = z[PATH_KEY]
         else:
             r = o.result
             out["base_params"][sl], out["last_candles"][sl] = r.bases, r.last
@@ -240,6 +246,8 @@ def _merge(outcomes: list[_Outcome], settings: DataSettings, n_feat: int) -> tup
                 out[f"X_{tf}"][sl] = r.X[tf]
             for h in heads:
                 out[f"{OUTPUT_PREFIX}{h}"][sl] = r.y[h]
+            if PATH_KEY in out:
+                out[PATH_KEY][sl] = r.path
         bounds.append({"name": o.name, "start": pos, "end": pos + n})
         pos += n
     return out, bounds
@@ -316,4 +324,7 @@ def _assemble(settings, arrays, bounds, features, skipped, sealed_dropped) -> di
     ds["data_settings"] = settings.to_dict()
     for k in x_keys + y_keys:
         ds[k] = arrays[k]
+    if t.path_bars:                      # absent (not empty) without path labels: artifacts stay as they were
+        ds["path_bars"] = t.path_bars
+        ds[PATH_KEY] = arrays[PATH_KEY]
     return ds

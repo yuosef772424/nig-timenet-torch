@@ -40,7 +40,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `core/config.py` | Strict settings primitive: from_dict builds frozen dataclasses (unknown keys raise), to_dict is its inverse and updated copies a settings object with dotted-key changes. | strict config, settings dataclass, from_dict, to_dict, updated, did you mean |
 | `core/constants.py` | Numeric constants shared by the model layer and the evaluation decoding (today: the floor of the NIG ``alpha - 1`` denominator). | constants, nig alpha floor, uncertainty, shared numerics, model and evaluation, schema pinned |
 | `core/costs.py` | The one default trading cost of the project (cost per side of a trade, 0.08 %), read by the trainer's side-payoff loss, the run settings, the battery and every report (audit 2026-11b B-34). | trading cost, cost per side, round trip, default cost, battery, run settings |
-| `core/label_time.py` | The two times a window's label has, named once: the OPEN of the label's last bar (the time seal asks about it) and the CLOSE of that bar (when the label is known: purging asks about it). | label time, label bar open, label bar close, time seal, purge, leakage, rule d1, rule d2 |
+| `core/label_time.py` | The two times a window's label has, named once: the OPEN of the label's last bar (the time seal asks about it) and the CLOSE of that bar (when the label is known: purging asks about it). | label time, label bar open, label bar close, label bars, path labels, time seal, purge, leakage, rule d1, rule d2 |
 | `core/prediction_schema.py` | The PredictionTable schema: the mandatory columns and their kinds, the ``y_*`` output-column rule and ``validate_table`` (lists every problem; checks the leakage order of the three times). | prediction table, schema, validate table, columns, leakage, label available at, output columns |
 | `core/registry.py` | The ONE generic registry: `Registry(kind, contract)` registers objects by name with a declared contract (checked AT REGISTRATION); raises on a duplicate name and on an unknown name (known names + did-you-mean). | registry, Registry, Contract, register, unknown name, duplicate name, did you mean, one component one interface, plugin, tier 0 |
 | `core/roles.py` | The ``Role`` enum: what a data split may be used for (fit, calibration, selection, report, sealed). | role, data role, split, calibration, selection, sealed, learned state |
@@ -70,6 +70,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `data/lower_timeframe.py` | Add a finer timeframe's input window (X_<tf>, e.g. the last 32 1h bars) to an existing contract artifact, row by row, from Binance archive candles, as a new contract artifact with the same rows, labels and coins. | lower timeframe, multi timeframe, 1h window, derived artifact, log moves, binance vision, alignment, x_1h |
 | `data/market_channel.py` | Add a market-level input channel from an outside DAILY series (e.g. the USDT supply) to a contract artifact: for every bar of every window, the log growth of the series over k days as known the day BEFORE that bar. | market channel, outside data, usdt supply, stablecoin, daily series, log growth, no lookahead, derived artifact |
 | `data/market_residual.py` | Write a market-residual copy of a contract artifact: each bar's coin moves minus beta x the equal-weight market move (beta per coin from its own past only), residual RSI / stochastic, market features, and the close label made residual too. | market residual, beta, market neutral, idiosyncratic return, equal weight market, derived artifact, rolling beta |
+| `data/path_labels.py` | Add ``path_close`` (n, K) = close of the k-th base bar after the entry / entry - 1 to a built dataset, from its own last_candles (no rebuild), and drop the rows whose K-th bar is not known. | path labels, path close, add path labels, retro fit, last candles, label end, no rebuild |
 | `data/pipeline.py` | The data pipeline as one call: settings to dataset dict to an optional contract artifact on disk. | pipeline, build artifact, settings, summary |
 | `data/presets.py` | Named patches (dotted keys) for DataSettings.updated; the defaults already are the production hourly preset. | presets, data settings, dotted keys, tiny, 4h |
 | `data/publish.py` | Publish a built artifact as <name>_<stamp>.dataset plus a <name>_latest.dataset copy in the old file-name convention. | publish, named output, latest dataset, stamp, file name |
@@ -79,7 +80,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `data/ta_backend.py` | Import pandas_ta_classic on first use so the rest of the package works without the [data] extra. | ta backend, pandas_ta_classic, lazy import, data extra |
 | `data/targets.py` | Regression and class targets from the last-candle record, retarget / retarget_splits to switch the target mode after the data is built (train-only fit, any order), and decode_reg / entry_range_to_prices back to prices. | targets, target modes, retarget, retarget_splits, decode, entry range, relative, last candle, clip |
 | `data/vision_slice.py` | A REAL-data stand-in for the owner's Drive artifact, buildable anywhere: public Binance USDT-perp 4h klines -> a contract artifact with the real artifact's definition (log-move inputs, log-return labels). | real data, binance vision, klines, logret artifact, contract artifact, doctor, e3 source, cpu readiness run |
-| `data/windows.py` | One coin's frames to windows, targets and the last-candle record, the unit the pipeline builds datasets from. | windows, last candle, targets, horizon, stride, sample filter |
+| `data/windows.py` | One coin's frames to windows, targets and the last-candle record, the unit the pipeline builds datasets from. | windows, last candle, targets, horizon, stride, sample filter, path labels |
 
 ### data_io
 
@@ -343,6 +344,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `data/lower_timeframe.py`: runnable (`python -m nig_timenet_torch.data.lower_timeframe`)
 - `data/market_channel.py`: runnable (`python -m nig_timenet_torch.data.market_channel`)
 - `data/market_residual.py`: runnable (`python -m nig_timenet_torch.data.market_residual`)
+- `data/path_labels.py`: runnable (`python -m nig_timenet_torch.data.path_labels`)
 - `data/vision_slice.py`: runnable (`python -m nig_timenet_torch.data.vision_slice`)
 - `data_io/artifact.py`: runnable (`python -m nig_timenet_torch.data_io.artifact`)
 - `data_io/environments.py`: runnable (`python -m nig_timenet_torch.data_io.environments`)
