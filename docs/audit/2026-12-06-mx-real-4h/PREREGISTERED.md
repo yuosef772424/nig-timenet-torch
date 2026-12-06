@@ -118,3 +118,19 @@ Readings (TEST, per seed; every book over the 5-bar hold, net of 0.0004):
   - M2's decision holds if it trades on 1-50 % of rows and its relative risk-sized net per trade is above 0 and
     above every placebo of the same size, on both seeds.
   - Expected for M1's decision: again a long volatility bet that does not beat the top-sigma placebo.
+
+## Round 6 (written after round 5 was read, before W1 / W2 ran): does M2's selective decision book hold across folds?
+Round 5 (docs/results/mx-real-4h-004.md): M2's decision head, kept to its top 1-10 % per timestamp by |p_long -
+p_short|, made +0.08 to +0.29 % per trade net of maker cost (relative, risk-sized, 5-bar hold) on TEST and VAL, both
+seeds, and beat random books; on VAL (falling) it beat the top-risk placebo, on TEST (rising) it only matched it.
+That selection was found by looking at TEST, so it is a hypothesis now, fixed here:
+- **The book:** per timestamp, the rows in the top 5 % of |p_long - p_short|, side = sign; each position sized
+  w = mean(s) / s over the fold's TEST rows (s = exp(predicted log difficulty)), clamped [0.2, 5]; 5-bar hold;
+  round trip 0.0004 x w. Relative = the 5-bar move minus its timestamp mean (a hedge with the equal-weight market).
+- **W1:** M2's recipe (`docs/jobs/modular-rolling-w1-001.json`), 7 folds of the expanding walk-forward, seeds 0 / 1.
+- **W2:** W1 with the decision payoff absolute (risk-sized, not market-neutral): the only change. Read with the
+  same book, relative and absolute.
+- **Accept (a look):** W1 holds if, on both seeds, the relative book is above 0 net in at least 5 of 7 folds, its
+  pooled per-day mean is above 0 with a 90 % bootstrap interval over days above 0, and the pooled book is above the
+  top-risk-long and random placebos of the same size. Market-neutral training matters if W1's relative book beats
+  W2's on both seeds; if W2's absolute book holds the W1 rule, the unhedged book is the simpler candidate.
