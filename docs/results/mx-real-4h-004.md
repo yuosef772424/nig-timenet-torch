@@ -48,6 +48,17 @@ high-risk coins outperform over days.
   (long 0.42-0.47). Its margin p_long - p_short is nearly independent of mu (Spearman +0.04 to +0.06), so it learned
   something the mean head does not hold.
 
+- **What M2's margin is made of (`scratch/what_m2.py`, TEST):**
+  - Its within-timestamp Spearman is +0.54 / +0.57 with the coin's 1-day return, +0.33 / +0.35 with the predicted
+    sigma and +0.14 / +0.16 with the last 4 h return. It is about 0 with mu and asym.
+  - Over all rows it runs slightly AGAINST the next move (-0.03 with the relative 5-bar and 4 h move). Its edge lives
+    only in its extremes, and the plain momentum placebo of the same size does not have it (about 0 %).
+  - A timestamp holds about 23 coins, so the top 5 % per timestamp is about one coin per bar.
+  - The book uses 23 coins. Its top 5 coins hold 41-42 % of it: XRP, TRX and XMR on both seeds.
+  - **Without those 5 coins:** seed 0 keeps +0.107 % per trade, but seed 1 falls to -0.161 %. On seed 1 the edge is
+    a few coins' story. Round 6's folds (other periods, other leading coins) decide whether it is more.
+  - Both sides add: long +0.19 / +0.15 %, short +0.11 / +0.07 % per trade.
+
 ## Where it is right and where it fails
 - **Right:** M2's decision margin, kept to its top rows per timestamp (`sel_r5.py`, `val_r5.py`, relative,
   risk-sized, per trade, net):
