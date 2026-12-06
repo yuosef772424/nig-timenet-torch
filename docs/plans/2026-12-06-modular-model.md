@@ -130,30 +130,50 @@ Built after the towers work (section 4), on DeepSeek-MoE's design, scaled to thi
   the regime groups of the error map (`docs/PHILOSOPHY.md` section 3), the error map per expert, and the selective
   use "trade only rows the router sends clearly to one expert / where the experts agree".
 
-### 3.4 The Bayesian layer (owner request 4)
+### 3.4 The Bayesian layer (owner request 4; owner 2026-12-06: a REAL Bayesian layer, not MC dropout)
 
-- **Kind `bayes_linear`**: a linear layer with a mean-field Gaussian posterior on its weights (Bayes by Backprop,
-  local reparameterisation trick), a Gaussian prior `bayes.prior_sd`, its KL divided by the number of training rows
-  and added through `regularization_loss()` (the trainer hook that exists), with `bayes.kl_warmup_epochs`. At eval,
-  `bayes.n_samples` forward samples: the predictive mean, and the spread across samples = the epistemic variance.
-- **Where**: the LAST layer of the `mean` tower (a Bayesian last layer), not the whole network: a whole-network
-  variational model is slow, under-fits and its KL weight is hard to set; the last layer gives most of the epistemic
-  signal at little cost. A second variant (Laplace on the last layer, post hoc, no change to training) is added only if
-  the first passes its gates.
-- **Compared against** (MX9, the uncertainty methods table of `docs/MODEL_DEV_PROTOCOL.md` section 4): NIG (today),
-  a seed ensemble (the arms' seeds already exist: their prediction tables combined), MC dropout (K stochastic passes),
-  and the Bayesian last layer. Accept rule (written before reading): its epistemic variance (a) rises on rows unlike
-  TRAIN (later walk-forward folds, coins listed after the train end, the extreme regime deciles) on every seed, and
-  (b) a filter fitted on VAL that drops the highest-epistemic rows raises the net profit per trade on TEST beyond the
-  CI, against the same filter on the NIG epistemic and on the ensemble spread. Gates B and C of the protocol as health
-  checks first.
-- Output keys: the Bayesian epistemic variance fills the existing `y_{t}_epistemic` key of the `nig_regression`
-  head (no new name); the run summary records which method produced it.
+- **`BayesLinear`**: a linear layer with a mean-field Gaussian posterior on every weight and bias
+  (q(w) = N(m, softplus(rho)^2)), a Gaussian prior N(0, `prior_sd`^2), and the closed-form KL(q || prior). Its KL
+  divided by the number of TRAIN rows (set by the train-fitted hook `fit_from_rows`, so the ELBO is per row) is a
+  named model loss term (section 3.6), with `kl_warmup_epochs` handled by whoever trains.
+- **Training**: the local reparameterisation trick (sample the pre-activation, not the weights: one noise draw per
+  row, low variance) gives the ELBO's expected log-likelihood term.
+- **Prediction, no sampling**: for the LAST layer the predictive is exact: with z the layer input, the output is
+  Gaussian with mean m.z + m_b and variance (sigma^2).(z^2) + sigma_b^2. That variance IS the epistemic variance of the
+  mean (uncertainty over the weights). In eval mode the layer returns the mean and this variance analytically; no
+  Monte Carlo, no dropout.
+- **Where**: the last layer of the mean head (`heads.mean_layer = "bayes"`), so each target's mean has an exact
+  epistemic variance; and a tower kind `bayes_mlp` (every Linear Bayesian) for the arm "Bayesian tower". The NIG
+  aleatoric part (beta / (alpha - 1)) is kept; the output key `y_{t}_epistemic` carries the Bayesian epistemic sd when
+  the Bayesian mean layer is on (the run record says which).
+- **Compared against** (MX9): NIG's own epistemic (today) and the seed ensemble's spread (free: the seeds of every arm
+  exist). MC dropout is NOT built (owner). Accept rule (written before reading): the Bayesian epistemic sd (a) rises on
+  rows unlike TRAIN (later walk-forward folds, coins listed after the train end, the extreme regime deciles; on E5 /
+  E4 the rows of the rarer regime) on every seed, and (b) a filter fitted on VAL that drops the highest-epistemic rows
+  raises the net profit per trade on TEST beyond the CI, against the same filter on NIG's epistemic and on the ensemble
+  spread. Gates B and C of the protocol as health checks first.
 
 ### 3.5 What the plan does NOT change
 
 The default architecture, the trainer's loop, the data artifact, the selection metric, the evaluation battery. No
 speed-up (owner: deferred). TR1 / TR2 / T6 keep their places in the ROADMAP.
+
+### 3.6 The model does not adapt to today's trainer (owner 2026-12-06)
+
+The trainer will be rewritten later. The model is therefore designed for itself, and states what any trainer needs
+through a small, trainer-agnostic interface; the current `Trainer` is served by thin adapters only:
+
+- `extra_losses() -> {name: scalar}`: every module with an `extra_loss()` method contributes a named term (the router
+  z-loss, the Bayesian KL / n_train, ...); today's `regularization_loss()` is the adapter (their sum).
+- `param_groups() -> {group: [parameters]}` (stem, trunk, regime, router, experts, each tower, each head group, the
+  trunk objective) and `set_trainable(groups)`: what a two-stage or per-group schedule needs (MX3), without the model
+  knowing how it is trained.
+- `fit_state(x_train, y_train)`: today `scalers.fit_scalers` (the train-fitted state: input scaler, label scale,
+  ridge, fixed-regime edges, n_train of the Bayesian layers).
+- The output dict, `head_modules()`, `default_probe_points` stay as the contract with evaluation.
+
+The two-stage training of MX3 (confidence / uncertainty on held-out residuals) is therefore NOT built into today's
+trainer: MX3 builds the model side (groups, freezing) and the schedule waits for the new trainer.
 
 ## 4. Order of work and why
 
@@ -167,13 +187,13 @@ because added capacity in a model that memorises after one epoch can only be jus
 | MX0 | `exp`, S, researcher | Model-free and gradient readings, no new model code: (a) on the real TRAIN / VAL rows (the daily DY1 rows and the 4 h rows), a pooled ridge against a ridge per regime (market volatility tercile; market up / down; coin beta tercile) and against a pooled ridge with regime interactions; per regime the VAL rank IC with a day-block CI; (b) Gate A (A5 / A6) on the baseline configuration on E1, E4 and E3p, 3 seeds: the cosine between the uncertainty, confidence, class and mean gradients in the trunk | results note `mx0-regimes-001.md` (under docs/results) with the seven C7 headings where an arm fails; it states whether a regime split beats the pooled ridge beyond its CI and whether the heads' trunk gradients conflict | - |
 | MX1 | `feat`, L, builder | `model/modular/`: `settings.py` (the strict tree), `flow.py`, the stage registries, `assembly.py` (two passes, `describe()`), `presets.py`, stems / trunks / towers / heads with the gradient-routing table; architecture `modular` (section 3.1) | the boundary contract checked (`model/contract.py`), one `Trainer.fit` epoch and `fit_scalers` on a fixture; strictness tests (unknown key, unknown stage, missing input names the stage); the zero-gradient test of section 3.2; cards (B7), MAP, `docs/model_plugin_howto.md` section "How to add a stage"; the default architecture unchanged | A2 |
 | MX2 | `feat`, M, builder | `TRUNK_OBJECTIVES` (`none`, `difficulty`, `realised_vol`); Gate A reports the per-tower trunk share | each new option's default leaves the MX1 model unchanged (B1) | MX1 |
-| MX3 | `feat`, M, builder | Two-stage training for the confidence and uncertainty towers: `FitSettings.trainable`, the purged TRAIN-A / TRAIN-B split, optional K = 2 cross-fitting; one run step calling `Trainer.fit` twice | default `trainable = "all"` reproduces today; a test that frozen parameters are bit-identical after stage 2; the purge test of rule D2 on the A / B boundary | MX2 |
-| MX4 | `exp`, M, researcher | Arms on one commit: S0 `preset("small", "coupled")` (every tower sends its gradient into the trunk, as today; `nig_timenet_v2` as a reference row); S1 towers with uncertainty and confidence detached; S2 = S1 + beta-NLL on the mean; S3 = S1 + trunk objective `difficulty`; S4 = S1 + held-out confidence (MX3). Loop of `docs/PHILOSOPHY.md` section 2: E1 / E4 known answer, gates on 3 seeds, E3p / the daily slice, then 2-3 seeds on the real 4 h split (O-8) | results note with the train-val gap per epoch, rank IC per head next to its baselines, T-conf deciles, coverage, T-profit; failure reading (C7) for every arm that fails; a switch that moved a diagnostic the right way stays (off by default) | MX2, MX3 |
+| MX3 | `feat`, S-M, builder | The trainer-agnostic model interface of section 3.6: `extra_losses()` (router z-loss moved onto it; `regularization_loss` = the adapter), `param_groups()`, `set_trainable()`. The two-stage schedule itself waits for the new trainer (owner 2026-12-06) | frozen groups get no update in a step; extra_losses names every term; today's trainer unchanged | MX2 |
+| MX4 | `exp`, M, researcher | Arms on one commit: S0 `preset("small", "coupled")` (every tower sends its gradient into the trunk, as today; `nig_timenet_v2` as a reference row); S1 towers with uncertainty and confidence detached; S2 = S1 + beta-NLL on the mean; S3 = S1 + trunk objective `difficulty`; S4 = S1 + held-out confidence (waits for the new trainer, section 3.6). Loop of `docs/PHILOSOPHY.md` section 2: E1 / E4 known answer, gates on 3 seeds, E3p / the daily slice, then 2-3 seeds on the real 4 h split (O-8) | results note with the train-val gap per epoch, rank IC per head next to its baselines, T-conf deciles, coverage, T-profit; failure reading (C7) for every arm that fails; a switch that moved a diagnostic the right way stays (off by default) | MX2, MX3 |
 | MX5 | `feat`, M, builder | Known-answer environment E5 (`nig-envs e5`): the E4 panel with an observable regime variable and a planted signal whose sign or feature changes with the regime (pooled IC near 0, per-regime IC known); the oracle columns plus the true regime per row | the generator's oracle reaches its planted IC per regime; a pooled ridge scores near 0 and a ridge with the true regime interaction near the oracle (the environment tests what it claims) | MX0 (to choose the regime variables) |
 | MX6 | `feat`, L, builder | `REGIME_INPUTS`, `ROUTERS` (`softmax_topk`, `dense`, `fixed_regime`), `EXPERTS` (`mlp`, stacked weights, `einsum`), shared experts, the bias balancer, optional z-loss; gate weights and expert load written through the prediction schema; the router-input guard test | with experts off the MX1 model is unchanged; with `n_routed` 1, `top_k` 1 and no shared expert the expert stage equals one `mlp` block (a reduction test); bias balancing test (an over-loaded expert's bias falls); the guard test fails on a planted coin-id input | MX2 |
 | MX7 | `exp`, L, researcher | Arms: the best MX4 arm without experts; + `fixed_regime` router; + learned router with `n_routed` 2 and 4, top-1 / top-2 / dense; on E5, then E4, then the real 4 h split (O-8), >= 2 seeds | the arm table next to the baselines and the oracle; expert load, router entropy, mutual information with the regime groups; selective use by router confidence and by expert agreement (rules fitted on VAL); failure reading for every failed arm; the train-val gap per arm | MX4, MX5, MX6 |
-| MX8 | `feat`, M, builder | Tower kind `bayes_linear` (KL through `regularization_loss`, warm-up, eval sampling), MC dropout at eval (`n_samples`), and a seed-ensemble combiner over saved prediction tables | default off reproduces today; tests: with the switch off there is no KL term and the outputs equal today's, the sampled mean converges to the posterior-mean forward as `n_samples` grows, the ensemble combiner on two tables | MX2 |
-| MX9 | `exp`, M, researcher | NIG vs Bayesian last layer vs seed ensemble vs MC dropout: gates B and C, then the accept rule of section 3.4 on the walk-forward folds | results note; the method kept (or none) with its inference cost; failure readings | MX8 (MX7 not required) |
+| MX8 | `feat`, M, builder | `BayesLinear` (section 3.4: mean-field posterior, closed-form KL as a named extra loss, local reparameterisation in training, exact analytic predictive mean and variance in eval), `heads.mean_layer = "bayes"`, tower kind `bayes_mlp`; no MC dropout (owner) | default off leaves the model unchanged; the analytic predictive variance equals the variance over sampled weights (checked in the test only); KL equals torch.distributions' KL and is 0 when posterior = prior; gradients reach m and rho | MX2 |
+| MX9 | `exp`, M, researcher | NIG epistemic vs the Bayesian last layer vs the seed-ensemble spread: gates B and C, then the accept rule of section 3.4 on the walk-forward folds | results note; the method kept (or none) with its inference cost; failure readings | MX8 (MX7 not required) |
 
 MX8 / MX9 do not depend on the experts and may run beside MX5-MX7. Every `feat` step: a registered switch, off by
 default (B1), a decision file for each new default, its tests, a card for each module it touches (B7), and
