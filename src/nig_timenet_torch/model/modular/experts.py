@@ -40,8 +40,10 @@ class _Router(nn.Module):
     def bias_values(self) -> list[float]:
         return []
 
-    def z_loss_term(self) -> torch.Tensor | None:
-        return self._z
+    def extra_loss(self) -> torch.Tensor | None:
+        """The z-loss of the last training forward (None in eval mode, with z_loss 0, or before a forward):
+        the ModularModel.extra_losses protocol."""
+        return self._z if self.training else None
 
     def stats(self) -> dict:
         """From the last forward: load per expert (share of rows that selected it), mean gate entropy, share of rows
