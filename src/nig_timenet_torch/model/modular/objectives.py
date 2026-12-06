@@ -72,7 +72,7 @@ class RidgeBaseline(nn.Module):
 
 
 class DifficultyObjective(nn.Module):
-    """(x, h) -> {pred: predicted log difficulty (B,), ridge: the ridge prediction (B,), detached}."""
+    """(x, h) -> {pred: predicted log difficulty (B, 1), ridge: the ridge prediction (B, 1), detached}: (B, 1) like every output (docs/model_plugin_howto.md)."""
 
     def __init__(self, s: TrunkObjectiveSettings, seq_len: int, n_features: int, d_h: int,
                  input_scaler: nn.Module | None, head_kind: str):
@@ -90,7 +90,7 @@ class DifficultyObjective(nn.Module):
     def forward(self, x: torch.Tensor, h: torch.Tensor) -> dict[str, torch.Tensor]:
         with torch.no_grad():
             ridge = self.ridge(x)
-        return {self.keys["pred"]: self.head(h).squeeze(-1), self.keys["ridge"]: ridge}
+        return {self.keys["pred"]: self.head(h), self.keys["ridge"]: ridge.unsqueeze(-1)}
 
 
 def _none(s, seq_len, n_features, d_h, input_scaler):
