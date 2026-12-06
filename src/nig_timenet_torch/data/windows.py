@@ -2,9 +2,10 @@
 
 PURPOSE: One coin's frames to windows, targets and the last-candle record, the unit the pipeline builds datasets
     from.
-TAGS: windows, last candle, targets, horizon, stride, sample filter
+TAGS: windows, last candle, targets, horizon, stride, sample filter, path labels
 PITFALLS: a window ends at base bar t and its future bars are strictly after t; the time seal is applied later by
-    the artifact writer; ``last_n`` (live) drops the grid and the future requirement, so its rows have NaN labels.
+    the artifact writer; ``last_n`` (live) drops the grid and the future requirement, so its rows have NaN labels;
+    with ``path_bars`` K a window needs max(horizon, K) gap-free future bars (rows lacking the K-th bar are dropped).
 
 One coin's frames -> windows, targets and the last-candle record (the unit the pipeline builds datasets from).
 
@@ -15,6 +16,9 @@ For a window that ends at base bar ``t`` and a horizon of ``h`` base bars:
   ``(future - last) / last``);
 * ``last`` holds ``LAST_COLUMNS`` (last prices, timestamp, future prices) so any other target definition can be
   rebuilt later (data.retarget), and ``bases`` the (centre, scale) of the window's closes.
+With ``targets.path_bars`` K > 0 the window also gets ``path`` (n, K) = ``close[t + k] / close[t] - 1`` for
+k = 1..K (float32, unscaled, unclipped; the same entry as the close target), and the future it needs is
+max(horizon, K) bars.
 A window is dropped when its future is not fully inside the data, when bars are missing inside the window or the
 horizon, or when a sample filter rejects its last bar. ``prepare_asset(last_n=N)`` is the live variant: the windows
 that end on the last N bars, with a missing future allowed (NaN future columns), nothing else changed.
@@ -47,6 +51,7 @@ class AssetWindows:
     bases: np.ndarray
     last: np.ndarray
     end_times: list
+    path: np.ndarray | None = None          # (n, K) path_close rows when targets.path_bars > 0, else None
 
     @property
     def n(self) -> int:
@@ -137,7 +142,7 @@ def prepare_asset(dfs: dict[str, pd.DataFrame], features: list[str], settings: D
         return _empty(settings, len(features))
     end_idx = price_df.index.get_indexer(pd.DatetimeIndex(end_times))
     entry_ok = sample_filter_mask(price_df, w.sample_filters)
-    ok = _valid_windows(price_df, base_tf, end_idx, tg.horizon, w.window_sizes[base_tf], entry_ok,
+    ok = _valid_windows(price_df, base_tf, end_idx, max(tg.horizon, tg.path_bars), w.window_sizes[base_tf], entry_ok,
                         need_future=last_n is None) & (end_idx >= 0)
     if last_n is not None:                       # only the windows ending on the last ``last_n`` base bars
         ok &= end_idx >= len(price_df) - last_n
@@ -147,10 +152,25 @@ def prepare_asset(dfs: dict[str, pd.DataFrame], features: list[str], settings: D
     if len(end_idx) == 0:
         return _empty(settings, len(features))
     future_ok = None if last_n is None else _future_ok(price_df, base_tf, end_idx, tg.horizon)
-    return _assemble(settings, price_df, features, windows, end_idx, end_times, sc, future_ok)
+    path_ok = (None if last_n is None or not tg.path_bars
+               else _future_ok(price_df, base_tf, end_idx, tg.path_bars))
+    return _assemble(settings, price_df, features, windows, end_idx, end_times, sc, future_ok, path_ok)
 
 
-def _assemble(settings, price_df, features, windows, end_idx, end_times, sc, future_ok=None) -> AssetWindows:
+def path_returns(close: np.ndarray, end_idx: np.ndarray, k: int, ok: np.ndarray | None = None) -> np.ndarray:
+    """(n, k) float32 ``close[end + j] / close[end] - 1`` for j = 1..k; NaN where the bar is outside the data or
+    ``ok`` (per row) is False."""
+    pos = end_idx[:, None] + np.arange(1, k + 1)[None, :]
+    inside = pos < len(close)
+    r = close[np.minimum(pos, len(close) - 1)] / close[end_idx][:, None] - 1.0
+    r = np.where(inside, r, np.nan)
+    if ok is not None:
+        r[~ok] = np.nan
+    return r.astype("float32")
+
+
+def _assemble(settings, price_df, features, windows, end_idx, end_times, sc, future_ok=None,
+              path_ok=None) -> AssetWindows:
     w, tg = settings.windows, settings.targets
     base_tf = w.tf_order[0]
     high, low, close = (price_df[c].to_numpy(dtype="float64") for c in TARGET_COLUMNS)
@@ -179,4 +199,5 @@ def _assemble(settings, price_df, features, windows, end_idx, end_times, sc, fut
         else:
             centers, scales = bases[:, 0], bases[:, 1]
         X[tf] = process_windows(windows[tf], features, centers, scales, sc)
-    return AssetWindows(X, y, bases, last, end_times)
+    path = path_returns(close, end_idx, tg.path_bars, path_ok) if tg.path_bars else None
+    return AssetWindows(X, y, bases, last, end_times, path)

@@ -12,6 +12,7 @@ PRs since last R-REVIEW: 7 (#74 the review itself, merged; fifth review 2026-11-
 | Step | Title | State | PR / job | Note |
 |---|---|---|---|---|
 | MG5 | Merge DY1 (#79), chicks port, modular experiments, collected registers; light hardening | PR open | [#82](https://github.com/yuosef772424/nig-timenet-torch/pull/82) | branch `ccr-9e3fa384-742qcs` |
+| TR5 | Path labels (path_close) for a path-aware direction loss | in progress |  | branch `worktree-agent-a5e9527db5383bf4e` |
 | H7 | Register and review tooling (fourth R-REVIEW) | todo | | counter derived, CSV columns, check-job vs colab-results, rmtree ratchet; fifth review adds 12 suggestions (RunIdentity with split settings, PR-section CI check, merged-row archive) |
 | TR1 | Trainer switches (clip, wd groups, EMA, init, timing, train gap) | todo | | B-018, B-007, HF-37 |
 | G3r | Gates on the baseline configuration | todo | | 3 seeds |

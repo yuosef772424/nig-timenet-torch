@@ -1,5 +1,5 @@
 {
- "fingerprint": "609c7f45d8040626",
+ "fingerprint": "64d0db12cbccdb04",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -183,6 +183,9 @@
   "nig_timenet_torch.data.market_residual.add_market_residual(label)": "'residual'",
   "nig_timenet_torch.data.market_residual.add_market_residual(overwrite)": "False",
   "nig_timenet_torch.data.market_residual.rolling_beta(bars)": "180",
+  "nig_timenet_torch.data.path_labels.add_path_labels(min_keep)": "0.5",
+  "nig_timenet_torch.data.path_labels.add_path_labels_artifact(min_keep)": "0.5",
+  "nig_timenet_torch.data.path_labels.add_path_labels_artifact(overwrite)": "False",
   "nig_timenet_torch.data.pipeline.build_artifact(loader)": "None",
   "nig_timenet_torch.data.presets.preset(base)": "None",
   "nig_timenet_torch.data.scaling.DEFAULT_KIND": "'cumulative'",
@@ -280,6 +283,7 @@
   "nig_timenet_torch.data.settings.SourceSettings(tail)": "0",
   "nig_timenet_torch.data.settings.TargetSettings(entry_close_reg)": "'abs_return'",
   "nig_timenet_torch.data.settings.TargetSettings(horizon)": "1",
+  "nig_timenet_torch.data.settings.TargetSettings(path_bars)": "0",
   "nig_timenet_torch.data.settings.TargetSettings(reg_target_clip)": "None",
   "nig_timenet_torch.data.settings.TargetSettings(reg_target_mode)": "'return'",
   "nig_timenet_torch.data.settings.TargetSettings(reg_target_scale)": "100.0",
@@ -346,6 +350,8 @@
   "nig_timenet_torch.data.vision_slice.build_logret_dataset(window)": "32",
   "nig_timenet_torch.data.vision_slice.fetch_coin(get)": "None",
   "nig_timenet_torch.data.vision_slice.fetch_month(get)": "None",
+  "nig_timenet_torch.data.windows.AssetWindows(path)": "None",
+  "nig_timenet_torch.data.windows.path_returns(ok)": "None",
   "nig_timenet_torch.data.windows.prepare_asset(last_n)": "None",
   "nig_timenet_torch.data_io.artifact.ArtifactManifest(base_tf)": "None",
   "nig_timenet_torch.data_io.artifact.ArtifactManifest(derived)": "False",
