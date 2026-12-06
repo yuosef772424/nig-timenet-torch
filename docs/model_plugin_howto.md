@@ -83,3 +83,24 @@ The `modular` architecture (`model/modular/`) is built like the data processor: 
   with one `register` line. The towers must read `h.moe` (presets `moe2`, `moe4`, `moe4_dense`, `fixed3` set it).
   `ModularModel.router_stats()` gives the load per expert, the gate entropy, the row share and the bias of the last
   forward; the Flow holds `gates` and `router_logits`.
+
+## Model interface for trainers
+
+The trainer will be rewritten, so the `modular` model offers a small trainer-agnostic interface and today's `Trainer`
+gets thin adapters only (plan 2026-12-06, section 3.6). A trainer needs exactly this:
+
+- **Outputs**: `model(x)` returns the HEAD_REGISTRY-named output dict (rule G1); `aux_kinds` / `aux_options` name the
+  auxiliary heads the model brings ({target: [kind]}, {kind: loss options}).
+- **`extra_losses() -> {module name: scalar}`**: every submodule, at any depth, that defines `extra_loss()` (a scalar
+  tensor, or None when it has nothing this step) contributes. The router's z-loss is one (training mode, `z_loss > 0`);
+  a Bayesian layer's `KL / n_train` is another. The trainer decides the weights; `regularization_loss()` is only
+  today's Trainer's adapter (the sum, a zero scalar when empty). A new loss: give the module an `extra_loss()` method.
+- **`param_groups() -> {group: [parameters]}`**: a partition of `model.parameters()` into `stem`, `trunk`, `regime`,
+  `router`, `experts`, `towers.<name>`, `heads.mean`, `heads.evidence`, `heads.confidence`, `heads.classification`,
+  `trunk_objective` (only the groups that exist). Use it for optimizer groups, learning rates, staged training.
+- **`set_trainable(groups | "all")`** sets `requires_grad` True for the named groups and False for all others (an unknown
+  name raises with the known ones); `trainable_groups()` lists the groups that are currently trainable.
+- **`fit_state(x_train, y_train) -> dict`**: the one call that fits every train-fitted state (input scaler, label scale,
+  ridge, tercile edges) on TRAIN rows, before the first step; it is `scalers.fit_scalers(model, ...)`.
+
+`tests/model/modular/test_interface.py` asserts each of these.

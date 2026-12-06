@@ -6,6 +6,12 @@ TAGS: modular model, assembly, stages, flow, build pass, describe, boundary cont
 PITFALLS: the model needs scalers.fit_scalers on TRAIN rows before its first forward (input scaler and label scale);
     activation_points lists the Linear layers of Sequential blocks that feed a GELU (the transformer's own feed-forward
     is left out: its fused eval path skips forward hooks); head_kind kwargs other than binary classification raise.
+
+Model interface for trainers (a trainer needs nothing else; docs/model_plugin_howto.md): ``forward(x)`` -> the
+HEAD_REGISTRY-named output dict; ``extra_losses()`` {module: scalar} from any submodule with ``extra_loss()``;
+``param_groups()`` {group: parameters}, a partition; ``set_trainable(groups | "all")`` / ``trainable_groups()``;
+``fit_state(x_train, y_train)``; ``aux_kinds`` / ``aux_options``. ``regularization_loss()`` is only today's Trainer's
+adapter (the sum of ``extra_losses()``).
 """
 
 from dataclasses import dataclass
@@ -156,10 +162,59 @@ class ModularModel(nn.Module):
                            if isinstance(m, nn.Linear) and isinstance(nxt, (nn.GELU, nn.ReLU))]
         return tuple(points)
 
+    def extra_losses(self) -> dict[str, torch.Tensor]:
+        """Trainer-agnostic: {module name: scalar} of every submodule (any depth) whose ``extra_loss()`` returns a
+        tensor (None = nothing to add this step). The trainer adds the values to its loss with whatever weights it
+        likes; a module that has a loss of its own (router z-loss, a Bayesian layer's KL / n_train) only defines it."""
+        out = {}
+        for name, mod in self.named_modules():
+            fn = getattr(mod, "extra_loss", None)
+            value = fn() if callable(fn) else None
+            if value is not None:
+                out[name] = value
+        return out
+
     def regularization_loss(self) -> torch.Tensor:
-        """The router's z-loss of the last training forward (0 otherwise)."""
-        z = None if self.router is None else self.router.z_loss_term()
-        return torch.zeros(()) if z is None else z
+        """Adapter of today's Trainer: the sum of ``extra_losses()`` (a zero scalar when there are none)."""
+        losses = list(self.extra_losses().values())
+        return sum(losses[1:], losses[0]) if losses else torch.zeros((), device=next(self.parameters()).device)
+
+    def param_groups(self) -> dict[str, list[nn.Parameter]]:
+        """{group: parameters} (only groups that exist): stem, trunk, regime, router, experts, towers.<name>,
+        heads.mean / heads.evidence / heads.confidence / heads.classification, trunk_objective. Every parameter of the
+        model is in exactly one group (a parameter in none raises)."""
+        mods = {"stem": self.stem, "trunk": self.trunk, "regime": self.regime, "router": self.router,
+                "experts": self.experts, **{f"towers.{n}": m for n, m in self.towers.items()},
+                "heads.mean": self.heads.mean, "heads.evidence": self.heads.evidence,
+                "heads.confidence": self.heads.confidence, "heads.classification": self.heads.classes,
+                "trunk_objective": self.trunk_objective}
+        groups = {n: list(m.parameters()) for n, m in mods.items() if m is not None}
+        groups = {n: ps for n, ps in groups.items() if ps}
+        grouped = {id(p) for ps in groups.values() for p in ps}
+        missing = [n for n, p in self.named_parameters() if id(p) not in grouped]
+        if missing:
+            raise RuntimeError(f"parameters in no group: {missing}")
+        return groups
+
+    def set_trainable(self, groups) -> None:
+        """requires_grad True for the named ``param_groups`` (or "all"), False for every other parameter."""
+        known = self.param_groups()
+        names = list(known) if groups == "all" else list(groups)
+        unknown = [g for g in names if g not in known]
+        if unknown:
+            raise KeyError(f"unknown parameter group(s) {unknown}; known: {list(known)}")
+        for g, ps in known.items():
+            for p in ps:
+                p.requires_grad_(g in names)
+
+    def trainable_groups(self) -> list[str]:
+        """The groups whose parameters all require grad."""
+        return [g for g, ps in self.param_groups().items() if all(p.requires_grad for p in ps)]
+
+    def fit_state(self, x_train, y_train: dict) -> dict:
+        """The one call a trainer makes before its first step: fit every train-fitted state (scalers.fit_scalers)."""
+        from nig_timenet_torch.model.scalers import fit_scalers
+        return fit_scalers(self, x_train, y_train)
 
     def router_stats(self) -> dict:
         """The router's diagnostics of the last forward (load, gate entropy, row share, bias); {} without experts."""
