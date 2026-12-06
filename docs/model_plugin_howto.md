@@ -55,3 +55,23 @@ the end-to-end proof.
 `probe_points`; it appears as a row in the next report run. `"raw_input"` (the flattened raw window) is always the
 first row. The report gives numbers only: no conclusion is drawn from them in this repo. The default points of an
 architecture are its `default_probe_points`.
+
+## How to add a stage to the modular model
+
+The `modular` architecture (`model/modular/`) is built like the data processor: a strict settings tree
+(`settings.py`), registries (`registry.py`), one named-tensor `Flow` (`flow.py`) and presets (`presets.py`).
+
+- Stem, trunk or tower kind: one factory function plus one `register` line, in `stems.py` / `trunks.py` /
+  `towers.py`. `STEMS`: `fn(StemSettings, n_features, seq_len) -> (module, d_model)` (the module maps `x` to tokens and
+  has `n_tokens`). `TRUNKS`: `fn(TrunkSettings, d_model, n_tokens) -> (module, d_out)` (tokens to `h`). `TOWERS`:
+  `fn(TowerSettings, in_width) -> (module, out_width)`; the `Tower` wrapper concatenates the Flow entries in `reads`
+  and applies `grad_scale(trunk_grad)` before the module. Example: `TOWERS.register("name", fn, version=1, doc="...")`.
+  Select it with `kind` (`overrides={"towers.mean.kind": "name"}` or a preset); no other file changes.
+- A new setting is a field of its section in `settings.py` (strict: unknown keys raise) that the factory reads
+  (rule G4); a changed default needs a decision and `python -m tests.defaults_pin --add` for a new field.
+- A new Flow entry (a new stage output): the stage declares `reads` / `writes` in `assembly.build_plan`; the build pass
+  infers widths in order and a missing input raises with the stage name. A name is written once.
+- Gradient routing: `towers.<name>.trunk_grad` (1.0 = the tower's loss trains stem and trunk, 0.0 = only the tower).
+  `tests/model/modular/test_model.py::test_gradient_routing_table` asserts it with `torch.autograd.grad`.
+- Output names come only from `heads.nig_outputs` / `heads.class_outputs` (rule G1). `describe()` lists one row per
+  stage (kind, reads, writes, parameters, trunk_grad).

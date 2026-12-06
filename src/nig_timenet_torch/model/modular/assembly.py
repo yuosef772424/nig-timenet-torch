@@ -1,0 +1,165 @@
+"""Modular model assembly
+
+PURPOSE: ModularModel and build_modular: stages stem -> trunk -> towers -> heads built in order from a
+    ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow.
+TAGS: modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture
+PITFALLS: the model needs scalers.fit_scalers on TRAIN rows before its first forward (input scaler and label scale);
+    activation_points lists the Linear layers of Sequential blocks that feed a GELU (the transformer's own feed-forward
+    is left out: its fused eval path skips forward hooks); head_kind kwargs other than binary classification raise.
+"""
+
+from dataclasses import dataclass
+
+import torch
+from torch import nn
+
+from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
+from nig_timenet_torch.model.modular import stems, towers, trunks  # noqa: F401  (they register their components)
+from nig_timenet_torch.model.modular.flow import Flow
+from nig_timenet_torch.model.modular.head_parts import Heads
+from nig_timenet_torch.model.modular.presets import preset as settings_preset
+from nig_timenet_torch.model.modular.registry import STEMS, TRUNKS
+from nig_timenet_torch.model.modular.settings import ModularSettings
+from nig_timenet_torch.model.modular.towers import build_tower
+
+__all__ = ["ModularModel", "build_modular", "Stage"]
+
+
+@dataclass
+class Stage:
+    """One step of the forward pass: reads Flow entries, writes Flow entries; ``module`` is registered on the model."""
+    name: str
+    kind: str
+    reads: tuple[str, ...]
+    writes: tuple[str, ...]
+    module: nn.Module
+    trunk_grad: float | None = None
+
+
+def _widths(stage: str, reads: tuple[str, ...], ports: dict[str, tuple[int, int]]) -> list[tuple[int, int]]:
+    missing = [r for r in reads if r not in ports]
+    if missing:
+        raise KeyError(f"stage {stage!r} reads {missing}, which no earlier stage writes; available: {list(ports)}")
+    return [ports[r] for r in reads]
+
+
+def _tower_stage(name: str, s, ports: dict) -> Stage:
+    stage = f"towers.{name}"
+    shapes = _widths(stage, s.reads, ports)
+    if any(rank != 2 for rank, _ in shapes):
+        raise ValueError(f"stage {stage!r} reads {s.reads} with ranks {[r for r, _ in shapes]}: a tower reads "
+                         "(B, width) entries only")
+    module, width = build_tower(s, sum(w for _, w in shapes))
+    ports[f"z.{name}"] = (2, width)
+    return Stage(stage, s.kind, tuple(s.reads), (f"z.{name}",), module, s.trunk_grad)
+
+
+def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stage]:
+    """The build pass: stages in the fixed order stem -> trunk -> towers -> heads with their widths inferred."""
+    ports: dict[str, tuple[int, int]] = {"x": (3, n_features)}
+    stem, d_model = STEMS.get(cfg.stem.kind)(cfg.stem, n_features, seq_len)
+    ports["tokens"] = (3, d_model)
+    trunk, d_h = TRUNKS.get(cfg.trunk.kind)(cfg.trunk, d_model, stem.n_tokens)
+    ports["h"] = (2, d_h)
+    plan = [Stage("stem", cfg.stem.kind, ("x",), ("tokens",), stem),
+            Stage("trunk", cfg.trunk.kind, ("tokens",), ("h",), trunk)]
+    t = cfg.towers
+    wanted = {"mean": t.mean, "uncertainty": t.uncertainty, "confidence": t.confidence}   # Heads.forward's order
+    if cfg.heads.classification:
+        wanted["classification"] = t.classification
+    used = list(wanted)
+    plan += [_tower_stage(n, s, ports) for n, s in wanted.items()]
+    heads = Heads({n: ports[f"z.{n}"][1] for n in used}, cfg.heads)
+    plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in used), tuple(heads.output_names()), heads))
+    return plan
+
+
+class ModularModel(nn.Module):
+    """x (B, T, F) -> the HEAD_REGISTRY-named output dict, through a Flow of named tensors."""
+
+    default_probe_points = ("stem", "trunk", "towers.mean")
+
+    def __init__(self, settings: ModularSettings, seq_len: int, n_features: int):
+        super().__init__()
+        self.settings = settings
+        self.nig_targets = list(settings.heads.targets)
+        self.head_specs = {t: head_spec("nig_regression", t) for t in self.nig_targets}   # read by model.taps / scalers
+        plan = build_plan(settings, seq_len, n_features)
+        by_name = {s.name: s for s in plan}
+        self.stem, self.trunk, self.heads = by_name["stem"].module, by_name["trunk"].module, by_name["heads"].module
+        self.towers = nn.ModuleDict({n.removeprefix("towers."): s.module for n, s in by_name.items()
+                                     if n.startswith("towers.")})
+        self._plan = plan
+
+    def forward_flow(self, x: torch.Tensor) -> Flow:
+        """Run every stage; the Flow holds every intermediate (x, tokens, h, z.<tower>, the outputs)."""
+        flow = Flow()
+        flow.put("x", x)
+        for st in self._plan:
+            out = st.module(*[flow.get(r, st.name) for r in st.reads])
+            for k, v in (out.items() if isinstance(out, dict) else [(st.writes[0], out)]):
+                flow.put(k, v)
+        return flow
+
+    def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+        flow = self.forward_flow(x)
+        return {k: flow.get(k, "output") for k in self._plan[-1].writes}
+
+    def head_modules(self) -> dict[str, nn.Module]:
+        """{target: EvidenceHead}: the NIG floors (eval/nig_floor.py) are read from these."""
+        return dict(self.heads.evidence.items())
+
+    @property
+    def activation_points(self) -> tuple[str, ...]:
+        """Linear layers whose output feeds a GELU / ReLU inside a Sequential (gate A7)."""
+        points = []
+        for name, mod in self.named_modules():
+            if isinstance(mod, nn.Sequential):
+                kids = list(mod.named_children())
+                points += [f"{name}.{a}" if name else a for (a, m), (_, nxt) in zip(kids, kids[1:], strict=False)
+                           if isinstance(m, nn.Linear) and isinstance(nxt, (nn.GELU, nn.ReLU))]
+        return tuple(points)
+
+    def regularization_loss(self) -> torch.Tensor:
+        return torch.zeros(())
+
+    def describe(self) -> list[dict]:
+        """One row per stage: stage, kind, reads, writes, n_params, trunk_grad."""
+        return [{"stage": s.name, "kind": s.kind, "reads": list(s.reads), "writes": list(s.writes),
+                 "n_params": sum(p.numel() for p in s.module.parameters()), "trunk_grad": s.trunk_grad}
+                for s in self._plan]
+
+
+def _classification_flag(targets: tuple[str, ...], head_types: dict) -> bool:
+    """True when every target lists a binary classification head, False when none does; any other head kind raises."""
+    flags = []
+    for t in targets:
+        kinds = list(head_types.get(t, []))
+        evidential, cls = kinds_with_task(kinds, "evidential"), class_head_kind(kinds, t)
+        other = [k for k in kinds if k not in evidential and k != cls]
+        if cls is not None and head_width(cls, 2) != 1:
+            other.append(cls)
+        if other:
+            raise NotImplementedError(f"modular builds nig_regression and binary classification heads only; "
+                                      f"{t!r} lists {other}")
+        if len(evidential) != 1:
+            raise NotImplementedError(f"modular builds one evidential head for every target; {t!r} lists {kinds}")
+        flags.append(cls is not None)
+    if len(set(flags)) > 1:
+        raise NotImplementedError("modular builds a classification head for every target or for none "
+                                  f"(got {dict(zip(targets, flags, strict=True))})")
+    return bool(flags and flags[0])
+
+
+def build_modular(seq_len: int, n_features: int, *, preset: str | tuple[str, ...] = (), overrides: dict | None = None,
+                  price_targets=None, head_types: dict | None = None) -> ModularModel:
+    """Architecture entry: ``preset`` names (presets.py, applied in order), then ``overrides`` (dotted keys), then the
+    run's ``price_targets`` / ``head_types`` (what workflow/flat_run.py passes)."""
+    settings = settings_preset(*((preset,) if isinstance(preset, str) else tuple(preset)))
+    if overrides:
+        settings = settings.updated(overrides)
+    if price_targets is not None:
+        settings = settings.updated({"heads.targets": tuple(price_targets)})
+    if head_types is not None:
+        settings = settings.updated({"heads.classification": _classification_flag(settings.heads.targets, head_types)})
+    return ModularModel(settings, int(seq_len), int(n_features))

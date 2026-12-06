@@ -201,6 +201,15 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `model/heads.py` | The ONE head vocabulary: HEAD_REGISTRY (a head KIND -> output keys, label key, task type, output width, forward), head_spec, and the nig_outputs / class_outputs helpers that assemble a head's output dict. | heads, head registry, head spec, output keys, nig outputs, class outputs, task type, output width |
 | `model/label_scale.py` | LABEL_SCALES, the registered NIG head scale component (B-052, FX2): ``fixed`` (the nig_scale override or none) or ``train_std`` (fit on the TRAINING labels: s = mean std of the NIG labels, stored as a model buffer). | label scale, nig scale, beta floor, b-052, learned state, fit on train, registry, model buffer |
 | `model/layers.py` | The layer classes of NIG-TimeNet v2 (instance norm, symlog, decomposition, patch embedding, relative GQA attention, transformer block, pooling, FiLM, gated fusion, Keras-style GRU) with TF-identical numerics. | layers, instance norm, stats mode, symlog, attention, transformer block, gru, film, keras port |
+| `model/modular/assembly.py` | ModularModel and build_modular: stages stem -> trunk -> towers -> heads built in order from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow. | modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture |
+| `model/modular/flow.py` | The one container every stage of the modular model reads from and writes to, like Bars in the data processor; a missing name raises naming the requesting stage. | flow, named tensors, stages, modular model, probe points |
+| `model/modular/head_parts.py` | The heads of the modular model: MeanHead (ordered means), EvidenceHead per target (nu, alpha, beta), ConfidenceHead2, ClassHead; Heads assembles the HEAD_REGISTRY-named output dict from the tower outputs. | heads, nig, evidence head, mean head, confidence head, class head, label scale, output dict |
+| `model/modular/presets.py` | Named patches (dotted keys) for ModularSettings.updated, composed in order like data/presets.py: small (the defaults), coupled (every tower sends gradient into the trunk), gru, tiny (tests). | presets, modular model, settings, dotted keys, coupled, tiny |
+| `model/modular/registry.py` | The three registries of the modular model (STEMS, TRUNKS, TOWERS): a component is one factory function plus one register line, like a custom-feature family. | registry, stems, trunks, towers, modular model, factory, one component one function |
+| `model/modular/settings.py` | Strict frozen settings of the modular model: one dataclass per section (stem, trunk, towers, heads); unknown keys raise, the tree round-trips through JSON, dotted-key updates. | modular model, settings, frozen dataclass, dotted keys, towers, trunk gradient, round trip, strict |
+| `model/modular/stems.py` | Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model); patch_linear (strided patches) and linear (one token per bar), both behind an optional train-fitted InputScaler. | stem, patch embedding, input scaler, tokens, positional embedding, modular model |
+| `model/modular/towers.py` | Towers of the modular model: a small stack between the Flow entries it reads and a head group; the Tower wrapper concatenates its reads and applies grad_scale(trunk_grad) before its layers (the gradient routing table). | tower, gradient routing, grad scale, trunk grad, mlp, identity, modular model |
+| `model/modular/trunks.py` | Trunks of the modular model: tokens (B, P, d) -> h (B, d); transformer (pre-norm encoder layers), gru and mlp (flatten); the sequence trunks read out concat(last token, mean token) through Linear + GELU. | trunk, transformer, gru, mlp, readout, tokens, modular model |
 | `model/nig_layers.py` | The NIG head layers: NIGHead (mu/nu/alpha/beta with floors; FX1 output scale), OrderedMeans (high >= close >= low; FX1 scale / detach close), NIGUncertainty, ConfidenceHead. | nig head, ordered means, evidential, uncertainty, confidence head, softplus offset, head parametrisation |
 | `model/oracle_weights.py` | Loading the TF oracle's weights (weights.json attr_paths) into a torch model: the name / layout translation (Keras kernel -> torch weight) and ``OracleWeights.load_oracle_weights`` (a mixin of NigTimeNetV2). | oracle weights, keras to torch, attr path, weights json, load oracle weights, parity |
 | `model/parts.py` | The registered input_skip variants of the transformer encoder (none, concat_each_block, dense_skip, late_raw, no_proj); class flags say what a variant adds, so builders never compare variant names. | input skip, variants, transformer encoder, patch embedding, readout, registry, flags |
@@ -286,7 +295,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 
 | kind | variable | module | registered names |
 |---|---|---|---|
-| architecture | `ARCHITECTURES` | `model/architectures.py` | `nig_timenet_v2`, `snapshot_panel`, `tiny_mlp` |
+| architecture | `ARCHITECTURES` | `model/architectures.py` | `modular`, `nig_timenet_v2`, `snapshot_panel`, `tiny_mlp` |
 | batch_order | `BATCH_ORDERS` | `trainer/groups.py` | `rows`, `time_blocks` |
 | calibrator | `CALIBRATORS` | `eval/calibrator.py` | `isotonic`, `platt` |
 | custom_feature | `CUSTOM_FEATURES` | `data/custom_registry.py` | `ath_distance`, `calendar`, `crash_rebound`, `direction_consistency`, `fisher`, `fractal`, `jump`, `mean_reversion`, `position_in_range`, `psar`, `range_rel`, `returns`, `risk_adj_momentum`, `rsi_divergence`, `rvi`, `supertrend`, `trend_age`, `vol_asymmetry`, `vol_estimators`, `vol_ratio`, `vol_term_structure`, `volume_z` |
@@ -303,11 +312,14 @@ line range). A module without a card shows its first docstring line; it gets a c
 | model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_reg`, `val_raw_loss` |
 | source | `SOURCES` | `data/sources.py` | `files`, `synthetic` |
+| stem | `STEMS` | `model/modular/registry.py` | `linear`, `patch_linear` |
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
 | target_raw | `TARGET_RAW` | `data/targets.py` | `entry_range`, `magnitude`, `return`, `return_close`, `scaled`, `volnorm`, `window_scale` |
 | task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `evidential`, `pinball`, `regression`, `side_payoff` |
+| tower | `TOWERS` | `model/modular/registry.py` | `identity`, `mlp` |
 | trainer | `TRAINERS` | `experiment/trainers.py` | `dry_run`, `torch` |
+| trunk | `TRUNKS` | `model/modular/registry.py` | `gru`, `mlp`, `transformer` |
 | weight_decay_groups | `WEIGHT_DECAY_GROUPS` | `trainer/switches.py` | `all_params`, `exclude_norm_bias` |
 
 ## Entry points
