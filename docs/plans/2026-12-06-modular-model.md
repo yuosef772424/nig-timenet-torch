@@ -1,6 +1,6 @@
 # Plan — A modular model: towers with their own losses, routed experts, a Bayesian layer (owner task 2026-12-06)
 
-Status: MX1 and MX5 in progress (2026-12-06, two Sonnet builder agents in worktrees, reviewed by the lead). Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
+Status: MX1, MX2, MX5, MX6 built and merged (2026-12-06, two Sonnet builder agents in worktrees, a follow-up task goes to the agent that already holds its context; reviewed by the lead). Next: MX3, MX8, then the arms MX4 / MX7 on E1 / E4 / E5 and the 4 h data. Steps MX0-MX9 below; ROADMAP "Now" row N11 points here. Rule A2: this plan is merged to
 `main` before the first MX step session starts.
 
 ## 1. What the owner asked (2026-12-06, translated)

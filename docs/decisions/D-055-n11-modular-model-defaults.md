@@ -8,6 +8,9 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `RegimeSyntheticSettings`: the E4 defaults (inherited, unchanged) plus two regimes on a persistent per-bar Markov chain (`stay_prob` 0.98, mean run about 25 blocks), the market factor's sd x1.0 / x2.5 per regime so the regime is readable from the input window, and the planted f1 coefficient +1 / -1 per regime so the pooled IC is about 0 while each regime holds the full planted IC. `vol_sd` is 0.2 instead of E4's 0.35: measured by the builder, 0.35 blurs the regimes (threshold accuracy 0.735-0.811 against 0.855 at 0.2). Numbers on the default settings, seed 1: pooled ridge rank IC 0.010, ridge with the true regime interaction 0.117, oracle 0.121.
 - `build_regime_synthetic` / `write_regime_synthetic`: settings None = the defaults above; `write` refuses to overwrite and records the git HEAD, as E4's writer does.
 - `model.modular` (architecture `modular`, opt-in; the default architecture stays `nig_timenet_v2`): a clean build with no compatibility obligation to v2 (owner 2026-12-06). Stem `patch_linear` d_model 32 (patches of 4 bars, stride 2, inputs standardised on TRAIN), trunk = 2 pre-norm transformer blocks with a last+mean readout, one `mlp` tower of width 32 per head group. The routing defaults ARE the owner's design: `mean` and `classification` towers send their gradient into the trunk (`trunk_grad` 1.0), `uncertainty` and `confidence` do not (0.0), so those losses train only their own layers (test `tests/model/modular/test_model.py::test_gradient_routing_table`); preset `coupled` sets every tower to 1.0 (the comparison arm). Heads keep the NIG floors of today's model (nu 0.1, alpha 2.0, beta 0.01) in units of a label scale fitted on TRAIN, so the beta floor no longer sits in raw-label units (B-052). d_model 32 rather than 16: a starting size for the MX arms, not a measured choice; the scaling curve of the deferred speed-up work decides it.
+- `model.modular` experts (MX6): `ExpertsSettings.n_routed` 0 = no regime / router / expert stage (the model above exactly, tested); presets `moe2` / `moe4` / `moe4_dense` / `fixed3` switch them on. Router `softmax_topk`: selection by logits + a load bias updated in training only (`bias_rate` 0.001, DeepSeek-V3 auxiliary-loss-free balancing); gate = the softmax probability at top_k 1 (Switch) so the router learns, renormalised over the selected experts at top_k > 1 (DeepSeek); `z_loss` 0 (off). The router reads detached window statistics of the scaled input (`window_stats`: std, mean of the last 4 bars, last value per channel) and never the raw input (build-time allowlist). One shared expert (width 32). `fixed_regime` = terciles of the first channel's window std fitted on TRAIN (the known-regime baseline arm).
+- `model.modular` trunk objective (MX2, owner O-9): `kind` "none" by default (no stage); preset `difficulty` adds a head on h predicting log(|close label - ridge| + 1e-4), the ridge fitted on TRAIN rows (l2 1.0, closed form) through the new `fit_from_rows` hook of `scalers.fit_scalers` (a model without such a module is unaffected); loss Huber (delta 1.0) at `train.aux_loss_weight`; its gradient reaches the trunk by design. E5 check: the target ranks the true noise sd at Spearman 0.349 on held-out rows.
+- `flat_run.trainer_config(aux_options=None)`: None leaves every existing config byte-equal; the model's `aux_options` passes the objective's eps to its loss.
 
 - `nig_timenet_torch.data_io.synthetic_regime.RegimeSyntheticSettings(base_tf)`: `<new>` -> `'4h'`
 - `nig_timenet_torch.data_io.synthetic_regime.RegimeSyntheticSettings(beta_dispersion)`: `<new>` -> `0.3`
@@ -43,6 +46,11 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.assembly.build_modular(preset)`: `<new>` -> `()`
 - `nig_timenet_torch.model.modular.assembly.build_modular(price_targets)`: `<new>` -> `None`
 - `nig_timenet_torch.model.modular.presets.preset(base)`: `<new>` -> `None`
+- `nig_timenet_torch.model.modular.settings.ExpertsSettings(depth)`: `<new>` -> `1`
+- `nig_timenet_torch.model.modular.settings.ExpertsSettings(dropout)`: `<new>` -> `0.1`
+- `nig_timenet_torch.model.modular.settings.ExpertsSettings(n_routed)`: `<new>` -> `0`
+- `nig_timenet_torch.model.modular.settings.ExpertsSettings(n_shared)`: `<new>` -> `1`
+- `nig_timenet_torch.model.modular.settings.ExpertsSettings(width)`: `<new>` -> `32`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(alpha_min)`: `<new>` -> `2.0`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(beta_min)`: `<new>` -> `0.01`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(classification)`: `<new>` -> `True`
@@ -51,10 +59,22 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.HeadSettings(ordered_means)`: `<new>` -> `True`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(targets)`: `<new>` -> `('high', 'low', 'close')`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(unc_max)`: `<new>` -> `20.0`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(experts)`: `<new>` -> `ExpertsSettings(n_shared=1, n_routed=0, depth=1, width=32, dropout=0.1)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(heads)`: `<new>` -> `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=True, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0)`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(regime)`: `<new>` -> `RegimeSettings(kind='window_stats', channels=(), recent_bars=4)`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(router)`: `<new>` -> `RouterSettings(kind='softmax_topk', top_k=1, bias_rate=0.001, z_loss=0.0, read_h=False)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(stem)`: `<new>` -> `StemSettings(kind='patch_linear', d_model=32, patch_len=4, patch_stride=2, input_scaler='train_std', dropout=0.1)`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(towers)`: `<new>` -> `TowersSettings(mean=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0), uncertainty=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0), confidence=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0), classification=TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0))`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(trunk)`: `<new>` -> `TrunkSettings(kind='transformer', n_layers=2, n_heads=4, ffn_mult=2, dropout=0.1)`
+- `nig_timenet_torch.model.modular.settings.ModularSettings(trunk_objective)`: `<new>` -> `TrunkObjectiveSettings(kind='none', target='close', width=32, ridge_l2=1.0, eps=0.0001)`
+- `nig_timenet_torch.model.modular.settings.RegimeSettings(channels)`: `<new>` -> `()`
+- `nig_timenet_torch.model.modular.settings.RegimeSettings(kind)`: `<new>` -> `'window_stats'`
+- `nig_timenet_torch.model.modular.settings.RegimeSettings(recent_bars)`: `<new>` -> `4`
+- `nig_timenet_torch.model.modular.settings.RouterSettings(bias_rate)`: `<new>` -> `0.001`
+- `nig_timenet_torch.model.modular.settings.RouterSettings(kind)`: `<new>` -> `'softmax_topk'`
+- `nig_timenet_torch.model.modular.settings.RouterSettings(read_h)`: `<new>` -> `False`
+- `nig_timenet_torch.model.modular.settings.RouterSettings(top_k)`: `<new>` -> `1`
+- `nig_timenet_torch.model.modular.settings.RouterSettings(z_loss)`: `<new>` -> `0.0`
 - `nig_timenet_torch.model.modular.settings.StemSettings(d_model)`: `<new>` -> `32`
 - `nig_timenet_torch.model.modular.settings.StemSettings(dropout)`: `<new>` -> `0.1`
 - `nig_timenet_torch.model.modular.settings.StemSettings(input_scaler)`: `<new>` -> `'train_std'`
@@ -71,8 +91,18 @@ Why: every line is a NEW default of a new, opt-in component; no existing default
 - `nig_timenet_torch.model.modular.settings.TowersSettings(confidence)`: `<new>` -> `TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0)`
 - `nig_timenet_torch.model.modular.settings.TowersSettings(mean)`: `<new>` -> `TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0)`
 - `nig_timenet_torch.model.modular.settings.TowersSettings(uncertainty)`: `<new>` -> `TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0)`
+- `nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(eps)`: `<new>` -> `0.0001`
+- `nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(kind)`: `<new>` -> `'none'`
+- `nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(ridge_l2)`: `<new>` -> `1.0`
+- `nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(target)`: `<new>` -> `'close'`
+- `nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(width)`: `<new>` -> `32`
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(dropout)`: `<new>` -> `0.1`
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(ffn_mult)`: `<new>` -> `2`
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(kind)`: `<new>` -> `'transformer'`
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(n_heads)`: `<new>` -> `4`
 - `nig_timenet_torch.model.modular.settings.TrunkSettings(n_layers)`: `<new>` -> `2`
+- `nig_timenet_torch.trainer.tasks.difficulty_task_loss(sample_weight)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.flat_run.trainer_config(aux_options)`: `<new>` -> `None`
+- `registry:head:difficulty.default_weight`: `<new>` -> `1.0`
+- `registry:task:difficulty.default_options.eps`: `<new>` -> `0.0001`
+- `registry:task:difficulty.default_options.huber_delta`: `<new>` -> `1.0`
