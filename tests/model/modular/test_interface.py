@@ -104,3 +104,16 @@ def test_todays_trainer_still_trains_the_moe4_difficulty_model():
     assert result.epochs_done == 2
     assert all(math.isfinite(v) for h in result.history for k, v in h.items() if k.startswith(("train_", "val_"))
                and isinstance(v, float))
+
+
+def test_a_frozen_router_keeps_its_balancing_bias():
+    from tests.model.modular.helpers import fitted as _fitted
+    model, x, _ = _fitted("tiny", "moe4")
+    model.train()
+    model.set_trainable([g for g in model.param_groups() if g != "router"])
+    before = model.router.bias.clone()
+    model(x)
+    assert torch.equal(model.router.bias, before)
+    model.set_trainable("all")
+    model(x)
+    assert not torch.equal(model.router.bias, before)
