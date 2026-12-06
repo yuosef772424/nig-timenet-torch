@@ -1,6 +1,7 @@
 # Plan — A modular trainer: one loss per branch, no timid model, a path-aware direction loss, fast training (owner task 2026-12-06)
 
-Status: plan only, nothing built. It waits for the owner's decisions in section 6. Steps TR0-TR9 are in section 4.
+Status: owner approved every proposal of section 6 (2026-12-06, "agreed to all your proposals, start building");
+building. Steps TR0-TR9 are in section 4; section 3.0 is the owner's isolation rule, which overrides 3.1 where they differ.
 It follows the modular model (`docs/plans/2026-12-06-modular-model.md`, N11) and its results:
 - `docs/results/mx-gates-001.md`
 - `docs/results/mx-real-4h-001.md`
@@ -75,6 +76,23 @@ The shape is the same as `data/` and `model/modular/`:
 
 It lives in `trainer/` and keeps the workflow contract: `fit` returns `FitResult`, with checkpoints, `RunIdentity`,
 resume and the selection metrics. Nothing in `workflow/` or `jobs/` needs to know which preset ran.
+
+### 3.0 The owner's isolation rule (2026-12-06, verbatim intent)
+"Each loss has its own branch, so that it reaches a region that no other branch's loss affects, and the trunk is
+not affected by them." So, by default in the branched preset:
+- **Every objective owns exactly one branch** (a set of the model's parameter groups). No two objectives share a branch.
+- **An objective reads other branches' outputs only detached.** For example, the uncertainty loss reads the mean
+  detached, and the mean loss reads the evidence detached. The trainer does this, not the model.
+- **The trunk (stem, trunk, regime, router, experts) is trained only by its own objective,** the sample difficulty
+  (O-9). Every tower reads the trunk with `trunk_grad` 0.
+- **One tower per target and head group** (`towers.mean.close`, `towers.mean.high`, ...). The close mean's branch is
+  then not shared with high or low, the conflict that inverted the close mean (`mx-real-4h-001.md`). This is a model
+  setting.
+- **The audit is exact.** On one batch, each objective's gradient on every parameter group outside its branch must be
+  None or exactly 0, or the fit refuses to start. A shared parameter is an error, not a warning. `pcgrad` and
+  `trunk_owner` become unnecessary under this rule; they stay possible switches, not built now.
+- **Experts:** with the towers detached, the experts and the router learn only from the trunk objective, so it reads
+  the expert stage's output when experts are on.
 
 ### 3.1 Objectives and branches (owner request 1)
 
@@ -227,7 +245,7 @@ accumulation. Memory is not the limit.
 | step | what | done when |
 |---|---|---|
 | TR0 | Timidity metrics in the test and panel reports (section 3.3), and the one-epoch profile | read on R0 / R4 of the 4 h runs; the numbers of section 2 are reproduced by the code |
-| TR1 | Skeleton: `TrainerSettings`, registries (objectives, balancers, optimizers, schedules, speed-ups), the plan, presets; preset `legacy` = today's trainer | `legacy` reproduces today's E1 / E2 runs and one real fold to 1e-6; G5 still holds (one `Trainer`) |
+| TR1 | Skeleton: registries (objectives, branches), the objectives config, presets. `legacy` = today's code path, untouched: a config without objectives runs exactly as before, so parity holds by construction; the old switches are removed only after the branched preset is proven | the existing trainer tests pass unchanged; G5 still holds (one `Trainer`) |
 | TR2 | Branches: declared branches, the start-of-fit gradient audit, per-branch optimizer groups, clip, lr, logs, per-branch early stop, minimum-of-branches selection | the audit refuses a loss that reaches an undeclared branch (test); gate A runs on the new preset |
 | TR3 | Speed-ups 2-5 of section 3.5 | each passes its parity check; time per arm measured on the T4 |
 | TR4 | Model: the `decision` head group (modular), plus the `payoff`, `dead_zone` and `spread_floor` objectives | E1 / E5 known answers: the decision branch takes the planted side |
@@ -257,7 +275,7 @@ accumulation. Memory is not the limit.
 - **A cure that only looks brave** (more trades, worse book). The acceptance rule of 3.3: calibration unchanged, VAL
   book not worse.
 
-## 6. Owner decisions (open)
+## 6. Owner decisions (closed 2026-12-06: every proposal below accepted)
 
 | id | question | proposed |
 |---|---|---|
