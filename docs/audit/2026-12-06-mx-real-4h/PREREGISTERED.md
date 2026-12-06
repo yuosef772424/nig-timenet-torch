@@ -45,3 +45,14 @@ applied; they become, on this fold: **not worse** = R1's close rank IC not below
 spread; **a stage helps** = R2 / R3 above R1 on both seeds by more than twice R1's seed spread; **profit** as above on
 the fold's test days. One fold is one market period: every outcome is a look (C5), not a result, and the 7-fold
 walk-forward stays the test that decides.
+
+## Round 2 (written after R0-R3 were read, before R4 started)
+R1-R3 read the close mean with a NEGATIVE rank IC on VAL and TEST (both seeds), while R0 is positive and the modular
+high / low rank IC are far above R0's (reading: `docs/results/mx-real-4h-001.md`). Named cause: with
+`heads.ordered_means` (the default) mu_high = mu_close + softplus and mu_low = mu_close - softplus come from one Linear
+on one mean tower, so the large, easy high / low rank-IC terms move mu_close, and the selection metric
+(`val_rank_ic_reg`, the mean over the three targets) cannot see a negative close.
+- **R4** (`modular-rolling-r4-001`): R1 with `heads.ordered_means false`; same fold, seeds, budget.
+- **Confirmed** if the close rank IC on TEST is > 0 on both seeds and above R1's by more than twice R1's seed spread.
+  **Refuted** if it stays <= 0 on both seeds (the cause is elsewhere: the tower, the trunk or the stem).
+- A look (C5), like every arm here.
