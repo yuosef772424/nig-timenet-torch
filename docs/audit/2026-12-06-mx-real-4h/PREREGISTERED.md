@@ -56,3 +56,24 @@ on one mean tower, so the large, easy high / low rank-IC terms move mu_close, an
 - **Confirmed** if the close rank IC on TEST is > 0 on both seeds and above R1's by more than twice R1's seed spread.
   **Refuted** if it stays <= 0 on both seeds (the cause is elsewhere: the tower, the trunk or the stem).
 - A look (C5), like every arm here.
+
+## Round 3 (written after R4 was read, before R5 / R6 started): branched training (owner 2026-12-06)
+The owner asked for a trainer in which every loss owns its branch and the trunk is not moved by any branch loss
+(plan `docs/plans/2026-12-06-modular-trainer.md`, D-056). Artifact: `preprocessing_output_1` with path labels K = 5
+(`add_path_labels_artifact`, fingerprint 1c0b8137..., 304362 of 304514 rows kept); same fold, seeds 0 / 1, budget
+and recipe as R4 except where named; selection `val_rank_ic_min_reg` for both (H11).
+- **R6** (`modular-rolling-r6-001`, control): R4 (modular `relative`, `gru`, ordered means off, joint training) on
+  the path artifact with the min selection.
+- **R5** (`modular-rolling-r5-001`): modular `relative`, `gru`, `branched` (per-target towers, every tower detached,
+  the trunk trained ONLY by the sample-difficulty objective, decision head); `train.objectives` "branched",
+  `decision_loss` "payoff+path_direction", the rank term (weight 1) inside each mean objective.
+- Readings, all on TEST, per seed:
+  1. close / high / low rank IC (R5 vs R6). Expectation written now: R5 lower, because no target loss shapes the
+     trunk; how much lower is the question.
+  2. The decision head's book: per row argmax of (long, short, flat), day mean of the position's return net of 0.0016
+     round trip, the share of flat rows, against always_long and last_bar_asymmetry on the same days.
+  3. The timidity measures of plan 3.3: sd(mu) / sd(y), the share of rows with abs(mu) above the round-trip cost.
+  4. The branch audit file (every objective inside its branch).
+- **Accept (a look, C5):** R5 "keeps the reading" if its close rank IC is not below R6's by more than twice R6's seed
+  spread; the decision head "trades" if its flat share is below 0.9 and its net day mean is above always_long's on
+  both seeds. Either outcome is read with rule C7 before the next arm.
