@@ -1,8 +1,10 @@
 """PURPOSE: The evaluation steps of a Run on a trained model: the health report on the validation rows and the test
     report on ALL test rows.
 TAGS: health step, test step, stage report, target report, test report json, validation subsample
-PITFALLS: the test split is read only by ``test_step``, never for training or selection; a cross-section model gets
-    whole timestamps in the health subsample (C-01 / C-02); both steps need a trained (or restored) Run.
+PITFALLS: the test split is read only by ``test_step``, never for training or selection; a cross-section model
+    gets whole timestamps in the health subsample (C-01 / C-02); both steps need a trained (or restored) Run;
+    ``run.extra['router_stats']`` = the router diagnostics of the health step's validation forward (only models
+    with ``router_stats()``).
 """
 
 import shutil
@@ -40,6 +42,9 @@ def health_step(run: Run) -> Run:
     xs = run.x["val"][torch.as_tensor(pick)].to(dev)
     meta = table_meta(ds, idx, stage="val", fold=0, train_end=run.bounds[0])
     table = predict_table(run.trainer.model, xs, meta, run.ident, groups=row_groups(xs).cpu() if grouped else None)
+    stats = getattr(run.trainer.model, "router_stats", None)   # a model with routed experts (modular): its last forward
+    if stats is not None and stats():
+        run.extra["router_stats"] = stats()           # = the validation rows just predicted (load, entropy, bias)
     lc, codec = np.asarray(ds["last_candles"]), run_common.codec_state(ds)
     probe_target = "close" if "close" in run.targets else run.targets[0]
     labels = {k: v[torch.as_tensor(pick)].numpy() for k, v in run.y["val"].items()}
