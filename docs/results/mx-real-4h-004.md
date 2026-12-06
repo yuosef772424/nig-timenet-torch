@@ -60,7 +60,7 @@ high-risk coins outperform over days.
 
   - On VAL (falling) the book beats the top-risk placebo by 0.1-0.2 % per trade. On TEST (rising) it only matches
     it.
-  - The book is spread over the days: 49-55 % winning days, and the best 5 days hold 50-100 % of the total, not
+  - The book is spread over the days: 49-55 % winning days, and the best 5 days hold 50-150 % of the total, not
     several times it.
   - Unhedged, it keeps +0.06 to +0.17 % on VAL; on TEST it is about 0 (seed 0 / 1: -0.02 / -0.01 % at 5 %).
 - **Fails:** the ranking of mu, at every hold; any book that does not select (M2's full decision book is -0.01 %).
@@ -89,8 +89,11 @@ it. Selecting the strongest decisions concentrates the edge to 10-30 bp per trad
 ## Next hypotheses
 - **H21 (round 6, pre-registered):** the fixed selective book of M2's recipe over the 7-fold walk-forward (W1), and
   the same with an absolute payoff (W2). The decisive test: several market regimes, both seeds.
-- **H22:** select by the margin within risk bands (the top |margin| inside each risk tercile of the timestamp). If
-  the TEST edge is the risk tilt, it disappears there; if it is skill, it stays.
+- **H22 (read on TEST, `scratch/h22.py`): the edge is not only the risk tilt.**
+  - The top 5 % book holds 43-50 % of its trades in the timestamp's highest-risk tercile.
+  - Selecting the top 5 % |margin| inside each tercile (equal risk exposure) keeps +0.170 / +0.080 % per trade.
+  - By tercile (low, mid, high): seed 0 +0.20 / +0.11 / +0.20 %, seed 1 +0.03 / +0.03 / +0.19 %.
+  - Seed 0 has an edge at every risk level. Seed 1's lives mostly in the high-risk tercile.
 - **H23:** the trunk. Branched training costs the transformer about 0.015 of close IC. A trunk trained by difficulty
   + rank (the trunk's own objective, still no branch gradient) may give the decision head a better h.
 - The owner's label idea is not dead: it changed the decision head, not the mean head. A relative risk-sized payoff
