@@ -95,3 +95,26 @@ Readings (TEST, per seed):
   - H13 holds for an arm if it trades on 1-30 % of rows and its net per trade is above 0 on BOTH seeds.
   - The path term helps if R7 beats R9 on net per trade on both seeds.
   - Relative beats absolute if R8 beats R7 on both seeds.
+
+## Round 5 (written after round 4 was read, before M1 / M2 ran): the coin's surprise, risk-sized, at maker cost
+Owner 2026-12-06: "lower the weight of the targets the model predicts easily"; the costs are maker (0.0002 per side,
+round trip 0.0004). Round 4 showed the decision head buys volatility after a rise, and a top-sigma placebo does
+better (docs/results/mx-real-4h-003.md). Same fold, seeds 0 / 1, 100000 rows, 8 epochs; both arms on P4's trunk
+recipe (transformer d128 x 4, lr 1e-4 cosine, EMA 0.999), branched + `tail4`. The trunk is the same in both arms of
+a seed (only the trunk objective reaches it), so each branch is compared on its own:
+- **M1:** stored labels; decision = R7's (payoff bar 5 + path_direction in return units), maker cost.
+- **M2:** close mean / evidence / confidence trained on `(y - timestamp mean) x w`, w = mean(s) / s, s = exp(the
+  trunk's predicted log difficulty) (`target_options` relative + risk_scaled); decision = payoff alone at bar 5,
+  relative and risk-sized (`risk_scaled`), maker cost.
+Readings (TEST, per seed; every book over the 5-bar hold, net of 0.0004):
+1. Mean branch: rank IC of mu against the raw label and against the relative risk-scaled label, M2 against M1.
+2. A market-neutral book from mu: long the top 10 %, short the bottom 10 % of each timestamp, each position sized
+   w; against the same book from the placebos (predicted sigma, |asym|, the 1-day return, random).
+3. The decision books: trades per day, long share, relative net per trade risk-sized, hit, win / loss; against
+   the placebo books of the same size.
+- **Accept (a look):**
+  - The owner's label idea holds if M2's market-neutral mu book is above 0 net and above every placebo book, on both
+    seeds, and M1's is not.
+  - M2's decision holds if it trades on 1-50 % of rows and its relative risk-sized net per trade is above 0 and
+    above every placebo of the same size, on both seeds.
+  - Expected for M1's decision: again a long volatility bet that does not beat the top-sigma placebo.
