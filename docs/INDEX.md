@@ -72,7 +72,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-21 audit folders.
+22 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -94,6 +94,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
@@ -177,12 +178,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-86 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+90 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 1
 - entry `panel`: 5
-- entry `rolling`: 73
+- entry `rolling`: 77
 - entry `staged`: 2
 
 ## One-off scripts under docs/
