@@ -4,9 +4,12 @@ PURPOSE: Routers (softmax_topk with selection-only load-balancing bias, fixed_re
     expert block of the modular model; build_expert_stages gives the regime, router and experts stages.
 TAGS: experts, router, mixture of experts, top-k, load balancing bias, z-loss, stacked weights, modular model
 PITFALLS: every expert is computed for every row (dense einsum) and weighted by the gates, a zero gate adds nothing;
-    with top_k 1 the renormalised gate is exactly 1, so the router weights get no gradient (selection only, trained by
-    nothing but the bias); the balancing bias moves in training mode only; fixed_regime needs fit_scalers on TRAIN rows;
-    a router may read only regime and h (detached), anything else raises at build.
+    gates: p = softmax of the unbiased logits over ALL experts, the top-k is selected on logits + bias; top_k 1 uses
+    gate = p_e (Switch: the router learns through p, a row's gate is in (0, 1], not 1), top_k > 1 uses p_e / sum of
+    the selected p (DeepSeek, rows sum to 1); the balancing bias moves in training mode only; fixed_regime needs
+    fit_scalers on TRAIN rows and a tensor x_train (no multi-timeframe dict); a router may read only regime and h
+    (detached), anything else raises at build; experts need a tower that reads h.moe (build error otherwise); gate A7
+    skips the einsum experts (activation_points lists Linear layers only).
 """
 
 import math
@@ -71,7 +74,8 @@ class SoftmaxTopK(_Router):
         logits = self.fc(torch.cat([regime, *[e.detach() for e in extra]], dim=-1))
         chosen = (logits.detach() + self.bias).topk(self.top_k, dim=-1).indices
         mask = torch.zeros_like(logits, dtype=torch.bool).scatter(1, chosen, True)
-        gates = F.softmax(logits.masked_fill(~mask, float("-inf")), dim=-1)
+        p = F.softmax(logits, dim=-1)
+        gates = p * mask if self.top_k == 1 else p * mask / (p * mask).sum(-1, keepdim=True)
         self._z = None
         if self.training:
             with torch.no_grad():
@@ -181,6 +185,15 @@ def build_expert_stages(cfg: ModularSettings, n_features: int, scaler: nn.Module
     e, r = cfg.experts, cfg.router
     if e.n_routed == 0:
         return []
+    tw = cfg.towers
+    used = {"mean": tw.mean, "uncertainty": tw.uncertainty, "confidence": tw.confidence}
+    if cfg.heads.classification:
+        used["classification"] = tw.classification
+    reading = [n for n, s in used.items() if "h.moe" in s.reads]
+    if not reading:
+        raise ValueError("experts.n_routed > 0 but no tower reads 'h.moe', so the experts would get no gradient: set "
+                         "towers.<name>.reads = ('h.moe',) for the towers (mean, uncertainty, confidence, "
+                         "classification) or add a preset 'moe2' / 'moe4' / 'moe4_dense' / 'fixed3'")
     regime, width = REGIME_INPUTS.get(cfg.regime.kind)(cfg.regime, n_features, scaler)
     reads = tuple(ROUTERS.entry(r.kind).meta["reads"]) + (("h",) if r.read_h else ())
     bad = [n for n in reads if n not in ROUTER_READS]

@@ -59,7 +59,8 @@ def test_gates(preset, k):
     flow = model.eval().forward_flow(x)
     g = flow.get("gates", "test")
     assert g.shape == (32, model.settings.experts.n_routed) and flow.get("router_logits", "test").shape == g.shape
-    assert torch.allclose(g.sum(-1), torch.ones(32), atol=1e-6)
+    assert (torch.allclose(g.sum(-1), torch.ones(32), atol=1e-6) if k > 1
+            else bool(((g > 0) & (g <= 1)).sum(-1).eq(1).all()))
     assert bool(((g > 0).sum(-1) == k).all())
     assert flow.get("regime", "test").shape == (32, 3 * F) and not flow.get("regime", "test").requires_grad
 
@@ -105,8 +106,9 @@ def test_gradients_routing_with_experts(preset):
     assert any(bool((v != 0).any()) for n, v in g.items() if n.startswith("experts"))
 
 
-def test_gradients_reach_router_and_selected_experts():
-    model, x, _ = fitted("tiny", "moe4")
+@pytest.mark.parametrize("preset", ["moe2", "moe4"])
+def test_gradients_reach_router_and_selected_experts(preset):
+    model, x, _ = fitted("tiny", preset)
     out = model(x)
     loss = sum(out[k].sum() for k in ("y_high", "y_close", "y_low"))
     params = dict(model.named_parameters())
@@ -114,7 +116,7 @@ def test_gradients_reach_router_and_selected_experts():
     grads = dict(zip(names, torch.autograd.grad(loss, [params[n] for n in names], allow_unused=True), strict=True))
     assert any(g is not None and bool((g != 0).any()) for n, g in grads.items() if n.startswith("router"))
     gates = model.forward_flow(x).get("gates", "test")
-    for e in range(4):
+    for e in range(model.settings.experts.n_routed):
         gw = grads["experts.routed.w.0"][e]
         assert bool((gw != 0).any()) == bool((gates[:, e] > 0).any()), e
 
@@ -144,6 +146,13 @@ def test_router_reads_guard():
             build_modular(T, F, preset=("tiny", "moe2"), overrides={"router.kind": "zz_bad"})
     finally:
         ROUTERS.unregister("zz_bad")
+
+
+def test_expert_tower_guard():
+    with pytest.raises(ValueError, match="no tower reads 'h.moe'"):
+        build_modular(T, F, preset=("tiny",), overrides={"experts.n_routed": 2})
+    with pytest.raises(KeyError, match=r"stage 'towers.mean' reads \['h.moe'\]"):
+        build_modular(T, F, preset=("tiny",), overrides={"towers.mean.reads": ["h.moe"]})
 
 
 def test_describe_lists_the_new_stages():
