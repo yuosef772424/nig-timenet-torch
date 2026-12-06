@@ -28,7 +28,10 @@ from nig_timenet_torch.data_io.synthetic_panel import PanelSyntheticSettings, sp
 from nig_timenet_torch.stats import metrics
 
 __all__ = ["RegimeSyntheticSettings", "build_regime_synthetic", "write_regime_synthetic", "regime_summary",
-           "regime_path", "block_features"]
+           "regime_path", "block_features", "REGIME_ID_KEY"]
+
+#: the dataset column that holds the true regime of every row (an oracle column: never a model input)
+REGIME_ID_KEY = f"{ORACLE_PREFIX}regime_id"
 
 
 @dataclass(frozen=True)
@@ -119,7 +122,7 @@ def build_regime_synthetic(settings: RegimeSyntheticSettings | None = None) -> d
     h = s.horizon
     blocks = np.arange(s.burn_in_bars // h, (s.burn_in_bars + s.n_bars) // h)
     feats = [block_features(sim["eps"], int(d * h - 1), s.signal_bars) for d in blocks]
-    ds[f"{ORACLE_PREFIX}regime_id"] = np.repeat(sim["regime_id"][None, blocks], s.n_coins, axis=0).reshape(-1)
+    ds[REGIME_ID_KEY] = np.repeat(sim["regime_id"][None, blocks], s.n_coins, axis=0).reshape(-1)
     ds[f"{ORACLE_PREFIX}f1"] = np.stack([f[0] for f in feats], axis=1).reshape(-1)
     ds[f"{ORACLE_PREFIX}f2"] = np.stack([f[1] for f in feats], axis=1).reshape(-1)
     ds["environment"] = {"name": "E5", "coins": [b["name"] for b in ds["asset_bounds"]],

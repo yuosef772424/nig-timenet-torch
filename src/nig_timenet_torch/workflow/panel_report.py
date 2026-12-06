@@ -6,9 +6,11 @@ PITFALLS: the trailing return of a row is read from the FULL artifact (the coin'
     not from the stage rows: a strided stage (``max_rows``) has no consecutive timestamps; a row whose earlier bar
     is missing gets NaN (its coin does not trade the momentum baselines that day). VAL fits what needs fitting
     (baseline orientation, confidence thresholds); TEST is only scored. ``oracle_frame`` needs an environment with
-    ``oracle_*`` columns (E1 / E4): it is the known answer, never a model.
+    ``oracle_*`` columns (E1 / E4): it is the known answer, never a model. ``group_reading`` needs the run (the
+    dataset's oracle column), so ``panel_from_folder`` (frames only) does not recompute it.
 
-``panel_step(run)`` (after ``workflow.run.test_step``) writes ``panel_report.json`` / ``panel_report.md`` and
+``panel_step(run)`` (after ``workflow.run.test_step``; adds ``group_reading`` per stage when the dataset has the E5
+``oracle_regime_id`` column) writes ``panel_report.json`` / ``panel_report.md`` and
 ``panel_frame_{val,test}.parquet`` into the run's output folder; ``panel_from_folder`` recomputes the report from the
 two frames alone (other cost, other top share), no model and no artifact needed.
 """
@@ -20,6 +22,7 @@ import pandas as pd
 
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TS_COL, reg_label_key
 from nig_timenet_torch.data_io.synthetic import oracle_keys
+from nig_timenet_torch.data_io.synthetic_regime import REGIME_ID_KEY
 from nig_timenet_torch.data_io.target_codec import TARGET_CODECS
 from nig_timenet_torch.eval import day_metrics, uncertainty_use
 from nig_timenet_torch.eval.battery_lib import DEFAULT_COST_PER_SIDE
@@ -27,8 +30,8 @@ from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.stats import metrics
 from nig_timenet_torch.workflow import battery_run, flat_run, run_common
 
-__all__ = ["trailing_return", "stage_frame", "oracle_frame", "group_reading", "panel_report", "panel_step",
-           "panel_from_folder", "panel_from_folders", "frame_path", "REPORT_JSON", "REPORT_MD"]
+__all__ = ["trailing_return", "stage_frame", "oracle_frame", "group_reading", "render_group_reading", "panel_report",
+           "panel_step", "panel_from_folder", "panel_from_folders", "frame_path", "REPORT_JSON", "REPORT_MD"]
 
 REPORT_JSON, REPORT_MD = "panel_report.json", "panel_report.md"
 _KEEP = ("mu", "sigma", "p_dir", "y_ret", "coin", "pred_high", "pred_low", "fut_high", "fut_low", "sigma_high",
@@ -126,10 +129,25 @@ def panel_report(val: pd.DataFrame, test: pd.DataFrame, *, cost: float = DEFAULT
             "uncertainty": uncertainty_use.uncertainty_report(test, val, cost=cost)}
 
 
+def render_group_reading(reading: dict) -> str:
+    """The markdown table of ``panel_report['group_reading']`` ({stage: group_reading}): a row per stage and group."""
+    rows = ["| stage | group | rows | timestamps | model rank IC | oracle rank IC | ratio |",
+            "|---|---|---|---|---|---|---|"]
+    f = lambda v: "n/a" if v is None else f"{v:.3f}"  # noqa: E731
+    for stage, groups in reading.items():
+        rows += [f"| {stage} | {g} | {r['rows']} | {r['timestamps']} | {f(r['model_rank_ic'])} | "
+                 f"{f(r['oracle_rank_ic'])} | {f(r['ratio'])} |" for g, r in groups.items()]
+    return "\n".join(rows)
+
+
 def render(report: dict, title: str = "") -> str:
-    return "\n".join([f"## {title}".rstrip(), "", day_metrics.render(report["test"], "TEST"),
-                      day_metrics.render(report["val"], "VAL"), "### Uncertainty use (TEST, thresholds from VAL)", "",
-                      uncertainty_use.render(report["uncertainty"])])
+    parts = [f"## {title}".rstrip(), "", day_metrics.render(report["test"], "TEST"),
+             day_metrics.render(report["val"], "VAL"), "### Uncertainty use (TEST, thresholds from VAL)", "",
+             uncertainty_use.render(report["uncertainty"])]
+    if "group_reading" in report:
+        parts += ["", "### Model vs oracle rank IC per regime (rank IC inside the timestamp)", "",
+                  render_group_reading(report["group_reading"])]
+    return "\n".join(parts)
 
 
 def frame_path(folder, stage: str) -> Path:
@@ -148,6 +166,10 @@ def panel_step(run, *, top_share: float = 0.2) -> dict:
     val, test = stage_frame(run, "val"), stage_frame(run, "test")
     cost = run.settings.evaluation.battery.cost_per_side
     report = panel_report(val, test, cost=cost, top_share=top_share, seed=run.settings.train.seed)
+    if REGIME_ID_KEY in run.dataset:                 # E5: the model against the oracle inside each true regime
+        tables = run.extra.get("tables", {})
+        report["group_reading"] = {st: group_reading(tables[st] if st in tables else run.table(st), run.dataset,
+                                                     run.idx[st], REGIME_ID_KEY) for st in ("val", "test")}
     run.extra["panel"] = headline(report)
     if run.out is not None:
         val.to_parquet(frame_path(run.out, "val"), index=False)
