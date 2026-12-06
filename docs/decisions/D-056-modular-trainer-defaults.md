@@ -37,8 +37,8 @@ Why: branched training is opt-in (`TrainSettings.objectives` "none" by default: 
 - `nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.path_direction_options`: `<new>` -> `{}`
 - `nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.payoff_options`: `<new>` -> `{}`
 - `nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.rank_ic_weight`: `<new>` -> `0.0`
-- `nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.path_direction`: `<new>` -> `{'cost_per_side': 0.0008, 'flat_cost': 0.25, 'logits_key': None, 'reward': 0.0, 'scale': 1.0, 'threshold': None, 'weights': (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)}`
-- `nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.payoff`: `<new>` -> `{'bar': 1, 'clip': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None, 'relative': False}`
+- `nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.path_direction`: `{'cost_per_side': 0.0008, 'flat_cost': 0.25, 'logits_key': None, 'reward': 0.0, 'threshold': None, 'weights': (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)}` -> `{'cost_per_side': 0.0008, 'flat_cost': 0.25, 'logits_key': None, 'reward': 0.0, 'scale': 1.0, 'threshold': None, 'weights': (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)}`
+- `nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.payoff`: `{'bar': 1, 'clip': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None}` -> `{'bar': 1, 'clip': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None, 'relative': False}`
 - `nig_timenet_torch.trainer.objectives.Term(options)`: `<new>` -> `{}`
 - `nig_timenet_torch.trainer.objectives.Term(target)`: `<new>` -> `None`
 - `nig_timenet_torch.trainer.objectives.Term(weight)`: `<new>` -> `1.0`

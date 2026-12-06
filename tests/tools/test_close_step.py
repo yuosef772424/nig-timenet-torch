@@ -407,3 +407,6 @@ def test_a_default_added_by_an_earlier_record_of_the_pr_and_changed_again_keeps_
     lines = dd.draft_lines(current={"k": "False"}, base_eff={}, other_eff={"k": "True"}, other_pr_keys={"k"})
     assert lines == [("k", "True", "False")]
     assert dd.draft_lines({"k": "False"}, {}, {}, set()) == [("k", dp.ADDED, "False")]
+    assert dd.draft_lines({"k": "False"}, {}, {"k": "False"}, set()) == [("k", dp.ADDED, "False")]
+    # pinned by an earlier draft of the same record, then changed: the pin value is the old one
+    assert dd.draft_lines({"k": "2"}, {}, {"k": "1"}, set()) == [("k", "1", "2")]

@@ -94,9 +94,11 @@ def draft_lines(current: dict[str, str], base_eff: dict[str, str], other_eff: di
             continue  # another record of the PR already brings this default to its current value
         cur = current.get(key)
         if key not in base_eff:
-            earlier = other_eff.get(key) if key in other_pr_keys else None   # added by an earlier record of the PR
+            # added in this PR and pinned then (by an earlier record, or by an earlier draft of this one) with another
+            # value: the line reads "pinned value -> current", which is what the pin check applies
+            earlier = other_eff.get(key)
             if cur is not None:
-                out.append((key, earlier if earlier is not None else dp.ADDED, cur))
+                out.append((key, earlier if earlier not in (None, cur) else dp.ADDED, cur))
             continue
         old = other_eff.get(key)
         if cur != old:
