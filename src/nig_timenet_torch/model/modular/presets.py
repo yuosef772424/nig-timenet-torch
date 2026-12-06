@@ -18,6 +18,8 @@ PRESETS = {
     "small": {},
     "coupled": {f"towers.{n}.trunk_grad": 1.0 for n in TOWER_NAMES},
     "gru": {"trunk.kind": "gru"},
+    "bayes_last": {"heads.mean_layer": "bayes"},
+    "bayes_tower": {"towers.mean.kind": "bayes_mlp"},
     "difficulty": {"trunk_objective.kind": "difficulty"},
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "trunk.n_layers": 1},

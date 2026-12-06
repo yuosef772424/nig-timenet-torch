@@ -6,6 +6,10 @@ TAGS: heads, nig, evidence head, mean head, confidence head, class head, label s
 PITFALLS: outputs are in label units (mu x s, beta x s^2, s fitted on TRAIN labels by scalers.fit_scalers, NaN until
     then: a forward before the fit raises); head_modules() returns the EvidenceHeads (nig_floor reads nu_min /
     alpha_min / beta_min and _s() from them); output names come only from model.heads (rule G1).
+    mean_layer "bayes": in EVAL the epistemic output is s * sd of the mean layer's exact predictive, replacing the NIG
+    one; with ordered means every target gets the CLOSE column's sd (the softplus offsets add no weight uncertainty of
+    their own); in training the NIG epistemic is output (the loss does not read it: trainer/tasks.py derives its
+    epistemic stat from nu / alpha / beta).
 """
 
 import torch
@@ -14,7 +18,8 @@ from torch import nn
 
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.heads import class_outputs, head_spec, nig_outputs
-from nig_timenet_torch.model.modular.settings import HeadSettings
+from nig_timenet_torch.model.modular.bayes import BayesLinear
+from nig_timenet_torch.model.modular.settings import BayesSettings, HeadSettings
 from nig_timenet_torch.model.nig_layers import NIGUncertainty
 from nig_timenet_torch.model.scalers import FittedScale
 
@@ -33,14 +38,19 @@ class _LabelScaled(nn.Module):
         return None if self.fitted_scale is None else self.fitted_scale()
 
 
+#: the mean head's last layer by name (settings.MEAN_LAYERS)
+MEAN_LAYER_BUILDERS = {"linear": lambda i, o, b: nn.Linear(i, o),
+                       "bayes": lambda i, o, b: BayesLinear(i, o, b.prior_sd, b.init_sd)}
+
+
 class MeanHead(_LabelScaled):
     """Linear(z.mean -> n_targets) raw means in scaled units; ordered: high = close + softplus, low = close -
     softplus; times s."""
 
-    def __init__(self, in_width: int, h: HeadSettings):
+    def __init__(self, in_width: int, h: HeadSettings, bayes: BayesSettings):
         super().__init__(h.label_scale)
         self.targets = tuple(h.targets)
-        self.fc = nn.Linear(in_width, len(self.targets))
+        self.fc = MEAN_LAYER_BUILDERS[h.mean_layer](in_width, len(self.targets), bayes)
         self.ordered = bool(h.ordered_means) and set(self.targets) == set(TARGET_COLUMNS)
 
     def forward(self, z: torch.Tensor) -> dict[str, torch.Tensor]:
@@ -49,6 +59,18 @@ class MeanHead(_LabelScaled):
         if self.ordered:
             close = col["close"]
             col = {"high": close + F.softplus(col["high"]), "close": close, "low": close - F.softplus(col["low"])}
+        s = self._s()
+        return col if s is None else {t: s * v for t, v in col.items()}
+
+    def epistemic(self, z: torch.Tensor) -> dict[str, torch.Tensor] | None:
+        """Per target the sd of the mean under the layer's posterior, in label units (exact predictive, no sampling);
+        None when the last layer is a plain Linear. With ordered means every target gets the close column's sd."""
+        if not isinstance(self.fc, BayesLinear):
+            return None
+        sd = self.fc.predictive(z)[1].sqrt()
+        col = {t: sd[:, i:i + 1] for i, t in enumerate(self.targets)}
+        if self.ordered:
+            col = dict.fromkeys(self.targets, col["close"])
         s = self._s()
         return col if s is None else {t: s * v for t, v in col.items()}
 
@@ -97,11 +119,11 @@ class ClassHead(nn.Module):
 class Heads(nn.Module):
     """forward(z_mean, z_uncertainty, z_confidence[, z_classification]) -> the output dict."""
 
-    def __init__(self, widths: dict[str, int], h: HeadSettings):
+    def __init__(self, widths: dict[str, int], h: HeadSettings, bayes: BayesSettings):
         super().__init__()
         self.targets = tuple(h.targets)
         self.classification = bool(h.classification)
-        self.mean = MeanHead(widths["mean"], h)
+        self.mean = MeanHead(widths["mean"], h, bayes)
         self.evidence = nn.ModuleDict({t: EvidenceHead(widths["uncertainty"], h) for t in self.targets})
         self.confidence = nn.ModuleDict({t: ConfidenceHead2(widths["confidence"]) for t in self.targets})
         self.classes = nn.ModuleDict({t: ClassHead(widths["classification"]) for t in self.targets}
@@ -120,10 +142,12 @@ class Heads(nn.Module):
 
     def forward(self, z_mean, z_unc, z_conf, z_cls=None) -> dict[str, torch.Tensor]:
         mus = self.mean(z_mean)
+        sds = None if self.training else self.mean.epistemic(z_mean)   # Bayesian mean layer: eval epistemic
         out: dict[str, torch.Tensor] = {}
         for t in self.targets:
             nu, alpha, beta = self.evidence[t](z_unc)
             epistemic, aleatoric = self.unc(nu, alpha, beta)
+            epistemic = epistemic if sds is None else sds[t]
             out.update(nig_outputs(head_spec("nig_regression", t), mus[t], nu, alpha, beta, epistemic, aleatoric,
                                    self.confidence[t](z_conf, nu, alpha, beta)))
             if self.classification:

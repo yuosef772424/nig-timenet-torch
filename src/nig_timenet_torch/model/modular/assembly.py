@@ -50,13 +50,13 @@ def _widths(stage: str, reads: tuple[str, ...], ports: dict[str, tuple[int, int]
     return [ports[r] for r in reads]
 
 
-def _tower_stage(name: str, s, ports: dict) -> Stage:
+def _tower_stage(name: str, s, ports: dict, bayes) -> Stage:
     stage = f"towers.{name}"
     shapes = _widths(stage, s.reads, ports)
     if any(rank != 2 for rank, _ in shapes):
         raise ValueError(f"stage {stage!r} reads {s.reads} with ranks {[r for r, _ in shapes]}: a tower reads "
                          "(B, width) entries only")
-    module, width = build_tower(s, sum(w for _, w in shapes))
+    module, width = build_tower(s, sum(w for _, w in shapes), bayes)
     ports[f"z.{name}"] = (2, width)
     return Stage(stage, s.kind, tuple(s.reads), (f"z.{name}",), module, s.trunk_grad)
 
@@ -76,8 +76,8 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     if cfg.heads.classification:
         wanted["classification"] = t.classification
     used = list(wanted)
-    plan += [_tower_stage(n, s, ports) for n, s in wanted.items()]
-    heads = Heads({n: ports[f"z.{n}"][1] for n in used}, cfg.heads)
+    plan += [_tower_stage(n, s, ports, cfg.bayes) for n, s in wanted.items()]
+    heads = Heads({n: ports[f"z.{n}"][1] for n in used}, cfg.heads, cfg.bayes)
     plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in used), tuple(heads.output_names()), heads))
     objective = _objective_stage(cfg, seq_len, n_features, d_h, stem)
     return plan + ([objective] if objective is not None else [])

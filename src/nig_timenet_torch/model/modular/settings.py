@@ -19,8 +19,10 @@ from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
-           "RouterSettings", "ExpertsSettings", "TrunkObjectiveSettings", "ModularSettings", "TOWER_NAMES"]
+           "RouterSettings", "ExpertsSettings", "TrunkObjectiveSettings", "BayesSettings",
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS"]
 
+MEAN_LAYERS = ("linear", "bayes")
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 
 
@@ -109,6 +111,7 @@ class HeadSettings:
     beta_min: float = 0.01
     label_scale: str | None = FITTED_SCALE   # "train_std": s fitted on the train labels (scalers.fit_scalers); or None
     unc_max: float = 20.0
+    mean_layer: str = "linear"        # the mean head's last layer: "linear" or "bayes" (BayesLinear, eval epistemic)
 
     def __post_init__(self):
         object.__setattr__(self, "targets", _tuple(self.targets))
@@ -119,6 +122,8 @@ class HeadSettings:
             raise ValueError(f"HeadSettings.label_scale: None or {FITTED_SCALE!r}, got {self.label_scale!r}")
         _positive("HeadSettings", nu_min=self.nu_min, alpha_min=self.alpha_min, beta_min=self.beta_min,
                   unc_max=self.unc_max)
+        if self.mean_layer not in MEAN_LAYERS:
+            raise ValueError(f"HeadSettings.mean_layer: one of {MEAN_LAYERS}, got {self.mean_layer!r}")
         if self.alpha_min <= 1.0:
             raise ValueError(f"HeadSettings.alpha_min must be > 1 (the NIG variance needs alpha - 1 > 0), "
                              f"got {self.alpha_min}")
@@ -185,6 +190,16 @@ class ExpertsSettings:
 
 
 @dataclass(frozen=True)
+class BayesSettings:
+    """The Bayesian layers (heads.mean_layer "bayes", tower kind "bayes_mlp"); prior N(0, prior_sd^2) per weight."""
+    prior_sd: float = 1.0
+    init_sd: float = 1e-3             # the posterior sd at the start of training
+
+    def __post_init__(self):
+        _positive("BayesSettings", prior_sd=self.prior_sd, init_sd=self.init_sd)
+
+
+@dataclass(frozen=True)
 class ModularSettings:
     """The whole modular model."""
     stem: StemSettings = field(default_factory=StemSettings)
@@ -195,6 +210,7 @@ class ModularSettings:
     router: RouterSettings = field(default_factory=RouterSettings)
     experts: ExpertsSettings = field(default_factory=ExpertsSettings)
     trunk_objective: TrunkObjectiveSettings = field(default_factory=TrunkObjectiveSettings)
+    bayes: BayesSettings = field(default_factory=BayesSettings)
 
     @classmethod
     def from_dict(cls, d: dict, *, strict: bool = True) -> "ModularSettings":
