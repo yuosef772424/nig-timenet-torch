@@ -66,8 +66,13 @@ def test_boundary_members():
     assert set(model.head_modules()) == set(TARGET_COLUMNS) and float(model.regularization_loss()) == 0.0
 
 
+def test_ordered_means_are_off_by_default_and_on_by_setting():
+    assert not build_modular(T, F, preset=("tiny",)).heads.mean.ordered
+    assert build_modular(T, F, preset=("tiny",), overrides={"heads.ordered_means": True}).heads.mean.ordered
+
+
 def test_ordered_means_and_label_scale():
-    model, x, _ = fitted("tiny")
+    model, x, _ = fitted("tiny", **{"overrides": {"heads.ordered_means": True}})
     model.eval()
     out = model(x)
     assert bool((out["y_high"] >= out["y_close"]).all() and (out["y_close"] >= out["y_low"]).all())

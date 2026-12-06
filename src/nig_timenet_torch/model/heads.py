@@ -8,7 +8,8 @@ PITFALLS: nig_regression is registered with no forward (the builder needs all th
           a classification kind's forward returns PROBABILITIES under a key named ``..._class_logits``. Builders and
           architectures assemble output dicts ONLY through nig_outputs / class_outputs / aux_outputs (rule G1). The
           auxiliary kinds (side_payoff, upper_quantile; owner 2026-11-19) read the SAME label as the NIG head of
-          their target; their outputs are in price-return (side_payoff) or log-return (upper_quantile) units.
+          their target; their outputs are in price-return (side_payoff) or log-return (upper_quantile) units. The
+          `decision` kind (modular model only) outputs 3 raw logits (long, short, flat), width 3, no forward here.
 
 One HEAD_REGISTRY entry per head KIND; its metadata are templates with ``{target}`` that ``head_spec(kind, target)``
 fills into a HeadSpec — the single vocabulary linking a head's output keys, its label key and its loss task type
@@ -169,3 +170,11 @@ HEAD_REGISTRY.register(
     output_keys={"pred": "y_{target}_difficulty", "ridge": "y_{target}_ridge"},
     label_key=REG_LABEL_KEY, task_type="difficulty", label_encoding="continuous", default_weight=1.0,
     eval_role="trunk")
+# owner 2026-12-06 (plan 3.2): the modular model's decision head: 3 raw logits per row, columns (long, short, flat),
+# from its own tower; it never touches mu. No forward here: model/modular/head_parts.py builds it; it is a model
+# option (heads.decision), not an entry of a target's head list, so only the close target names it.
+HEAD_REGISTRY.register(
+    "decision", None, version=1, head_name="{target}_decision",
+    output_keys={"logits": "y_{target}_decision_logits"},
+    label_key=REG_LABEL_KEY, task_type="decision", label_encoding="continuous", default_weight=1.0,
+    eval_role="decision", output_width=3)

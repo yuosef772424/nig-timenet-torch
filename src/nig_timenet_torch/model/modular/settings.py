@@ -2,10 +2,11 @@
 
 PURPOSE: Strict frozen settings of the modular model: one dataclass per section (stem, trunk, towers, heads); unknown
     keys raise, the tree round-trips through JSON, dotted-key updates.
-TAGS: modular model, settings, frozen dataclass, dotted keys, towers, trunk gradient, round trip, strict
+TAGS: modular model, settings, frozen dataclass, dotted keys, towers, split per target, decision, round trip
 PITFALLS: kind names are checked when the stage is built (registries), not here; `trunk_grad` 0.0 means the tower's
-    loss never reaches stem / trunk (defaults: uncertainty and confidence 0.0); changing a default is a decision
-    (docs/decisions), pinned by tests/pins/defaults.json.
+    loss never reaches stem / trunk (defaults: uncertainty, confidence and decision 0.0); towers.split per_target with
+    heads.ordered_means raises (ModularSettings); changing a default is a decision (docs/decisions), pinned by
+    tests/pins/defaults.json.
 
 Same shape as `data.settings.DataSettings`: ``ModularSettings.updated({"towers.mean.width": 64})``, ``to_dict`` /
 ``from_dict`` through `core.config`. Every field is read by the stage that builds from it (rule G4).
@@ -21,10 +22,12 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS"]
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS"]
 
 MEAN_LAYERS = ("linear", "bayes")
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
+TOWER_SPLITS = ("shared", "per_target")
+OBJECTIVE_READS = ("h", "h.moe")
 
 
 def _tuple(value: Any) -> Any:
@@ -99,11 +102,20 @@ def _own_loss_tower() -> TowerSettings:
 
 @dataclass(frozen=True)
 class TowersSettings:
-    """The four towers. Uncertainty and confidence learn in their own layers without pushing the trunk."""
+    """The four towers (+ the decision tower when heads.decision). Uncertainty, confidence and decision learn in their
+    own layers without pushing the trunk. ``split``: "shared" = one tower per group (today); "per_target" = one tower
+    per group AND target (``towers.<group>.<target>``, each built from the group's settings), so the heads of a
+    target read only that target's towers and no loss of one target reaches another target's parameters."""
     mean: TowerSettings = field(default_factory=TowerSettings)
     uncertainty: TowerSettings = field(default_factory=_own_loss_tower)
     confidence: TowerSettings = field(default_factory=_own_loss_tower)
     classification: TowerSettings = field(default_factory=TowerSettings)
+    decision: TowerSettings = field(default_factory=_own_loss_tower)   # built only when heads.decision
+    split: str = "shared"             # one of TOWER_SPLITS
+
+    def __post_init__(self):
+        if self.split not in TOWER_SPLITS:
+            raise ValueError(f"TowersSettings.split: one of {TOWER_SPLITS}, got {self.split!r}")
 
 
 @dataclass(frozen=True)
@@ -111,7 +123,9 @@ class HeadSettings:
     """What the heads emit and the NIG parametrisation."""
     targets: tuple[str, ...] = tuple(TARGET_COLUMNS)
     classification: bool = True       # a binary classification head per target
-    ordered_means: bool = True        # mu_high = mu_close + softplus, mu_low = mu_close - softplus (all 3 targets only)
+    ordered_means: bool = False       # mu_high = mu_close + softplus, mu_low = mu_close - softplus (all 3 targets
+    #                                   only; it inverted the close mean on real data, mx-real-4h-001, H10)
+    decision: bool = False            # a decision head: 3 logits per row (long, short, flat) from its own tower
     nu_min: float = 0.1
     alpha_min: float = 2.0
     beta_min: float = 0.01
@@ -145,9 +159,12 @@ class TrunkObjectiveSettings:
     width: int = 32                   # hidden width of the difficulty head
     ridge_l2: float = 1.0             # ridge penalty on the standardised window (the intercept is free)
     eps: float = 1e-4                 # inside the log of the difficulty target (label units)
+    reads_h: str = "h"                # the Flow entry the objective's head reads: "h" (trunk) or "h.moe" (experts on)
 
     def __post_init__(self):
         _positive("TrunkObjectiveSettings", width=self.width, ridge_l2=self.ridge_l2, eps=self.eps)
+        if self.reads_h not in OBJECTIVE_READS:
+            raise ValueError(f"TrunkObjectiveSettings.reads_h: one of {OBJECTIVE_READS}, got {self.reads_h!r}")
         if self.target not in TARGET_COLUMNS:
             raise ValueError(f"TrunkObjectiveSettings.target: one of {TARGET_COLUMNS}, got {self.target!r}")
 
@@ -220,6 +237,12 @@ class ModularSettings:
     experts: ExpertsSettings = field(default_factory=ExpertsSettings)
     trunk_objective: TrunkObjectiveSettings = field(default_factory=TrunkObjectiveSettings)
     bayes: BayesSettings = field(default_factory=BayesSettings)
+
+    def __post_init__(self):
+        if self.towers.split == "per_target" and self.heads.ordered_means:
+            raise ValueError("towers.split 'per_target' with heads.ordered_means: the ordering (high >= close >= low) "
+                             "couples the targets' means, so no target would own its parameters; set "
+                             "heads.ordered_means False")
 
     @classmethod
     def from_dict(cls, d: dict, *, strict: bool = True) -> "ModularSettings":
