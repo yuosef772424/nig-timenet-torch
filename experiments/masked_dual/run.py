@@ -316,6 +316,7 @@ def main():
             r = run_one(data, meta, s, a.epochs, det, log=print if s == 0 and name == "detach" else None, d=a.d, layers=a.layers)
             print(f"   test dNLL={r['test']['dnll']:+.4f} IC={r['test']['ic']:+.4f} rec_mse={r['rec']['test_masked_mse']:.3f} ({r['secs']:.0f}s)", flush=True)
             res["runs"][name].append(r)
+            Path(a.out).write_text(json.dumps(res, indent=1, default=float))   # incremental: a recycled runtime loses at most one seed
     Path(a.out).write_text(json.dumps(res, indent=1, default=float))
 
 
