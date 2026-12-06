@@ -37,3 +37,11 @@ ran 400000 on an L4: R0 is re-run here on the same budget), batch 512, lr 3e-4, 
   difference larger than twice the seed spread. Kept as a switch either way (off by default, rule B1).
 - **Profit:** an arm's book beats every day-metric baseline on the pooled days with a CI that excludes 0, on both
   seeds. A failed arm gets the C7 reading before the next arm.
+
+## Amendment (owner 2026-12-06, before any arm started): one fold, two seeds
+The owner asked for one fold with two seeds (time). Every arm runs fold 0 only (`max_folds 1`: train the first 1095
+days, test the next 180), seeds 0 and 1; everything else as above. With one fold the fold-count rules cannot be
+applied; they become, on this fold: **not worse** = R1's close rank IC not below R0's by more than twice R0's seed
+spread; **a stage helps** = R2 / R3 above R1 on both seeds by more than twice R1's seed spread; **profit** as above on
+the fold's test days. One fold is one market period: every outcome is a look (C5), not a result, and the 7-fold
+walk-forward stays the test that decides.
