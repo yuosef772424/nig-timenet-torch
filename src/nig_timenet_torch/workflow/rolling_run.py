@@ -193,6 +193,8 @@ def run_rolling(settings: RunSettings, rolling: RollingSettings, out, *, on_epoc
                "test_start": str(fold.test_start), "test_end": str(fold.test_end),
                "best_epoch": run.result.best_epoch, "epochs_done": run.result.epochs_done,
                "metrics": _scalars(report)}
+        if "router_stats_test" in run.extra:           # a model with routed experts: the routing of the test rows
+            row["router_stats"] = run.extra["router_stats_test"]
         run_common.write_json(run.out / "fold_row.json", row)
         rows.append(row)
         if on_fold is not None:

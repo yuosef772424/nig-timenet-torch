@@ -50,6 +50,8 @@ def test_the_run_record_holds_the_router_stats(e5_run):
     stats = rec["router_stats"]
     assert len(stats["load"]) == 4 and len(stats["bias"]) == 4 and stats["gate_entropy"] >= 0
     assert stats["rows"] == run.extra["health_rows"] and not run.trainer.model.training   # eval forwards only
+    test = rec["router_stats_test"]                  # test_step: every test row (a rolling fold row carries it too)
+    assert test["rows"] == len(run.idx["test"]) and abs(sum(test["row_share"]) - 1) < 1e-6
 
 
 def test_group_reading_on_the_trained_run_has_every_regime_and_the_pooled_row(e5_run):

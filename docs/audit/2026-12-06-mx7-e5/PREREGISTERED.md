@@ -35,3 +35,11 @@ Run: `split.cross_section` true, cpu, the run defaults otherwise (epochs, early 
   A0, AND its worse-regime ratio is above A0's on both seeds.
 - **Refuted for this set:** no expert arm above A0 on both seeds. The failure reading (C7) follows before the next
   arm: per-regime IC, the router's MI with the regime, what the shared expert / trunk alone reads.
+
+## Round 2 (amendment, written after the round-1 reading `docs/results/mx7-e5-001.md`, before any round-2 number)
+Round 1 stopped after A0: it failed on both seeds (C7 reading first). Round 2 runs every arm with the panel recipe
+(H1 of that reading): presets `small`, `relative` + the arm's own preset; `train.cross_section_loss rank_ic`,
+`train.selection_metric val_rank_ic_reg`, `train.epochs 8`, `train.early_stop.patience 3`; otherwise as above. Arms
+A0r (no experts), A1r (`fixed3`), A2r (`moe2`), A3r (`moe4`), A4r (`moe4_dense`), seeds 0 and 1, same artifact. The
+metrics and the accept rules above are unchanged (A0r takes A0's place). Also reported: share of rows predicted up
+(H3 refuted if A0r > 0.70).

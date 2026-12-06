@@ -4,7 +4,8 @@ TAGS: health step, test step, stage report, target report, test report json, val
 PITFALLS: the test split is read only by ``test_step``, never for training or selection; a cross-section model
     gets whole timestamps in the health subsample (C-01 / C-02); both steps need a trained (or restored) Run;
     ``run.extra['router_stats']`` = the router diagnostics over ALL batches of the health step's validation
-    subsample (eval mode only; models with ``router_stats(accumulated=)``).
+    subsample (eval mode only; models with ``router_stats(accumulated=)``), ``router_stats_test`` = the same over
+    every test row (test_step; a rolling fold row carries it as ``router_stats``).
 """
 
 import shutil
@@ -23,9 +24,19 @@ from nig_timenet_torch.workflow.health_report import REPORT_JSON, REPORT_MD, Hea
 from nig_timenet_torch.workflow.prediction_table import predict_table, table_meta
 from nig_timenet_torch.workflow.run_state import Run, need
 
-__all__ = ["health_step", "stage_report", "test_step", "TEST_REPORT"]
+__all__ = ["routed", "health_step", "stage_report", "test_step", "TEST_REPORT"]
 
 TEST_REPORT = "test_report.json"
+
+
+def routed(model, predict):
+    """(``predict()``, the router stats over every eval forward it made): {} for a model without routed experts
+    (the modular model's ``reset_router_stats`` / ``router_stats(accumulated=True)``; other architectures have none)."""
+    reset, stats = getattr(model, "reset_router_stats", None), getattr(model, "router_stats", None)
+    if reset is not None:
+        reset()
+    out = predict()
+    return out, (stats(accumulated=True) if stats is not None else {})
 
 
 def health_step(run: Run) -> Run:
@@ -42,13 +53,10 @@ def health_step(run: Run) -> Run:
     xs = run.x["val"][torch.as_tensor(pick)].to(dev)
     meta = table_meta(ds, idx, stage="val", fold=0, train_end=run.bounds[0])
     model = run.trainer.model
-    reset = getattr(model, "reset_router_stats", None)     # a model with routed experts (modular)
-    if reset is not None:
-        reset()
-    table = predict_table(model, xs, meta, run.ident, groups=row_groups(xs).cpu() if grouped else None)
-    stats = getattr(model, "router_stats", None)
-    if stats is not None and stats(accumulated=True):
-        run.extra["router_stats"] = stats(accumulated=True)    # all batches of the validation subsample just predicted
+    table, stats = routed(model, lambda: predict_table(model, xs, meta, run.ident,
+                                                       groups=row_groups(xs).cpu() if grouped else None))
+    if stats:
+        run.extra["router_stats"] = stats             # all batches of the validation subsample just predicted
     lc, codec = np.asarray(ds["last_candles"]), run_common.codec_state(ds)
     probe_target = "close" if "close" in run.targets else run.targets[0]
     labels = {k: v[torch.as_tensor(pick)].numpy() for k, v in run.y["val"].items()}
@@ -78,8 +86,10 @@ def test_step(run: Run) -> dict:
     for training or selection. The test table is kept in ``run.extra['tables']`` for the battery."""
     if not len(run.idx["test"]):
         raise ValueError("the split has no test rows")
-    table = run.table("test")
+    table, stats = routed(run.trainer.model, lambda: run.table("test"))
     run.extra.setdefault("tables", {})["test"] = table
+    if stats:
+        run.extra["router_stats_test"] = stats        # the routing of every test row (load, entropy, row share)
     rep = stage_report(run, "test", table)
     if run.out is not None:
         run_common.write_json(run.out / TEST_REPORT, rep)
