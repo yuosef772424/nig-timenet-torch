@@ -202,6 +202,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `model/label_scale.py` | LABEL_SCALES, the registered NIG head scale component (B-052, FX2): ``fixed`` (the nig_scale override or none) or ``train_std`` (fit on the TRAINING labels: s = mean std of the NIG labels, stored as a model buffer). | label scale, nig scale, beta floor, b-052, learned state, fit on train, registry, model buffer |
 | `model/layers.py` | The layer classes of NIG-TimeNet v2 (instance norm, symlog, decomposition, patch embedding, relative GQA attention, transformer block, pooling, FiLM, gated fusion, Keras-style GRU) with TF-identical numerics. | layers, instance norm, stats mode, symlog, attention, transformer block, gru, film, keras port |
 | `model/modular/assembly.py` | ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ trunk objective) built from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow. | modular model, assembly, stages, flow, build pass, describe, boundary contract, architecture |
+| `model/modular/bayes.py` | BayesLinear, a linear layer with a mean-field Gaussian posterior on its weights (Bayes by Backprop with the local reparameterisation trick), its closed-form KL and an exact Gaussian predictive; the bayes_mlp tower body. | bayesian, bayes linear, variational, kl divergence, local reparameterisation, predictive variance, epistemic |
 | `model/modular/experts.py` | Routers (softmax_topk with selection-only load-balancing bias, fixed_regime terciles) and the stacked-weight expert block of the modular model; build_expert_stages gives the regime, router and experts stages. | experts, router, mixture of experts, top-k, load balancing bias, z-loss, stacked weights, modular model |
 | `model/modular/flow.py` | The one container every stage of the modular model reads from and writes to, like Bars in the data processor; a missing name raises naming the requesting stage. | flow, named tensors, stages, modular model, probe points |
 | `model/modular/head_parts.py` | The heads of the modular model: MeanHead (ordered means), EvidenceHead per target (nu, alpha, beta), ConfidenceHead2, ClassHead; Heads assembles the HEAD_REGISTRY-named output dict from the tower outputs. | heads, nig, evidence head, mean head, confidence head, class head, label scale, output dict |
@@ -323,7 +324,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
 | target_raw | `TARGET_RAW` | `data/targets.py` | `entry_range`, `magnitude`, `return`, `return_close`, `scaled`, `volnorm`, `window_scale` |
 | task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `difficulty`, `evidential`, `pinball`, `regression`, `side_payoff` |
-| tower | `TOWERS` | `model/modular/registry.py` | `identity`, `mlp` |
+| tower | `TOWERS` | `model/modular/registry.py` | `bayes_mlp`, `identity`, `mlp` |
 | trainer | `TRAINERS` | `experiment/trainers.py` | `dry_run`, `torch` |
 | trunk | `TRUNKS` | `model/modular/registry.py` | `gru`, `mlp`, `transformer` |
 | trunk_objective | `TRUNK_OBJECTIVES` | `model/modular/registry.py` | `difficulty`, `none` |

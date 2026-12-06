@@ -16,7 +16,7 @@ __all__ = ["STEMS", "TRUNKS", "TOWERS", "TRUNK_OBJECTIVES", "REGIME_INPUTS", "RO
 STEMS = Registry("stem", Contract("stem", required_meta=("doc",)))
 #: fn(settings.TrunkSettings, d_model, n_tokens) -> (module: tokens (B, P, d) -> h (B, d_out), d_out)
 TRUNKS = Registry("trunk", Contract("trunk", required_meta=("doc",)))
-#: fn(settings.TowerSettings, in_width) -> (module: (B, in_width) -> (B, out_width), out_width)
+#: fn(settings.TowerSettings, in_width, settings.BayesSettings) -> (module: (B, in_width) -> (B, out_width), out_width)
 TOWERS = Registry("tower", Contract("tower", required_meta=("doc",)))
 #: fn(settings.TrunkObjectiveSettings, seq_len, n_features, d_h, input_scaler) -> module (x (B, T, F), h (B, d_h) ->
 #: output dict) or None (no stage); ``head_kind``: the HEAD_REGISTRY kind of its outputs (None = no head)
