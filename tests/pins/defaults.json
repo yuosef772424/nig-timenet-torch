@@ -1,5 +1,5 @@
 {
- "fingerprint": "caa13329a2c5ee14",
+ "fingerprint": "e0027aeabf191125",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1572,8 +1572,13 @@
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.path_direction_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.payoff_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.rank_ic_weight": "0.0",
+  "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.target_options": "{}",
+  "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.confidence_calibration": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
+  "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.nig_mean": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
+  "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.nig_uncertainty": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.path_direction": "{'cost_per_side': 0.0008, 'flat_cost': 0.25, 'logits_key': None, 'reward': 0.0, 'threshold': None, 'weights': (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.payoff": "{'bar': 1, 'clip': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None}",
+  "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.rank_ic": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
   "nig_timenet_torch.trainer.objectives.Term(options)": "{}",
   "nig_timenet_torch.trainer.objectives.Term(target)": "None",
   "nig_timenet_torch.trainer.objectives.Term(weight)": "1.0",
@@ -1969,6 +1974,7 @@
   "nig_timenet_torch.workflow.settings.TrainSettings(selection_metric)": "'val_raw_loss'",
   "nig_timenet_torch.workflow.settings.TrainSettings(staged)": "None",
   "nig_timenet_torch.workflow.settings.TrainSettings(steps_per_execution)": "1",
+  "nig_timenet_torch.workflow.settings.TrainSettings(target_options)": "None",
   "nig_timenet_torch.workflow.settings.TrainSettings(time_block_bars)": "1",
   "nig_timenet_torch.workflow.settings.TrainSettings(trace_representative)": "False",
   "nig_timenet_torch.workflow.settings.TrainSettings(uncertainty_weighting)": "True",

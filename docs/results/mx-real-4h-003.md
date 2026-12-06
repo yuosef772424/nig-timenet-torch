@@ -5,11 +5,16 @@ probe (owner 2026-12-06: "the signal is there early and is lost over the epochs"
 look.
 
 Runs:
-- R7-R9: code cc1037a (seed 0) and b5be90b (seed 1, rerun alone after the runtime crash: its first try resumed seed
-  0's checkpoint of another commit and stopped with `ResumeMismatchError`). Same fold, artifact (`/content/art1_path`,
-  path labels K = 5), 100000 rows per split, 8 epochs, as round 3. Outputs: `MyDrive/nig_timenet_runs/modular-rolling-r{7,8,9}-001/out` (seed 0) and `.../out_s1` (seed 1).
+- R7-R9: code cc1037a, seed 0. Same fold, artifact (`/content/art1_path`, path labels K = 5), 100000 rows per
+  split, 8 epochs, as round 3. Outputs: `MyDrive/nig_timenet_runs/modular-rolling-r{7,8,9}-001/out` on the first
+  Colab account.
+- **Seed 1 is not read.** Its first try resumed seed 0's checkpoint of another commit and stopped with
+  `ResumeMismatchError` (the job runs every seed in one process). It was rerun alone at b5be90b and finished
+  (`.../out_s1`), but the runtime was then replaced by one on another Google account, whose Drive does not hold
+  the folders. Every rule below is read on seed 0 only, so none can be accepted (they need both seeds).
 - Epoch probe: `python -m tools.epoch_probe docs/jobs/epoch-probe-p{1..4}.json --seed {0,1}` at b5be90b, fold 0, 12
-  epochs, early stop off. VAL and TEST are read after every epoch, from the EMA copy when there is one. Outputs: `/content/probe/p*/epoch_probe_seed*.json` and `/content/logs/probe-p*-s*.log`.
+  epochs, early stop off. VAL and TEST are read after every epoch, from the EMA copy when there is one. The
+  per-epoch JSONs were on the first runtime's local disk and are lost with it; the numbers below are its printed lines.
 - Fold 0: TRAIN to 2022-07-24, VAL 2022-07 .. 2023-01 (a falling market), TEST 2023-01-12 .. 2023-07-05 (a rising
   market), 23989 TEST rows.
 
@@ -18,22 +23,22 @@ Runs:
 | arm | seed | close / high / low rank IC | trade share (per day) | long share | net per trade, 5-bar hold | hit | win / loss | relative net per trade |
 |---|---|---|---|---|---|---|---|---|
 | R7 payoff + path (return units) | 0 | 0.065 / 0.48 / 0.53 | 0.027 (3.7) | 1.00 | +1.096 % | 0.53 | 1.49 | +0.149 % |
-| R7 | 1 | SEED1_R7 |
 | R8 R7 + relative payoff | 0 | (= R7) | 0.003 (0.4) | 1.00 | +1.191 % | 0.56 | 1.19 | -0.089 % |
-| R8 | 1 | SEED1_R8 |
 | R9 payoff only | 0 | (= R7) | 0.332 (45.8) | 0.91 | +0.097 % | 0.47 | 1.19 | -0.151 % |
-| R9 | 1 | SEED1_R9 |
 
 Always long over the same 5-bar hold: -0.010 % net per trade (hit 0.48). Round trip 0.0016. The three arms of one
 seed have the same close / high / low: the decision branch does not reach the heads or the trunk, so the isolation
 holds again in a real run.
 
-- **H14 (the towers read the last bars): SEED1_H14.** Seed 0: high / low 0.48 / 0.53 against R5's 0.10 / 0.15 and
+- **H14 (the towers read the last bars): holds on seed 0** (seed 1 not read). Seed 0: high / low 0.48 / 0.53 against R5's 0.10 / 0.15 and
   R6's 0.47 / 0.52; close 0.065 against R5's 0.042 and R6's 0.070. H15 is answered with it: the close comes back
   most of the way when the towers read the bars, so the 0.028 loss of R5 had the same cause.
-- **H13 (the decision head trades): SEED1_H13.**
-- **The path term (R7 against R9): SEED1_PATH.** It makes the head selective (2.7 % of rows against 33 %).
-- **Relative against absolute (R8 against R7): SEED1_REL.**
+- **H13 (the decision head trades): holds on seed 0 for R7 and R9** (2.7 % and 33 % of rows, net above 0); R8
+  trades on 0.3 % of rows, below the 1 % floor. But see the placebos below: the net is not skill.
+- **The path term (R7 against R9): holds on seed 0** (+1.10 % against +0.10 % per trade). It makes the head
+  selective (2.7 % of rows against 33 %).
+- **Relative against absolute (R8 against R7): refuted on seed 0 for the relative book** (-0.09 % against
+  +0.15 %); R8 almost stops trading.
 
 ## Round 4: what the decision head learned (the placebos)
 A long book that wins in a rising market must beat the books that need no skill. Same number of rows as the head's
@@ -48,7 +53,6 @@ longs, 5-bar hold, net; "relative" subtracts the timestamp mean of the 5-bar mov
 | bottom 1-day return | +0.905 % | 0.61 | 1.15 | +0.162 % | 0.45 |
 | random rows | +0.025 % | 0.46 | 1.21 | -0.164 % | 0.40 |
 
-SEED1_PLACEBO
 
 - The head's longs have twice the mean sigma (0.035 against 0.017) and a mean 1-day return of +5.7 % (against
   +0.2 %). They concentrate on INJ, OP, APT and FIL.
@@ -82,8 +86,8 @@ TEST close rank IC per epoch (VAL in brackets at epoch 12):
 | P4 | | 1 | 0.064 | 0.069 (7) | 0.066 | 0.065 (VAL 0.067) | 0.002 |
 
 - **The hypothesis holds for the fast large transformer (P2).** Its IC is highest at epochs 1-4 on both seeds and
-  falls by 0.015 by epochs 9-12. VAL falls with it (0.081 to 0.066, 0.073 to 0.057), so early stopping on VAL would
-  keep the early model; with 8 epochs and a min selection, it is the signal that is lost.
+  falls by 0.015 by epochs 9-12. VAL falls with it (0.081 to 0.066, 0.073 to 0.057), so selection on VAL would
+  keep an early epoch; what later epochs add is fit to TRAIN, not signal.
 - **It does not hold for the small gru (P1):** it rises to about 0.07 by epoch 3 and stays there, noisily.
 - **Slow learning + EMA keeps the signal (P3, P4).** P4, the same large transformer as P2 at lr 1e-4 with cosine
   decay and EMA 0.999, starts high (0.067 / 0.063) and holds 0.065-0.070 to epoch 12, with the smallest step between
