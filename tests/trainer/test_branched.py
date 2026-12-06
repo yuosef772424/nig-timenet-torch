@@ -10,6 +10,7 @@ from torch import nn
 from nig_timenet_torch.trainer.branch_audit import BranchIsolationError, branch_audit
 from nig_timenet_torch.trainer.objectives import (
     PATH_KEY,
+    TERM_DEFAULTS,
     Objective,
     Term,
     TermContext,
@@ -214,7 +215,7 @@ def test_path_penalties_follow_the_owner_schedule():
 def test_payoff_is_linear_in_the_move_and_flat_costs_its_price():
     out = {"y_close_decision_logits": torch.tensor([[20.0, 0.0, 0.0], [0.0, 0.0, 20.0]])}
     y = {PATH_KEY: torch.tensor([[0.03, 0.0], [0.03, 0.0]])}
-    term = Term("payoff", None, 1.0, {"flat_cost": 0.0004})
+    term = Term("payoff", None, 1.0, {**TERM_DEFAULTS["payoff"], "flat_cost": 0.0004})
     p = decision_probs(out, term)
     assert p[0, 0] > 0.999 and p[1, 2] > 0.999
     loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))

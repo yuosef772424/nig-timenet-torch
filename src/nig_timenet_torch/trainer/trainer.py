@@ -48,7 +48,7 @@ from nig_timenet_torch.trainer.selection_metric import (
     compute_selection_metric,
 )
 from nig_timenet_torch.trainer.switches import INITS, EmaWeights, apply_init
-from nig_timenet_torch.trainer.targets import resolve_loss, resolve_targets, validate_trainer_config
+from nig_timenet_torch.trainer.targets import LOSS_DEFAULTS, resolve_loss, resolve_targets, validate_trainer_config
 from nig_timenet_torch.trainer.task_weighting import UncertaintyWeightedLoss
 from nig_timenet_torch.trainer.tasks import TASK_REGISTRY
 from nig_timenet_torch.trainer.trace import epoch_trace, epoch_trace_mean
@@ -258,8 +258,8 @@ class Trainer:
         """Resolve the objectives against the model; the per-target switches that mix losses are refused with them
         (Kendall, a loss balancer, the D-032 terms: a rank term is an objective term instead)."""
         mixed = [k for k, bad in (("use_uncertainty_weighting", bool(loss_cfg["use_uncertainty_weighting"])),
-                                  ("balance", loss_cfg["balance"] != "none"),
-                                  ("cross_section", loss_cfg["cross_section"] != "none"),
+                                  ("balance", loss_cfg["balance"] != LOSS_DEFAULTS["balance"]),
+                                  ("cross_section", loss_cfg["cross_section"] != LOSS_DEFAULTS["cross_section"]),
                                   ("direction_balance", float(loss_cfg["direction_balance"]) != 0.0)) if bad]
         if mixed:
             raise ValueError(f"branched training (trainer config 'objectives') refuses the loss switches {mixed}: "

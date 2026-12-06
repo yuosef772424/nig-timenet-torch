@@ -56,7 +56,7 @@ def branch_audit(model, objectives: list[Objective], x, y: dict, ctx: TermContex
                             f"(grad norms {leaks})")
     extra_owner = {}
     for name, norms in extra.items():
-        reached = {owner.get(g) for g, n in norms.items() if n > 0}
+        reached = {owner[g] if g in owner else None for g, n in norms.items() if n > 0}
         if None in reached or len(reached) > 1:
             problems.append(f"extra loss {name!r} reaches the branches of {sorted(map(str, reached))}: an extra loss "
                             "must stay inside one objective's branch")

@@ -218,8 +218,8 @@ class TrainSettings:
         if bad or not self.decision_loss:
             raise ValueError(f"TrainSettings.decision_loss: '+'-joined names of {DECISION_TERMS}, got "
                              f"{self.decision_loss!r}")
-        if self.objectives != "none":
-            mixed = [n for n, on in (("loss_balance", self.loss_balance != "none"),
+        if self.objectives != TrainSettings.objectives:
+            mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
                                      ("direction_balance", self.direction_balance != 0.0),
                                      ("cross_section_loss 'ic'", self.cross_section_loss == "ic"),
                                      ("base_loss_weight", self.base_loss_weight != 1.0)) if on]

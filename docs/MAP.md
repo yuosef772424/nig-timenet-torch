@@ -317,7 +317,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | loss_balance | `LOSS_BALANCERS` | `trainer/loss_balance.py` | `equal_grad_norm`, `none` |
 | model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
 | model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
-| objective_term | `OBJECTIVE_TERMS` | `trainer/objectives.py` | `classification`, `confidence`, `nig_mean`, `nig_uncertainty`, `path_direction`, `payoff`, `rank_ic`, `task` |
+| objective_term | `OBJECTIVE_TERMS` | `trainer/objectives.py` | `class_bce`, `confidence_calibration`, `nig_mean`, `nig_uncertainty`, `own_task`, `path_direction`, `payoff`, `rank_ic` |
 | regime_input | `REGIME_INPUTS` | `model/modular/registry.py` | `market_stats`, `window_stats` |
 | router | `ROUTERS` | `model/modular/registry.py` | `fixed_regime`, `softmax_topk` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |

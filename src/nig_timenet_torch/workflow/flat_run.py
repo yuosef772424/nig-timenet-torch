@@ -170,12 +170,16 @@ def trainer_config(targets, label_smoothing: float, train: TrainSettings | None 
     return cfg
 
 
+#: the cross-section loss that becomes a rank term of each mean objective under branched training
+RANK_CROSS_SECTION = "rank_ic"
+
+
 def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> dict:
     """The trainer config's ``objectives`` section of ``TrainSettings.objectives`` (trainer.objectives); moves the
     mixing switches out of ``loss`` (Kendall off; the rank term of the cross-section loss into each mean objective)."""
     loss["use_uncertainty_weighting"] = False
     rank = 0.0
-    if loss.pop("cross_section", "none") == "rank_ic":
+    if loss.pop("cross_section", TrainSettings.cross_section_loss) == RANK_CROSS_SECTION:
         rank = float(loss.pop("cross_section_weight", 1.0))
     loss.pop("cross_section_weight", None)
     cost = {"cost_per_side": cost_per_side}
