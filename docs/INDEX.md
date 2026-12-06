@@ -177,12 +177,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-85 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+86 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 1
 - entry `panel`: 5
-- entry `rolling`: 72
+- entry `rolling`: 73
 - entry `staged`: 2
 
 ## One-off scripts under docs/

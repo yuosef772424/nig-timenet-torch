@@ -48,7 +48,7 @@ class RidgeBaseline(nn.Module):
         n, sx, sy = 0, torch.zeros(d, dtype=torch.float64), 0.0
         xtx, xty = torch.zeros(d, d, dtype=torch.float64), torch.zeros(d, dtype=torch.float64)
         for i in range(0, x.shape[0], chunk):
-            a = self._flat(x[i:i + chunk]).to(torch.float64).cpu()
+            a = self._flat(x[i:i + chunk].to(self.coef.device)).to(torch.float64).cpu()   # the model's device
             b = y[i:i + chunk].to(torch.float64).cpu()
             n, sx, sy = n + a.shape[0], sx + a.sum(0), sy + float(b.sum())
             xtx += a.T @ a
