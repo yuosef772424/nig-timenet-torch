@@ -94,8 +94,9 @@ def draft_lines(current: dict[str, str], base_eff: dict[str, str], other_eff: di
             continue  # another record of the PR already brings this default to its current value
         cur = current.get(key)
         if key not in base_eff:
+            earlier = other_eff.get(key) if key in other_pr_keys else None   # added by an earlier record of the PR
             if cur is not None:
-                out.append((key, dp.ADDED, cur))
+                out.append((key, earlier if earlier is not None else dp.ADDED, cur))
             continue
         old = other_eff.get(key)
         if cur != old:
