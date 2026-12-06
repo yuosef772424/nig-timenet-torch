@@ -6,7 +6,7 @@ by its own objective, exact audit, per-branch clip; `TrainSettings.objectives` /
 `val_rank_ic_min_reg`), MT4 model part (modular preset `branched`: per-target towers, decision head; ordered means
 off by default), MT5 (path labels, `add_path_labels_artifact`), MT6 decision terms `payoff` / `path_direction`
 (`crps_t` not built: torch has no Student-t CDF). Verified on CPU through the rolling job entry (test table, battery,
-panel report). Not built: MT0 timidity metrics, MT3 speed-ups, MT7 E6, MT8, per-branch early stop. Steps MT0-MT9 are in section 4; section 3.0 is the owner's isolation rule, which overrides 3.1 where they differ.
+panel report); on the real 4 h panel (round 3, `docs/results/mx-real-4h-002.md`) the audit holds, but the decision head is 100 % flat (flat_cost below the mean side penalty: H13) and high / low collapse with the trunk on difficulty only (H14). Not built: MT0 timidity metrics, MT3 speed-ups, MT7 E6, MT8, per-branch early stop. Steps MT0-MT9 are in section 4; section 3.0 is the owner's isolation rule, which overrides 3.1 where they differ.
 It follows the modular model (`docs/plans/2026-12-06-modular-model.md`, N11) and its results:
 - `docs/results/mx-gates-001.md`
 - `docs/results/mx-real-4h-001.md`
