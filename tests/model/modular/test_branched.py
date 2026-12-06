@@ -10,6 +10,7 @@ from nig_timenet_torch.model.architectures import ModelSettings, build_model
 from nig_timenet_torch.model.contract import contract_of
 from nig_timenet_torch.model.modular.assembly import build_modular
 from nig_timenet_torch.model.modular.presets import preset
+from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.trainer.tracker import EarlyStopSettings
 from nig_timenet_torch.trainer.trainer import FitSettings, Trainer
@@ -219,3 +220,28 @@ def test_todays_trainer_trains_the_branched_model_and_ignores_the_decision_outpu
     assert result.epochs_done == 2
     assert all(math.isfinite(v) for h in result.history for k, v in h.items() if k.startswith(("train_", "val_"))
                and isinstance(v, float))
+
+
+# ------------------------------------------------------------------ H14: the towers also read the input's last bars
+
+def test_tail4_adds_a_parameter_free_input_and_keeps_the_isolation():
+    model, x, _ = fitted("tiny", "branched", "tail4")
+    tails = [st.module for st in model._plan if isinstance(st.module, TailInput)]
+    assert len(tails) == 1 and not list(tails[0].parameters())
+    assert not any(k.startswith("tail") for k in model.state_dict())          # the stem's scaler is saved once
+    flow = model.forward_flow(x)
+    assert flow.get("x.tail", "test").shape == (len(x), 4 * F)
+    for target in TARGETS:                                                     # still only its own branch
+        grads = _grads(model, _target_loss(model(x), target))
+        assert not any(_live(g) for n, g in grads.items() if _target_of(n) not in (target,)), target
+
+
+def test_tail4_towers_read_the_last_bars():
+    model, x, _ = fitted("tiny", "branched", "tail4")
+    model.eval()
+    x2 = x.clone()
+    x2[:, -1, :] += 1.0                                       # change only the last bar: the tail sees it directly
+    base, moved = model(x), model(x2)
+    assert not torch.allclose(base["y_close"], moved["y_close"])
+    with pytest.raises(ValueError, match="tail_bars"):
+        build_modular(T, F, preset=("tiny",), overrides={"stem.tail_bars": -1})

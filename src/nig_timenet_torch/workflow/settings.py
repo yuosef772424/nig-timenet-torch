@@ -210,6 +210,10 @@ class TrainSettings:
     # with "branched" and a model with a decision head: its losses, OBJECTIVE_TERMS names joined by "+"
     # ("payoff", "path_direction" (needs the data path labels), "payoff+path_direction")
     decision_loss: str = "payoff"
+    # options of the decision terms, {term: {option: value}} (trainer.objectives TERM_DEFAULTS; "weight" sets the
+    # term's weight); None = the defaults. Round 3 (docs/results/mx-real-4h-002.md) showed the defaults make flat
+    # optimal: e.g. {"payoff": {"bar": 5, "flat_cost": 0.0}, "path_direction": {"scale": 0.0134, "flat_cost": 0.0}}
+    decision_options: dict | None = None
 
     def __post_init__(self):
         if self.objectives not in OBJECTIVE_MODES:
@@ -218,6 +222,11 @@ class TrainSettings:
         if bad or not self.decision_loss:
             raise ValueError(f"TrainSettings.decision_loss: '+'-joined names of {DECISION_TERMS}, got "
                              f"{self.decision_loss!r}")
+        if self.decision_options is not None:
+            extra = [k for k in self.decision_options if k not in self.decision_loss.split("+")]
+            if extra or not all(isinstance(v, dict) for v in self.decision_options.values()):
+                raise ValueError(f"TrainSettings.decision_options: {{term of decision_loss: {{option: value}}}}, got "
+                                 f"{self.decision_options!r}")
         if self.objectives != TrainSettings.objectives:
             mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
                                      ("direction_balance", self.direction_balance != 0.0),

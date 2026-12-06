@@ -15,10 +15,13 @@ stays inside its branch (docs/plans/2026-12-06-modular-trainer.md section 3.0).
 
 Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (long, short, flat); p = softmax.
 - ``payoff``: -(p_long (r - 2c) + p_short (-r - 2c) - p_flat flat_cost), r = path_close[:, bar - 1] clipped to
-  +-``clip``: linear in the move, so a wrong call costs its size, not its square (no shrinking toward "say nothing").
+  +-``clip``: linear in the move, so a wrong call costs its size, not its square (no shrinking toward "say nothing");
+  ``relative`` true: r minus its timestamp mean in the batch (a market-neutral payoff; needs whole timestamps).
 - ``path_direction``: p_long w(k_long) + p_short w(k_short) + p_flat flat_cost, k_side = the first bar 1..K whose
   close is on the side's right side of the entry by more than ``threshold`` (default the round trip 2c), w = the
-  owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|.
+  owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
+  ``scale`` multiplies every penalty and flat_cost (scale ~ the mean |move| puts the term on payoff's return units).
+  Round 3 (docs/results/mx-real-4h-002.md): flat_cost 0.25 below the mean side penalty 0.41 makes flat optimal.
 """
 
 import math
@@ -49,9 +52,9 @@ DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
 #: every option of a decision term and its default (filled into Term.options once, by ``with_term_defaults``)
 TERM_DEFAULTS = {
     "payoff": {"logits_key": None, "bar": 1, "clip": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
-               "flat_cost": DEFAULT_COST_PER_SIDE / 2},
+               "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False},
     "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
-                       "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0},
+                       "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0, "scale": 1.0},
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
@@ -164,10 +167,23 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
     clip = term.options["clip"]
     if clip is not None:
         r = r.clamp(-float(clip), float(clip))
+    if term.options["relative"]:
+        if ctx.groups is None:
+            raise ValueError("payoff relative=True needs whole-timestamp batches (SplitSettings.cross_section)")
+        r = r - _group_mean(r, ctx.groups)
     rt = 2.0 * _cost(term)
     flat = float(term.options["flat_cost"])
     pay = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt) - p[:, 2] * flat
     return -pay.mean(), {"share_flat": p[:, 2].mean().detach(), "mean_pay": pay.mean().detach()}
+
+
+def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
+    """Per row: the mean of ``v`` over the rows of its group."""
+    _, inv = torch.unique(groups.reshape(-1), return_inverse=True)
+    n = int(inv.max()) + 1
+    tot = torch.zeros(n, dtype=v.dtype, device=v.device).index_add_(0, inv, v)
+    cnt = torch.zeros(n, dtype=v.dtype, device=v.device).index_add_(0, inv, torch.ones_like(v))
+    return (tot / cnt)[inv]
 
 
 def path_penalties(path: torch.Tensor, weights, threshold: float, reward: float = 0.0
@@ -197,7 +213,7 @@ def _path_direction(outputs, y, term: Term, ctx: TermContext):
     threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
     pen_long, pen_short = path_penalties(path, o["weights"], threshold, float(o["reward"]))
     flat = float(o["flat_cost"])
-    per = p[:, 0] * pen_long + p[:, 1] * pen_short + p[:, 2] * flat
+    per = (p[:, 0] * pen_long + p[:, 1] * pen_short + p[:, 2] * flat) * float(o["scale"])
     return per.mean(), {"share_flat": p[:, 2].mean().detach(), "share_long": p[:, 0].mean().detach()}
 
 
@@ -214,10 +230,11 @@ OBJECTIVE_TERMS.register("rank_ic", _rank_term, version=1, needs_target=True, op
 OBJECTIVE_TERMS.register("own_task", _task, version=1, needs_target=True, options=(),
                          doc="the target's own TASK_REGISTRY loss (trunk difficulty, auxiliary heads)")
 OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
-                         options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost"),
+                         options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative"),
                          doc="the decision's expected payoff net of the round trip (linear in the move)")
 OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
-                         options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward"),
+                         options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",
+                                  "scale"),
                          doc="the owner's path-aware direction loss: the later the price comes back, the larger")
 
 

@@ -187,9 +187,11 @@ def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> d
         rank = float(loss.pop("cross_section_weight", 1.0))
     loss.pop("cross_section_weight", None)
     cost = {"cost_per_side": cost_per_side}
+    given = t.decision_options or {}
+    terms = t.decision_loss.split("+")
     return {"preset": t.objectives, "options": {
-        "rank_ic_weight": rank, "decision": dict.fromkeys(t.decision_loss.split("+"), 1.0),
-        "payoff_options": cost, "path_direction_options": cost}}
+        "rank_ic_weight": rank, "decision": dict.fromkeys(terms, 1.0),
+        **{f"{k}_options": {**cost, **(given[k] if k in given else {})} for k in ("payoff", "path_direction")}}}
 
 
 def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int, n_features: int,

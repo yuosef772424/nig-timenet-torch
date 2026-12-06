@@ -77,3 +77,21 @@ and recipe as R4 except where named; selection `val_rank_ic_min_reg` for both (H
 - **Accept (a look, C5):** R5 "keeps the reading" if its close rank IC is not below R6's by more than twice R6's seed
   spread; the decision head "trades" if its flat share is below 0.9 and its net day mean is above always_long's on
   both seeds. Either outcome is read with rule C7 before the next arm.
+
+## Round 4 (written after round 3 was read, before R7-R9 ran): H13 + H14 (owner 2026-12-06: "start H13 and H14 together")
+Same fold, seeds 0 / 1, artifact and budget as round 3; every arm is R5 plus the modular preset `tail4` (each tower
+also reads the last 4 bars of the scaled input, beside the detached h: H14). Only the decision loss differs:
+- **R7:** `payoff` at bar 5 (a 20 h hold, flat 0) + `path_direction` in return units (`scale` 0.0134 = the mean |r1|
+  of the artifact, flat 0).
+- **R8:** R7 with `payoff.relative` true (the bar-5 move minus its timestamp mean: market-neutral).
+- **R9:** R7 without `path_direction`.
+Readings (TEST, per seed):
+1. H14: close / high / low rank IC of R7 against R5 (0.042, 0.10, 0.15) and R6 (0.070, 0.47, 0.52).
+2. H13: the decision book per arm: trades per day, long share, net per trade over the 5-bar hold (round trip 0.0016),
+   hit, win / loss ratio. Compared with always_long over the same hold and with the round-3 tail books (R6 top 1 %
+   |mu|, which flipped sign between seeds).
+- **Accept (a look):**
+  - H14 holds if R7's high and low rank IC are at least 0.35 on both seeds, and its close is not below R5's.
+  - H13 holds for an arm if it trades on 1-30 % of rows and its net per trade is above 0 on BOTH seeds.
+  - The path term helps if R7 beats R9 on net per trade on both seeds.
+  - Relative beats absolute if R8 beats R7 on both seeds.

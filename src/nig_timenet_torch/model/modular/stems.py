@@ -18,7 +18,7 @@ from nig_timenet_torch.model.modular.registry import STEMS
 from nig_timenet_torch.model.modular.settings import StemSettings
 from nig_timenet_torch.model.scalers import INPUT_SCALERS
 
-__all__ = ["PatchLinearStem", "LinearStem"]
+__all__ = ["PatchLinearStem", "LinearStem", "TailInput"]
 
 
 def _input_scaler(s: StemSettings, n_features: int) -> nn.Module | None:
@@ -58,6 +58,25 @@ class _Stem(nn.Module):
         if self.cross_input is not None:
             x = self.cross_input(x, group)
         return self.drop(self.embed(self.tokens(x)) + self.pos)
+
+
+class TailInput(nn.Module):
+    """x (B, T, F) [, group] -> (B, bars * channels): the last ``bars`` bars after the stem's own scaler and cross
+    input. No parameters; the stem is held unregistered, so its scaler is fitted, moved and saved once (by the stem)."""
+
+    def __init__(self, stem: _Stem, bars: int, n_features: int, s: StemSettings):
+        super().__init__()
+        self.__dict__["_stem"] = stem
+        self.bars = bars
+        self.width = bars * _width(s, n_features)
+
+    def forward(self, x: torch.Tensor, group: torch.Tensor | None = None) -> torch.Tensor:
+        stem = self.__dict__["_stem"]
+        if stem.input_scaler is not None:
+            x = stem.input_scaler(x)
+        if stem.cross_input is not None:
+            x = stem.cross_input(x, group)
+        return x[:, -self.bars:, :].reshape(len(x), -1)
 
 
 class PatchLinearStem(_Stem):

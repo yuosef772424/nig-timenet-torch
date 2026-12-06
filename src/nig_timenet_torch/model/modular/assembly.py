@@ -37,6 +37,7 @@ from nig_timenet_torch.model.modular.head_parts import DecisionHead, Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
 from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TRUNKS
 from nig_timenet_torch.model.modular.settings import ModularSettings
+from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.modular.towers import build_tower
 
 __all__ = ["ModularModel", "build_modular", "Stage"]
@@ -80,6 +81,10 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     ports["h"] = (2, d_h)
     plan = [Stage("stem", cfg.stem.kind, ("x", "group") if stem.reads_group else ("x",), ("tokens",), stem),
             Stage("trunk", cfg.trunk.kind, ("tokens",), ("h",), trunk)]
+    if cfg.stem.tail_bars:
+        tail = TailInput(stem, cfg.stem.tail_bars, n_features, cfg.stem)
+        ports["x.tail"] = (2, tail.width)
+        plan.append(Stage("tail", "tail", ("x", "group") if stem.reads_group else ("x",), ("x.tail",), tail))
     plan += [Stage(*a) for a in experts.build_expert_stages(cfg, n_features, stem.input_scaler, d_h, ports)]
     t = cfg.towers
     wanted = {"mean": t.mean, "uncertainty": t.uncertainty, "confidence": t.confidence}   # Heads.forward's order

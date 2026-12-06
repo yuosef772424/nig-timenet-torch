@@ -220,3 +220,44 @@ def test_payoff_is_linear_in_the_move_and_flat_costs_its_price():
     assert p[0, 0] > 0.999 and p[1, 2] > 0.999
     loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
     assert loss.item() == pytest.approx(-((0.03 - 0.0016) - 0.0004) / 2, abs=1e-5)
+
+
+# ------------------------------------------------------------------ H13: the decision loss on one scale
+
+def test_payoff_relative_subtracts_the_timestamp_mean_and_needs_groups():
+    out = {"y_close_decision_logits": torch.tensor([[20.0, 0.0, 0.0]] * 4)}          # always long
+    y = {PATH_KEY: torch.tensor([[0.03], [0.01], [0.02], [0.02]])}
+    groups = torch.tensor([0, 0, 1, 1])
+    term = Term("payoff", None, 1.0, {**TERM_DEFAULTS["payoff"], "relative": True, "cost_per_side": 0.0,
+                                      "flat_cost": 0.0})
+    loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}, groups))
+    assert loss.item() == pytest.approx(0.0, abs=1e-6)          # +0.01, -0.01, 0, 0: a long book is market-neutral
+    with pytest.raises(ValueError, match="whole-timestamp"):
+        objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+
+
+def test_path_direction_scale_multiplies_penalty_and_flat():
+    out = {"y_close_decision_logits": torch.tensor([[0.0, 0.0, 20.0], [20.0, 0.0, 0.0]])}
+    y = {PATH_KEY: torch.full((2, 5), -0.01)}                       # a long never comes back: w = 1
+    base = {**TERM_DEFAULTS["path_direction"], "flat_cost": 0.2}
+    one, _ = objective_loss(Objective("d", ("x",), (Term("path_direction", None, 1.0, base),)), out, y,
+                            TermContext({}, {}))
+    scaled, _ = objective_loss(Objective("d", ("x",), (Term("path_direction", None, 1.0, {**base, "scale": 0.01}),)),
+                               out, y, TermContext({}, {}))
+    assert one.item() == pytest.approx((0.2 + 1.0) / 2, abs=1e-4) and scaled.item() == pytest.approx(one.item() * 0.01)
+
+
+def test_decision_options_reach_the_objectives_and_unknown_terms_are_refused():
+    from nig_timenet_torch.workflow.flat_run import branched_objectives
+    from nig_timenet_torch.workflow.settings import TrainSettings
+    t = TrainSettings(objectives="branched", decision_loss="payoff+path_direction",
+                      decision_options={"payoff": {"bar": 5, "flat_cost": 0.0, "relative": True},
+                                        "path_direction": {"scale": 0.0134, "flat_cost": 0.0, "weight": 0.5}})
+    spec = branched_objectives(t, {}, 0.0008)
+    assert spec["options"]["payoff_options"] == {"cost_per_side": 0.0008, "bar": 5, "flat_cost": 0.0,
+                                                 "relative": True}
+    objs = resolve_objectives(spec, ToyBranched(), resolve_targets(_cfg()))
+    terms = {t.kind: t for t in dict((o.name, o) for o in objs)["decision"].terms}
+    assert terms["path_direction"].weight == 0.5 and terms["path_direction"].options["scale"] == 0.0134
+    with pytest.raises(ValueError, match="decision_options"):
+        TrainSettings(objectives="branched", decision_loss="payoff", decision_options={"path_direction": {}})

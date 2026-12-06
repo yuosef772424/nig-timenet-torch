@@ -1,5 +1,5 @@
 {
- "fingerprint": "c5fe63f2317dfc0c",
+ "fingerprint": "caa13329a2c5ee14",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1386,6 +1386,7 @@
   "nig_timenet_torch.model.modular.settings.StemSettings(kind)": "'patch_linear'",
   "nig_timenet_torch.model.modular.settings.StemSettings(patch_len)": "4",
   "nig_timenet_torch.model.modular.settings.StemSettings(patch_stride)": "2",
+  "nig_timenet_torch.model.modular.settings.StemSettings(tail_bars)": "0",
   "nig_timenet_torch.model.modular.settings.TowerSettings(depth)": "1",
   "nig_timenet_torch.model.modular.settings.TowerSettings(dropout)": "0.1",
   "nig_timenet_torch.model.modular.settings.TowerSettings(kind)": "'mlp'",
@@ -1947,6 +1948,7 @@
   "nig_timenet_torch.workflow.settings.TrainSettings(cross_section_weight)": "1.0",
   "nig_timenet_torch.workflow.settings.TrainSettings(day_weights)": "None",
   "nig_timenet_torch.workflow.settings.TrainSettings(decision_loss)": "'payoff'",
+  "nig_timenet_torch.workflow.settings.TrainSettings(decision_options)": "None",
   "nig_timenet_torch.workflow.settings.TrainSettings(device)": "'auto'",
   "nig_timenet_torch.workflow.settings.TrainSettings(direction_balance)": "0.0",
   "nig_timenet_torch.workflow.settings.TrainSettings(early_stop)": "EarlyStopSettings(patience=15, min_delta=0.0001, smoothing='window', window=3, ema_beta=0.7, restore_best_weights=True)",

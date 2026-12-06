@@ -53,12 +53,17 @@ class StemSettings:
     cross_input: str = "none"         # a name of cross_coin.CROSS_INPUTS; "relative": after scaling, every bar of a
     #                                   row becomes [own, own - group mean, z in the group, group mean] over the rows
     #                                   of its timestamp (split.cross_section; without the group channel: zeros)
+    tail_bars: int = 0                # > 0: a stage writes "x.tail" (B, tail_bars * channels), the last bars of the
+    #                                   scaled (and cross-input) window, no parameters: a tower may read it beside h
+    #                                   (H14, docs/results/mx-real-4h-002.md: towers that see only h lose what h drops)
 
     def __post_init__(self):
         INPUT_SCALERS.entry(self.input_scaler)   # an unknown name raises with the known names
         if self.cross_input not in CROSS_INPUTS:
             raise ValueError(f"StemSettings.cross_input: one of {tuple(CROSS_INPUTS)}, got {self.cross_input!r}")
         _positive("StemSettings", d_model=self.d_model, patch_len=self.patch_len, patch_stride=self.patch_stride)
+        if self.tail_bars < 0:
+            raise ValueError(f"StemSettings.tail_bars must be >= 0, got {self.tail_bars}")
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"StemSettings.dropout must be in [0, 1), got {self.dropout}")
 
