@@ -29,6 +29,8 @@ PRESETS = {
     "moe4": {**_MOE, "experts.n_routed": 4, "router.top_k": 2},
     "moe4_dense": {**_MOE, "experts.n_routed": 4, "router.top_k": 4},
     "fixed3": {**_MOE, "experts.n_routed": 3, "router.kind": "fixed_regime"},
+    # the router reads the market window (panel runs), its recent rms first (fixed_regime bins on it)
+    "market": {"regime.kind": "market_stats", "regime.vol_bars": 8},
 }
 
 

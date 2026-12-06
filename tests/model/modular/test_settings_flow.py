@@ -52,7 +52,7 @@ def test_presets_compose_and_unknown_raises():
     with pytest.raises(KeyError, match="unknown preset"):
         preset("nope")
     assert set(PRESETS) == {"small", "coupled", "gru", "difficulty", "tiny", "bayes_last", "bayes_tower",
-                           "moe2", "moe4", "relative",
+                           "moe2", "moe4", "relative", "market",
                            "moe4_dense", "fixed3"}
 
 

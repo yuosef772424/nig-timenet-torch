@@ -22,7 +22,7 @@ TOWERS = Registry("tower", Contract("tower", required_meta=("doc",)))
 #: output dict) or None (no stage); ``head_kind``: the HEAD_REGISTRY kind of its outputs (None = no head)
 TRUNK_OBJECTIVES = Registry("trunk_objective", Contract("trunk_objective", required_meta=("doc", "head_kind")))
 #: fn(settings.RegimeSettings, n_features, scaler) -> (module: x (B, T, F) -> regime (B, width), width)
-REGIME_INPUTS = Registry("regime_input", Contract("regime_input", required_meta=("doc",)))
+REGIME_INPUTS = Registry("regime_input", Contract("regime_input", required_meta=("doc", "reads")))
 #: fn(settings.RouterSettings, n_routed, in_width, regime_module) -> module reading ``meta["reads"]`` (+ h when
 #: read_h) and returning {"gates", "router_logits"}; ``reads`` must lie in the allowlist ``experts.ROUTER_READS``
 ROUTERS = Registry("router", Contract("router", required_meta=("doc", "reads")))

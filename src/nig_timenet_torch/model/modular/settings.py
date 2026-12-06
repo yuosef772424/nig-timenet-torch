@@ -158,11 +158,14 @@ class RegimeSettings:
     kind: str = "window_stats"        # a name of registry.REGIME_INPUTS
     channels: tuple[int, ...] = ()    # feature indices of the scaled input; () = all
     recent_bars: int = 4              # window_stats: the mean over the last this-many bars
+    vol_bars: int = 0                 # the first block: 0 = std over the whole window; k = rms over the last k bars
+    #                                   (the CURRENT regime; on E5 k = 8 tells it best, results mx7-e5-001)
 
     def __post_init__(self):
         object.__setattr__(self, "channels", _tuple(self.channels))
-        if self.recent_bars < 1 or any(c < 0 for c in self.channels):
-            raise ValueError(f"RegimeSettings: recent_bars >= 1 and channels >= 0 are required (got {self})")
+        if self.recent_bars < 1 or self.vol_bars < 0 or any(c < 0 for c in self.channels):
+            raise ValueError(f"RegimeSettings: recent_bars >= 1, vol_bars >= 0 and channels >= 0 are required "
+                             f"(got {self})")
 
 
 @dataclass(frozen=True)

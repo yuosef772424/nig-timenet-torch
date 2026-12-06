@@ -114,7 +114,8 @@ def build(run: Run) -> Run:
     # train-fitted state of the model (input scaler, NIG label scale): TRAIN rows only; a resume / restore then
     # loads the same values from the checkpoint. Empty for a model without such modules.
     x_fit = run.x["train"][..., :-1] if s.split.cross_section else run.x["train"]   # without the timestamp channel
-    run.extra["fitted_scalers"] = fit_scalers(run.trainer.model, x_fit, run.y["train"])
+    groups = run.x["train"][:, -1, -1].round().long() if s.split.cross_section else None   # its timestamp ids
+    run.extra["fitted_scalers"] = fit_scalers(run.trainer.model, x_fit, run.y["train"], groups=groups)
     run.fit_settings = flat_run.fit_settings_of(s)
     run.ident = run_common.run_identity(run.trainer, run.fit_settings, run.ms, run.art, s)
     return run

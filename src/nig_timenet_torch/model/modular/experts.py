@@ -128,8 +128,24 @@ class FixedRegime(_Router):
         self.register_buffer("edges", torch.full((2,), float("nan")))
 
     @torch.no_grad()
-    def fit_from_inputs(self, x_train: torch.Tensor, chunk: int = 20_000) -> dict:
-        stat = torch.cat([self._regime(x_train[i:i + chunk])[:, 0] for i in range(0, x_train.shape[0], chunk)])
+    def fit_from_inputs(self, x_train: torch.Tensor, chunk: int = 20_000, groups: torch.Tensor | None = None) -> dict:
+        """``groups``: the rows' timestamp ids (a regime input that reads the group, market_stats); the chunks then
+        end at group borders so a timestamp's market is computed over all its rows."""
+        n = x_train.shape[0]
+        if "group" not in getattr(self._regime, "reads_flow", ("x",)):
+            stat = torch.cat([self._regime(x_train[i:i + chunk])[:, 0] for i in range(0, n, chunk)])
+        else:
+            if groups is not None and groups.shape[0] != n:
+                raise ValueError(f"fixed_regime: {groups.shape[0]} group ids for {n} rows")
+            borders = ([0, n] if groups is None else
+                       [0, *(torch.nonzero(groups[1:] != groups[:-1]).flatten() + 1).tolist(), n])
+            cuts, last = [0], 0
+            for b in borders[1:]:
+                if b - last >= chunk or b == n:
+                    cuts.append(b)
+                    last = b
+            stat = torch.cat([self._regime(x_train[a:b], None if groups is None else groups[a:b])[:, 0]
+                              for a, b in zip(cuts[:-1], cuts[1:], strict=True)])
         edges = torch.quantile(stat.double().cpu(), torch.tensor([1 / 3, 2 / 3], dtype=torch.float64))
         if not bool(edges[0] < edges[1]):
             raise ValueError(f"fixed_regime: the tercile edges {edges.tolist()} are not increasing (constant channel?)")
@@ -230,6 +246,6 @@ def build_expert_stages(cfg: ModularSettings, n_features: int, scaler: nn.Module
     router = ROUTERS.get(r.kind)(r, e.n_routed, in_width, regime)
     experts = EXPERTS.get("stacked_mlp")(e, h_width)
     ports.update({"regime": (2, width), GATES: (2, e.n_routed), LOGITS: (2, e.n_routed), "h.moe": (2, h_width)})
-    return [("regime", cfg.regime.kind, ("x",), ("regime",), regime),
+    return [("regime", cfg.regime.kind, tuple(REGIME_INPUTS.entry(cfg.regime.kind).meta["reads"]), ("regime",), regime),
             ("router", r.kind, reads, (GATES, LOGITS), router),
             ("experts", "stacked_mlp", ("h", GATES), ("h.moe",), experts)]

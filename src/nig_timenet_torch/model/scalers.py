@@ -12,6 +12,7 @@ and this port trained on the raw values (inputs ~0.03, labels ~0.03), so every u
 (InstanceNorm eps 1e-4, the NIG beta floor 0.01, the softplus offsets of the ordered means) acted on the wrong scale.
 """
 
+import inspect
 import math
 
 import torch
@@ -108,13 +109,15 @@ def label_scale(y_train: dict, label_keys) -> float:
     return math.sqrt(sum(variances) / len(variances))
 
 
-def fit_scalers(model: nn.Module, x_train, y_train: dict) -> dict:
+def fit_scalers(model: nn.Module, x_train, y_train: dict, groups: torch.Tensor | None = None) -> dict:
     """Fit every train-fitted state of ``model`` on the TRAIN rows and return what was fitted (for the run record):
     each InputScaler from ``x_train`` (a tensor; a multi-timeframe model takes {timeframe: tensor}), every module with
     a ``fit_from_inputs(x_train)`` method (the coin slots of model/snapshot.py), every module with a
     ``fit_from_rows(x_train, y_train)`` method (the labels dict as given; the trunk objective's ridge,
     model/modular/objectives.py; called after the input scalers are fitted) and each FittedScale from the
-    regression labels of the model's NIG heads. A model without such modules is left as it is."""
+    regression labels of the model's NIG heads. A model without such modules is left as it is. ``groups``: the rows'
+    timestamp ids of a cross-section run (x_train without that channel); a ``fit_from_inputs`` that takes a
+    ``groups`` keyword gets them (the modular model's market regime, model/modular/regime.py)."""
     from nig_timenet_torch.model.heads import head_spec  # heads imports nothing from here; kept local for clarity
 
     state: dict = {}
@@ -127,7 +130,9 @@ def fit_scalers(model: nn.Module, x_train, y_train: dict) -> dict:
         state[name] = mod.fit(x)
     for name, mod in model.named_modules():   # other input-fitted state (model/snapshot.py CoinSlots)
         if hasattr(mod, "fit_from_inputs"):
-            state[name] = mod.fit_from_inputs(x_train)
+            takes_groups = "groups" in inspect.signature(mod.fit_from_inputs).parameters
+            state[name] = (mod.fit_from_inputs(x_train, groups=groups) if takes_groups
+                           else mod.fit_from_inputs(x_train))
     rows = x_train if not isinstance(x_train, dict) else next(iter(x_train.values()))
     for name, mod in model.named_modules():   # state fitted on (inputs, labels) rows, after the input scalers
         if hasattr(mod, "fit_from_rows"):

@@ -43,3 +43,11 @@ Round 1 stopped after A0: it failed on both seeds (C7 reading first). Round 2 ru
 A0r (no experts), A1r (`fixed3`), A2r (`moe2`), A3r (`moe4`), A4r (`moe4_dense`), seeds 0 and 1, same artifact. The
 metrics and the accept rules above are unchanged (A0r takes A0's place). Also reported: share of rows predicted up
 (H3 refuted if A0r > 0.70).
+
+## Round 3 (amendment, written after the round-2 reading in `docs/results/mx7-e5-001.md`, before any round-3 number)
+H4 of that reading: the router reads the market's recent rms (`market_stats`, `vol_bars 8`, preset `market`). Arms,
+all with the round-2 recipe and `relative`: A0r (reference, re-run on this commit), A1m (`fixed3`, `market`), A3m
+(`moe4`, `market`), A4m (`moe4_dense`, `market`); seeds 0 and 1. Accept rules as above, plus H4's: an expert arm
+"helps" if its regime-1 ratio is above A0r's on both seeds; the router's MI with the true regime is reported. The
+latent-regime bound (0.111 / 0.046, pooled 0.062 on TEST) is the ceiling a reader of the past can reach; a ratio is
+still taken against the true-regime oracle.

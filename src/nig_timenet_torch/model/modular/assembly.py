@@ -120,6 +120,7 @@ class ModularModel(nn.Module):
         self.regime, self.router, self.experts = (by_name[n].module if n in by_name else None
                                                   for n in ("regime", "router", "experts"))
         self._plan = plan
+        self._reads_group = any("group" in st.reads for st in plan)
         self.trunk_objective = by_name["trunk_objective"].module if "trunk_objective" in by_name else None
         self._output_stages = [by_name["heads"]] + ([by_name["trunk_objective"]] if self.trunk_objective else [])
 
@@ -128,8 +129,8 @@ class ModularModel(nn.Module):
         flow = Flow()
         x, group = split_group(x, self.n_features)   # boundary adapter: the cross-section run's timestamp channel
         flow.put("x", x)
-        if self.stem.reads_group:                     # stem.cross_input: the rows' timestamp ids (None = no peers)
-            flow.put("group", group)
+        if self._reads_group:                         # stem.cross_input / market_stats: the rows' timestamp ids
+            flow.put("group", group)                  # (None = no group channel: every row is its own group)
         for st in self._plan:
             out = st.module(*[flow.get(r, st.name) for r in st.reads])
             for k, v in (out.items() if isinstance(out, dict) else [(st.writes[0], out)]):
@@ -218,6 +219,9 @@ class ModularModel(nn.Module):
     def fit_state(self, x_train, y_train: dict) -> dict:
         """The one call a trainer makes before its first step: fit every train-fitted state (scalers.fit_scalers)."""
         from nig_timenet_torch.model.scalers import fit_scalers
+        if isinstance(x_train, torch.Tensor):           # a cross-section input: its timestamp channel is the groups
+            x_train, groups = split_group(x_train, self.n_features)
+            return fit_scalers(self, x_train, y_train, groups=groups)
         return fit_scalers(self, x_train, y_train)
 
     def router_stats(self, accumulated: bool = False) -> dict:
