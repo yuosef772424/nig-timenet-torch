@@ -570,3 +570,16 @@ found on Y365's tables after five readings, so it is confirmed only on models th
 - **Round 18 (H10 / H20, two seeds each, when they finish):** **K holds on a model trained for the hold** if H10's K
   at 10 bars, or H20's K at 20 bars, holds round 6's rule. Read with `ens_filters.py OUT OUT` (a two-seed ensemble).
 - Printed: E and C on the same tables, and every other hold.
+
+## Round 17h (written 2026-12-07 after 17g's W2 part was read, before Y365c trained): K on fresh Y365 seeds
+17g on W2: K at taker did not hold round 6's rule (10 bars +0.238 % [-0.21, +0.70] 6 / 7; 20 bars +0.152 % 3 / 7).
+It did raise the gross per trade as on Y365 (10 bars +0.225 → +0.357 %; 20 bars +0.253 → +0.426 %). The filter's
+mechanism transfers; its level above taker cost is not yet shown off the tables it was found on.
+- **Y365c:** `docs/jobs/modular-rolling-y365c-001.json`, Y365 with seeds 4 / 5. It is trained on the CPU runtime
+  (`readers/run_cpu_job.sh y365c-001`: device cpu, no compile) and read with `ens_filters.py OUT OUT` (a two-seed
+  ensemble).
+- **K holds out of sample** if its K at 10 or 20 bars, taker, holds round 6's rule.
+- **K is adopted as the judged book** only if it holds on Y365c AND on at least one of round 18's arms (17g).
+- Printed:
+  - E at maker, against Y365's avg4 split (a reproduction check of the recipe on new seeds);
+  - the six-seed ensemble (Y365 + Y365c), read once both exist.
