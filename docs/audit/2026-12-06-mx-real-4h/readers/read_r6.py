@@ -8,7 +8,8 @@ move: the market beta that the absolute book ("abs") must beat. "long" / "short"
 (owner 2026-12-07: does the edge live on one side?). From the owner's 1 h model report (2026-12-07): "fill" = the
 book with a maker limit at the entry that fills only if the next bar trades 5 bp through it (the trades that run away
 unfilled are "miss": adverse selection); "unit" = every position size 1 (that report: the edge sat in the volatile rows
-and 1 / sigma sizing did not help).
+and 1 / sigma sizing did not help). "tp05" / "tp10" = the absolute book with a take-profit at 0.5 / 1 x the
+predicted sigma on the bar closes 1..5 (report 2: a TP at 1 ATR); compare with "abs".
 Usage: read_r6.py OUT_DIR [OUT_DIR ...]"""
 import glob
 import os
@@ -34,7 +35,8 @@ def boot_ci(day_vals, n=2000, seed=0):
 for out in sys.argv[1:]:
     for seed in (0, 1):
         rows, pooled = [], {k: [] for k in ("rel", "long", "short", "abs", "risk", "rand", "randA", "no5",
-                                                         "sur", "fill", "miss", "unit")}
+                                                         "sur", "fill", "miss", "unit", "tp05",
+                                                         "tp10")}
         for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}")):
             if not glob.glob(f"{d}/panel_frame_test.parquet"):      # a fold still training
                 continue
@@ -86,6 +88,20 @@ for out in sys.argv[1:]:
                 pooled[name].append(by_day)
                 res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
             fill_rate = np.mean(filled[side != 0])
+            # take-profit (owner's 1 h report 2: a TP at 1 ATR doubled its long trade): exit at the first bar close
+            # 1..5 whose move on the trade's side reaches x * sigma (the predicted 4 h std), else at bar 5; absolute
+            # moves, so it is read against "abs"; on bar closes (no intrabar high / low), so it is conservative
+            path = np.column_stack([fwd(j, k) for k in range(1, 6)])
+            sig = j["sigma"].to_numpy()
+            for x, name in ((0.5, "tp05"), (1.0, "tp10")):
+                hit = side[:, None] * path >= x * sig[:, None]
+                first = np.where(hit.any(1), hit.argmax(1), 4)
+                ret = path[np.arange(len(j)), first]
+                sel = (side != 0) & np.isfinite(ret)
+                pnl = w[sel] * (side[sel] * ret[sel] - RT)
+                by_day = pd.Series(pnl).groupby(days[sel].to_numpy()).sum()
+                pooled[name].append(by_day)
+                res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
             for name, sd, ret in (("rel", side, rel5), ("long", np.where(side > 0, 1.0, 0.0), rel5),
                                   ("short", np.where(side < 0, -1.0, 0.0), rel5), ("abs", side, r5), ("risk", risk, rel5), ("rand", rand, rel5),
                                   ("randA", rand, r5), ("no5", no5, rel5), ("sur", sur, rel5)):
