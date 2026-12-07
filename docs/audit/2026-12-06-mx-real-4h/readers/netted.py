@@ -1,5 +1,5 @@
 """Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin
-and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py A_OUT B_OUT"""
+and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py A_OUT B_OUT [DAYS.parquet]"""
 import glob
 import sys
 
@@ -43,7 +43,7 @@ def marked(j, side, s, k, fk, rel):
     return bar.groupby(day).sum(), net, per
 
 
-def main(a, b):
+def main(a, b, save=None):
     runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
     folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
     key = ["time", "coin"]
@@ -80,9 +80,13 @@ def main(a, b):
           "on the net flow per coin and bar)")
     for k in day:
         line(k, day[k])
+    if save:
+        rows = [pd.DataFrame({"key": k, "fold": f, "day": v.index, "pnl": v.to_numpy()})
+                for k, vs in day.items() for f, v in enumerate(vs)]
+        pd.concat(rows).to_parquet(save)
     for k, (tg, g, net, pt) in tot.items():
         print(f"  check {k:8s} marked / per-trade gross {g / tg:.3f} | turnover netted / per-trade {net / pt:.3f}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

@@ -605,3 +605,17 @@ abs), and the cost is half a round trip x |change of the position|. Read on Y365
   per coin and bar| (entries minus exits). The P&L is marked to market bar by bar (the hedge of the relative book
   marked the same way). Check: the marked gross summed over all days within 3 % of the per-trade gross. The rule
   above is unchanged, judged on the marked netted line.
+
+## Round 17j (written 2026-12-08 00:15 UTC after 17i was read, before this ran): the account curve of the candidate
+17i (v2): netting cuts the turnover to 0.65 / 0.77 / 0.86 of the per-trade book (5 / 10 / 20 bars) but changes no
+taker verdict (Y365 E5 netted +0.55 % [-0.36, +1.48] 7 / 7; W2 K10 +0.27 % [-0.23, +0.83]). Marked to market, the
+day series of the same P&L is noisier than the per-trade series (which puts a k-bar trade on its entry day): Y365 K20
+rel at taker goes from [+0.11, +0.89] to [-0.07, +0.96] netted. The marked series is the account's real day P&L,
+and its days are autocorrelated (positions held over days), so an iid day bootstrap is too narrow for it.
+`readers/netted.py` saves its day series (third argument); `readers/account.py` reads them:
+- For every line: a moving-block bootstrap 90 % CI (blocks of 10 days, within each fold's series, pooled), the max
+  drawdown of the cumulative sum of day P&L (per fold and pooled), the worst calendar month, and days above 0.
+- **K stays the candidate** only if Y365's K, marked and netted at taker, at 10 or 20 bars (rel or abs), keeps a
+  block-bootstrap CI above 0 and >= 5 / 7 folds. Otherwise the candidate is withdrawn until a model raises the base
+  (round 18, Y365c), and the next judged line is the marked netted one.
+- Printed as reference: E5 maker marked (the adopted book), and W2's lines.
