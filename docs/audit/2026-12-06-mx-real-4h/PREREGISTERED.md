@@ -619,3 +619,17 @@ and its days are autocorrelated (positions held over days), so an iid day bootst
   block-bootstrap CI above 0 and >= 5 / 7 folds. Otherwise the candidate is withdrawn until a model raises the base
   (round 18, Y365c), and the next judged line is the marked netted one.
 - Printed as reference: E5 maker marked (the adopted book), and W2's lines.
+
+## Round 17k (written 2026-12-07 23:52 UTC after 17j was read, before this ran): drawdown control on capital
+17j: K10 rel at taker, marked and netted, holds (+0.59 % [block +0.12, +1.21], 6 / 7), but at 1x coin-leg exposure its
+max drawdown (40 %) is close to a year of its return (45 %); the adopted E5 maker book has 54 % against 28 %.
+`readers/combo.py` reads 17j's day series (`days_y365.parquet`), divides each by its mean gross exposure (from
+`netted_y365.txt`), and reads, on Y365:
+- **M (mix):** half E5 rel maker + half K10 rel taker (both marked, netted).
+- **V (volatility target), causal:** a book's day P&L times min(2, s* / s30), where s30 is the standard deviation of
+  its own day P&L over the trailing 30 days (shifted one day) and s* the expanding median of s30 up to that day.
+  Applied to E5 maker, K10 taker and M.
+- **Calmar** = (mean day P&L x 365) / max drawdown of the pooled curve.
+- **M holds** if its Calmar is above both parts' and its block CI is above 0 with >= 5 / 7 folds.
+- **V holds** if it raises the Calmar of at least two of its three books and keeps their block CI above 0.
+- Printed: the day correlation of E5 maker and K10 taker; the same lines on W2 (reference, not judged).
