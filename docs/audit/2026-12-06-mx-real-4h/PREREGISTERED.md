@@ -497,3 +497,15 @@ Reading: `books_side.py OUT OUT rel COST HOLD` with HOLD = the arm's bar (each t
   - gross per trade;
   - the battery (`battery_restore.py`; it reads `mu` at 4 h, so it does not judge the hold).
 - If an arm passes, seeds 2 / 3 run before adoption (round 16's practice).
+
+## Round 17c (written 2026-12-07 before it ran): are split's maker fills adversely selected?
+Round 15b's open question 1 (round 13: on unseen small coins the filled maker orders lost and the missed ones earned).
+Reader: `readers/split_fill.py` on Y365's four seeds, the definition of `read_r6.py`:
+- A split trade **fills** if the next 4 h bar trades 5 bp through the entry (long: fut_low <= -0.0005; short:
+  fut_high >= +0.0005). Otherwise it is a **miss**.
+- The move is the same 5-bar relative move from the entry close, at 0.0004.
+- **The maker assumption holds for split** if the filled trades alone hold round 6's rule (avg4: >= 5 / 7 folds,
+  CI > 0).
+- If they do not, split is tradable only with taker entries, i.e. it is judged at 0.0016 (round 17: it fails there
+  at 5 bars).
+- Printed: fill share, the miss book, the filled trades' gross per trade against split's.
