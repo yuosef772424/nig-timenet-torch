@@ -44,6 +44,7 @@ import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
 from nig_timenet_torch.core.registry import Contract, Registry
+from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.trainer.cross_section_loss import group_correlation, group_ranks
 from nig_timenet_torch.trainer.tasks import (
@@ -236,11 +237,9 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
 
 def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
     """Per row: the mean of ``v`` over the rows of its group."""
-    _, inv = torch.unique(groups.reshape(-1), return_inverse=True)
-    n = int(inv.max()) + 1
-    tot = torch.zeros(n, dtype=v.dtype, device=v.device).index_add_(0, inv, v)
-    cnt = torch.zeros(n, dtype=v.dtype, device=v.device).index_add_(0, inv, torch.ones_like(v))
-    return (tot / cnt)[inv]
+    inv, counts = group_index(groups.reshape(-1))            # no host sync
+    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add_(0, inv, v)
+    return (tot / counts.clamp_min(1).to(v.dtype))[inv]
 
 
 def path_penalties(path: torch.Tensor, weights, threshold: float, reward: float = 0.0

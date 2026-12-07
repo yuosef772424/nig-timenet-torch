@@ -14,6 +14,7 @@ term reads only what a coin does AGAINST its timestamp, the part the day metrics
 
 import torch
 
+from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.trainer.tasks import TASK_REGISTRY
 
 __all__ = ["CROSS_SECTION_LOSSES", "cross_section_loss", "group_correlation", "group_ranks", "MIN_ROWS"]
@@ -22,12 +23,11 @@ MIN_ROWS = 3
 
 
 def _groups(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    _, inv = torch.unique(gid, return_inverse=True)
-    return inv, torch.bincount(inv)
+    return group_index(gid)        # no host sync; counts is zero past the last group
 
 
 def _demean(v: torch.Tensor, inv: torch.Tensor, counts: torch.Tensor) -> torch.Tensor:
-    mean = v.new_zeros(len(counts)).index_add_(0, inv, v) / counts.to(v.dtype)
+    mean = v.new_zeros(len(counts)).index_add_(0, inv, v) / counts.clamp_min(1).to(v.dtype)
     return v - mean[inv]
 
 
@@ -50,10 +50,9 @@ def group_correlation(a: torch.Tensor, b: torch.Tensor, gid: torch.Tensor) -> to
     da, db = _demean(a, inv, counts), _demean(b, inv, counts)
     zeros = a.new_zeros(len(counts))
     cov, va, vb = (zeros.clone().index_add_(0, inv, v) for v in (da * db, da * da, db * db))
-    ok = (counts >= MIN_ROWS) & (vb > 0)
-    if not bool(ok.any()):
-        return a.sum() * 0.0
-    return (cov[ok] / torch.sqrt(va[ok] * vb[ok] + 1e-12)).mean()
+    ok = ((counts >= MIN_ROWS) & (vb > 0)).to(a.dtype)       # a mask, not an index: no host sync
+    corr = cov / torch.sqrt(va * vb + 1e-12)
+    return (corr * ok).sum() / ok.sum().clamp_min(1.0)       # 0 when no group qualifies
 
 
 def _value_term(mu, y, gid):
