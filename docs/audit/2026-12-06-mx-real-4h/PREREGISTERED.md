@@ -541,3 +541,20 @@ seeds 0-3, no training.
   hold. Six lines are judged (two filters x three holds); a single pass is a candidate for seeds 4+ or a fresh period,
   not an adoption.
 - Printed: the same at 0.0004, the trade count and the gross per trade against E's.
+
+## Round 17f (written 2026-12-07 after 17e was read, before this ran): is the conviction filter real?
+17e: K, the ensemble split book with the conviction filter (|margin| above the trailing 30-day median of the book's
+trades), held round 6's rule at taker cost at 10 bars (+0.568 % [+0.07, +1.05], 6 / 7) and at 20 bars (+0.497 %
+[+0.11, +0.89], 6 / 7), gross +0.47 / +0.68 % a trade. Six lines were judged, so it is a candidate. Reader
+`readers/ens_robust.py` (Y365 seeds 0-3, no training), each at 10 and 20 bars, 0.0016 unless named:
+- **placebo:** E's trades thinned at random to K's count per timestamp-day (50 draws). **K beats chance** if its
+  pooled day mean is above the 95th percentile of the draws at both holds.
+- **no5:** K without the fold's five most traded coins. **K is not a few coins** if no5 > 0 pooled at either hold.
+- **abs:** K on the coin's own move (no hedge), taker. **K needs no hedge** if it holds round 6's rule at either hold.
+- **per seed:** K built from each single seed's margin (its own split and its own trailing median). **K holds per
+  model** if >= 3 of 4 seeds are above 0 pooled at 10 bars.
+- Printed, not judged:
+  - the window 15 / 60 days and the threshold quantile 0.67 (sensitivity);
+  - K's long / short split.
+- **K becomes the judged candidate book** (for round 18 and the next training) if it beats chance, needs no hedge, and
+  holds per model. no5 decides whether the next step is the universe (Y365w) or the book.
