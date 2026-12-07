@@ -1,0 +1,106 @@
+# Rounds 17i / 17j: netting overlapping trades and the honest account curve — K survives, with a large drawdown
+
+Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round 17i" (with its amendment) and
+"Round 17j", each written before it ran.
+Status: FINAL for 17i / 17j. No training (round 18 and Y365c are training alongside; their readings go to the next
+note).
+
+Runs:
+- `readers/netted.py` (v2) and `readers/account.py` on Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1,
+  `-y365b-001` seeds 2 / 3) and W2's four seeds (`-w2-001`, `-w2b-001`), CPU runtime, 2026-12-07 23:40-23:55 UTC.
+- Outputs:
+  - `MyDrive/crypto/nig_timenet_runs/logs_round17/netted_{y365,w2}.txt` and `account_{y365,w2}.txt`;
+  - the day series `days_{y365,w2}.parquet`;
+  - the discarded v1 run `netted_*_v1_discarded.txt`.
+
+## Pre-registered rules
+- **17i check:** the marked gross summed over all days equals the per-trade gross: **1.000 on every line**.
+  - v1 failed this check: it rebalanced to a constant notional each bar, which lost 22 % of the 20-bar gross.
+  - v1 was discarded before any verdict was read (the amendment).
+- **17i rule:** netting changes the taker verdict if a book that fails per trade holds round 6's rule netted.
+  **It changes none.**
+- **17j rule:** K stays the candidate if Y365's K, marked and netted at taker, at 10 or 20 bars, keeps a
+  block-bootstrap CI above 0 with at least 5 / 7 folds. **It holds; K stays the candidate.**
+
+Day P&L in "units", the sum of the trades' sized notionals (as every earlier note). Netted = marked to market and
+charged on the net flow. Block90 is the 10-day moving-block bootstrap:
+
+| book, taker 0.0016 | per-trade, iid CI | netted, iid CI | netted, block90 | folds > 0 | verdict |
+|---|---|---|---|---|---|
+| Y365 E5 rel | -0.08 % (1/7) | +0.55 % [-0.36, +1.48] | [-0.25, +1.49] | 7/7 | fails (CI) |
+| Y365 E10 rel | +0.35 % (4/7) | +0.55 % [-0.27, +1.35] | [-0.12, +1.35] | 4/7 | fails |
+| Y365 E20 rel | +0.30 % (4/7) | +0.35 % | [-0.27, +1.11] | 4/7 | fails |
+| W2 K10 rel | +0.24 % (6/7) | +0.27 % [-0.23, +0.83] | [-0.18, +0.79] | 6/7 | fails |
+| W2 K20 rel | +0.15 % (3/7) | +0.15 % | [-0.25, +0.62] | 3/7 | fails |
+| **Y365 K10 rel** | +0.57 % [+0.07, +1.05] | +0.59 % [+0.02, +1.17] | **[+0.12, +1.21]** | 6/7 | **holds** |
+| **Y365 K20 rel** | +0.50 % [+0.11, +0.89] | +0.47 % [-0.07, +0.96] | **[+0.02, +1.03]** | 6/7 | **holds (barely)** |
+| Y365 K10 abs | +0.96 % | +0.95 % | [+0.27, +1.72] | 6/7 | holds |
+| Y365 K20 abs | +0.73 % | +0.67 % | [+0.04, +1.41] | 6/7 | holds |
+
+The turnover of the netted book is 0.65 / 0.77 / 0.86 of the per-trade book at 5 / 10 / 20 bars (E), and 0.69 /
+0.82 / 0.89 (K).
+
+## What the model learned
+- **The tails persist over bars.**
+  - Netting removes 35 % of E's 5-bar turnover: a coin in the tail tends to stay there for several bars, so the
+    book re-enters a position it already holds.
+  - Netted, E5 at taker goes from -0.08 % (1/7) to +0.55 % (7/7). Its CI still crosses 0.
+- **Longer holds overlap less.** At 10 and 20 bars netting saves only 14-23 % of the turnover. So the hold that makes
+  the gross large (17e) also makes netting less useful.
+
+## Where it is right and where it fails
+- **What a unit means in capital:** the mean gross exposure of the coin legs is 9.7 units for E and 4.8 for K, the
+  same at every hold. Divided by it, at 1x gross exposure of the coin legs (the relative book also holds its hedge),
+  marked and netted:
+
+  | book | day | year (simple) | max drawdown | worst month | months > 0 |
+  |---|---|---|---|---|---|
+  | Y365 E5 rel, maker (the adopted book) | +0.149 % | +54 % | **28 %** | -19 % (2024-09) | 67 % |
+  | Y365 K10 rel, taker | +0.123 % | +45 % | **40 %** | -20 % (2026-04) | 52 % |
+  | Y365 K20 rel, taker | +0.098 % | +36 % | **36 %** | -17 % (2024-01) | 62 % |
+  | Y365 K10 abs, taker (no hedge) | +0.197 % | +72 % | **78 %** | -50 % (2025-02) | 57 % |
+
+- K10 at taker loses fold 4 (2025-01 .. 06), as every book does. K20 loses fold 1 (2023-07 .. 2024-01). Their worst
+  months are 2026-04 (K10) and 2024-01 (K20).
+
+## The samples it failed on
+- **K abs:** the unhedged book's worst month is 2025-02, a market-wide fall. Its long side carries it (17f) and is not
+  hedged there.
+- **E (both models):** the worst months are 2024-09 (Y365) and 2023-04 (W2), where the short tail ran against the
+  book.
+
+## Bias
+- **The per-trade day series flatters.** It puts a k-bar trade's P&L on its entry day, which averages the trade over
+  the hold.
+  - Marked to market, the same P&L is noisier: the day Sharpe of K20 rel taker falls from 0.064 to 0.042.
+  - The days are autocorrelated (positions are held across days). The block bootstrap is the honest CI for the
+    marked series.
+  - Note: it is also stratified by fold, which is why it can sit above the iid CI.
+- **Long bias** in the abs book, as in 17f.
+
+## Selective use
+- K keeps half of E's trades and half its exposure. It holds at taker where E fails, by a small margin at 20 bars.
+- The money question is the drawdown, not the CI:
+  - At 1x coin-leg exposure, K10 rel's 40 % drawdown is close to a year of its return (45 %).
+  - The adopted E5 maker book has a better return-to-drawdown ratio (54 % against 28 %).
+  - A real account would run K at a fraction of 1x, or combine it with E.
+
+## Why it failed
+- Netting cannot rescue a book whose gross is near the cost: W2's K and Y365's E at 10 / 20 bars fail netted as well.
+  - Netting saves 14-35 % of the turnover.
+  - Netted, a taker round trip costs about 0.10-0.14 % a trade (0.16 % x the turnover ratio), not 0.16 %. The gross per
+    trade has to clear that.
+- That is the named cause: the base model's gross. 17h (Y365c) and round 18 (H10 / H20) test whether training raises
+  it.
+
+## Next hypotheses
+1. **Proposed judged line from now on (a change of how books are judged, so it is named for the owner):** marked to
+   market, netted, with the block-bootstrap CI, and drawdown and worst month on gross exposure. The per-trade line stays
+   printed for comparison with the older notes. Round 18 and 17h are judged by their pre-registered (per-trade) rule,
+   with this line printed next to it.
+2. **Drawdown control (to pre-register):** the account's drawdown is the main risk of K.
+   - A volatility target: scale the book by the inverse of its trailing 30-day marked P&L standard deviation.
+   - A combination E5-maker + K10-taker at half each: the day correlation of the two is to be measured; if low, the
+     combination's drawdown is below either alone.
+3. **K's concentration (17f: no5 about 0)** needs a wider universe: Y365w on the prepared `wide365_4h_path5` artifact
+   is the next training arm after round 18 and Y365c.
