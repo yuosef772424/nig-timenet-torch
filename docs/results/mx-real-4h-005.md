@@ -79,5 +79,17 @@ Not judged yet (interim).
 - Finish folds 3-6, then apply the accept rule as written, and read W2's absolute book against `randA`.
 - H23 (round 7, pre-registered, ready: `docs/jobs/modular-rolling-j{1,2}-001.json`): does a trunk that also learns from
   the ranking (J1) or from the payoff (J2) give the decision head a better h?
+- From the owner's 1 h -> 4 h model report (2026-12-07; 516 coins, TEST Aug-Nov 2026, taker cost):
+  - its rank IC (0.035-0.05) is ours;
+  - its edge sat in the rare long calls (top 5 % |mu| long: +0.29 % a trade after 0.16 % cost) and in the volatile rows
+    (a low-sigma filter and 1 / sigma sizing both made it worse);
+  - with about 25 coins selected per bar out of 500, a book does not hang on 5 coins.
+  - Three checks follow, added to `read_r6.py` as descriptions:
+    - a maker book that fills only when the next bar trades through the limit (adverse selection: are the winners the
+      ones that run away unfilled?);
+    - a unit-size book (does our 1 / s sizing cut the edge?);
+    - the side split.
+  - One proposal (a data rebuild, not started): a wider universe than our about 23 coins a timestamp, against the
+    concentration seen in rounds 5-6.
 - Coin concentration: if W1 holds, a book capped at k trades per coin per week, to see whether the edge survives
   diversification.

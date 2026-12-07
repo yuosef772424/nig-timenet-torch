@@ -5,7 +5,10 @@ fold's own rows from inputs known at t (within-timestamp ranks of ret_1d, the la
 ret_1d x sigma); if it makes what the model's book makes, the model's edge is that simple rule. "no5" = the book
 without its fold's 5 most traded coins. "randA" = the random book of the same size and long share on the absolute
 move: the market beta that the absolute book ("abs") must beat. "long" / "short" = the relative book split by side
-(owner 2026-12-07: does the edge live on one side?).
+(owner 2026-12-07: does the edge live on one side?). From the owner's 1 h model report (2026-12-07): "fill" = the
+book with a maker limit at the entry that fills only if the next bar trades 5 bp through it (the trades that run away
+unfilled are "miss": adverse selection); "unit" = every position size 1 (that report: the edge sat in the volatile rows
+and 1 / sigma sizing did not help).
 Usage: read_r6.py OUT_DIR [OUT_DIR ...]"""
 import glob
 import os
@@ -18,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers o
 from edge import fwd  # noqa: E402
 from read_r5 import load  # noqa: E402
 
-RT, Q = 0.0004, 0.05
+RT, Q, FILL = 0.0004, 0.05, 0.0005
 
 
 def boot_ci(day_vals, n=2000, seed=0):
@@ -31,7 +34,7 @@ def boot_ci(day_vals, n=2000, seed=0):
 for out in sys.argv[1:]:
     for seed in (0, 1):
         rows, pooled = [], {k: [] for k in ("rel", "long", "short", "abs", "risk", "rand", "randA", "no5",
-                                                         "sur")}
+                                                         "sur", "fill", "miss", "unit")}
         for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}")):
             if not glob.glob(f"{d}/panel_frame_test.parquet"):      # a fold still training
                 continue
@@ -55,6 +58,7 @@ for out in sys.argv[1:]:
             u = pd.Series(rng.random(len(j))).groupby(ts).rank(pct=True).to_numpy()
             rand = np.where(u > 1 - Q, np.where(rng.random(len(j)) < np.mean(side[side != 0] > 0), 1.0, -1.0), 0.0)
             res = {}
+            one = np.ones(len(j))
             top5 = set(j.loc[side != 0, "coin"].value_counts().head(5).index)
             no5 = np.where(j["coin"].isin(top5).to_numpy(), 0.0, side)
             crk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy() - 0.5   # noqa: E731
@@ -70,6 +74,18 @@ for out in sys.argv[1:]:
             srk2 = pd.Series(np.abs(sm)).groupby(ts).rank(pct=True).to_numpy()
             sur = np.where(fok & (srk2 > 1 - Q), np.sign(sm), 0.0)
             overlap = np.mean(sur[side != 0] == side[side != 0])
+            # maker fill: a limit at the entry fills only if the next bar trades FILL through it (fut_low / fut_high
+            # are the next 4 h bar's low / high against the entry); the trades that run away unfilled are "miss"
+            filled = np.where(side > 0, j["fut_low"].to_numpy() <= -FILL, j["fut_high"].to_numpy() >= FILL)
+            fill = np.where(filled, side, 0.0)
+            miss = np.where(filled, 0.0, side)
+            for name, sd, ret, wt in (("fill", fill, rel5, w), ("miss", miss, rel5, w), ("unit", side, rel5, one)):
+                sel = (sd != 0) & np.isfinite(ret)
+                pnl = wt[sel] * (sd[sel] * ret[sel] - RT)
+                by_day = pd.Series(pnl).groupby(days[sel].to_numpy()).sum()
+                pooled[name].append(by_day)
+                res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
+            fill_rate = np.mean(filled[side != 0])
             for name, sd, ret in (("rel", side, rel5), ("long", np.where(side > 0, 1.0, 0.0), rel5),
                                   ("short", np.where(side < 0, -1.0, 0.0), rel5), ("abs", side, r5), ("risk", risk, rel5), ("rand", rand, rel5),
                                   ("randA", rand, r5), ("no5", no5, rel5), ("sur", sur, rel5)):
@@ -80,11 +96,11 @@ for out in sys.argv[1:]:
                 res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
             test_start = j["time"].min().date()
             rows.append((d.split("/")[-1], test_start, np.nanmean(mkt) * 100, res,
-                         np.mean(side[side != 0] > 0), r2, overlap, rho1d))
+                         np.mean(side[side != 0] > 0), r2, overlap, rho1d, fill_rate))
         print(f"== {out.split('/')[-2]} seed {seed}: {len(rows)} folds")
-        for name, start, mk, res, ls, r2, ov, rho in rows:
+        for name, start, mk, res, ls, r2, ov, rho, fr in rows:
             print(f"  {name} from {start} market 5-bar {mk:+.3f}% long share {ls:.2f} surrogate R2 {r2:.2f} "
-                  f"same trade {ov:.2f} margin~ret_1d {rho:+.2f} | "
+                  f"same trade {ov:.2f} margin~ret_1d {rho:+.2f} maker fill {fr:.2f} | "
                   + " | ".join(f"{k} {v[0] * 100:+.3f}% hit {v[1]:.2f} days+ {v[3]:.2f}" for k, v in res.items()))
         for k, parts in pooled.items():
             if not parts:
