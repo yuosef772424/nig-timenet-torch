@@ -1,0 +1,92 @@
+# Round 17: five merges from the forest, read free on Y365 — none passes; a longer hold doubles the gross per trade
+
+Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round 17" (written before it ran). Source of
+the ideas: `docs/audit/2026-12-07-forest/FOREST_MAP.md`, section 3.
+Status: FINAL. No training.
+
+Runs:
+- `readers/forest_merges.py` on Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1, `-y365b-001` seeds 2 / 3)
+  and `panel-rolling-001` (seeds 0 / 1).
+- Output: `MyDrive/crypto/nig_timenet_runs/logs_round17/forest_merges.txt`, CPU runtime, 2026-12-07 22:45-22:55 UTC.
+- split reproduces round 16 exactly (+1.232 %).
+
+## Pre-registered rules
+avg4 pooled day P&L, mean [90 % CI], folds above 0; gross = mean side x move per trade:
+
+| reading | day | folds > 0 | gross / trade | rule | verdict |
+|---|---|---|---|---|---|
+| split (reference) | +1.23 % [+0.46, +2.03] | 7/7 | +0.179 % | | |
+| A agree with the panel | +0.30 % [-0.09, +0.70] | 5/7 | +0.091 % | agree > split + 0.03 | **fails** |
+| A disagree | +0.78 % [+0.30, +1.31] | 6/7 | **+0.234 %** | below split | fails (it is above) |
+| B timing minus always-long | +0.05 % [-0.05, +0.15] | 4/7 | | corr > 0 on 5/7, CI > 0 | **fails** (corr > 0 on 4/7) |
+| C 10 bars, taker 0.16 % | +0.27 % [-0.33, +0.91] | 4/7 | +0.242 % | rule at taker | **fails** |
+| C 20 bars, taker 0.16 % | +0.33 % [-0.14, +0.81] | 4/7 | **+0.318 %** | rule at taker | **fails** (closest) |
+| C 5 bars, taker (reference) | -0.20 % [-0.97, +0.61] | 1/7 | +0.179 % | | |
+| D calm half | +0.43 % [-0.15, +0.99] | 4/7 | +0.113 % | gross > split + 0.03 | **fails** |
+| E short5, no exit | -0.04 % | 4/7 | +0.034 % | | |
+| E short5, exit at 1 R | +0.15 % [-0.71, +0.96] | 3/7 | +0.076 % | rule | **fails** |
+
+Printed:
+- C at maker: 10 bars +0.99 % (6/7), 20 bars +0.69 % (5/7). Both hold round 6's rule, below the 5-bar +1.23 % at the
+  same capital.
+- A: the panel scores 86 % of Y365's rows (20 of 23 coins).
+  - Its rank correlation with the margin is negative in most fold-seeds (-0.31 .. +0.03, typically -0.15).
+  - Its own rank IC on the 23 coins' 5-bar relative move is +0.022 .. +0.078, above 0 in all 28 fold-seeds.
+  - The margin's IC over the whole cross-section is about 0 (-0.034 .. +0.024): its edge is in the tails only.
+- B: the breadth-basket correlation per fold is +0.03 +0.10 +0.06 +0.13 -0.02 -0.07 -0.08: positive in 2023-2024,
+  negative in 2025-2026.
+
+## What the model learned
+- **A:**
+  - The margin's tails and the panel's order are two different signals: they are negatively correlated, and each
+    ranks the 23 coins by itself.
+  - The margin's best trades are the ones the panel ranks against (gross +0.234 % against +0.091 %).
+  - The panel learned reversal: it ranks recent risers low. A margin long that the panel ranks low is a strong
+    recent mover, so "disagree" marks the strongest momentum, which is where the margin earns.
+  - So the panel is not a filter for split. It may be a separate book (17b).
+- **C:**
+  - The gross per trade grows with the hold: +0.179 % (5 bars), +0.242 % (10), +0.318 % (20).
+  - At 20 bars it is about twice a taker round trip. The tail signal keeps paying beyond the 5 bars the model was
+    trained for.
+
+## Where it is right and where it fails
+- **C:**
+  - At taker cost, 10 and 20 bars win folds 0 / 2 / 3 and lose folds 1 and 4 (2023-07 .. 2024-01, 2025-01 .. 2025-06).
+  - The 5-bar book at taker wins only fold 3.
+- **B:** the margin's breadth timed the basket in 2023-2024 and timed it backwards in 2025-2026. This is the forest's
+  finding again: the timing edge weakens after 2024 (n8-account).
+
+## The samples it failed on
+- **D:** the calm half of each timestamp. The split edge is in the coins the model finds difficult: the calm-only book
+  keeps a third of the trades and less gross per trade.
+- **E:** the short tail in folds 3-6. Exiting early helps folds 0-2 and deepens the 2025-2026 losses.
+
+## Bias
+- split is balanced.
+- The panel's score is centred within the timestamp, so A carries no level bet.
+- B's timing book leans neither way (it is on 44-54 % of timestamps).
+
+## Selective use
+- **A:** the trades the panel disagrees with keep 49 % of the trades and 63 % of the day P&L (+0.78 of +1.23 %), but
+  not on every fold (agree beats disagree on 3 / 7). Not adopted as a filter.
+
+## Why it failed
+- One named cause per reading:
+  - **A:** the panel measures the opposite tendency (reversal), so agreement selects the weaker momentum trades.
+  - **B:** the timing relation reversed after 2024.
+  - **C:** the gross grows but stays fold-dependent at taker cost: two of seven folds lose at every hold.
+  - **D:** the edge lives in the difficult coins.
+  - **E:** the short tail has no edge to protect after 2024.
+- The data are not exhausted: C's gross is measured on a model trained for 5 bars.
+
+## Next hypotheses
+1. **H10 / H20 (training arm, for the next period):** Y365 trained on path labels of 10 (or 20) bars, so the decision
+   head learns the hold that pays. Judged on split at taker cost by round 6's rule. The data are prepared
+   (`readers/prep_y365_23.sh`, then path labels K = 10 / 20).
+2. **17b (free):** the panel as a second book beside split, on the 23 coins:
+   - the panel's own split book (top / bottom by its centred mu, 5-bar hold, maker);
+   - its daily correlation with Y365's split;
+   - the half-and-half book.
+   The two scores are negatively correlated, so their P&L may be too: a steadier book from two sources.
+3. **B is closed** for the margin's breadth. Timing from another source stays in the forest's list (n8: weaker in
+   2026).

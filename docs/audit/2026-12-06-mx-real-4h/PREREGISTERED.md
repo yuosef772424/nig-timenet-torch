@@ -462,3 +462,16 @@ size-weighted net, pooled over seeds and folds.
     (short5 alone was -0.04 % in round 16).
 - Nothing here changes the adopted model; a pass names a training arm or a book change for the next period, and that
   arm is pre-registered on its own.
+
+## Round 17b (written 2026-12-07 after round 17 was read, before this ran): the panel as a second book
+Round 17 found the panel's score (`panel-rolling-001`) negatively correlated with Y365's margin and ranking the 23
+coins by itself (IC > 0 on 28 / 28 fold-seeds), while agreement selected the weaker split trades. Here the panel is a
+book of its own, beside split. Reader: `readers/panel_sleeve.py`, Y365 seeds 0-3 with panel seed = seed mod 2.
+- **P:** the panel's own split book on the coins it scores: long the top 2.5 %, short the bottom 2.5 % of its centred
+  mu per timestamp (`books_side.sides(..., "split")` on the panel score), sized, held and costed as split (rel,
+  0.0004, 5 bars).
+- **H:** half of split plus half of P (each at half its capital), the same total capital as split.
+- **P is a book** if it holds round 6's rule on avg4.
+- **H is better than split** if H holds round 6's rule AND its pooled day mean / day sd (the Sharpe of the day
+  series) is above split's by >= 10 %. Printed: the correlation of P's and split's day P&L, per fold and pooled, and
+  P at taker cost.
