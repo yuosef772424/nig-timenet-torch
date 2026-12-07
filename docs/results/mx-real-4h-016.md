@@ -104,3 +104,31 @@ The turnover of the netted book is 0.65 / 0.77 / 0.86 of the per-trade book at 5
      combination's drawdown is below either alone.
 3. **K's concentration (17f: no5 about 0)** needs a wider universe: Y365w on the prepared `wide365_4h_path5` artifact
    is the next training arm after round 18 and Y365c.
+
+## Round 17k (pre-registered "Round 17k", `readers/combo.py`, `logs_round17/combo_{y365,w2}.txt`): drawdown control
+Per capital (1x gross exposure of the coin legs), marked and netted, Y365's four seeds:
+
+| book | day [block90] | folds > 0 | year | max DD | Calmar | worst month |
+|---|---|---|---|---|---|---|
+| E5 rel maker | +0.149 % [+0.069, +0.243] | 7/7 | +54 % | 27.8 % | 1.95 | -19.0 % |
+| K10 rel taker | +0.123 % [+0.024, +0.252] | 6/7 | +45 % | 40.1 % | 1.12 | -19.6 % |
+| M = half each | +0.136 % [+0.050, +0.244] | 7/7 | +50 % | 31.8 % | 1.56 | -14.0 % |
+| **V(E5)** | +0.158 % [+0.083, +0.250] | 7/7 | +58 % | 27.9 % | **2.06** | -17.5 % |
+| **V(K10)** | +0.126 % [+0.041, +0.230] | **7/7** | +46 % | **27.8 %** | **1.66** | **-11.6 %** |
+| **V(M)** | +0.141 % [+0.068, +0.232] | 7/7 | +51 % | 26.2 % | **1.96** | -13.8 % |
+
+- **M fails:** its Calmar (1.56) lies between its parts'. The day correlation of E5 maker and K10 taker is +0.78, as
+  K's trades are a subset of E's, so mixing them diversifies little.
+- **V holds:** the causal volatility target raises the Calmar of all three books, and their block CIs stay above 0.
+  - On K10 it cuts the drawdown from 40 % to 28 % and the worst month from -20 % to -12 %. Its folds above 0 go from
+    6 / 7 to 7 / 7.
+  - On W2 (reference, not judged) it does the same: Calmar 0.90 -> 1.21 (E5), 0.33 -> 0.60 (K10).
+- Reading: the losses come in clusters (high-volatility weeks). Scaling down after a noisy month removes part of them
+  without removing the edge. This is a property of the account, not of the model: V applies to any book.
+- **So the best account found so far is V(E5 maker)**, Calmar 2.06 (a year's return about twice its worst
+  drawdown). K10 at taker, volatility-targeted, is the best taker book (Calmar 1.66) and the one to carry when maker
+  fills are not available.
+- Not verified:
+  - The volatility target's leverage is capped at 2x, but its real cost of resizing is not charged. It changes the
+    size once a day, a small turnover against the books'.
+  - The expanding median s* starts from the first fold.
