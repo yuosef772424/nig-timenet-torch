@@ -509,3 +509,21 @@ Reader: `readers/split_fill.py` on Y365's four seeds, the definition of `read_r6
 - If they do not, split is tradable only with taker entries, i.e. it is judged at 0.0016 (round 17: it fails there
   at 5 bars).
 - Printed: fill share, the miss book, the filled trades' gross per trade against split's.
+
+## Round 17d (written 2026-12-07 before it ran): more models together, and the opposing tendency as its own book
+Owner 2026-12-07: "two opposing features may both be added: in the end we will have more than one model and more than
+one way to filter and trade". Rounds 17 / 17b: the 23 coins hold continuation in the margin's tails and reversal in
+the panel's body. Reader: `readers/ens_books.py` on Y365's four seeds (no training).
+- **E (the seed ensemble):** the four seeds' decision margins averaged per row (the four models as one), then split.
+  - Holds: 5 / 10 / 20 bars, each trade sized x 5 / hold.
+  - Costs: 0.0004 and 0.0016.
+  - **The ensemble is better** if E at 5 bars, 0.0004, is above the avg4 of the single seeds (+1.23 %) with round 6's
+    rule.
+  - **The ensemble is tradable at taker** if E at 0.0016 holds round 6's rule at any hold.
+- **R (the reversal body):** the panel's centred mu (`panel-rolling-001`, seed 0, on the rows it scores), long the top
+  20 % and short the bottom 20 % per timestamp.
+  - Holds: 5 / 10 / 20 bars, sized x 5 / hold and x 0.025 / 0.20 (the capital of split), at 0.0004.
+  - **The reversal body is a book** if R holds round 6's rule at any hold.
+  - Printed: the day correlation of R with E, and E + R at half capital each.
+- These readings use one fold-pooled CI per line. With six E lines and three R lines, a pass is read with that
+  multiplicity in mind: a pass on one hold alone is a candidate, not an adoption.
