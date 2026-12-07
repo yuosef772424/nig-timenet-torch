@@ -30,7 +30,9 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
   not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
 
 Label options of the NIG / rank / confidence terms (owner 2026-12-06, "lower the weight of what is easy to
-predict"): ``relative`` takes the label minus its timestamp mean (the market's move is not the coin's surprise);
+predict"): ``path_bar`` k > 0 trains on the move over k bars, ``path_close[:, k - 1] x path_scale`` (H24, round 8;
+path_scale 100 = the stored label's unit: y_close_reg is path_close[:, 0] x 100 on the 4 h artifact), before the
+two options below; ``relative`` takes the label minus its timestamp mean (the market's move is not the coin's surprise);
 ``risk_scaled`` multiplies it by the same w (a move counts in units of the move the model expects for that row).
 Both off = today's label, byte-equal. The preset sets them per target with ``target_options`` {t: {...}}.
 """
@@ -61,7 +63,7 @@ PATH_KEY = "path_close"
 #: the owner-approved schedule for K = 5 (T-2): right at bar 1..5, then "never within K"
 DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
 #: the label options of the NIG / rank / confidence terms and their defaults (today's label)
-LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close"}
+LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close", "path_bar": 0, "path_scale": 100.0}
 #: the clamp of the risk weight w = mean(s) / s (a row predicted 5 times calmer than the batch counts 5 times, no more)
 RISK_WEIGHT_RANGE = (0.2, 5.0)
 #: every option of a term and its default (filled into Term.options once, by ``_term``)
@@ -128,8 +130,14 @@ def risk_weight(outputs: dict, target: str) -> torch.Tensor:
 
 def _label(y: dict, key: str, outputs: dict, term: Term, ctx: TermContext) -> torch.Tensor:
     """The label a NIG / rank / confidence term trains on: as stored, or relative and / or risk scaled."""
-    lab = y[key]
     o = {**LABEL_OPTIONS, **term.options}       # a Term built by hand may leave its options empty
+    lab = y[key]
+    if o["path_bar"]:                           # H24: the move over path_bar bars instead of the stored 1-bar label
+        bar = int(o["path_bar"])
+        if PATH_KEY not in y or not 1 <= bar <= y[PATH_KEY].shape[1]:
+            raise ValueError(f"term {term.kind!r} path_bar={bar} needs the data path labels {PATH_KEY!r} with at least "
+                             f"{bar} bars (data TargetSettings.path_bars / data.path_labels)")
+        lab = (y[PATH_KEY][:, bar - 1:bar] * float(o["path_scale"])).reshape(lab.shape).to(lab.dtype)
     if not (o["relative"] or o["risk_scaled"]):
         return lab
     v = lab.to(torch.float32).reshape(-1)

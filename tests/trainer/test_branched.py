@@ -351,3 +351,20 @@ def test_trunk_joins_setting_reaches_the_preset_and_a_json_list_is_kept_as_a_tup
     assert "trunk_joins" not in branched_objectives(TrainSettings(objectives="branched"), {}, 0.0002)["options"]
     with pytest.raises(ValueError, match="trunk_joins"):
         TrainSettings(objectives="branched", trunk_joins="decision")
+
+
+def test_path_bar_trains_on_the_k_bar_move_in_the_stored_unit_then_relative():
+    """H24 (round 8): path_bar k takes path_close[:, k - 1] x path_scale as the label, before relative / risk_scaled."""
+    from nig_timenet_torch.trainer.objectives import _label
+    y = {"y_close_reg": torch.tensor([[1.0], [2.0], [3.0], [4.0]]),
+         PATH_KEY: torch.tensor([[0.01, 0.03], [0.02, 0.01], [0.0, -0.02], [0.01, 0.04]])}
+    ctx = TermContext({}, {}, torch.tensor([0, 0, 1, 1]))
+    five = _label(y, "y_close_reg", {}, Term("rank_ic", "close_reg", 1.0, {"path_bar": 2}), ctx)
+    assert torch.allclose(five.reshape(-1), torch.tensor([3.0, 1.0, -2.0, 4.0]))
+    rel = _label(y, "y_close_reg", {}, Term("nig_mean", "close_reg", 1.0, {"path_bar": 2, "relative": True}), ctx)
+    assert torch.allclose(rel.reshape(-1), torch.tensor([1.0, -1.0, -3.0, 3.0]))
+    with pytest.raises(ValueError, match="path_bar"):
+        _label(y, "y_close_reg", {}, Term("rank_ic", "close_reg", 1.0, {"path_bar": 3}), ctx)
+    with pytest.raises(ValueError, match="path_bar"):
+        _label({"y_close_reg": y["y_close_reg"]}, "y_close_reg", {}, Term("rank_ic", "close_reg", 1.0,
+                                                                         {"path_bar": 1}), ctx)

@@ -155,3 +155,32 @@ other branch reaches the trunk. The joined towers need `trunk_grad` > 0.
   ranking puts in h (the head reads h; the cause is in the head or its loss, not the trunk).
 - **Order:** read round 6 first. If W1 fails round 6 on both seeds in more than 2 folds per seed, the failure is read
   (C7) before J1 / J2 run; J1 / J2 may still run, since they ask a separate question (does the trunk help the head).
+
+## Round 8 and the owner's delegated decisions (written 2026-12-07, before round 6 folds 3-6 and round 7 were read)
+The owner delegated three decisions (2026-12-07). The priority is a profit after cost that is stable across folds and
+seeds, not the hit rate. Each decision is fixed here before the evidence is read.
+
+- **O-9 (trunk isolation), decided by round 7's rule as written.**
+  - If J1 or J2 is better than W1 on both seeds, the rule is relaxed and the better of them becomes the base recipe:
+    `trunk_joins` is allowed and the base job sets it.
+  - The tie-break between J1 and J2 is the higher pooled relative book, the mean of the two seeds.
+  - If neither is better, O-9 stays as it is and W1 is the base.
+- **H24 (O-8, round 8): the close heads on the 20 h relative label.**
+  - The arm is the base recipe + `target_options.close.path_bar` 5. The close mean, rank, evidence and confidence
+    terms train on `path_close[:, 4] x 100` (the 5-bar move in the stored label's unit; `y_close_reg` is
+    `path_close[:, 0] x 100` on this artifact, checked on 200000 rows), relative and risk-scaled as in the base.
+  - It is the only change: the high / low heads keep their 4 h labels, and the selection stays `val_rank_ic_min_reg`
+    (on the stored 4 h labels; a known mismatch, kept so the arm differs in one thing).
+  - 7 folds x seeds 0 / 1, read with round 6's book and rules.
+  - Accept: better than the base if its pooled relative book is above the base's on both seeds and holds round 6's
+    accept rule.
+  - Also reported (not judged): the close rank IC against the relative 5-bar move, against the base's.
+- **H25 (a longer input window): built only if the evidence asks for it.** Today's input is 32 bars of 4 h (5.3 days,
+  18 features). A new artifact is built if both hold:
+  - (a) the base's relative book holds round 6's accept rule, or is above 0 in at least 5 of 7 folds on both seeds
+    (there is an edge to extend);
+  - (b) its margin leans on the longest context it has: within-timestamp Spearman of the margin with ret_1d >= 0.40
+    in at least 5 of 7 folds on both seeds (`read_r6.py`, "margin~ret_1d").
+  - Then the window is 96 bars (16 days: three times today's, enough for a 1-2 week move), with the same features,
+    and the arm is the base recipe on it, the only change. Otherwise H25 is not built, and the reason is written in
+    the round's results note.
