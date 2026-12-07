@@ -184,3 +184,26 @@ seeds, not the hit rate. Each decision is fixed here before the evidence is read
   - Then the window is 96 bars (16 days: three times today's, enough for a 1-2 week move), with the same features,
     and the arm is the base recipe on it, the only change. Otherwise H25 is not built, and the reason is written in
     the round's results note.
+
+## Round 8 as run (written 2026-12-07 after round 6 was read, before round 7 was read and before H24 / H25s ran)
+Two changes to the section above, each with its reason. Neither makes a claim easier to pass: one moves the base to
+the arm that passed, the other replaces a build with a cheaper test that can still order it.
+- **The base recipe is W2, not W1.** The section above named W1 the base, written before round 6 was read. Round 6
+  (`docs/results/mx-real-4h-005.md`): W1 fails round 6's accept rule (seed 0's interval reaches -0.03 %, seed 1's
+  pooled book is -0.03 % a day); W2's relative book holds it on both seeds and is above W1's on both. The owner asked
+  for H24 to differ from the BEST recipe in one thing: that is W2. O-9 is still decided by round 7 against W1, as
+  written (J1 / J2 are W1 copies, so W1 is their control). If a J arm wins, W2 + its join is a later arm.
+- **H24** = `docs/jobs/modular-rolling-h24-001.json`: W2 + `target_options.close.path_bar` 5, the only change. Read
+  and judged as above, with W2 in place of the base.
+- **H25: the 96-bar artifact is not built now; a 16-bar arm (H25s) asks the same question first.** Both conditions
+  above hold (W1 above 0 in 6 / 5 of 7 folds; margin~ret_1d +0.44..+0.64 in all 7 folds of both arms and seeds), but
+  on reading, (b) does not measure what it was written for: ret_1d is the last 6 of the 32 bars, so a margin that
+  leans on it shows the model uses the last day, not that it lacks older context. The 96-bar build is also not a
+  cut: `preprocessing_output_1` was converted from the TF project's data, so a longer window means rebuilding the
+  18 features from raw candles. The cheap test of "does the window length matter":
+  - **H25s** = `docs/jobs/modular-rolling-h25s-001.json`: W2 on the same artifact cut to its last 16 bars (close and
+    volume re-scaled over the 16 bars, exactly as a 16-bar build would; `readers/crop_window.py`), the only change.
+  - **Read:** the older bars carry signal if W2's pooled relative book is above H25s's on both seeds AND H25s fails
+    round 6's accept rule. Then the 96-bar artifact is built (next round). Otherwise (H25s holds the rule or is at
+    or above W2 on a seed) the longer window is not built, and the reason is written in the results note.
+- H24 and H25s run in parallel on one runtime (two processes), 7 folds x seeds 0 / 1, read with `readers/read_r6.py`.
