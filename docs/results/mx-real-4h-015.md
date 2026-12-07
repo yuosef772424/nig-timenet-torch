@@ -114,7 +114,24 @@ Printed:
      - Its rank IC is positive, so its skill sits in the middle ranks.
      - In the outer fifth of the 23 coins, continuation wins (the margin's tails).
      - E + R at half capital: +0.47 % (7/7), below E alone. The day correlation of E and R is about 0.
-6. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
+6. **17e, run the same night (pre-registered "Round 17e", `readers/ens_filters.py`, `logs_round17/ens_filters.txt`):
+   a conviction filter is the first book to hold round 6's rule at taker cost.**
+   - Taker 0.0016, ensemble split E, consensus C (>= 3 of 4 seeds agree), conviction K (|margin| above the trailing
+     30-day median of the book's trades):
+
+     | hold | E | C | K | K gross / trade |
+     |---|---|---|---|---|
+     | 5 | -0.08 % (1/7) | +0.10 % (3/7) | +0.38 % [-0.26, +1.02] (4/7) | +0.308 % |
+     | 10 | +0.35 % (4/7) | +0.34 % (4/7) | **+0.57 % [+0.07, +1.05] (6/7)** | +0.473 % |
+     | 20 | +0.30 % (4/7) | +0.25 % (3/7) | **+0.50 % [+0.11, +0.89] (6/7)** | +0.684 % |
+
+   - K keeps half of E's trades (6 384 of 12 976), and its gross per trade grows with the hold faster than E's. At 20
+     bars it is four times a taker round trip.
+   - At maker cost K is lower than E per day (fewer trades) but has the best day Sharpe of every line (0.088-0.094).
+   - Consensus (C) does not help: the seeds agree on most trades already, so agreement selects little.
+   - **A candidate, not an adoption:** six lines were judged, and K10 / K20 share the filter. 17f tests it (placebo,
+     no5, no hedge, per seed, sensitivity).
+7. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
    fold): H10 / H20, seeds 0 / 1.
 
 Round 18, as pre-registered (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
