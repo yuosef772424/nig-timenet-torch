@@ -45,8 +45,10 @@ the old one if it is not worse.
 3. **Fewer host syncs and fused updates**: fused AdamW, a foreach EMA, no `.item()` inside the step. Same math.
 4. **Mixed precision**: bf16 autocast on the L4 (Ada), TF32 matmuls; fp16 is not used (needs a scaler, T4 only).
    Small numerical change: one fold checked against fp32 (rank IC and the book).
-5b. **torch.compile of the whole forward + loss** (`doctor.bench --compile-loss`; AOT autograd compiles the
-   backward with it). The first try broke the graph at the scaler's fitted check (fixed: skipped while compiling).
+5b. **DONE, `TrainSettings.compile`: torch.compile of the whole forward + loss** (`doctor.bench --compile-loss`; AOT autograd compiles the
+   backward with it). The first try broke the graph at the fitted-state checks (fixed: skipped while compiling, `is_compiling()` first so
+   no guard is made). Measured on the T4 with no graph break: step 147-197 -> 73-90 ms, kernels 3794 -> 1639-1803;
+   the first compile takes about 2 min a process (the inductor cache on disk serves the next processes).
 5. **torch.compile** of the model (and CUDA graphs where the batch shape is fixed; whole-timestamp batches vary in
    size, so they are padded to a fixed size with zero-weight rows).
 6. **Several seeds in one model call** (`torch.func` stacked parameters + `vmap`): K seeds trained as one batched model.
