@@ -15,6 +15,7 @@ L2 kernel regularisation: torch has no per-layer kernel_regularizer, so the mode
 total and raw loss, as the TF trainer adds ``model.losses``.
 """
 
+import contextlib
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -376,8 +377,9 @@ class Trainer:
             raise RuntimeError("Trainer has no optimizer")
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
-        total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
-                                                                 groups=groups)
+        with self._autocast():
+            total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
+                                                                     groups=groups)
         self.balancer.update(per_target, self._shared)
         total.backward()
         if grad_clip_norm is not None and self.objectives is not None:   # each branch clipped on its own norm
@@ -410,11 +412,12 @@ class Trainer:
         self.model.eval()
         dev = self.device
         gid = row_groups(x).cpu() if self.group_channel else groups   # chunk borders are found on the CPU
-        if self.group_channel:  # whole timestamps per chunk (rows are time-major: workflow cross_section)
-            parts = [self.model(x[c].to(dev)) for c in group_chunks(gid, batch_size)]
-        else:
-            parts = [self.model(xb.to(dev)) for xb in x.split(batch_size)]
-        outputs = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
+        with self._autocast():
+            if self.group_channel:  # whole timestamps per chunk (rows are time-major: workflow cross_section)
+                parts = [self.model(x[c].to(dev)) for c in group_chunks(gid, batch_size)]
+            else:
+                parts = [self.model(xb.to(dev)) for xb in x.split(batch_size)]
+        outputs = {k: torch.cat([p[k].float() for p in parts]) for k in parts[0]}
         y = {k: v.to(dev) for k, v in y.items()}
         total, raw, per_target, stats = self.compute_losses(None, y, outputs=outputs,
                                                                groups=None if gid is None else gid.to(dev))
@@ -422,6 +425,15 @@ class Trainer:
         labels = y if gid is None else {**y, GROUP_KEY: gid}  # a rank metric reads the timestamps
         logs["selection_metric"] = compute_selection_metric(self.selection_metric, outputs, labels, logs)
         return logs
+
+    #: speed (owner 2026-12-07): the autocast dtype of the forward and the losses (None = full fp32); bf16 on an
+    #: Ampere / Ada GPU (L4). The parameters, the optimizer and the gradients stay fp32.
+    amp_dtype: torch.dtype | None = None
+
+    def _autocast(self):
+        if self.amp_dtype is None:
+            return contextlib.nullcontext()
+        return torch.autocast(device_type=self.device.type, dtype=self.amp_dtype)
 
     @property
     def device(self) -> torch.device:

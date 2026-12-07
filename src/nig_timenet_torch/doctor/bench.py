@@ -141,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--steps", type=int, default=60)
     ap.add_argument("--out", default="/content/bench")
     ap.add_argument("--set", action="append", default=[], help="config override KEY=JSON, e.g. batch_size=2048")
+    ap.add_argument("--compile", default="", help="torch.compile mode of the model ('' = off)")
+    ap.add_argument("--amp", default="", help="autocast dtype of the train step: '' (off) | bf16 | fp16")
     ap.add_argument("--steps-only", action="store_true", help="skip fit / test / battery: build, then the step timing")
     ap.add_argument("--sync-trace", action="store_true", help="print where each host-device sync of one step is")
     a = ap.parse_args(argv)
@@ -170,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
         run = rolling_run._fold_run(settings, rolling, art, fold, a.seed, out, out / "ckpt")
     with _timed(times, "build"):
         steps.build(run)
+    if a.compile:
+        run.trainer.model = torch.compile(run.trainer.model, mode=a.compile, dynamic=True)
+    if a.amp:
+        run.trainer.amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[a.amp]
     if a.sync_trace:
         sync_sites(run)
     if a.steps_only:
