@@ -336,3 +336,9 @@ to its 23 coins. No training: `readers/run_round13.sh` (`readers/unseen_coins.py
     step is then training on the wide universe (round 10's W2w), not more arms on the 23.
 - Printed, not judged: no5 and the long share on new, the per-trade P&L (new's book holds about 5 coins a timestamp,
   W2's 1-2), the margin's rank IC by fold.
+
+## Round 10 as run (written 2026-12-07 before any W2w fold was read)
+The first W2w run lost its outputs: its runtime died at about 17:40 UTC, and Drive kept only the writes it had synced
+(3 of 14 fold-seeds). W2w runs again as `docs/jobs/modular-rolling-w2w-002.json`. It is the same data, recipe and
+seeds; only the speed path changes: 2 worker processes, the compiled forward + loss, no battery tables (the readers use
+the test table and the day panel). The round 10 rules are unchanged. The 3 kept folds of the first run are not used.
