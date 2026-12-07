@@ -99,7 +99,9 @@ Per fold, relative book, % per trade (W2 seed 0 / seed 1): +0.09 / +0.06, +0.08 
   to +0.47..+0.78 % a day. It turns W1's into a loss (-0.45..-0.48 %). The owner's 1 h model gained from a TP; ours
   loses: our winners keep running over the 5 bars.
 
-## Why it failed (W1)
+## Why it failed
+W1 (W2 holds the rule; this section is about the arm that did not).
+
 One named cause: **the market-neutral payoff teaches the head to bet on relative moves of single coins, and these do
 not repeat across regimes.** Evidence:
 - W1 loses in fold 4 on both seeds, with shorts that lose in a falling market;
