@@ -207,3 +207,22 @@ the arm that passed, the other replaces a build with a cheaper test that can sti
     round 6's accept rule. Then the 96-bar artifact is built (next round). Otherwise (H25s holds the rule or is at
     or above W2 on a seed) the longer window is not built, and the reason is written in the results note.
 - H24 and H25s run in parallel on one runtime (two processes), 7 folds x seeds 0 / 1, read with `readers/read_r6.py`.
+
+## Round 9 (written 2026-12-07 after round 6 and its concentration / streak readings, before W3 / W2b ran)
+Runs on a third runtime (the owner's account, its own Drive). Its `preprocessing_output_1` has the same fingerprint
+(`b1b981d1...`) as the one rounds 6-8 use, and `art1_path` is built from it the same way, so W3 / W2b are comparable
+with W2.
+- **W3** = `docs/jobs/modular-rolling-w3-001.json`: W2 with the decision payoff unit-sized (`risk_scaled` false), the
+  only change. Why: the unit-size BOOK beat the risk-sized one on both arms and seeds (`mx-real-4h-005.md`), and the
+  sizing w = mean(s) / s lets one low-s coin (TRX) carry or sink a fold.
+  - Read with round 6's book as written (risk-sized, so the book is the same and only the training differs) and with
+    the unit book.
+  - Better than W2 if its pooled relative book is above W2's on both seeds and holds round 6's accept rule.
+  - Also reported (not judged): no5 and the share of the fold P&L from the most traded coin, against W2's.
+- **W2b** = `docs/jobs/modular-rolling-w2b-001.json`: W2 on seeds 2 / 3, the only change.
+  - W2 holds on 4 seeds if seeds 2 and 3 each hold round 6's accept rule. If either fails, W2's pass on seeds 0 / 1
+    is written as seed luck, and the base recipe is judged again on all four seeds pooled.
+- Secondary reading for rounds 7-9 (pre-registered from round 6's streak reading, which found it): the relative book
+  restricted to streak >= 1 (the coin was already picked on the same side at the previous 4 h bar), by
+  `readers/streak_r6.py`. It repeats if, on the new runs, streak >= 1 has a higher relative P&L per trade than streak 0
+  on every arm-seed and its pooled day CI is above 0 on W2b's seeds.
