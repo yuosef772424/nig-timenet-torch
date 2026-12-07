@@ -95,5 +95,13 @@ Printed:
      cost at full turnover. Closed for the 23-coin book.
 3. **B is closed** for the margin's breadth. Timing from another source stays in the forest's list (n8: weaker in
    2026).
-4. **Round 18 is pre-registered** (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
+4. **17c, run the same evening (pre-registered "Round 17c", `readers/split_fill.py`, `logs_round17/split_fill.txt`):
+   split's maker fills are not adversely selected. The maker assumption holds.**
+   - 96 % of split's trades fill (the next bar trades 5 bp through the entry).
+   - The filled trades alone: +1.085 % a day [+0.36, +1.84], 7 / 7 folds, gross +0.159 % a trade (split's +0.179 %).
+   - The misses (4 %) earn more a trade (+0.635 % gross; +0.29 % a day, 5 / 7): the trades that run away are the best
+     ones, a mild selection against the fills that costs about 0.02 % a trade.
+   - So round 13's failure (fills losing on unseen small coins) does not repeat on the 23. Split is tradable as judged,
+     at maker cost, with this fill rule. Not verified: queue position and partial fills.
+5. **Round 18 is pre-registered** (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
    artifacts `y365_23_path{10,20}` on Drive) for the next GPU period.

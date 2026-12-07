@@ -168,11 +168,112 @@ existing tables; F is one training arm.
 - **F. Training arm, after A to E:** a rank_ic term on the decision margin (F1's recipe on our head). It is run only if
   A shows that the panel's order adds to ours.
 
-## 4. Part 2 (Drive), still to do
-- `forest_scan.py OUT nig_timenet_runs crypto/nig_timenet_runs` on Colab, in the background. It writes
-  `logs_forest/runs.jsonl` and `digest.md`, and resumes after a dropped mount.
-- The Drive holds runs with no note in the repo:
-  - the dy1-vm-* family (sk-mres, sk-std, smoke…);
-  - notebook-*;
-  - the TF project's runs.
-- Each gets the same reading as above, added here by family.
+## 4. Part 2: the Drive folders with no results note (2026-12-07, `forest_scan.py`)
+- **Scan:** 217 folders under `MyDrive/crypto/nig_timenet_runs/nig_timenet_runs{, (1), (2), (3)}`, the folders the owner
+  moved there.
+- **Digest:** `logs_forest/digest.md` and `runs.jsonl`.
+- **Read here:** the 87 folders with reports that no results note covers. Three reading subagents extracted the facts;
+  the judgements are the lead's.
+- **Not read again:** the rest (dy1, panel-*, rolling-*, modular-*, baseline, batch_by, snapshot) are in the notes of
+  part 1.
+- **Their own reports:** the battery (`battery_report.txt`, `battery_profit.json`):
+  - IC of mu on VAL and TEST;
+  - the close class head's up share (P(p_dir > 0.5)) against the truth (P(y > 0));
+  - honest magnitude (mean |mu| / mean |y|);
+  - the best strategy, chosen on TEST (best-of-N, optimistic);
+  - the verdict and the daily consistency.
+- **Missing from the digest:**
+  - the T-PROFIT rows against always-up and shuffled;
+  - the market-neutral rows.
+
+### F8. The close-head runs on 1 h-scale tables (close-v*, notebook-*, vnotebobok-*, fx1-real-*; 2026-06 .. 09 tests)
+- **Coverage:** about 45 folders with reports, in three table sizes:
+  - ~240 k test rows (TEST from 2026-06-20);
+  - ~290 k and ~130 k (TEST from 2026-08-22 / 09-01);
+  - ~570 k (more coins).
+  - Each test is about 95 days. The `fx1-real-*` folders use the same 2026-06 split as `notebook-main`, so they are the
+    same data.
+- **Positive:**
+  - A small close IC that holds on both VAL and TEST: +0.03 .. +0.05 on TEST with +0.04 .. +0.07 on VAL. Examples:
+    - close-v95: +0.046 / +0.061;
+    - close-v23 family: +0.034 .. +0.039 / +0.05;
+    - notebook-main: +0.051 / +0.069;
+    - vnotebobok-main_close: +0.052 / +0.043.
+  - The healthiest result of the family: the two rolling folds in `notebook-main2` (TEST 2023):
+    - IC +0.063 / +0.067 on TEST and +0.060 / +0.061 on VAL;
+    - no direction bias (up share 0.46 against 0.49);
+    - the only positive move quintiles of the family (q80 / q100).
+  - On the small 7 620-row runs (notebook-mainh*gv), accuracy rises with the model's confidence on TEST:
+    0.531 → 0.572 (h78gv), 0.515 → 0.552 (n8otebook-main3).
+- **Why:** the same close ranking as every family of part 1. It is short-horizon and needs no special model.
+- **Where it fails:**
+  - **Every move quintile loses after cost** (0.16 % a round trip). At this horizon the gross move per trade is smaller
+    than the cost, even at 55 % direction accuracy.
+  - The confidence filter makes the loss smaller, never positive.
+  - **Down-bias in the close class head:** the up share is 0.10 to 0.30 against 0.47 (vnotebobok-main 0.105,
+    close-v23 0.130).
+  - **Cowardly magnitude:** mean |mu| / |y| is 0.04 to 0.19.
+  - **More coins dilute the IC:** 290 k rows give +0.035 .. +0.046, 570 k rows +0.011 .. +0.014. The added coins are
+    smaller ones. This matches the concentration of the current split book (no5) and makes Y365w's question sharper.
+  - **Raising honest magnitude lowered the IC:** close-vv25 → vv265 → vv5295, magnitude 0.106 → 0.115, TEST IC
+    0.039 → 0.008.
+- **An anomaly to check before anyone reuses the 2026-08-22 split:**
+  - In every close-v23-family run, the first TEST day (2026-08-22) has direction accuracy 0.87 to 0.94 and +5.1 to
+    +6.0 % a trade on about 400 trades.
+  - The three "tradable / marginal" verdicts of the family (v23, v26, vlre5) rest on that one day.
+  - The 72 k-row runs see the same day the other way (accuracy 0.13).
+  - A one-day accuracy of 0.9 is a data or boundary artefact (the VAL / TEST gap, a stale feature) until shown
+    otherwise.
+
+### F9. The architecture sweep on the daily crypto split (single_*, grad_stack*, 2026-07-13 .. 09-17)
+- **Coverage:**
+  - Architectures: gru, transformer, itransformer, timesnet, conv1d, chart_cnn, no_dense; most at lr 1e-5.
+  - Test: 28 296 rows, about two months.
+  - The owner's pasted report is `single_no_dense_net`.
+- **Positive:**
+  - A higher TEST IC than any other family: conv1d +0.112, itransformer +0.083, gru +0.076, no_dense +0.067.
+  - conv1d (default lr) is the only one with VAL IC of the same sign (+0.026) and a positive middle (q40-q80).
+  - no_dense alone has honest magnitude (0.92).
+- **Why these numbers do not hold:**
+  1. **The TEST is one regime.** P(y > 0) is 0.526 on TEST against 0.466 on VAL. VAL IC is negative for itransformer,
+     gru, transformer and no_dense: the sign flips between the two periods.
+  2. **The lr 1e-5 runs collapsed to the base rate.**
+     - Their up share is 0.000 to 0.07.
+     - Five of them (gru, itransformer, timesnet, conv1d, no_dense) have the same quintile table to the fourth digit:
+       q100 -14.8 %, q60 +0.30 %.
+     - "Trade against the direction" is positive in all of them. That is always-long in a rally.
+     - **At lr 1e-5 none of these architectures learned more than the class prior.**
+  3. **The "tradable" verdicts carry the wildest quintile.**
+     - no_dense: q100 +13.5 %, i.e. always long in the rally.
+     - The others lose -7 to -15 % a trade in q100.
+     - They rest on 2 to 14 weeks of data.
+- **What it leaves:**
+  - The architecture is not what limits the close IC in this project.
+  - lr 1e-5 is too low for these encoders (it collapses them).
+  - A two-month single-regime test cannot rank architectures.
+  - The GRU of the rolling families (7 folds, 3.5 years) is the better evidence.
+
+### F10. Smoke and health runs (trial-*, ar-stream-*, cross_asset*, empty folders)
+- trial-*: 1-2 epoch health reports only. The high head's rank IC is 0.40-0.43, the volatility signal of F4 again.
+  - Two settings are visible: 100 k rows with per-coin rho 0.22 or 0.46.
+- cross_asset*, ar-stream-*, grad_stack_itransformer*, and 12 notebook / close folders hold checkpoints only. Nothing
+  to read.
+
+## 5. What part 2 adds to section 2
+- **The cost wall is the forest's main finding.**
+  - Every 1 h-scale and daily close model, whatever its architecture or loss, has a real but small IC (0.03-0.09). It
+    loses after a 0.16 % round trip in every move quintile.
+  - The only books in the whole forest that pass their rule:
+    - the current split at maker cost: round 17c confirms that its fills are not adversely selected, 96 % of its
+      trades fill and the filled trades alone give +1.09 % a day, 7 / 7;
+    - account-level market timing (F3).
+  - Both say the same: profit needs a hold long enough, or fills cheap enough, for the gross per trade to clear the
+    cost.
+  - That is round 18's question (H10 / H20).
+- **The close class head leans down by default.** It leans up only when the test is a rally. The decision margin and
+  the split book are the project's answer to that.
+- **A wider universe dilutes the ranking** (F8, 290 k → 570 k rows). Y365w tests it on the current model.
+- **Short tests mislead.**
+  - F9's best ICs and F8's "tradable" verdicts each rest on one regime or one day.
+  - The rolling 7-fold design of the current work is the right judge.
+  - The battery's best-of-N on TEST should never be read as a verdict alone.
