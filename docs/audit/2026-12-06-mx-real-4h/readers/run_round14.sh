@@ -29,5 +29,7 @@ if [ "$MODE" != build ]; then
     --max-minutes 600 > $L/train.log 2>&1
   echo "y365 exit $? $(date +%T)" >> $L/done.txt
   for r in read_r6 streak_r6 conc_r6; do PYTHONPATH=src python -u $A/$r.py $D/modular-rolling-y365-001/out > $L/${r}.txt 2>&1; done
+  O=$D/modular-rolling-y365-001/out   # the judged book (split, owner 2026-12-07)
+  PYTHONPATH=src python -u $A/books_side.py $O $O > $L/books_side.txt 2>&1
   echo "R14 READ DONE" >> $L/done.txt
 fi

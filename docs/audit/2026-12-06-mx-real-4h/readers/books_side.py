@@ -3,7 +3,8 @@
 - long5:  top 5 % by margin, long only (margin > 0);
 - short5: bottom 5 % by margin, short only (margin < 0);
 - split:  top 2.5 % long + bottom 2.5 % short, each side with its own cut.
-Sizing, hold, cost and the placebos as `books_r11.py` (the same capital as the 5 % book). Judged on avg4.
+Sizing, hold, cost and the placebos as `books_r11.py` (the same capital as the 5 % book). Judged on avg4
+(avg2 for a 2-seed study); no5 = the book without its fold's 5 most traded coins.
 Usage: books_side.py OUT_A OUT_B   (seeds 0 / 1 from OUT_A, 2 / 3 from OUT_B; a round 13 group passes its folder
 twice)"""
 import glob
@@ -15,6 +16,7 @@ from books_r11 import RT, boot_ci, margin, rel_move
 from read_r5 import load
 
 BOOKS = ("base", "long5", "short5", "split")
+KINDS = ("book", "rand", "no5")    # no5: the book without its fold's 5 most traded coins (round 10's test)
 
 
 def sides(m, ts, book):
@@ -52,7 +54,7 @@ def main(a, b):
     runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
     n = len(runs)       # a 2-seed study (Y365, W2w) is read as avg2: pass its out folder twice
     folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
-    day = {(bk, k, i): [] for bk in BOOKS for k in ("book", "rand") for i in range(n)}
+    day = {(bk, k, i): [] for bk in BOOKS for k in KINDS for i in range(n)}
     rng = np.random.default_rng(0)
     for fold in folds:
         print(f"== {fold}")
@@ -67,12 +69,14 @@ def main(a, b):
                 day[(bk, "book", i)].append(d)
                 day[(bk, "rand", i)].append(day_pnl(j, placebo(j, side, rng), s, ret))
                 taken = side != 0
+                top5 = j.loc[taken, "coin"].value_counts().head(5).index
+                day[(bk, "no5", i)].append(day_pnl(j, np.where(j["coin"].isin(top5).to_numpy(), 0.0, side), s, ret))
                 hit = float(np.mean(side[taken & np.isfinite(ret)] * ret[taken & np.isfinite(ret)] > RT))
                 line.append(f"{bk} {d.mean() * 100:+.3f}% n/ts {taken.sum() / len(np.unique(ts)):.2f} hit {hit:.2f}")
             print(f"  seed {seed}: " + " | ".join(line))
     print(f"== pooled avg{n} (rule: >= 5/7 folds > 0, CI > 0, above rand; long5 / split also >= base)")
     for bk in BOOKS:
-        for k in ("book", "rand"):
+        for k in KINDS:
             per_fold = [pd.concat([day[(bk, k, i)][f] for i in range(n)], axis=1).fillna(0.0).mean(1)
                         for f in range(len(folds))]
             v = pd.concat(per_fold)

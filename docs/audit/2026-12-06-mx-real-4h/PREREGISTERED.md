@@ -384,3 +384,15 @@ rows as round 11).
   - **split replaces base** under the same condition.
   - If short5 fails and long5 holds, the recommendation is a long-only book, and no short model.
 - Printed, not judged: the same books on round 13's old / new groups, and the per-seed spread.
+
+## The judged book is split (owner 2026-12-07, written before any Y365 or W2w-002 result)
+Round 15 found split (the top 2.5 % long + the bottom 2.5 % short of the decision margin, each side with its own
+cut; `readers/books_side.py`) better than round 6's book on W2: avg4 +0.95 % [+0.26, +1.67], 6 / 7 folds, seed sd
+0.09. The owner adopted it ("ثبت المقسم"). From here on:
+- **Every arm is judged on split** with round 6's rule (>= 5 / 7 folds above 0, the pooled day CI above 0, above the
+  random book), on the pooled avg of its seeds. The base book is still printed, so the record stays comparable.
+- **Y365 (round 14):** better than W2 if its split book is above W2's split on both seeds 0 / 1 (+1.02 / +0.82 % a day)
+  AND its avg2 split holds the rule. Seeds 2 / 3 before adoption, as written in round 14.
+- **W2w-002 (round 10):** the edge survives the wide universe if its avg2 split holds the rule AND split no5 (the book
+  without the fold's 5 most traded coins) is above 0 pooled. Round 10's other readings are unchanged.
+- Both are read with `books_side.py OUT OUT` (a 2-seed study passes its folder twice).
