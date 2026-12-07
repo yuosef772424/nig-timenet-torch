@@ -261,3 +261,29 @@ fold's 5 most traded coins W2's book is below 0, with about 23 coins a timestamp
   - If the relative book fails, the 23-coin edge does not carry to a wider universe (a selection effect of the 23).
 - Also reported (not judged): the per-trade P&L against W2's (the book now holds about 5 coins a timestamp, W2's
   1-2), the most-traded coin's share of the fold P&L, and the streak reading (round 9's secondary rule).
+
+## Round 11 (written 2026-12-07 after round 8 was read, before `readers/books_r11.py` was run): book choices, no training
+Round 8's reading found, outside its arms:
+- the decision margin's within-timestamp rank IC against the relative 5-bar move is about 0 (-0.003 .. -0.006 a fold
+  on average);
+- the close mean `mu` has +0.035 .. +0.047, above 0 in 27 of 28 fold-seeds of W2 / H24.
+
+So the head that ranks the cross-section is not the one traded. Round 9 named the cause of W2's seed spread: the top-5 %
+cut on near-equal margins. Two book choices are read on W2's four seeds (0 / 1 from `modular-rolling-w2-001`, 2 / 3 from
+`modular-rolling-w2b-001`), the same outputs, no new training. Fixed here before any number of it is computed:
+- **Common to every book:** round 6's book otherwise: 5-bar hold, relative 5-bar move, size w = clip(mean(s) / s, 0.2,
+  5), maker 0.0004 x w a trade, the day P&L as in `seeds4.py`; judged on **avg4** (the four seed books side by side, a
+  quarter of the capital each).
+- **mu5:** the top 5 % per timestamp by |mu - mean_t(mu)| (the close mean, centred within the timestamp); the side is
+  the sign of the centred mu. The only change from the base book is the score that ranks and signs.
+- **m10 / m20:** the base margin book with the top 10 / 20 % instead of 5 %, each position sized w x 0.05 / Q (the same
+  capital as the 5 % book). The only change is the cut.
+- **mu10:** mu5 with the 10 % cut, sized as m10 (printed, judged only if mu5 and m10 both pass).
+- **Accept:** a book replaces the base book if its avg4 holds round 6's accept rule (>= 5 / 7 folds above 0, the pooled
+  day CI above 0, above its own top-risk placebo and a random book of the same cut and long share) AND its pooled avg4
+  is at or above the base book's (+0.78 % a day, `logs_round9/seeds4.txt`) AND its seed spread is smaller. The seed
+  spread is the standard deviation over the 4 seeds of the pooled day mean.
+  - Two books passing: the higher pooled avg4.
+  - The choice is confirmed on new seeds (round 10's W2w outputs are a different universe, so they are not a
+    confirmation of this one; read them too, printed).
+- Printed, not judged: per seed, per fold; no5 of each book; the long share; mu's rank IC per fold.
