@@ -15,7 +15,8 @@ mkdir -p /content/cfg $L
 cd $R
 for a in w1 w2; do
   python3 -c "import json; c=json.load(open('docs/jobs/modular-rolling-$a-001.json'))['config']; c['artifact']='/content/art1_path'; json.dump(c, open('/content/cfg/$a.json','w'), indent=1)"
-  nohup python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/$a.json --out $D/modular-rolling-$a-001/out \
-    --max-minutes 300 > $L/round6-$a.log 2>&1 && echo "round6-$a exit 0" >> $L/done.txt || echo "round6-$a exit $?" >> $L/done.txt &
+  ( python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/$a.json --out $D/modular-rolling-$a-001/out \
+      --max-minutes 300 > $L/round6-$a.log 2>&1; echo "round6-$a exit $?" >> $L/done.txt ) &
 done
-echo "started W1 / W2; logs in $L"
+wait                                   # run it with colab_ops start: it ends when both jobs end
+echo "QUEUE6 DONE" >> $L/done.txt
