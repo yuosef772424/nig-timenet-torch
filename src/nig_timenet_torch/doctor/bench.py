@@ -160,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="/content/bench")
     ap.add_argument("--set", action="append", default=[], help="config override KEY=JSON, e.g. batch_size=2048")
     ap.add_argument("--compile", default="", help="torch.compile mode of the model ('' = off)")
+    ap.add_argument("--compile-loss", default="", help="torch.compile mode of the whole forward + loss "
+                    "(trainer.compute_losses; the backward is compiled with it) ('' = off)")
     ap.add_argument("--amp", default="", help="autocast dtype of the train step: '' (off) | bf16 | fp16")
     ap.add_argument("--steps-only", action="store_true", help="skip fit / test / battery: build, then the step timing")
     ap.add_argument("--stacks", default="", help="comma-separated ops (aten::fill_,...): where one step launches them")
@@ -193,6 +195,9 @@ def main(argv: list[str] | None = None) -> int:
         steps.build(run)
     if a.compile:
         run.trainer.model.compile(mode=a.compile, dynamic=True)     # in place, as TrainSettings.compile
+    if a.compile_loss:
+        tr = run.trainer
+        tr.compute_losses = torch.compile(tr.compute_losses, mode=a.compile_loss, dynamic=True)
     if a.amp:
         run.trainer.amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[a.amp]
     if a.sync_trace:
