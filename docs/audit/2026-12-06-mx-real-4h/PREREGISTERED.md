@@ -226,3 +226,21 @@ with W2.
   restricted to streak >= 1 (the coin was already picked on the same side at the previous 4 h bar), by
   `readers/streak_r6.py`. It repeats if, on the new runs, streak >= 1 has a higher relative P&L per trade than streak 0
   on every arm-seed and its pooled day CI is above 0 on W2b's seeds.
+
+## Round 10 (written 2026-12-07 before the wide artifact was built or W2w ran): does the edge survive a wider universe?
+The owner asked to apply the suggestions (2026-12-07). The main obstacle in round 6 is concentration: without its
+fold's 5 most traded coins W2's book is below 0, with about 23 coins a timestamp.
+- **Data:** `readers/wide_4h.json` = the build settings stored in `preprocessing_output_1` (`meta.pkl`
+  `data_settings`), with only the coin list changed: the 23 + the earliest-listed non-sealed coins, 120 in all
+  (`readers/wide_cfg.py`; listing date = the first candle in the owner's 4 h cache). Candles from data.binance.vision,
+  1 h, resampled to 4 h as before. Sealed coins and the time seal are applied by the build as always. Path labels K = 5.
+  - Part of the change, by construction: the cross-asset channels (breadth, MOM_ORTH_NATR) are computed over the wider
+    universe; the coin set is chosen by listing date, not by later performance.
+- **W2w** = `docs/jobs/modular-rolling-w2w-001.json`: W2 on that artifact, the only change (`top_coins` 100 keeps the
+  100 coins with the most train rows of each fold). 7 folds x seeds 0 / 1, read with round 6's book and rules.
+- **Accept (the concentration test):** the edge survives a wider universe if, on both seeds, the relative book holds
+  round 6's accept rule AND `no5` (the book without the fold's 5 most traded coins) is above 0 pooled.
+  - If the relative book holds but no5 does not, the edge is still a few coins' and the wide universe did not cure it.
+  - If the relative book fails, the 23-coin edge does not carry to a wider universe (a selection effect of the 23).
+- Also reported (not judged): the per-trade P&L against W2's (the book now holds about 5 coins a timestamp, W2's
+  1-2), the most-traded coin's share of the fold P&L, and the streak reading (round 9's secondary rule).
