@@ -51,7 +51,9 @@ Pooled day P&L of the relative book, mean [90 % bootstrap], folds above 0:
 Not read per sample: the arms do not change the base recipe, and their per-fold lines are in `logs_round7/read_r6.txt`.
 
 ## Bias
-- J1 / J2 are long-biased like W1 in the falling folds.
+- Long share by fold:
+  - J1 is like W1: 45-62 % long, and short-heavy in fold 4 (24 / 16 % long);
+  - J2 leans long: 51-94 % on seed 0, 40-72 % on seed 1.
 - The side split: long +0.18..+0.66 % a day; short -0.37..+0.23 %. The edge stays on the long side.
 
 ## Selective use
