@@ -11,7 +11,16 @@ L=$D/logs_round13
 O=$D/round13-unseen
 mkdir -p $L
 cd $R
-[ -f /content/art1_path/manifest.json ] || cp -r $T/preprocessing_output_1_path5 /content/art1_path
+# the 23-coin artifact with path labels K = 5 as W2 trained on it (built from preprocessing_output_1; kept on Drive)
+if [ ! -f /content/art1_path/manifest.json ]; then
+  if [ -f $T/preprocessing_output_1_path5/manifest.json ]; then cp -r $T/preprocessing_output_1_path5 /content/art1_path
+  else
+    [ -f /content/art1/manifest.json ] || cp -r $T/preprocessing_output_1 /content/art1
+    python -m nig_timenet_torch.data.path_labels /content/art1 /content/art1_path --bars 5 > $L/path_labels.log 2>&1 \
+      || { echo "path labels failed" >> $L/done.txt; exit 1; }
+    cp -r /content/art1_path $T/preprocessing_output_1_path5
+  fi
+fi
 [ -f /content/wide_path/manifest.json ] || cp -r $T/wide_4h_120_path5 /content/wide_path
 PYTHONPATH=$R/src python -u $A/unseen_coins.py docs/jobs/modular-rolling-w2-001.json /content/art1_path /content/wide_path \
   $O 0:$D/modular-rolling-w2-001/train 1:$D/modular-rolling-w2-001/train 2:$D/modular-rolling-w2b-001/train \
