@@ -103,5 +103,19 @@ Printed:
      ones, a mild selection against the fills that costs about 0.02 % a trade.
    - So round 13's failure (fills losing on unseen small coins) does not repeat on the 23. Split is tradable as judged,
      at maker cost, with this fill rule. Not verified: queue position and partial fills.
-5. **Round 18 is pre-registered** (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
-   artifacts `y365_23_path{10,20}` on Drive) for the next GPU period.
+5. **17d, run the same night (pre-registered "Round 17d", `readers/ens_books.py`, `logs_round17/ens_books.txt`):
+   the four seeds as one model, and the reversal body as its own book.**
+   - **The seed ensemble passes:** the four margins averaged give split +1.324 % a day [+0.49, +2.17], 7 / 7 (the
+     single seeds' avg4 +1.232 %); gross per trade +0.191 % (single +0.179 %).
+     - At 10 / 20 bars, maker: +1.06 % (6/7) / +0.65 % (5/7).
+     - At taker it still fails: +0.35 % at 10 bars, 4 / 7; -0.08 % at 5 bars.
+   - **The reversal body fails:** the panel's top / bottom 20 % per timestamp lose at every hold (gross -0.015 /
+     -0.060 / -0.081 % a trade at 5 / 10 / 20 bars).
+     - Its rank IC is positive, so its skill sits in the middle ranks.
+     - In the outer fifth of the 23 coins, continuation wins (the margin's tails).
+     - E + R at half capital: +0.47 % (7/7), below E alone. The day correlation of E and R is about 0.
+6. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
+   fold): H10 / H20, seeds 0 / 1.
+
+Round 18, as pre-registered (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
+   artifacts `y365_23_path{10,20}` on Drive).
