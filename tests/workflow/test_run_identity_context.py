@@ -28,14 +28,16 @@ from nig_timenet_torch.workflow.settings import RunSettings, SplitSettings, Trai
 #: fields that do not change what a run learns, so a resume may change them
 NOT_IN_IDENTITY = {"epochs": "a resumed run may get more epochs", "device": "where it runs, not what it learns",
                    "trace_representative": "log only (D-019)",
-                   "steps_per_execution": "speed only: the same updates in the same order"}
+                   "steps_per_execution": "speed only: the same updates in the same order",
+                   "compile": "speed only: the same model, compiled kernels"}
 
 #: field -> (non-default value, settings both arms share so the field is read)
 TRAIN_CASES = {
     "epochs": (7, {}), "batch_size": (128, {}), "seed": (1, {}), "lr": (2e-3, {}), "weight_decay": (2e-4, {}),
     "label_smoothing": (0.05, {}), "selection_metric": ("val_rank_ic_reg", {}),
     "early_stop": (EarlyStopSettings(patience=3), {}), "device": ("cpu", {}), "trace_representative": (True, {}),
-    "steps_per_execution": (2, {}), "grad_clip_norm": (1.0, {}), "ema_decay": (0.99, {}), "init": ("keras", {}),
+    "steps_per_execution": (2, {}), "amp": ("bf16", {}), "compile": ("default", {}),
+    "grad_clip_norm": (1.0, {}), "ema_decay": (0.99, {}), "init": ("keras", {}),
     "weight_decay_groups": ("exclude_norm_bias", {}), "uncertainty_weighting": (False, {}),
     "class_loss_weight": (0.5, {}), "lambda_reg_end": (0.1, {}), "lambda_calib_end": (0.2, {}),
     "beta_nll": (0.5, {}), "beta_nll_normalize": (True, {}),

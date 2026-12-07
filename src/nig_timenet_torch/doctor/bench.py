@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     with _timed(times, "build"):
         steps.build(run)
     if a.compile:
-        run.trainer.model = torch.compile(run.trainer.model, mode=a.compile, dynamic=True)
+        run.trainer.model.compile(mode=a.compile, dynamic=True)     # in place, as TrainSettings.compile
     if a.amp:
         run.trainer.amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[a.amp]
     if a.sync_trace:

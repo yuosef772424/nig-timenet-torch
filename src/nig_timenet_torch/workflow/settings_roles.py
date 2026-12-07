@@ -37,6 +37,8 @@ TRAIN_FIELD_ROLES: dict[str, tuple[str, ...]] = {
     "device": ("resume", "gate-run", "baseline-run", "job-key", "job-set"),
     "trace_representative": ("resume", "gate-run", "baseline-run"),
     "steps_per_execution": ("resume",),
+    "amp": _C,
+    "compile": ("resume",),
     "grad_clip_norm": _C,
     "ema_decay": _C,
     "init": _C,

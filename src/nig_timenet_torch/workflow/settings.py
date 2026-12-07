@@ -152,6 +152,9 @@ class TrainSettings:
     trace_representative: bool = False                     # trainer trace on the representative batch set (D-019)
     # D-021 switches (TR1 + the B-060 / B-062 candidates); every default reproduces the run before D-021
     steps_per_execution: int = 1                           # Keras steps_per_execution (speed only)
+    # speed (owner 2026-12-07, docs/audit/2026-12-07-speed/PLAN.md)
+    amp: str = ""                                          # autocast: "" fp32 | "bf16" | "auto" (bf16 on cc >= 8: L4)
+    compile: str = ""                                      # torch.compile mode of the model ("" off; CUDA only)
     grad_clip_norm: float | None = None                    # B-018 (TF 1.0)
     ema_decay: float | None = None                         # B-018 (TF use_ema)
     init: str = "torch"                                    # B-007: trainer.switches.INITS ("keras")
@@ -240,6 +243,8 @@ class TrainSettings:
         if not isinstance(self.trunk_joins, (list, tuple)) or not all(isinstance(n, str) for n in self.trunk_joins):
             raise ValueError(f"TrainSettings.trunk_joins: a list of objective names, got {self.trunk_joins!r}")
         object.__setattr__(self, "trunk_joins", tuple(self.trunk_joins))     # JSON gives a list
+        if self.amp not in ("", "bf16", "auto"):
+            raise ValueError(f"TrainSettings.amp must be '', 'bf16' or 'auto', got {self.amp!r}")
         if self.objectives != TrainSettings.objectives:
             mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
                                      ("direction_balance", self.direction_balance != 0.0),

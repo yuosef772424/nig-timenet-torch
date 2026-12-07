@@ -203,7 +203,20 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
     model = build_model(ms, seq_len, n_features - int(settings.split.cross_section)).to(device)
     trainer = _trainer(settings, model, targets)
     trainer.group_channel = settings.split.cross_section
+    trainer.amp_dtype = amp_dtype(settings.train.amp, device)
+    if settings.train.compile and device.type == "cuda":
+        model.compile(mode=settings.train.compile, dynamic=True)   # in place: the state_dict keys stay the same
     return trainer
+
+
+def amp_dtype(amp: str, device: torch.device) -> torch.dtype | None:
+    """TrainSettings.amp -> the autocast dtype (None = fp32): "bf16" always, "auto" only on a CUDA GPU of compute
+    capability >= 8 (bf16 tensor cores; the T4 is 7.5 and stays fp32)."""
+    if amp == "bf16":
+        return torch.bfloat16
+    if amp == "auto" and device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8:
+        return torch.bfloat16
+    return None
 
 
 def _trainer(settings: RunSettings, model, targets) -> Trainer:

@@ -276,7 +276,7 @@ IDENTITY_SELECTION = {"split": tuple(f.name for f in dataclasses.fields(SplitSet
                       "data": ("input_timeframes",)}
 #: D-042 (C-04, C-05): training settings that reach neither ``FitSettings`` nor the trainer config nor the optimizer:
 #: how the best epoch is chosen and the staged plan. Part of the identity AND of the gate configuration key.
-IDENTITY_CONFIGURATION = {"train": ("selection_metric", "staged")}
+IDENTITY_CONFIGURATION = {"train": ("selection_metric", "staged", "amp")}   # amp: the precision of the training math
 
 
 def _plain(value):
