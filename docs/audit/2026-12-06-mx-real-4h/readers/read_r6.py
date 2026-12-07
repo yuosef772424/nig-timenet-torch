@@ -1,5 +1,9 @@
 """Round 6 reading (PREREGISTERED.md round 6): the fixed book (top 5 % per timestamp by |p_long - p_short|, risk-sized,
 5-bar hold, maker round trip 0.0004 x w) per fold and pooled, relative and absolute, against placebos.
+Extra (not pre-registered, a description): "sur" = the same book from a linear surrogate of the margin, fitted on the
+fold's own rows from inputs known at t (within-timestamp ranks of ret_1d, the last 4 h return, sigma, s and
+ret_1d x sigma); if it makes what the model's book makes, the model's edge is that simple rule. "no5" = the book
+without its fold's 5 most traded coins.
 Usage: read_r6.py OUT_DIR [OUT_DIR ...]"""
 import glob
 import os
@@ -24,7 +28,7 @@ def boot_ci(day_vals, n=2000, seed=0):
 
 for out in sys.argv[1:]:
     for seed in (0, 1):
-        rows, pooled = [], {k: [] for k in ("rel", "abs", "risk", "rand", "no5")}
+        rows, pooled = [], {k: [] for k in ("rel", "abs", "risk", "rand", "no5", "sur")}
         for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}")):
             if not glob.glob(f"{d}/panel_frame_test.parquet"):      # a fold still training
                 continue
@@ -50,8 +54,19 @@ for out in sys.argv[1:]:
             res = {}
             top5 = set(j.loc[side != 0, "coin"].value_counts().head(5).index)
             no5 = np.where(j["coin"].isin(top5).to_numpy(), 0.0, side)
+            crk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy() - 0.5   # noqa: E731
+            prev = j.sort_values("time").groupby("coin")["y_ret"].shift(1).reindex(j.index).to_numpy()
+            r1d, sg = crk(j["ret_1d"].to_numpy()), crk(j["sigma"].to_numpy())
+            feats = np.column_stack([r1d, crk(prev), sg, crk(s), r1d * sg, np.ones(len(j))])
+            fok = np.isfinite(feats).all(1)
+            coef = np.linalg.lstsq(feats[fok], m[fok], rcond=None)[0]            # the raw margin: its sign is the side
+            sm = np.where(fok, np.nan_to_num(feats) @ coef, 0.0)
+            r2 = 1 - np.var(m[fok] - sm[fok]) / np.var(m[fok])
+            srk2 = pd.Series(np.abs(sm)).groupby(ts).rank(pct=True).to_numpy()
+            sur = np.where(fok & (srk2 > 1 - Q), np.sign(sm), 0.0)
+            overlap = np.mean(sur[side != 0] == side[side != 0])
             for name, sd, ret in (("rel", side, rel5), ("abs", side, r5), ("risk", risk, rel5), ("rand", rand, rel5),
-                                  ("no5", no5, rel5)):
+                                  ("no5", no5, rel5), ("sur", sur, rel5)):
                 sel = (sd != 0) & np.isfinite(ret)
                 pnl = w[sel] * (sd[sel] * ret[sel] - RT)
                 by_day = pd.Series(pnl).groupby(days[sel].to_numpy()).sum()
@@ -59,10 +74,11 @@ for out in sys.argv[1:]:
                 res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
             test_start = j["time"].min().date()
             rows.append((d.split("/")[-1], test_start, np.nanmean(mkt) * 100, res,
-                         np.mean(side[side != 0] > 0)))
+                         np.mean(side[side != 0] > 0), r2, overlap))
         print(f"== {out.split('/')[-2]} seed {seed}: {len(rows)} folds")
-        for name, start, mk, res, ls in rows:
-            print(f"  {name} from {start} market 5-bar {mk:+.3f}% long share {ls:.2f} | "
+        for name, start, mk, res, ls, r2, ov in rows:
+            print(f"  {name} from {start} market 5-bar {mk:+.3f}% long share {ls:.2f} surrogate R2 {r2:.2f} "
+                  f"same trade {ov:.2f} | "
                   + " | ".join(f"{k} {v[0] * 100:+.3f}% hit {v[1]:.2f} days+ {v[3]:.2f}" for k, v in res.items()))
         for k, parts in pooled.items():
             if not parts:
