@@ -113,4 +113,7 @@ class EmaWeights:
 
     def load_state_dict(self, state: dict) -> None:
         self.updates = int(state["updates"])
-        self.shadow = {k: v.clone() for k, v in state["shadow"].items()}
+        # onto the live model's device and dtype: a checkpoint is loaded on the CPU, and a CPU shadow of a CUDA model
+        # broke the first update after a resume (round 6, 2026-12-07)
+        self.shadow = {k: v.detach().to(self.shadow[k].device, self.shadow[k].dtype).clone() if k in self.shadow
+                       else v.clone() for k, v in state["shadow"].items()}

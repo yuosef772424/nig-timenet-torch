@@ -7,7 +7,11 @@ R=/content/nig-timenet-torch
 D=/content/drive/MyDrive/crypto/nig_timenet_runs
 L=$D/logs_round6
 cp "$R/docs/audit/2026-12-06-mx-real-4h/readers/"*.py /content/          # the readers, before the checkout
+git -C $R show HEAD:src/nig_timenet_torch/trainer/switches.py > /content/switches_fixed.py   # the EMA resume fix
 git -C $R checkout -q 9e69f1c
+# the EMA resume fix in the working tree only: the run identity keeps code sha 9e69f1c (git rev-parse HEAD), and the
+# fix changes only where the EMA copy lives after a resume (switches.py differs from 9e69f1c by this fix alone)
+cp /content/switches_fixed.py $R/src/nig_timenet_torch/trainer/switches.py
 . /content/nig_env.sh
 export NIG_REPO_DIR=$R
 mkdir -p /content/cfg $L
