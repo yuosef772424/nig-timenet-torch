@@ -424,3 +424,41 @@ its job stays as the W2 control, not run now. `readers/run_round16.sh`:
     (round 10's rule, on the judged book).
 - Printed for both, not judged: split under the battery's conditions (abs 0.0004, abs 0.0016) and the battery itself
   (`battery_restore.py`).
+
+## Round 17 (written 2026-12-07 before it ran): five merges from the forest, free readings on Y365's tables
+Source: `docs/audit/2026-12-07-forest/FOREST_MAP.md`, section 3 (A-E). No training. Reader:
+`readers/forest_merges.py` on Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1, `-y365b-001` seeds 2 / 3).
+The split book, sizing, cost and pooled-day statistics are those of `books_side.py` (rel, maker 0.0004 unless named).
+avg4 = the four seed books side by side; a "per-trade" number is the mean over trades of side x move (gross) or
+size-weighted net, pooled over seeds and folds.
+- **A. The panel as a second opinion.** The panel run is `panel-rolling-001` (the owner's; GRU, relative inputs,
+  rank_ic, 8 h label); its test frames are concatenated over folds per seed (panel seed = Y365 seed mod 2) and joined
+  to Y365's test rows on (time, coin). Panel score = its `mu` centred within the timestamp, ranked among the joined
+  coins. A split trade *agrees* when the panel ranks the coin in the upper half (long) or lower half (short).
+  - Printed: the share of Y365 rows joined; the mean per-timestamp rank correlation of the panel score and the margin;
+    the panel's own rank IC on the 5-bar relative move of the 23.
+  - **The panel adds** if, pooled over avg4, the agreeing trades' gross per trade is above split's by >= 0.03 %, the
+    disagreeing trades' below split's, and agree > disagree on >= 5 / 7 folds.
+- **B. Breadth timing from our own margin.** breadth_t = the mean decision margin of the 23 coins at timestamp t.
+  Basket move = the equal-weight mean of the coins' 5-bar move (abs) from t.
+  - Printed: the per-fold time-series rank correlation of breadth_t and the basket move, and a timing book: long the
+    basket when breadth_t is above its trailing 30-day median (causal), flat otherwise, 0.0004 per round trip,
+    against always-long on the same timestamps.
+  - **Breadth times the market** if the correlation is > 0 on >= 5 / 7 folds avg4 AND the timing book's pooled day
+    mean minus always-long's has a 90 % CI above 0.
+- **C. A longer hold.** split held 10 and 20 bars (`fwd(j, k)`, relative), each trade's size scaled by 5 / k (the same
+  capital as the 5-bar book), at 0.0004 and 0.0016.
+  - **A longer hold pays** if split at 0.0016 holds round 6's rule (>= 5 / 7 folds, CI > 0) at k = 10 or k = 20.
+  - Printed: the gross per trade at k = 5 / 10 / 20 (the forest says the gross grows with the horizon).
+- **D. An uncertainty filter.** split, keeping a trade only when its `y_close_difficulty` is below the timestamp's
+  median over the 23 coins.
+  - **The filter helps** if its gross per trade is above split's by >= 0.03 % AND its pooled day mean holds round 6's
+    rule.
+- **E. Short exits by range.** split's short side, closed early when the coin's low over the 5-bar path reaches
+  entry x (1 - x * R), x = 0.5 and 1, where R = the coin's trailing 14-bar mean of (fut_high - fut_low) (causal;
+  `fut_low` chained bar by bar). The exit is at that level, else at the 5-bar close; the relative move subtracts the
+  timestamp's mean 5-bar move.
+  - **The short side becomes a source** if short5 with the exit (rel, 0.0004) holds round 6's rule pooled avg4
+    (short5 alone was -0.04 % in round 16).
+- Nothing here changes the adopted model; a pass names a training arm or a book change for the next period, and that
+  arm is pre-registered on its own.
