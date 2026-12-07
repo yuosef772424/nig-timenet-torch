@@ -83,10 +83,17 @@ Printed:
 1. **H10 / H20 (training arm, for the next period):** Y365 trained on path labels of 10 (or 20) bars, so the decision
    head learns the hold that pays. Judged on split at taker cost by round 6's rule. The data are prepared
    (`readers/prep_y365_23.sh`, then path labels K = 10 / 20).
-2. **17b (free):** the panel as a second book beside split, on the 23 coins:
-   - the panel's own split book (top / bottom by its centred mu, 5-bar hold, maker);
-   - its daily correlation with Y365's split;
-   - the half-and-half book.
-   The two scores are negatively correlated, so their P&L may be too: a steadier book from two sources.
+2. **17b, run the same evening (pre-registered "Round 17b", `readers/panel_sleeve.py`, `logs_round17/panel_sleeve.txt`):
+   the panel as a second book. It fails.**
+   - P, the panel's own split book on the 23 coins: -1.14 % a day [-1.89, -0.42], 2 / 7 folds; at taker -2.71 %.
+   - H, half split plus half P: +0.05 % [-0.44, +0.56], 3 / 7. Its day Sharpe (0.005) is far below split's (0.074).
+   - The day correlation of P and split is -0.09: the two books do move apart, but P loses.
+   - Reading: the panel's rank IC (+0.02 .. +0.08) comes from the body of the cross-section; at its extremes it bets on
+     reversal and the extremes keep going (momentum, the margin's tails).
+   - So the 23 coins hold two tendencies at once: reversal in the body, continuation in the tails. The margin earns
+     only the second. The panel's body skill is a quintile spread of about 0.06-0.09 % gross (the forest), below
+     cost at full turnover. Closed for the 23-coin book.
 3. **B is closed** for the margin's breadth. Timing from another source stays in the forest's list (n8: weaker in
    2026).
+4. **Round 18 is pre-registered** (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
+   artifacts `y365_23_path{10,20}` on Drive) for the next GPU period.

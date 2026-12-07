@@ -475,3 +475,25 @@ book of its own, beside split. Reader: `readers/panel_sleeve.py`, Y365 seeds 0-3
 - **H is better than split** if H holds round 6's rule AND its pooled day mean / day sd (the Sharpe of the day
   series) is above split's by >= 10 %. Printed: the correlation of P's and split's day P&L, per fold and pooled, and
   P at taker cost.
+
+## Round 18 (written 2026-12-07, for the next GPU period; nothing of it has run): train for the hold that pays
+Round 17: Y365's split book held longer earns more gross per trade (5 / 10 / 20 bars: +0.18 / +0.24 / +0.32 %), but
+at taker cost it fails round 6's rule at every hold (4 / 7 folds at 10 and 20 bars). The model was trained for 5 bars.
+Two arms, each one change from Y365 (seeds 0 / 1, the fast path, run side by side on one GPU,
+`readers/run_round18.sh`):
+- **H10:** `docs/jobs/modular-rolling-y365h10-001.json`: `payoff.bar` 10 on `y365_23_path10`.
+- **H20:** `docs/jobs/modular-rolling-y365h20-001.json`: `payoff.bar` 20 on `y365_23_path20`.
+- Both: embargo 4D (a 20-bar label ends 3.5 days after its timestamp; the test windows are unchanged).
+- The artifacts: rebuilt 2026-12-07 by `readers/prep_y365_23.sh` (305 007 rows, the same check as round 14's).
+Reading: `books_side.py OUT OUT rel COST HOLD` with HOLD = the arm's bar (each trade sized x 5 / HOLD).
+- **An arm is tradable at taker cost** if its avg2 split at 0.0016 holds round 6's rule (>= 5 / 7 folds, CI > 0,
+  above random).
+- **An arm beats Y365 at its own hold** if its avg2 split at 0.0016 is above Y365's at the same hold, on both seeds.
+  Y365's seeds 0 / 1 at 10 and 20 bars are read by the same reader, so the comparison is like for like.
+- Printed:
+  - maker 0.0004;
+  - abs (no hedge) at 0.0016;
+  - no5;
+  - gross per trade;
+  - the battery (`battery_restore.py`; it reads `mu` at 4 h, so it does not judge the hold).
+- If an arm passes, seeds 2 / 3 run before adoption (round 16's practice).
