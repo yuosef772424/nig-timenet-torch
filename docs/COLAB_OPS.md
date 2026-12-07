@@ -69,6 +69,10 @@ of the entry runs first, on the same commit (rule E5).
 - A recycled runtime is an empty machine with a NEW tunnel URL: everything under `/content` that is not Drive is gone
   (2026-11-16: the look outputs under `/content/look` and the job `--out` folders under `/content/out_*` were lost;
   only the `run_dir` checkpoints on Drive survived). Write `--out` and look outputs to Drive.
+- A runtime that dies loses every Drive write it had not synced yet, even ones its own `ls` showed (2026-12-07: a
+  W2w run kept 3 of 14 fold-seeds, a 3 GB artifact copy lost `X_4h.npy`, logs went back two hours). Check a large
+  copy on Drive from ANOTHER runtime (or after a remount) before relying on it, and keep the inputs to rebuild it
+  (the raw tar) there.
 - Never move the artifact through the bridge (about 80 kB/s): copy it inside Colab (`setup`, ~40 s); build slices
   (`nig-envs e3p`, E4) on Colab.
 - Do not update the checkout a running job imports from: use a second checkout for other work
