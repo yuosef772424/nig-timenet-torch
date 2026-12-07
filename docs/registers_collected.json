@@ -95,6 +95,11 @@
    "merged_at": "2026-11-22T18:55:14Z",
    "suggestions": 5
   },
+  "79": {
+   "friction": 0,
+   "merged_at": "2026-12-05T14:44:11Z",
+   "suggestions": 0
+  },
   "80": {
    "friction": 2,
    "merged_at": "2026-11-23T14:48:36Z",
@@ -104,6 +109,11 @@
    "friction": 3,
    "merged_at": "2026-11-23T20:11:10Z",
    "suggestions": 3
+  },
+  "82": {
+   "friction": 3,
+   "merged_at": "2026-12-05T14:44:08Z",
+   "suggestions": 4
   }
  },
  "since": "2026-11-16T00:01:00Z"
