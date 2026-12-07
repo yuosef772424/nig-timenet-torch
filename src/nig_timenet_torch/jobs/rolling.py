@@ -48,6 +48,7 @@ class RollingConfig:
     day_metrics: bool = False          # D-032: every fold also writes the day metrics; the study pools their days
     architecture: str = "nig_timenet_v2"   # model.architectures.ARCHITECTURES ("snapshot_panel": owner 2026-11-18)
     input_timeframes: list = field(default_factory=list)   # [] = the artifact's one frame; ["4h", "1h"] side by side
+    battery: bool = True               # False: no battery tables / report per fold (day metrics, test report stay)
     workers: int = 1                   # speed: fold x seeds as this many processes on one GPU (rolling.fold_ids)
 
     def __post_init__(self):
@@ -70,7 +71,7 @@ def run_settings(cfg: RollingConfig, code_sha: str = "") -> RunSettings:
                          max_rows=cfg.max_rows, batch_size=cfg.batch_size, lr=cfg.lr,
                          model_overrides=cfg.model_overrides, train=cfg.train, split=cfg.split, code_sha=code_sha,
                          architecture=cfg.architecture, input_timeframes=tuple(cfg.input_timeframes))
-    return updated(s, {"evaluation.battery.day_metrics": cfg.day_metrics})
+    return updated(s, {"evaluation.battery.day_metrics": cfg.day_metrics, "evaluation.battery.enabled": cfg.battery})
 
 
 def rolling_settings(cfg: RollingConfig) -> RollingSettings:
