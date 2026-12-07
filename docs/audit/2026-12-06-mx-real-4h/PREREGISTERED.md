@@ -342,3 +342,27 @@ The first W2w run lost its outputs: its runtime died at about 17:40 UTC, and Dri
 (3 of 14 fold-seeds). W2w runs again as `docs/jobs/modular-rolling-w2w-002.json`. It is the same data, recipe and
 seeds; only the speed path changes: 2 worker processes, the compiled forward + loss, no battery tables (the readers use
 the test table and the day panel). The round 10 rules are unchanged. The 3 kept folds of the first run are not used.
+
+## Round 14 (written 2026-12-07 before the anchored artifact was built): close / volume scaled by the trailing year
+The owner proposed (2026-12-07) that per-sample scaling may hide patterns: each window is scaled by its own
+statistics, so two neighbouring samples with the same raw values can look different. The fix: scaling parameters from
+a full year, passed on once a day.
+- **What changes:** of the 18 channels, only close (price_level) and volume (log_volume) are scaled by the window
+  itself (`data/scaling.py`); the other 16 are fixed per-bar maps and do not change.
+  - New build option `ScalingSettings.anchor_days` = 365. Both channels take the coin's robust median / IQR over the
+    365 UTC days before the row's own day (the volume on log1p).
+  - The statistics are updated once a day: every row of a day shares them, and nothing of that day is used.
+  - A row with less history than one window keeps its window's statistics.
+  - The labels (and `base_params`) are unchanged.
+- **Data:** `readers/run_round14.sh` rebuilds the 23-coin artifact from round 10's raw candles with this option only
+  (`w96_cfg.py OUT 32 PATH 365`). Path labels K = 5.
+  - Check, `logs_round14/check.txt`: every other channel equals the 23-coin artifact to 1e-3, as round 10's rebuild
+    did. Otherwise stop.
+- **Arm Y365:** W2's job on it, the only change in the data (the fast path: workers, compiled loss; round 10 as run
+  showed it keeps the recipe). 7 folds x seeds 0 / 1, read with `read_r6.py`.
+- **Accept:** Y365 is better than W2 if its pooled relative book is above W2's (round 6: +1.19 / +0.99 % a day) on
+  both seeds AND it holds round 6's accept rule. Because W2's seeds 0 / 1 were its best (round 9), a pass is not
+  adopted until seeds 2 / 3 run and its avg4 is above W2's (+0.78 %).
+  - A fail on both seeds (below W2 on both) means the per-window scaling is not what holds the model back.
+  - In between (above on one seed) is not a pass; it is written as such.
+- Printed, not judged: no5, the streak split, the long share, the margin's rank IC by fold.

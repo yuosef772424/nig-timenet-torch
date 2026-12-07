@@ -90,7 +90,8 @@ def main(job: str, art23: str, art_wide: str, out: str, pairs: list[str]) -> Non
                                     / "test_table.parquet")
             cols = [c for c in saved.columns if c in mine.columns and pd.api.types.is_float_dtype(saved[c])]
             diff = float(np.nanmax(np.abs(mine[cols].to_numpy(float) - saved[cols].to_numpy(float))))
-            print(f"fold {fold.index} seed {seed}: check max |diff| of every float column {diff:.2e} on {len(saved)} rows", flush=True)
+            print(f"fold {fold.index} seed {seed}: check max |diff| of every float column {diff:.2e} "
+                  f"on {len(saved)} rows", flush=True)
             if not diff < 1e-3:
                 raise SystemExit(f"the restored model does not reproduce W2's test table (diff {diff})")
             run.x.clear(), run.y.clear(), run.extra.pop("tables", None)

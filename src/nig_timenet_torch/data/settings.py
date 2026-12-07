@@ -31,6 +31,7 @@ SOURCE_KINDS = ("files", "synthetic")
 FETCH_SOURCES = ("", "futures", "vision")
 HIGHER_TF_MODES = ("legacy", "closed")
 PRICE_NORM_MODES = ("window_scale", "pct_change")
+ANCHOR_PRICE_MODES = PRICE_NORM_MODES[:1]          # ScalingSettings.anchor_days scales prices: window_scale only
 SCALER_TYPES = ("robust", "minmax")
 PRICE_TARGETS = TARGET_COLUMNS
 
@@ -235,10 +236,15 @@ class ScalingSettings:
     eps: float = 1e-8                         # added to the scale so a flat window does not divide by zero
     price_norm_mode: str = "window_scale"     # price columns: scaled by the window itself, or as % change
     price_pct_clip: float = 100.0             # pct_change only: clip of the % change
+    # > 0: the price-level and log-volume channels are scaled by the coin's robust statistics over the last
+    # anchor_days UTC days before the row's day (updated daily) instead of by the window's own; 0 = the window's
+    anchor_days: int = 0
 
     def __post_init__(self):
         _check_choice("ScalingSettings.scaler_type", self.scaler_type, SCALER_TYPES)
         _check_choice("ScalingSettings.price_norm_mode", self.price_norm_mode, PRICE_NORM_MODES)
+        if self.anchor_days < 0 or (self.anchor_days and self.price_norm_mode not in ANCHOR_PRICE_MODES):
+            raise ValueError("ScalingSettings.anchor_days must be >= 0 and needs price_norm_mode 'window_scale'")
         if not self.price_pct_clip > 0 or self.clip_abs < 0:
             raise ValueError("ScalingSettings: price_pct_clip must be > 0 and clip_abs >= 0")
 

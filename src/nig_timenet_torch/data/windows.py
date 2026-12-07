@@ -33,7 +33,13 @@ import pandas as pd
 from nig_timenet_torch.core.schema import LAST_COLUMNS, LAST_DTYPE, TARGET_COLUMNS, head_names
 from nig_timenet_torch.core.timeframe import normalize_tf
 from nig_timenet_torch.data.align import align_windows, is_closed_mode
-from nig_timenet_torch.data.scaling import process_windows, window_scale_params
+from nig_timenet_torch.data.scaling import (
+    anchor_params,
+    log_volume_input,
+    process_windows,
+    standardize_params,
+    window_scale_params,
+)
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.targets import target_arrays
 
@@ -169,6 +175,21 @@ def path_returns(close: np.ndarray, end_idx: np.ndarray, k: int, ok: np.ndarray 
     return r.astype("float32")
 
 
+def _anchors(price_df, features, win: np.ndarray, end_idx, bases, sc, min_bars: int) -> dict:
+    """ScalingSettings.anchor_days: {kind: (centres, scales)} of the price-level (close) and log-volume channels from
+    the coin's trailing history; a row with fewer than ``min_bars`` history bars keeps its window's statistics."""
+    times = price_df.index.as_unit("ns").asi8
+    c, s, ok = anchor_params(times, price_df["close"].to_numpy(), end_idx, sc.anchor_days, sc.scaler_type, min_bars)
+    out = {"price_level": (np.where(ok, c, bases[:, 0]), np.where(ok, s, bases[:, 1]))}
+    if "volume" in features and "volume" in price_df.columns:
+        lv = log_volume_input(price_df["volume"].to_numpy(dtype="float64"))
+        c, s, ok = anchor_params(times, lv, end_idx, sc.anchor_days, sc.scaler_type, min_bars)
+        lw = log_volume_input(win[:, :, features.index("volume")].astype("float64"))
+        wc, ws = (a[:, 0] for a in standardize_params(lw, sc.scaler_type, sc.eps))   # the window's own, as before
+        out["log_volume"] = (np.where(ok, c, wc), np.where(ok, s, ws))
+    return out
+
+
 def _assemble(settings, price_df, features, windows, end_idx, end_times, sc, future_ok=None,
               path_ok=None) -> AssetWindows:
     w, tg = settings.windows, settings.targets
@@ -198,6 +219,8 @@ def _assemble(settings, price_df, features, windows, end_idx, end_times, sc, fut
             centers, scales = window_scale_params(windows[tf][:, :, features.index("close")], sc.scaler_type)
         else:
             centers, scales = bases[:, 0], bases[:, 1]
-        X[tf] = process_windows(windows[tf], features, centers, scales, sc)
+        anchors = _anchors(price_df, features, windows[tf], end_idx, bases, sc, w.window_sizes[base_tf]) \
+            if sc.anchor_days and tf == base_tf else None
+        X[tf] = process_windows(windows[tf], features, centers, scales, sc, anchors)
     path = path_returns(close, end_idx, tg.path_bars, path_ok) if tg.path_bars else None
     return AssetWindows(X, y, bases, last, end_times, path)
