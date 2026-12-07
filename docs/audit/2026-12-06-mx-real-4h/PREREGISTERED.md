@@ -227,6 +227,23 @@ with W2.
   `readers/streak_r6.py`. It repeats if, on the new runs, streak >= 1 has a higher relative P&L per trade than streak 0
   on every arm-seed and its pooled day CI is above 0 on W2b's seeds.
 
+## Round 9 follow-up (written 2026-12-07 after W2b's reading, before `readers/seeds4.py` was run)
+W2b failed round 6's accept rule on both its seeds (seed 2: +0.67 % a day [-0.10, +1.48], 5 / 7 folds; seed 3: +0.25 %
+[-0.54, +1.06], 4 / 7). As written in round 9, W2's pass on seeds 0 / 1 is seed luck, and the base recipe is judged
+again on all four seeds pooled. How, fixed here before any number of it is computed (`readers/seeds4.py`):
+- **avg4 (the judged reading):** the four seed books side by side, a quarter of the capital each (the day P&L is the
+  mean of the four seeds' day P&L, a seed with no trade that day counting 0). W2 holds on four seeds if avg4 holds round
+  6's accept rule: >= 5 / 7 folds above 0, the pooled day CI above 0, above the top-risk placebo (avg4 risk) and the
+  random book.
+- **ens4 (a new candidate, no training):** one book from the mean decision margin of the four seed models on the same
+  (coin, time) rows, and the mean s for the 1 / s size; round 6's book otherwise. Why: the seeds differ much more than
+  the arms do (seed 3 +0.25 against seed 0 +1.19 % a day), so the variance across seeds is the obstacle now, and the
+  mean of several seeds is the usual cure. ens4 is adopted as the book of the base recipe if it holds round 6's accept
+  rule. It is read on the same seeds that showed the problem, so it is confirmed only on new seeds (the next W2 runs,
+  e.g. round 10's W2w seeds 0 / 1 are not enough alone: two seeds make a weak ensemble).
+- Printed, not judged: ens4's absolute, no5, unit and streak >= 1 / new books, and the correlation of the seed margins.
+- The streak rule (round 9's secondary) is judged as written from `streak_r6.py` on W3 and W2b, not from ens4.
+
 ## Round 10 (written 2026-12-07 before the wide artifact was built or W2w ran): does the edge survive a wider universe?
 The owner asked to apply the suggestions (2026-12-07). The main obstacle in round 6 is concentration: without its
 fold's 5 most traded coins W2's book is below 0, with about 23 coins a timestamp.
