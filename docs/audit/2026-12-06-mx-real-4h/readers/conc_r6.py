@@ -24,6 +24,12 @@ from read_r5 import load  # noqa: E402
 RT, Q = 0.0004, 0.05
 
 
+def seeds_of(out):
+    """The seeds that have fold folders under OUT_DIR (0 / 1 for most arms, 2 / 3 for W2b)."""
+    return sorted({int(d.rsplit("_seed_", 1)[1]) for d in glob.glob(f"{out}/fold_*_seed_*")})
+
+
+
 def boot_ci(day_vals, n=2000, seed=0):
     """read_r6's interval (read_r6 runs its reading on import, so it is not imported)."""
     r = np.random.default_rng(seed)
@@ -61,7 +67,7 @@ def pooled_line(name, parts):
 
 
 for out in sys.argv[1:]:
-    for seed in (0, 1):
+    for seed in seeds_of(out):
         dirs = [d for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}"))
                 if glob.glob(f"{d}/panel_frame_test.parquet")]
         print(f"== {out.rstrip('/').split('/')[-2]} seed {seed}: {len(dirs)} folds")

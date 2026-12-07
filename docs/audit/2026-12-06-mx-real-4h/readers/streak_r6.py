@@ -19,6 +19,12 @@ RT, Q = 0.0004, 0.05
 FOUR_H = np.timedelta64(4, "h")
 
 
+def seeds_of(out):
+    """The seeds that have fold folders under OUT_DIR (0 / 1 for most arms, 2 / 3 for W2b)."""
+    return sorted({int(d.rsplit("_seed_", 1)[1]) for d in glob.glob(f"{out}/fold_*_seed_*")})
+
+
+
 def boot(v, n=2000):
     r = np.random.default_rng(0)
     v = np.asarray(v)
@@ -63,7 +69,7 @@ def fold_trades(d):
 
 
 for out in sys.argv[1:]:
-    for seed in (0, 1):
+    for seed in seeds_of(out):
         dirs = [d for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}")) if glob.glob(f"{d}/panel_frame_test.parquet")]
         if not dirs:
             continue

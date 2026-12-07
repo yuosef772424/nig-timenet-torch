@@ -25,6 +25,12 @@ from read_r5 import load  # noqa: E402
 RT, Q, FILL = 0.0004, 0.05, 0.0005
 
 
+def seeds_of(out):
+    """The seeds that have fold folders under OUT_DIR (0 / 1 for most arms, 2 / 3 for W2b)."""
+    return sorted({int(d.rsplit("_seed_", 1)[1]) for d in glob.glob(f"{out}/fold_*_seed_*")})
+
+
+
 def boot_ci(day_vals, n=2000, seed=0):
     r = np.random.default_rng(seed)
     v = np.asarray(day_vals)
@@ -33,7 +39,7 @@ def boot_ci(day_vals, n=2000, seed=0):
 
 
 for out in sys.argv[1:]:
-    for seed in (0, 1):
+    for seed in seeds_of(out):
         rows, pooled = [], {k: [] for k in ("rel", "long", "short", "abs", "risk", "rand", "randA", "no5",
                                                          "sur", "fill", "miss", "unit", "tp05",
                                                          "tp10")}
