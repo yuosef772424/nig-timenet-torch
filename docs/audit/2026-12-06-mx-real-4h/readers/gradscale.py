@@ -6,12 +6,12 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, ".")   # run from the repo root
-from tests.workflow.test_branched_run import art_path  # noqa: E402,F401
 from nig_timenet_torch.core.config import updated  # noqa: E402
 from nig_timenet_torch.data_io.loading import LoaderSettings  # noqa: E402
 from nig_timenet_torch.trainer.objectives import Objective, objective_loss  # noqa: E402
 from nig_timenet_torch.workflow import run as steps  # noqa: E402
 from nig_timenet_torch.workflow.settings import RunSettings  # noqa: E402
+from tests.workflow.test_branched_run import art_path  # noqa: E402,F401
 
 tmp = Path(tempfile.mkdtemp())
 art = art_path.__wrapped__(tmp)
@@ -26,6 +26,7 @@ over = {"train.epochs": 1, "train.batch_size": 64, "train.device": "cpu", "evalu
 s = updated(RunSettings(run_dir=str(tmp / "run"), data=LoaderSettings(name=str(art))), over)
 run = steps.build(steps.prepare(s, tmp / "out"))
 import nig_timenet_torch.trainer.trainer as trm  # noqa: E402
+
 cap = {}
 orig = trm.branch_audit
 
@@ -48,4 +49,5 @@ for epoch_state in ("after 1 epoch",):
         loss, _ = objective_loss(Objective("t", (), (t,)), out, cap["y"], cap["ctx"])
         g = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True)
         n = torch.sqrt(sum((v ** 2).sum() for v in g if v is not None))
-        print(f"{epoch_state}: term {t.kind:14s} {t.target or '':10s} loss {loss.item():+.4f} trunk grad norm {n.item():.2e}")
+        print(f"{epoch_state}: term {t.kind:14s} {t.target or '':10s} loss {loss.item():+.4f} "
+              f"trunk grad norm {n.item():.2e}")

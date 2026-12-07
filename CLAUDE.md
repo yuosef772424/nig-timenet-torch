@@ -31,7 +31,7 @@ ROADMAP allows).
   pushing; the lead checks their output before using it. No subagent decides what to try or judges a result (rule A4).
 - Commit and push after every finished unit; a session that leaves a job running pushes a handoff note first
   (`docs/handoff/`, rule A6). Colab steps: `docs/COLAB_OPS.md`; never write the bridge token or tunnel URL to a file.
-- Tests: `pytest -q` (fast suite). Run the tests of what you touched; CI runs everything. Lint: `ruff check src tests tools`.
+- Tests: `pytest -q` (fast suite). Run the tests of what you touched; CI runs everything. Lint: `ruff check src tests tools docs/audit/2026-12-06-mx-real-4h/readers` (the round readers of the N11 audit; older audit scripts are not linted).
 - `docs/STATUS.md` stays under 60 lines (checked by `tests/test_docs_claims.py`).
 - Before finishing: run `python -m tools.close_step --step <your id> [--title ...] [--pr N --state "PR open"]` (a merge
   PR of other PRs adds `--merge`: their decision records stay as they are; it

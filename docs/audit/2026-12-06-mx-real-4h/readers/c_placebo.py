@@ -2,14 +2,17 @@
 number of rows by predicted sigma, by realised past volatility proxy (|asym|), and at random (5-bar hold, net)."""
 import os
 import sys
+
 import numpy as np
 import pandas as pd
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers of this folder
 from edge import fwd
+
 RT = 0.0016
 R = "/content/drive/MyDrive/crypto/nig_timenet_runs"
 arm, seed = sys.argv[1], int(sys.argv[2])
-d = f"{R}/modular-rolling-{arm}-001/{"out_s1" if seed == 1 else "out"}/fold_000_seed_{seed}"
+d = f"{R}/modular-rolling-{arm}-001/{'out_s1' if seed == 1 else 'out'}/fold_000_seed_{seed}"
 f = pd.read_parquet(f"{d}/panel_frame_test.parquet").reset_index(drop=True)
 t = pd.read_parquet(f"{d}/test_table.parquet").drop(columns="timestamp").rename(
     columns={"prediction_made_at": "time", "asset": "coin"})

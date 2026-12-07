@@ -63,7 +63,7 @@ for out in sys.argv[1:]:
             one = np.ones(len(j))
             top5 = set(j.loc[side != 0, "coin"].value_counts().head(5).index)
             no5 = np.where(j["coin"].isin(top5).to_numpy(), 0.0, side)
-            crk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy() - 0.5   # noqa: E731
+            crk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy() - 0.5   # noqa: E731, B023
             prev = j.sort_values("time").groupby("coin")["y_ret"].shift(1).reindex(j.index).to_numpy()
             r1d, sg = crk(j["ret_1d"].to_numpy()), crk(j["sigma"].to_numpy())
             okr = np.isfinite(r1d)
@@ -103,7 +103,8 @@ for out in sys.argv[1:]:
                 pooled[name].append(by_day)
                 res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
             for name, sd, ret in (("rel", side, rel5), ("long", np.where(side > 0, 1.0, 0.0), rel5),
-                                  ("short", np.where(side < 0, -1.0, 0.0), rel5), ("abs", side, r5), ("risk", risk, rel5), ("rand", rand, rel5),
+                                  ("short", np.where(side < 0, -1.0, 0.0), rel5), ("abs", side, r5),
+                                  ("risk", risk, rel5), ("rand", rand, rel5),
                                   ("randA", rand, r5), ("no5", no5, rel5), ("sur", sur, rel5)):
                 sel = (sd != 0) & np.isfinite(ret)
                 pnl = w[sel] * (sd[sel] * ret[sel] - RT)
@@ -124,5 +125,6 @@ for out in sys.argv[1:]:
             day = pd.concat(parts)
             lo, hi = boot_ci(day.to_numpy())
             pos = sum(1 for r in rows if r[3][k][0] > 0)
-            print(f"  pooled {k:4s}: day P&L (sum of positions) mean {day.mean() * 100:+.3f}% [90% {lo * 100:+.3f}, {hi * 100:+.3f}] "
+            print(f"  pooled {k:4s}: day P&L (sum of positions) mean {day.mean() * 100:+.3f}% "
+                  f"[90% {lo * 100:+.3f}, {hi * 100:+.3f}] "
                   f"days {len(day)} winning days {(day > 0).mean():.2f} | folds above 0: {pos}/{len(rows)}")

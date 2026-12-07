@@ -72,5 +72,6 @@ if __name__ == "__main__":
                     th = np.quantile(np.abs(s[valid]), 1 - q)
                     sel = valid & (np.abs(s) >= th)
                     p = pnl[sel]
-                    print(f"  TP/SL model levels {name:6s} top {q:4.0%}: n {sel.sum():5d} net/trade {p.mean() * 100:+.3f}% "
+                    print(f"  TP/SL model levels {name:6s} top {q:4.0%}: n {sel.sum():5d} "
+                          f"net/trade {p.mean() * 100:+.3f}% "
                           f"hit {np.mean(p > 0):.3f} win/loss {p[p > 0].mean() / -p[p <= 0].mean():.2f}")

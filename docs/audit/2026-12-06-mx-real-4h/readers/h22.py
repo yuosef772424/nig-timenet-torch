@@ -2,11 +2,14 @@
 (equal risk exposure), relative, risk-sized, 5-bar, maker. Also the share of the selective book in each tercile."""
 import os
 import sys
+
 import numpy as np
 import pandas as pd
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers of this folder
 from edge import fwd
 from read_r5 import load, side_book
+
 for seed in (0, 1):
     j = load(f"{sys.argv[1]}/fold_000_seed_{seed}")
     ts = j["time"].to_numpy().astype("datetime64[ns]").astype(np.int64)
@@ -16,7 +19,8 @@ for seed in (0, 1):
     s = np.exp(j["y_close_difficulty"].to_numpy())
     w = np.clip(s.mean() / s, 0.2, 5.0)
     lg = j[[c for c in j.columns if "decision_logits" in c]].to_numpy()
-    p = np.exp(lg - lg.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
+    p = np.exp(lg - lg.max(1, keepdims=True))
+    p /= p.sum(1, keepdims=True)
     m = p[:, 0] - p[:, 1]
     band = np.ceil(pd.Series(s).groupby(ts).rank(pct=True).to_numpy() * 3).clip(1, 3)
     key = pd.Series(ts).astype(str) + "_" + pd.Series(band).astype(str)

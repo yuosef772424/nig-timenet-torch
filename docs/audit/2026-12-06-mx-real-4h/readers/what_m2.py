@@ -2,22 +2,28 @@
 of its top 5 % book; the book split by side."""
 import os
 import sys
+
 import numpy as np
 import pandas as pd
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers of this folder
 from edge import fwd
 from read_r5 import load, side_book
+
 for seed in (0, 1):
     j = load(f"{sys.argv[1]}/fold_000_seed_{seed}")
     ts = j["time"].to_numpy().astype("datetime64[ns]").astype(np.int64)
     days = j["time"].dt.floor("D").to_numpy()
-    r5 = fwd(j, 5); r1 = j["y_ret"].to_numpy()
+    r5 = fwd(j, 5)
+    r1 = j["y_ret"].to_numpy()
     rel5 = r5 - pd.Series(r5).groupby(ts).transform("mean").to_numpy()
-    s = np.exp(j["y_close_difficulty"].to_numpy()); w = np.clip(s.mean() / s, 0.2, 5.0)
+    s = np.exp(j["y_close_difficulty"].to_numpy())
+    w = np.clip(s.mean() / s, 0.2, 5.0)
     lg = j[[c for c in j.columns if "decision_logits" in c]].to_numpy()
-    p = np.exp(lg - lg.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
+    p = np.exp(lg - lg.max(1, keepdims=True))
+    p /= p.sum(1, keepdims=True)
     m = p[:, 0] - p[:, 1]
-    rk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy()   # noqa: E731
+    rk = lambda v: pd.Series(v).groupby(ts).rank(pct=True).to_numpy()   # noqa: E731, B023
     # last-bar return: the previous row's y_ret of the same coin
     prev = j.sort_values("time").groupby("coin")["y_ret"].shift(1).reindex(j.index).to_numpy()
     cand = {"mu": j["mu"], "ret_1d": j["ret_1d"], "last 4h ret": prev, "asym": j["asym"], "sigma": j["sigma"],
@@ -27,7 +33,8 @@ for seed in (0, 1):
     for k, v in cand.items():
         if v is None:
             continue
-        v = np.asarray(v, float); ok = np.isfinite(v)
+        v = np.asarray(v, float)
+        ok = np.isfinite(v)
         print(f"   {k:12s} {np.corrcoef(rm[ok], rk(v)[ok])[0, 1]:+.3f}")
     ok = np.isfinite(rel5)
     print(f"   (realised rel 5-bar: {np.corrcoef(rm[ok], rk(rel5)[ok])[0, 1]:+.3f}, realised next 4h rel: "

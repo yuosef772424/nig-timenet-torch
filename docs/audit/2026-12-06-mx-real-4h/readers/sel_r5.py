@@ -2,11 +2,14 @@
 risk-sized). Placebos of the same size: top sigma long, random with the same long share."""
 import os
 import sys
+
 import numpy as np
 import pandas as pd
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers of this folder
 from edge import fwd
-from read_r5 import load, side_book   # noqa: E402  (read_r5 runs nothing without argv)
+from read_r5 import load, side_book  # noqa: E402  (read_r5 runs nothing without argv)
+
 rng = np.random.default_rng(1)
 for out in sys.argv[1:]:
     for seed in (0, 1):
@@ -18,7 +21,8 @@ for out in sys.argv[1:]:
         s = np.exp(j["y_close_difficulty"].to_numpy())
         wgt = np.clip(s.mean() / s, 0.2, 5.0)
         lg = j[[c for c in j.columns if "decision_logits" in c]].to_numpy()
-        p = np.exp(lg - lg.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
+        p = np.exp(lg - lg.max(1, keepdims=True))
+        p /= p.sum(1, keepdims=True)
         m = p[:, 0] - p[:, 1]
         print(f"== {out.split('/')[-2]} seed {seed}: margin p_long - p_short sd {m.std():.3f}, corr with mu "
               f"{pd.Series(m).corr(j['mu'], method='spearman'):+.3f}")

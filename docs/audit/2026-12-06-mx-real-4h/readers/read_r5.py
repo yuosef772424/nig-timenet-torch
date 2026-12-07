@@ -64,7 +64,7 @@ for out in (sys.argv[1:] if __name__ == "__main__" else []):
         r5 = fwd(j, K)
         ts = j["time"].to_numpy().astype("datetime64[ns]").astype(np.int64)
         days = j["time"].dt.floor("D").to_numpy()
-        tmean = lambda v: pd.Series(v).groupby(ts).transform("mean").to_numpy()   # noqa: E731
+        tmean = lambda v: pd.Series(v).groupby(ts).transform("mean").to_numpy()   # noqa: E731, B023
         rel5, rel1 = r5 - tmean(r5), r1 - tmean(r1)
         s = np.exp(j["y_close_difficulty"].to_numpy())
         wgt = np.clip(s.mean() / s, 0.2, 5.0)
