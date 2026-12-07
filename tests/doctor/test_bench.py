@@ -1,9 +1,10 @@
-"""jobs/bench.py: one rolling fold timed phase by phase, then the train step alone (CPU, fixture artifact)."""
+"""doctor/bench.py: one rolling fold timed phase by phase, then the train step alone (CPU, fixture artifact)."""
 import json
 
 import pytest
 
-from nig_timenet_torch.jobs import bench
+from nig_timenet_torch.doctor import bench
+from tests.data_io.helpers import art  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.slow
 

@@ -12,10 +12,10 @@ the old one if it is not worse.
   (tensor / pipeline / expert parallelism across GPUs) do not apply: the model fits one GPU many times over, and
   splitting it would add communication. What applies is the other half of their toolkit: keep the GPU fed, fewer and
   larger kernels, lower precision, and many independent jobs side by side.
-- `jobs.bench` (this plan's first step) measures one fold phase by phase and the train step alone; the order below is
+- `doctor.bench` (this plan's first step) measures one fold phase by phase and the train step alone; the order below is
   set by its numbers.
 
-## Levers (each behind a setting, each measured with `jobs.bench` before it becomes the default)
+## Levers (each behind a setting, each measured with `doctor.bench` before it becomes the default)
 1. **Parallel fold x seed workers on one GPU** (`jobs.rolling --workers N`): the rolling job already lets several
    processes share one study (`rolling.fold_ids` / `seeds`); a launcher splits the 28 fold x seeds over N processes,
    the last one writes the summary. No numerical change. On the L4 (24 GB VRAM, high-RAM runtime) N = 4-8; CUDA MPS

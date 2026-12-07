@@ -106,6 +106,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | module | what it is for | tags |
 |---|---|---|
 | `doctor/__main__.py` | ``python -m nig_timenet_torch.doctor``: command-line entry of the readiness report (doctor/readiness.py). | doctor, entry point, cli, readiness report |
+| `doctor/bench.py` | Where a rolling fold's time goes: one fold x seed phase by phase (load, split, build, fit per epoch, test, battery, table), then the train step alone (data on CPU / device, profiler top operators, host-sync sites). | benchmark, profile, speed, train step, phases, gpu utilisation |
 | `doctor/block_use.py` | Card A, transformer part: is each transformer block used, and by which sublayer (attention or feed-forward)? Update size, attention entropy, and the change of mu and of the label rank IC when a part is off. | doctor, card a, transformer block, attention, swiglu, feed forward, ablation, update ratio, attention entropy |
 | `doctor/common.py` | Shared pieces of the model doctor: the Check row, verdict helpers, report table, DoctorContext (one run through the workflow steps), the purged time-ordered ridge probe and the simple-feature baseline. | doctor, check row, readiness table, probe, ridge probe, purged folds, simple baseline, har features, context |
 | `doctor/data_checks.py` | Card C: is the data sound? Label / window alignment, codec round trip, unit scales, split purity and shift, the information ceiling of the inputs, duplicates / effective sample size, coverage counts. | doctor, card c, data checks, leakage, label alignment, codec round trip, split purity, distribution shift, input information ceiling, near duplicate windows, effective sample size, flat bars, clipped labels |
@@ -349,6 +350,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `data_io/artifact.py`: runnable (`python -m nig_timenet_torch.data_io.artifact`)
 - `data_io/environments.py`: runnable (`python -m nig_timenet_torch.data_io.environments`)
 - `doctor/__main__.py`: runnable (`python -m nig_timenet_torch.doctor`)
+- `doctor/bench.py`: runnable (`python -m nig_timenet_torch.doctor.bench`)
 - `doctor/influence.py`: runnable (`python -m nig_timenet_torch.doctor.influence`)
 - `doctor/readiness.py`: runnable (`python -m nig_timenet_torch.doctor.readiness`)
 - `eval/sample_charts.py`: runnable (`python -m nig_timenet_torch.eval.sample_charts`)

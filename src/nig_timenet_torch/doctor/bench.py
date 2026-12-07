@@ -1,12 +1,10 @@
-"""PURPOSE: Where does a rolling fold's time go? Runs ONE fold x seed of a rolling job config phase by phase (load the
-    artifact, the fold split, build, fit with a time per epoch, test report, battery, table) and then times the train
-    step alone on the trained model: the data on the CPU (as the trainer moves it now) against the data on the
-    device, and the top operators of a few steps (torch.profiler). Prints one table; writes nothing but ``--out``.
+"""PURPOSE: Where a rolling fold's time goes: one fold x seed phase by phase (load, split, build, fit per epoch, test,
+    battery, table), then the train step alone (data on CPU / device, profiler top operators, host-sync sites).
 TAGS: benchmark, profile, speed, train step, phases, gpu utilisation
 PITFALLS: a GPU shared with another job gives slower, noisier numbers (the shares between phases still hold);
     ``--epochs`` shortens the fit (the per-epoch time is what matters); the fold is the LAST one by default (the
     largest train window).
-Usage: python -m nig_timenet_torch.jobs.bench --config JOB.json [--fold -1] [--seed 0] [--epochs 2] [--steps 60]
+Usage: python -m nig_timenet_torch.doctor.bench --config JOB.json [--fold -1] [--seed 0] [--epochs 2] [--steps 60]
     [--out /content/bench]"""
 import argparse
 import json
