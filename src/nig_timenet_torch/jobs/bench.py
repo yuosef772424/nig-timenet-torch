@@ -1,0 +1,162 @@
+"""PURPOSE: Where does a rolling fold's time go? Runs ONE fold x seed of a rolling job config phase by phase (load the
+    artifact, the fold split, build, fit with a time per epoch, test report, battery, table) and then times the train
+    step alone on the trained model: the data on the CPU (as the trainer moves it now) against the data on the
+    device, and the top operators of a few steps (torch.profiler). Prints one table; writes nothing but ``--out``.
+TAGS: benchmark, profile, speed, train step, phases, gpu utilisation
+PITFALLS: a GPU shared with another job gives slower, noisier numbers (the shares between phases still hold);
+    ``--epochs`` shortens the fit (the per-epoch time is what matters); the fold is the LAST one by default (the
+    largest train window).
+Usage: python -m nig_timenet_torch.jobs.bench --config JOB.json [--fold -1] [--seed 0] [--epochs 2] [--steps 60]
+    [--out /content/bench]"""
+import argparse
+import json
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import torch
+
+from nig_timenet_torch.core.config import from_dict
+from nig_timenet_torch.jobs import rolling as rolling_job
+from nig_timenet_torch.trainer.groups import group_batches, row_groups
+from nig_timenet_torch.workflow import rolling_run, run_common
+from nig_timenet_torch.workflow import run as steps
+from nig_timenet_torch.workflow.prediction_table import write_table
+from nig_timenet_torch.workflow.rolling import rolling_folds
+
+__all__ = ["main"]
+
+
+def _sync():
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
+@contextmanager
+def _timed(times: dict, name: str):
+    _sync()
+    t = time.perf_counter()
+    yield
+    _sync()
+    times[name] = time.perf_counter() - t
+    print(f"bench: {name} {times[name]:.1f} s", flush=True)
+
+
+def _batches(trainer, x, batch_size: int, n: int) -> list[torch.Tensor]:
+    b = group_batches(row_groups(x), batch_size) if trainer.group_channel else list(
+        torch.randperm(len(x)).split(batch_size))
+    return [torch.as_tensor(i, dtype=torch.long) for i in list(b)[:n]]
+
+
+def step_times(run, n: int) -> dict:
+    """ms per train step on the trained model: batches gathered on the CPU and moved (as now) / already on the device;
+    and the forward pass alone."""
+    tr, fs = run.trainer, run.fit_settings
+    dev = tr.device
+    x, y = run.x["train"], run.y["train"]
+    ix = _batches(tr, x, fs.batch_size, n)
+    out = {}
+
+    def loop(get):
+        for i in ix[:5]:                   # warm-up
+            tr.train_step(*get(i), grad_clip_norm=fs.grad_clip_norm, as_tensors=True)
+        _sync()
+        t = time.perf_counter()
+        for i in ix:
+            tr.train_step(*get(i), grad_clip_norm=fs.grad_clip_norm, as_tensors=True)
+        _sync()
+        return (time.perf_counter() - t) / len(ix) * 1000
+
+    out["step_ms_data_on_cpu"] = loop(lambda i: (x[i].to(dev), {k: v[i].to(dev) for k, v in y.items()}))
+    xd, yd = x.to(dev), {k: v.to(dev) for k, v in y.items()}
+    ixd = [i.to(dev) for i in ix]
+    pos = {id(a): b for a, b in zip(ix, ixd, strict=True)}
+    out["step_ms_data_on_device"] = loop(lambda i: (xd[pos[id(i)]], {k: v[pos[id(i)]] for k, v in yd.items()}))
+    tr.model.eval()
+    with torch.no_grad():
+        _sync()
+        t = time.perf_counter()
+        for i in ixd:
+            tr.model(xd[i])
+        _sync()
+    out["forward_ms"] = (time.perf_counter() - t) / len(ixd) * 1000
+    out["batch_rows"] = int(sum(len(i) for i in ix) / len(ix))
+    acts = [torch.profiler.ProfilerActivity.CPU] + ([torch.profiler.ProfilerActivity.CUDA]
+                                                     if torch.cuda.is_available() else [])
+    with torch.profiler.profile(activities=acts) as prof:
+        for i in ixd[:10]:
+            tr.train_step(xd[i], {k: v[i] for k, v in yd.items()}, grad_clip_norm=fs.grad_clip_norm, as_tensors=True)
+        _sync()
+    key = "self_cuda_time_total" if torch.cuda.is_available() else "self_cpu_time_total"
+    print(prof.key_averages().table(sort_by=key, row_limit=15), flush=True)
+    print(prof.key_averages().table(sort_by="self_cpu_time_total", row_limit=15), flush=True)
+    ev = prof.key_averages()
+    out["kernels_per_step"] = sum(e.count for e in ev if e.device_type == torch.autograd.DeviceType.CUDA) // 10 \
+        if torch.cuda.is_available() else None
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("Usage:")[0])
+    ap.add_argument("--config", required=True, help="a job json (docs/jobs/...) or its 'config' object")
+    ap.add_argument("--fold", type=int, default=-1)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--epochs", type=int, default=2)
+    ap.add_argument("--steps", type=int, default=60)
+    ap.add_argument("--out", default="/content/bench")
+    ap.add_argument("--set", action="append", default=[], help="config override KEY=JSON, e.g. batch_size=2048")
+    a = ap.parse_args(argv)
+    raw = json.loads(Path(a.config).read_text(encoding="utf-8"))
+    config = raw.get("config", raw)
+    config["train"] = {**config.get("train", {}), "epochs": a.epochs}
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        node = config
+        *path, last = k.split(".")
+        for p in path:
+            node = node.setdefault(p, {})
+        node[last] = json.loads(v)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    cfg = from_dict(rolling_job.RollingConfig, config)
+    settings, rolling = rolling_job.run_settings(cfg), rolling_job.rolling_settings(cfg)
+    times: dict = {}
+    with _timed(times, "load_data"):
+        art = run_common.load_data(settings)
+    folds = rolling_folds(art.dataset, rolling)
+    fold = folds[a.fold]
+    with _timed(times, "prepare_split"):
+        run = rolling_run._fold_run(settings, rolling, art, fold, a.seed, out, out / "ckpt")
+    with _timed(times, "build"):
+        steps.build(run)
+    epoch_t = [time.perf_counter()]
+
+    def on_epoch(row):
+        _sync()
+        epoch_t.append(time.perf_counter())
+        print(f"bench: epoch {len(epoch_t) - 1} {epoch_t[-1] - epoch_t[-2]:.1f} s", flush=True)
+
+    with _timed(times, "fit"):
+        steps.fit(run, on_epoch=on_epoch)
+    with _timed(times, "test_step"):
+        steps.test_step(run)
+    with _timed(times, "battery_step"):
+        steps.battery_step(run)
+    with _timed(times, "write_table"):
+        write_table(run.out / "test_table.parquet", run.extra["tables"]["test"], run.ident)
+    ep = [b - c for b, c in zip(epoch_t[1:], epoch_t[:-1], strict=True)]
+    st = step_times(run, a.steps)
+    n_train = len(run.idx["train"])
+    res = {"device": str(run.device), "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
+           "fold": fold.index, "n_train": n_train, "n_val": len(run.idx["val"]), "n_test": len(run.idx["test"]),
+           "batch_size": run.fit_settings.batch_size, "epoch_s": ep, "phases_s": times, **st,
+           "params": sum(p.numel() for p in run.trainer.model.parameters())}
+    steps_per_epoch = n_train / max(st["batch_rows"], 1)
+    res["train_steps_s_per_epoch"] = steps_per_epoch * st["step_ms_data_on_cpu"] / 1000
+    print("BENCH " + json.dumps(res, default=str), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
