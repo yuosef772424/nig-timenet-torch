@@ -15,7 +15,7 @@ export NIG_REPO_DIR=$R
 cd $R
 if [ "$MODE" = build ]; then
 # the raw candles were downloaded on another runtime and copied to the shared Drive (data.cli fetch, wide_4h.json)
-[ -d /content/wide/raw_1h ] || { mkdir -p /content/wide; cp -r /content/drive/MyDrive/crypto/wide_raw_1h /content/wide/raw_1h; }
+[ -d /content/wide/raw_1h ] || { mkdir -p /content/wide; tar xf /content/drive/MyDrive/crypto/wide_raw_1h.tar -C /content/wide; }
 [ -f /content/art1/manifest.json ] || cp -r /content/drive/MyDrive/crypto_model/torch_artifacts/preprocessing_output_1 /content/art1
 [ -f /content/wide_art/manifest.json ] || python -m nig_timenet_torch.data.cli build --config $A/wide_4h.json \
   > $L/build.log 2>&1 || { echo "build failed" >> $L/done.txt; exit 1; }
