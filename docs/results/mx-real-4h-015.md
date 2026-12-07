@@ -131,7 +131,24 @@ Printed:
    - Consensus (C) does not help: the seeds agree on most trades already, so agreement selects little.
    - **A candidate, not an adoption:** six lines were judged, and K10 / K20 share the filter. 17f tests it (placebo,
      no5, no hedge, per seed, sensitivity).
-7. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
+7. **17f (pre-registered "Round 17f", `readers/ens_robust.py`, `logs_round17/ens_robust.txt`): K passes its three
+   conditions and becomes the candidate book.** Taker 0.0016, avg of the pooled days:
+
+   | reading | 10 bars | 20 bars | condition |
+   |---|---|---|---|
+   | K | +0.568 % [+0.07, +1.05] 6/7 | +0.497 % [+0.11, +0.89] 6/7 | |
+   | placebo (E thinned at random to K's count, 50 draws): mean / p95 / max | +0.37 / +0.51 / +0.64 % | +0.30 / +0.41 / +0.44 % | **beats chance at both** |
+   | K abs (no hedge) | +0.960 % [+0.40, +1.54] 6/7 | +0.727 % [+0.27, +1.23] 6/7 | **no hedge needed** |
+   | K per seed 0 / 1 / 2 / 3 | +0.48 / +0.66 / +0.29 / +0.38 | +0.38 / +0.51 / +0.31 / +0.49 | **4 / 4 above 0** |
+   | K no5 | -0.088 % (4/7) | +0.040 % (4/7) | still a few coins |
+   | K long / short | +0.63 / +0.10 % | +0.53 / +0.16 % | the long side carries it |
+   | window 15 d / 60 d / q 0.67 | +0.49 / +0.49 / +0.54 % | +0.45 / +0.49 / +0.43 % | stable |
+
+   - TRX is among the five most traded coins of every fold. XMR, BNB and INJ recur.
+   - The folds K loses at 10 bars: fold 4 (2025-01 .. 06, the fold every book has found hardest).
+   - K was found after five readings on these tables, so it is confirmed only on models that took no part in finding
+     it: 17g (W2's four seeds, and round 18's arms when they finish).
+8. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
    fold): H10 / H20, seeds 0 / 1.
 
 Round 18, as pre-registered (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
