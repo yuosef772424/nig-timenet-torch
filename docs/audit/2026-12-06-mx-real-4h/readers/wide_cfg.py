@@ -29,5 +29,6 @@ print("non-sealed in cache", len(first), "chosen", len(coins), "latest first can
 s["source"].update({"root": "/content/wide", "raw_dir": "raw_1h", "coins": coins, "categories": [], "fetch": "vision",
                     "start": "2019-09-01", "fetch_workers": 16})
 s["runtime"].update({"spill_dir": "/content/wide_spill"})
-s["output"].update({"path": "/content/wide_art", "overwrite": True})
+# directory "" so the build writes only to path (the stored settings publish to the owner's preprocessed_data, latest)
+s["output"].update({"path": "/content/wide_art", "overwrite": True, "directory": "", "latest": False})
 Path(sys.argv[1]).write_text(json.dumps(s, indent=1))

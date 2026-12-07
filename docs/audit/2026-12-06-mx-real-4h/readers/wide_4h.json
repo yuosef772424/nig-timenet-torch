@@ -292,9 +292,9 @@
   "holdout_start": null,
   "source_commit": "",
   "producer": "nig_timenet_torch.data",
-  "directory": "/content/drive/MyDrive/crypto_model/preprocessed_data",
+  "directory": "",
   "name": "preprocessing_output",
   "stamp": "",
-  "latest": true
+  "latest": false
  }
 }
