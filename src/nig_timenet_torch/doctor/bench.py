@@ -132,6 +132,24 @@ def sync_sites(run) -> None:
         print(f"  {n:3d} x {k}", flush=True)
 
 
+def op_sources(run, ops: list[str], n: int = 3, depth: int = 8) -> None:
+    """Print, for each op name in `ops` (e.g. aten::fill_), the Python call sites that launch it most in n steps."""
+    tr, fs = run.trainer, run.fit_settings
+    dev = tr.device
+    ix = _batches(tr, run.x["train"], fs.batch_size, n)
+    with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU], with_stack=True) as prof:
+        for i in ix:
+            tr.train_step(run.x["train"][i].to(dev), {k: v[i].to(dev) for k, v in run.y["train"].items()},
+                          grad_clip_norm=fs.grad_clip_norm, as_tensors=True)
+        _sync()
+    for op in ops:
+        rows = sorted((e for e in prof.key_averages(group_by_stack_n=depth) if e.key == op), key=lambda e: -e.count)
+        print(f"== {op}: {sum(e.count for e in rows) // n} a step", flush=True)
+        for e in rows[:8]:
+            here = [f for f in e.stack if "nig_timenet_torch" in f][:4] or e.stack[:3]
+            print(f"  {e.count // n:6d}  " + " <- ".join(here), flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("Usage:")[0])
     ap.add_argument("--config", required=True, help="a job json (docs/jobs/...) or its 'config' object")
@@ -144,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--compile", default="", help="torch.compile mode of the model ('' = off)")
     ap.add_argument("--amp", default="", help="autocast dtype of the train step: '' (off) | bf16 | fp16")
     ap.add_argument("--steps-only", action="store_true", help="skip fit / test / battery: build, then the step timing")
+    ap.add_argument("--stacks", default="", help="comma-separated ops (aten::fill_,...): where one step launches them")
     ap.add_argument("--sync-trace", action="store_true", help="print where each host-device sync of one step is")
     a = ap.parse_args(argv)
     raw = json.loads(Path(a.config).read_text(encoding="utf-8"))
@@ -178,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
         run.trainer.amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[a.amp]
     if a.sync_trace:
         sync_sites(run)
+    if a.stacks:
+        op_sources(run, a.stacks.split(","))
     if a.steps_only:
         st = step_times(run, a.steps)
         print("BENCH " + json.dumps({"gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
