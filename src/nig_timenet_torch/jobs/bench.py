@@ -97,6 +97,43 @@ def step_times(run, n: int) -> dict:
     return out
 
 
+def sync_sites(run) -> None:
+    """One train step with torch.cuda's sync debug mode: every operation that waits for the device prints the line of
+    our code that called it (the sites to remove before CUDA graphs or compile can help)."""
+    if not torch.cuda.is_available():
+        print("bench: --sync-trace needs CUDA", flush=True)
+        return
+    import traceback
+    import warnings
+    tr, fs = run.trainer, run.fit_settings
+    dev = tr.device
+    ix = _batches(tr, run.x["train"], fs.batch_size, 2)
+    xb, yb = run.x["train"][ix[0]].to(dev), {k: v[ix[0]].to(dev) for k, v in run.y["train"].items()}
+    tr.train_step(xb, yb, grad_clip_norm=fs.grad_clip_norm, as_tensors=True)     # warm-up
+    torch.cuda.synchronize()
+    sites: dict[str, int] = {}
+
+    def show(message, category, filename, lineno, file=None, line=None):
+        ours = [f for f in traceback.extract_stack() if "nig_timenet_torch" in f.filename and "bench.py" not in
+                f.filename]
+        key = " <- ".join(f"{f.filename.split('nig_timenet_torch/')[-1]}:{f.lineno} {f.line}" for f in ours[-3:][::-1])
+        sites[key] = sites.get(key, 0) + 1
+
+    old = warnings.showwarning
+    warnings.showwarning = show
+    with warnings.catch_warnings():
+        warnings.simplefilter("always")
+        torch.cuda.set_sync_debug_mode("warn")
+        try:
+            tr.train_step(xb, yb, grad_clip_norm=fs.grad_clip_norm, as_tensors=True)
+        finally:
+            torch.cuda.set_sync_debug_mode("default")
+            warnings.showwarning = old
+    print(f"bench: {sum(sites.values())} syncs in one train step at {len(sites)} sites", flush=True)
+    for k, n in sorted(sites.items(), key=lambda kv: -kv[1]):
+        print(f"  {n:3d} x {k}", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("Usage:")[0])
     ap.add_argument("--config", required=True, help="a job json (docs/jobs/...) or its 'config' object")
@@ -106,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--steps", type=int, default=60)
     ap.add_argument("--out", default="/content/bench")
     ap.add_argument("--set", action="append", default=[], help="config override KEY=JSON, e.g. batch_size=2048")
+    ap.add_argument("--steps-only", action="store_true", help="skip fit / test / battery: build, then the step timing")
+    ap.add_argument("--sync-trace", action="store_true", help="print where each host-device sync of one step is")
     a = ap.parse_args(argv)
     raw = json.loads(Path(a.config).read_text(encoding="utf-8"))
     config = raw.get("config", raw)
@@ -133,6 +172,13 @@ def main(argv: list[str] | None = None) -> int:
         run = rolling_run._fold_run(settings, rolling, art, fold, a.seed, out, out / "ckpt")
     with _timed(times, "build"):
         steps.build(run)
+    if a.sync_trace:
+        sync_sites(run)
+    if a.steps_only:
+        st = step_times(run, a.steps)
+        print("BENCH " + json.dumps({"gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
+                                     "phases_s": times, **st}, default=str), flush=True)
+        return 0
     epoch_t = [time.perf_counter()]
 
     def on_epoch(row):

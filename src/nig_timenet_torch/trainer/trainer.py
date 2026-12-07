@@ -409,7 +409,7 @@ class Trainer:
         rows do not interact), only the loss reads the groups."""
         self.model.eval()
         dev = self.device
-        gid = row_groups(x) if self.group_channel else groups
+        gid = row_groups(x).cpu() if self.group_channel else groups   # chunk borders are found on the CPU
         if self.group_channel:  # whole timestamps per chunk (rows are time-major: workflow cross_section)
             parts = [self.model(x[c].to(dev)) for c in group_chunks(gid, batch_size)]
         else:
@@ -563,6 +563,8 @@ class Trainer:
         of every training row, required by (and only by) a grouping ``batch_by`` (``_batch_groups``); ``day_groups``:
         the UTC day of every training row, required by (and only by) ``settings.day_weights``."""
         groups = self._check_fit(settings, run_dir, identity, x_train, batch_groups)
+        if self.row_times is None and self.day_weighter is None and batch_monitor is None:   # their ids stay on the CPU
+            x_train, y_train, x_val, y_val = _on_device_if_it_fits(self.device, x_train, y_train, x_val, y_val)
         self.day_weighter = make_day_weighter(settings.day_weights, day_groups, len(x_train), grouped_batches=(
             groups is not None or self.group_channel or BATCH_ORDERS.entry(settings.batch_order).meta["needs_times"]))
         seed_everything(settings.seed)
@@ -627,3 +629,17 @@ class Trainer:
         if settings.trace:
             row.update(self._trace(x_train, y_train, settings.batch_size, trace_batches))
         return row
+
+
+def _on_device_if_it_fits(dev: torch.device, x_train, y_train: dict, x_val, y_val: dict):
+    """Speed only: the fit's train and validation tensors are moved to a CUDA device once when they take less than a
+    third of its free memory, so batches are gathered there instead of copied every step (B-019 keeps big data on
+    the CPU: that case is unchanged). The caller's tensors are not touched; the values are the same."""
+    if dev.type != "cuda":
+        return x_train, y_train, x_val, y_val
+    tensors = [x_train, x_val, *y_train.values(), *y_val.values()]
+    need = sum(t.numel() * t.element_size() for t in tensors if isinstance(t, torch.Tensor))
+    if need > torch.cuda.mem_get_info(dev)[0] / 3:
+        return x_train, y_train, x_val, y_val
+    move = lambda d: {k: v.to(dev, non_blocking=True) for k, v in d.items()}  # noqa: E731
+    return x_train.to(dev), move(y_train), x_val.to(dev), move(y_val)

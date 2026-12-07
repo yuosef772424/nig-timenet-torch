@@ -212,9 +212,15 @@ def _trainer(settings: RunSettings, model, targets) -> Trainer:
                          cost_per_side=settings.evaluation.battery.cost_per_side,
                          aux_options=getattr(model, "aux_options", None))
     return Trainer(model, cfg, selection_metric=t.selection_metric,
-                   optimizer=lambda ps: torch.optim.AdamW(
-                       param_groups(t.weight_decay_groups, model, ps, t.weight_decay), lr=t.lr,
-                       weight_decay=t.weight_decay))
+                   optimizer=lambda ps: _adamw(param_groups(t.weight_decay_groups, model, ps, t.weight_decay),
+                                               t.lr, t.weight_decay))
+
+
+def _adamw(groups: list[dict], lr: float, weight_decay: float) -> torch.optim.AdamW:
+    """AdamW, fused (one kernel for every parameter: speed only, the same update up to rounding) when every parameter
+    is on a CUDA device."""
+    on_cuda = all(p.is_cuda for g in groups for p in g["params"])
+    return torch.optim.AdamW(groups, lr=lr, weight_decay=weight_decay, fused=True if on_cuda else None)
 
 
 def trainer_for_model(settings: RunSettings, model, targets) -> Trainer:

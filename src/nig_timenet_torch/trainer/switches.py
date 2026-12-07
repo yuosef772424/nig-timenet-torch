@@ -90,18 +90,24 @@ class EmaWeights:
         self.decay = float(decay)
         self.updates = 0
         self.shadow = {k: v.detach().clone() for k, v in model.state_dict().items()}
+        self._keys: list[str] | None = None        # the floating entries, found at the first update
+        self._other: list[str] = []
 
     def current_decay(self) -> float:
         return min(self.decay, (1.0 + self.updates) / (10.0 + self.updates))
 
     @torch.no_grad()
     def update(self, model: nn.Module) -> None:
+        """One fused lerp over every floating entry (speed: one kernel group instead of two per tensor; the same
+        ``ema = d * ema + (1 - d) * w`` up to rounding), integer buffers copied."""
         d = self.current_decay()
-        for k, v in model.state_dict().items():
-            if v.dtype.is_floating_point:
-                self.shadow[k].mul_(d).add_(v.detach(), alpha=1.0 - d)
-            else:
-                self.shadow[k].copy_(v)
+        sd = model.state_dict()
+        if self._keys is None:
+            self._keys = [k for k, v in sd.items() if v.dtype.is_floating_point]
+            self._other = [k for k, v in sd.items() if not v.dtype.is_floating_point]
+        torch._foreach_lerp_([self.shadow[k] for k in self._keys], [sd[k].detach() for k in self._keys], 1.0 - d)
+        for k in self._other:
+            self.shadow[k].copy_(sd[k])
         self.updates += 1
 
     def state_dict(self) -> dict:
