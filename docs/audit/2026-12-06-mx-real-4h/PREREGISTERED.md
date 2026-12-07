@@ -409,3 +409,18 @@ those differences are risks for split, read here with `books_side.py` (no traini
   needs a market hedge whose cost is not counted, and that hedge must be costed before any money use.
 - **The cost margin:** if `abs 0.0016` also holds, the edge survives taker fills; if not, split needs maker fills,
   and round 13's fill / miss reading (fills adversely selected on small coins) must be repeated on the 23.
+
+## Round 16 (written 2026-12-07 after Y365 seeds 0 / 1 were read, before Y365b or Y365w ran)
+Y365 passed round 14's rule on split (seeds 0 / 1 +1.29 / +1.16 % a day, above W2's +1.02 / +0.82; avg2 +1.23 %
+[+0.38, +2.07], 7 / 7 folds). Round 14 adopts a pass only after seeds 2 / 3. And round 10's question (does the
+edge survive a wider universe?) is now asked of Y365. W2w-002 was stopped in its first fold (nothing of it was read);
+its job stays as the W2 control, not run now. `readers/run_round16.sh`:
+- **Y365b:** `docs/jobs/modular-rolling-y365b-001.json` = Y365 with seeds 2 / 3.
+  - **Adopt Y365** if the four-seed split book (Y365 seeds 0-3, `books_side.py` rel 0.0004) holds round 6's rule
+    and its avg4 is above W2's split avg4 (+0.95 %).
+- **Y365w:** `docs/jobs/modular-rolling-y365w-001.json` = W2w-002's job (119 coins, top_coins per fold) on the wide
+  artifact rebuilt with `anchor_days` 365 (checked against the wide artifact: only close / volume may differ).
+  - **The edge survives the wide universe** if its avg2 split holds round 6's rule AND split no5 is above 0 pooled
+    (round 10's rule, on the judged book).
+- Printed for both, not judged: split under the battery's conditions (abs 0.0004, abs 0.0016) and the battery itself
+  (`battery_restore.py`).
