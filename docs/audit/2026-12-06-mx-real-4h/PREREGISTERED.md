@@ -396,3 +396,16 @@ cut; `readers/books_side.py`) better than round 6's book on W2: avg4 +0.95 % [+0
 - **W2w-002 (round 10):** the edge survives the wide universe if its avg2 split holds the rule AND split no5 (the book
   without the fold's 5 most traded coins) is above 0 pooled. Round 10's other readings are unchanged.
 - Both are read with `books_side.py OUT OUT` (a 2-seed study passes its folder twice).
+
+## Round 15b (written 2026-12-07 before it ran): split under the battery's conditions
+The owner asked why the battery was not used. It ran on W2's four seeds and says "not tradable" on 27 of 28
+fold-seeds, but it reads `mu` (the mean head), ranked over the whole fold, on the coin's own move, at 0.16 % a round
+trip. Our book reads the decision margin within a timestamp, on the move relative to the market, at 0.04 %. Two of
+those differences are risks for split, read here with `books_side.py` (no training):
+- **abs 0.0004:** the coin's own 5-bar move, no market hedge assumed (split holds both sides, so it is partly hedged
+  by construction).
+- **abs 0.0016:** the same at the battery's taker cost.
+- **split is tradable as a book** if `abs 0.0004` holds round 6's rule on avg4. If it holds only on `rel`, the profit
+  needs a market hedge whose cost is not counted, and that hedge must be costed before any money use.
+- **The cost margin:** if `abs 0.0016` also holds, the edge survives taker fills; if not, split needs maker fills,
+  and round 13's fill / miss reading (fills adversely selected on small coins) must be repeated on the 23.

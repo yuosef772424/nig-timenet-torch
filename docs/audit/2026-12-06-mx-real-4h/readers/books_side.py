@@ -6,13 +6,15 @@
 Sizing, hold, cost and the placebos as `books_r11.py` (the same capital as the 5 % book). Judged on avg4
 (avg2 for a 2-seed study); no5 = the book without its fold's 5 most traded coins.
 Usage: books_side.py OUT_A OUT_B   (seeds 0 / 1 from OUT_A, 2 / 3 from OUT_B; a round 13 group passes its folder
-twice)"""
+twice)
+  books_side.py OUT_A OUT_B abs 0.0016   (the stress reading: no market hedge, the battery's taker cost)"""
 import glob
 import sys
 
 import numpy as np
 import pandas as pd
 from books_r11 import RT, boot_ci, margin, rel_move
+from edge import fwd
 from read_r5 import load
 
 BOOKS = ("base", "long5", "short5", "split")
@@ -33,10 +35,10 @@ def sides(m, ts, book):
     return np.where((up > 0.975) & (m > 0), 1.0, np.where((down > 0.975) & (m < 0), -1.0, 0.0))
 
 
-def day_pnl(j, side, s, ret):
+def day_pnl(j, side, s, ret, cost=RT):
     w = np.clip(s.mean() / s, 0.2, 5.0)
     sel = (side != 0) & np.isfinite(ret)
-    pnl = w[sel] * (side[sel] * ret[sel] - RT)
+    pnl = w[sel] * (side[sel] * ret[sel] - cost)
     return pd.Series(pnl).groupby(j["time"].dt.floor("D").to_numpy()[sel]).sum()
 
 
@@ -50,7 +52,7 @@ def placebo(j, side, rng):
     return np.where(u <= n_per_ts, np.where(rng.random(len(j)) < ls, 1.0, -1.0), 0.0)
 
 
-def main(a, b):
+def main(a, b, kind="rel", cost=RT):
     runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
     n = len(runs)       # a 2-seed study (Y365, W2w) is read as avg2: pass its out folder twice
     folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
@@ -61,17 +63,19 @@ def main(a, b):
         for i, (o, seed) in enumerate(runs):
             j = load(f"{o}/{fold}_seed_{seed}")
             s = np.exp(j["y_close_difficulty"].to_numpy())
-            ret, m, ts = rel_move(j), margin(j), j["time"].to_numpy()
+            ret = rel_move(j) if kind == "rel" else fwd(j, 5)     # abs: no market hedge assumed
+            m, ts = margin(j), j["time"].to_numpy()
             line = []
             for bk in BOOKS:
                 side = sides(m, ts, bk)
-                d = day_pnl(j, side, s, ret)
+                d = day_pnl(j, side, s, ret, cost)
                 day[(bk, "book", i)].append(d)
-                day[(bk, "rand", i)].append(day_pnl(j, placebo(j, side, rng), s, ret))
+                day[(bk, "rand", i)].append(day_pnl(j, placebo(j, side, rng), s, ret, cost))
                 taken = side != 0
                 top5 = j.loc[taken, "coin"].value_counts().head(5).index
-                day[(bk, "no5", i)].append(day_pnl(j, np.where(j["coin"].isin(top5).to_numpy(), 0.0, side), s, ret))
-                hit = float(np.mean(side[taken & np.isfinite(ret)] * ret[taken & np.isfinite(ret)] > RT))
+                no5 = np.where(j["coin"].isin(top5).to_numpy(), 0.0, side)
+                day[(bk, "no5", i)].append(day_pnl(j, no5, s, ret, cost))
+                hit = float(np.mean(side[taken & np.isfinite(ret)] * ret[taken & np.isfinite(ret)] > cost))
                 line.append(f"{bk} {d.mean() * 100:+.3f}% n/ts {taken.sum() / len(np.unique(ts)):.2f} hit {hit:.2f}")
             print(f"  seed {seed}: " + " | ".join(line))
     print(f"== pooled avg{n} (rule: >= 5/7 folds > 0, CI > 0, above rand; long5 / split also >= base)")
@@ -89,4 +93,6 @@ def main(a, b):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    # optional: RET (rel = relative to the timestamp's mean, the judged book; abs = the coin's own move, no hedge)
+    # and COST per round trip x size (0.0004 maker, the judged book; 0.0016 = the battery's taker cost)
+    main(sys.argv[1], sys.argv[2], *(sys.argv[3:4] or ["rel"]), *(float(c) for c in sys.argv[4:5]))
