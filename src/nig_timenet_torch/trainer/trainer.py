@@ -26,6 +26,7 @@ from nig_timenet_torch.core.config import from_dict
 from nig_timenet_torch.core.seeds import epoch_seed, seed_everything
 from nig_timenet_torch.trainer import checkpoint, fit_state
 from nig_timenet_torch.trainer.branch_audit import branch_audit
+from nig_timenet_torch.trainer.clipping import BranchClipper
 from nig_timenet_torch.trainer.cross_section_loss import CROSS_SECTION_LOSSES, cross_section_loss
 from nig_timenet_torch.trainer.day_weights import DayWeightSettings, make_day_weighter
 from nig_timenet_torch.trainer.direction_balance import direction_balance_loss
@@ -268,6 +269,13 @@ class Trainer:
                              "they mix the losses of different branches")
         self.objectives = resolve_objectives(cfg, self.model, self.targets_cfg)
 
+    def _branch_clipper(self) -> BranchClipper:
+        """The one-pass per-branch clipper, built once per objectives list."""
+        cached = getattr(self, "_clipper", None)
+        if cached is None or cached[0] is not self.objectives:
+            self._clipper = (self.objectives, BranchClipper(self._branch_params()))
+        return self._clipper[1]
+
     def _branch_params(self) -> list[list[torch.nn.Parameter]]:
         groups = self.model.param_groups()
         return [[p for g in o.branch for p in groups[g]] for o in self.objectives]
@@ -383,8 +391,7 @@ class Trainer:
         self.balancer.update(per_target, self._shared)
         total.backward()
         if grad_clip_norm is not None and self.objectives is not None:   # each branch clipped on its own norm
-            for params in self._branch_params():
-                torch.nn.utils.clip_grad_norm_(params, grad_clip_norm)
+            self._branch_clipper()(grad_clip_norm)
         elif grad_clip_norm is not None:
             torch.nn.utils.clip_grad_norm_(list(self.parameters()), grad_clip_norm)
         self.optimizer.step()

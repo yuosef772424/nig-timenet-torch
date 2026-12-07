@@ -150,6 +150,24 @@ def op_sources(run, ops: list[str], n: int = 3, depth: int = 8) -> None:
             print(f"  {e.count // n:6d}  " + " <- ".join(here), flush=True)
 
 
+def _config(path: str, epochs: int, sets: list[str]) -> dict:
+    """The job's config with the epochs and the ``--set KEY=JSON`` overrides (a value that is not JSON is a string)."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    config = raw.get("config", raw)
+    config["train"] = {**config.get("train", {}), "epochs": epochs}
+    for kv in sets:
+        k, v = kv.split("=", 1)
+        node = config
+        *keys, last = k.split(".")
+        for key in keys:
+            node = node.setdefault(key, {})
+        try:
+            node[last] = json.loads(v)
+        except json.JSONDecodeError:      # a bare string (a path)
+            node[last] = v
+    return config
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("Usage:")[0])
     ap.add_argument("--config", required=True, help="a job json (docs/jobs/...) or its 'config' object")
@@ -167,19 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stacks", default="", help="comma-separated ops (aten::fill_,...): where one step launches them")
     ap.add_argument("--sync-trace", action="store_true", help="print where each host-device sync of one step is")
     a = ap.parse_args(argv)
-    raw = json.loads(Path(a.config).read_text(encoding="utf-8"))
-    config = raw.get("config", raw)
-    config["train"] = {**config.get("train", {}), "epochs": a.epochs}
-    for kv in a.set:
-        k, v = kv.split("=", 1)
-        node = config
-        *path, last = k.split(".")
-        for p in path:
-            node = node.setdefault(p, {})
-        try:
-            node[last] = json.loads(v)
-        except json.JSONDecodeError:      # a bare string (a path)
-            node[last] = v
+    config = _config(a.config, a.epochs, a.set)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cfg = from_dict(rolling_job.RollingConfig, config)
