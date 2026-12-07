@@ -527,3 +527,17 @@ the panel's body. Reader: `readers/ens_books.py` on Y365's four seeds (no traini
   - Printed: the day correlation of R with E, and E + R at half capital each.
 - These readings use one fold-pooled CI per line. With six E lines and three R lines, a pass is read with that
   multiplicity in mind: a pass on one hold alone is a candidate, not an adoption.
+
+## Round 17e (written 2026-12-07 after 17d was read, before this ran): filters from the four models, judged at taker
+17d: the seed ensemble (E) passed its rule (+1.32 % a day against +1.23 %, gross +0.191 % a trade), but no hold holds
+round 6's rule at taker cost. Two filters that keep fewer, stronger trades. Reader: `readers/ens_filters.py`, Y365
+seeds 0-3, no training.
+- **C (consensus):** an E split trade is kept only when >= 3 of the 4 seeds, each on its own margin, put the coin in
+  the same split tail at that timestamp.
+- **K (conviction):** an E split trade is kept only when its |ensemble margin| is above the median |ensemble margin|
+  of E's own trades over the trailing 30 days (causal, the current timestamp excluded).
+- Holds: 5 / 10 / 20 bars, sized x 5 / hold.
+- **A filter makes the book tradable at taker** if it holds round 6's rule at 0.0016 (>= 5 / 7 folds, CI > 0) at any
+  hold. Six lines are judged (two filters x three holds); a single pass is a candidate for seeds 4+ or a fresh period,
+  not an adoption.
+- Printed: the same at 0.0004, the trade count and the gross per trade against E's.
