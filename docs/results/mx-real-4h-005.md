@@ -1,95 +1,101 @@
-# Round 6 (interim, 3 of 7 folds): M2's fixed selective decision book is positive in every fold read so far, on both seeds, and above the random and top-risk placebos; not yet judged (the accept rule needs 7 folds)
+# Round 6: W2 (absolute payoff) holds the pre-registered accept rule on both seeds, W1 (market-neutral payoff) does not; the edge sits in a few coins per fold (without them W2's book is below 0)
 
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, round 6, written before W1 / W2 ran.
-Status: INTERIM. Folds 0-2 of both arms finished on 2026-12-06. Resumes on new Colab runtimes stopped twice:
-- the tunnel went down at about 00:10 UTC;
-- on 2026-12-07 at about 12:30 UTC both resumed jobs exited 1. The cause was a bug, not the runtime: a resumed EMA kept
-  the checkpoint's CPU copy beside the CUDA model, so the first update after the resume failed (fixed in a29db80, with
-  a test).
-- Folds 3-6 then ran at code sha 9e69f1c with that one fix in the working tree (`readers/resume_round6.sh`). The fix
-  changes only where the EMA copy lives after a resume, and switches.py differs from 9e69f1c by the fix alone.
-Folds 3-6 are still to run, and the accept rule is applied only to all 7.
+Status: FINAL. 7 folds x seeds 0 / 1 per arm, finished 2026-12-07.
 
-Runs:
-- Commit 9e69f1c, Colab T4, artifact `preprocessing_output_1` + path labels K = 5.
+Runs and outages:
+- Commit 9e69f1c, Colab T4, artifact `preprocessing_output_1` + path labels K = 5 (`data.path_labels`).
 - Jobs `docs/jobs/modular-rolling-w{1,2}-001.json`; outputs `MyDrive/crypto/nig_timenet_runs/modular-rolling-w{1,2}-001/out`.
-- Reader: `docs/audit/2026-12-06-mx-real-4h/readers/read_r6.py`.
+- Reader: `readers/read_r6.py`, full output `MyDrive/crypto/nig_timenet_runs/logs_round6/read_r6_full.txt`.
+- Folds 0-2 ran on 2026-12-06. Two outages followed:
+  - the tunnel went down at about 00:10 UTC;
+  - after the first resume, both jobs exited 1 because of a bug: a resumed EMA kept the checkpoint's CPU copy beside the
+    CUDA model (fixed in a29db80, with a test).
+- Folds 3-6 ran at 9e69f1c with that fix alone in the working tree (`readers/resume_round6.sh`). The fix changes only
+  where the EMA copy lives after a resume.
 
-The three TEST windows are 2023-01-12 .. 2024-07: all in a rising market (mean 5-bar move +0.15, +0.33, +0.09 %).
+The 7 TEST windows run from 2023-01-12 to mid 2026, 180 days each. Mean 5-bar market move per fold: +0.15, +0.33, +0.09,
++0.39, -0.14, -0.06, -0.13 %. Folds 4-6 are the falling or flat ones.
 
-## Pre-registered rules (the book: top 5 % per timestamp by |p_long - p_short|, risk-sized, 5-bar, maker 0.0004 x w)
+## Pre-registered rules
+The book: top 5 % per timestamp by |p_long - p_short|, risk-sized, 5-bar hold, maker 0.0004 x w. Accept: on both
+seeds, the relative book above 0 in >= 5 / 7 folds, the pooled day-P&L 90 % CI above 0, and above the top-risk-long
+and random placebos.
 
-Relative book, net per trade, by fold (0 / 1 / 2):
+Pooled day P&L (the sum of the day's positions), mean [90 % bootstrap over 1218 days]; folds above 0:
 
-| | W1 seed 0 | W1 seed 1 | W2 seed 0 | W2 seed 1 |
+| Book | W1 seed 0 | W1 seed 1 | W2 seed 0 | W2 seed 1 |
 |---|---|---|---|---|
-| relative book | +0.150 / +0.096 / +0.145 % | +0.119 / +0.020 / +0.127 % | +0.091 / +0.079 / +0.072 % | +0.055 / +0.061 / -0.024 % |
-| folds above 0 | 3 / 3 | 3 / 3 | 3 / 3 | 2 / 3 |
+| relative (the judged book) | +0.86 % [-0.03, +1.72], 6/7 | -0.03 % [-0.91, +0.86], 5/7 | **+1.19 % [+0.30, +2.05], 6/7** | **+0.99 % [+0.16, +1.81], 6/7** |
+| top-risk long placebo | +0.26 % | +0.18 % | +0.26 % | +0.18 % |
+| random, same size and long share | -0.71 % | -0.69 % | -0.28 % | -0.83 % |
+| absolute (unhedged) | +0.21 % | +0.12 % | **+1.72 % [+0.31, +3.04], 5/7** | **+2.29 % [+0.89, +3.65], 6/7** |
+| random absolute, same long share (`randA`) | -0.27 % | -0.45 % | -0.13 % | -0.97 % |
 
-Pooled per-day P&L (the sum of the day's positions), mean [90 % bootstrap over days], 522 days:
+- **W1 fails:** seed 0's interval reaches -0.03 %, and seed 1's pooled book is -0.03 % a day.
+- **W2's relative book holds** on both seeds: 6 / 7 folds, CI above 0, above both placebos.
+- **Market-neutral training does not help:** W2 > W1 on both seeds (+1.19 / +0.99 against +0.86 / -0.03 % a day).
+- **W2's absolute book holds the same rule** and is far above `randA` (its market beta). By the pre-registration it is
+  the simpler candidate. It is also the more exposed one: it loses in fold 4 (-0.21 / -0.14 % a trade, 84-90 % long in a
+  falling market).
 
-| | W1 seed 0 | W1 seed 1 | W2 seed 0 | W2 seed 1 |
-|---|---|---|---|---|
-| relative book | **+1.56 % [+0.47, +2.69]** | +1.06 % [-0.14, +2.25] | +0.96 % [-0.07, +2.04] | +0.37 % [-0.53, +1.35] |
-| top-risk long placebo (relative) | +1.08 % | +0.77 % | +1.08 % | +0.77 % |
-| random, same size and long share (relative) | -0.56 % | -0.96 % | -0.17 % | -1.11 % |
-| absolute book (unhedged) | +0.84 % | +0.37 % | **+3.15 % [+1.36, +5.06]** | **+2.95 % [+1.09, +4.99]** |
-
-- **W1 so far:** above 0 in every fold on both seeds, above both placebos on both seeds. The 90 % interval is above 0 on
-  seed 0 only. Nothing is decided until folds 3-6 (later periods, which should include falling ones).
-- **W1 against W2 (does market-neutral training matter?):** so far yes for the relative book: W1 > W2 on both seeds
-  (+1.56 / +1.06 against +0.96 / +0.37 % a day).
-- **W2's absolute book** is the largest number, but it is 56-71 % long in a market that rose in all three windows. The
-  placebo it must beat is a random absolute book with the same long share (market beta). That placebo is now in the
-  reader (`randA`) and has not been read yet. Until it is, W2's absolute number is not evidence of skill.
+Per fold, relative book, % per trade (W2 seed 0 / seed 1): +0.09 / +0.06, +0.08 / +0.06, +0.07 / -0.02, +0.12 / +0.14,
+-0.04 / +0.01, +0.27 / +0.20, +0.12 / +0.14.
 
 ## What the model learned
-- The top-risk placebo has the same value in W1 and W2. The trunk and the difficulty head are the same in both arms
-  (the trunk learns only from difficulty, same seed, same best epochs): the branch isolation holds across arms, and
-  the decision loss does not change what the trunk learns.
-- **A linear surrogate of the margin** is not the model (a description, not pre-registered).
-  - The surrogate is fitted on the fold's own rows from inputs known at t: within-timestamp ranks of ret_1d, the
-    last 4 h return, sigma, s and ret_1d x sigma.
-  - It explains 34-43 % of W1's margin (R2) and 10-18 % of W2's.
-  - Its book shares only 25-34 % of trades with W1's book, and makes less: +0.08 / +0.57 % a day against W1's
-    +1.56 / +1.06 %.
-  - So W1's edge, if it holds, is not the simple momentum x risk rule that round 5 suggested.
+- **The margin leans on the last day's return.** Its within-timestamp Spearman with ret_1d is +0.44..+0.64 in every
+  fold of both arms and seeds. A linear surrogate of the margin (ranks of ret_1d, the last 4 h return, sigma, s and
+  ret_1d x sigma) explains 34-43 % of W1's margin and 10-18 % of W2's. The surrogate's book makes less: +0.22 / +0.20 %
+  a day for W1 and +0.66 / +0.22 % for W2. So the model is more than that rule, but the rule is a large part of W1.
+- **The trunk is the same in both arms:** the top-risk placebo is identical in W1 and W2. The decision loss does not
+  reach the trunk (branch isolation, O-9).
 
 ## Where it is right and where it fails
-- Right: every fold read, on both seeds, for W1's relative book; spread over days (51-52 % winning days).
-- Fails: fold 1 on seed 1 is about 0 (+0.020 %).
-- Its hit rate is 49-50 %: the edge is a win / loss ratio a little above 1, not a high hit rate (owner guidance: that is
-  fine if it holds after cost and across seeds).
+- W2's relative book is right in 12 of 14 fold-seeds. It is about 0 in fold 4 (from 2025-01-01, the market -0.14 %) and
+  fold 2 on seed 1.
+- **W1 fails in fold 4 on both seeds** (-0.41 / -0.41 % a trade). It was only 20-22 % long there, so its shorts lost
+  even in a falling market (relative short -0.37 / -0.41 %).
+- Hit rate about 50 % (winning days 0.49-0.50). The edge is a win / loss ratio above 1, as the owner's guidance allows.
 
 ## The samples it failed on
-Not read yet (after folds 3-6).
+- Fold 4 (2025-01 .. 2025-06): both arms lose or break even there. W1's shorts and W2's longs both lose, and both
+  margins still lean on ret_1d (+0.44..+0.55). A rule "follow the last day relative to the market" is the loss here.
+- Maker fills: a long fills only if the next bar trades 0.05 % below the entry (a short, above). 96 % of trades fill.
+  The unfilled 4 % are winners (`miss` +0.44..+0.78 % a day on 430-457 days, 57-63 % winning days): the trades that run
+  away are the best ones. A maker book that drops them makes W2 +1.01 / +0.83 % a day instead of +1.19 / +0.99 %. The
+  edge survives the fill rule (CI above 0 on both seeds).
 
 ## Bias
-W1's book is 50-62 % long: about balanced. W2's is 56-71 % long.
+- W2 is long-biased: 55-93 % long, and most in the falling folds 4-6 (78-93 % on seed 0). Its side split: long
+  +1.11 / +1.26 % a day, short +0.42 / -0.11 %. The edge is in the longs.
+- W1 is about balanced (20-78 % long by fold).
 
 ## Selective use
-- The book without its fold's 5 most traded coins (`no5`) falls to +0.60 / -0.03 % a day (W1 seed 0 / 1).
-- Like round 5, a large part of the edge sits in a few coins per fold. Which coins, and whether they change between
-  folds, is the next reading.
+- **Concentration: without its fold's 5 most traded coins (`no5`), W2's book is -0.51 / -0.20 % a day** (W1
+  +0.36 / +0.02 %). With about 23 coins a timestamp, the book's profit comes from a few coins per fold.
+  - This is the largest obstacle to trusting it with money. It is not settled by more seeds; it needs a wider universe
+    or a per-coin cap (next hypotheses).
+- **Sizing:** a unit-size book (w = 1) is at least as good as the 1 / s sizing: W2 +1.32 / +1.26 % against
+  +1.19 / +0.99 %, W1 +1.19 / +0.56 % against +0.86 / -0.03 %. Risk sizing does not earn its place on this book.
+- **Take profit:** a TP at 0.5 or 1 x the predicted sigma on bar closes 1..5 cuts W2's absolute book from +1.72 / +2.29
+  to +0.47..+0.78 % a day. It turns W1's into a loss (-0.45..-0.48 %). The owner's 1 h model gained from a TP; ours
+  loses: our winners keep running over the 5 bars.
 
-## Why it failed
-Not judged yet (interim).
+## Why it failed (W1)
+One named cause: **the market-neutral payoff teaches the head to bet on relative moves of single coins, and these do
+not repeat across regimes.** Evidence:
+- W1 loses in fold 4 on both seeds, with shorts that lose in a falling market;
+- its pooled book is about 0 on seed 1;
+- W2's absolute payoff, which lets the head take the market's side, is better even when read market-neutral (W2's
+  relative book > W1's on both seeds).
 
 ## Next hypotheses
-- Finish folds 3-6, then apply the accept rule as written, and read W2's absolute book against `randA`.
-- H23 (round 7, pre-registered, ready: `docs/jobs/modular-rolling-j{1,2}-001.json`): does a trunk that also learns from
-  the ranking (J1) or from the payoff (J2) give the decision head a better h?
-- From the owner's 1 h -> 4 h model report (2026-12-07; 516 coins, TEST Aug-Nov 2026, taker cost):
-  - its rank IC (0.035-0.05) is ours;
-  - its edge sat in the rare long calls (top 5 % |mu| long: +0.29 % a trade after 0.16 % cost) and in the volatile rows
-    (a low-sigma filter and 1 / sigma sizing both made it worse);
-  - with about 25 coins selected per bar out of 500, a book does not hang on 5 coins.
-  - Three checks follow, added to `read_r6.py` as descriptions:
-    - a maker book that fills only when the next bar trades through the limit (adverse selection: are the winners the
-      ones that run away unfilled?);
-    - a unit-size book (does our 1 / s sizing cut the edge?);
-    - the side split.
-  - One proposal (a data rebuild, not started): a wider universe than our about 23 coins a timestamp, against the
-    concentration seen in rounds 5-6.
-- Coin concentration: if W1 holds, a book capped at k trades per coin per week, to see whether the edge survives
-  diversification.
+- **Round 7 (running):** J1 / J2 against W1 (O-9).
+- **Round 8 (running, pre-registered after this note):**
+  - H24 = W2 + the close heads on the 20 h label;
+  - H25s = W2 on the last 16 bars, a cheap test of whether the window length matters, before any 96-bar artifact.
+- **Concentration (the main obstacle):**
+  - a book capped at k trades per coin per week, read on W2's frames (no training);
+  - a wider universe: the artifact has about 23 coins per timestamp, against the 100 the split asks for (a data
+    rebuild).
+- **Sizing:** unit size in place of 1 / s in the decision payoff's training (it is better as a book on both arms).

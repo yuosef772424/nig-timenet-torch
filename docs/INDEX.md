@@ -59,7 +59,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/mx-real-4h-002.md`: Branched training on the real 4 h panel, one fold, two seeds: the isolation holds, the decision head never trades, the trunk loses what the towers need (a look, rule C5)
 - `docs/results/mx-real-4h-003.md`: Round 4 (H13 + H14) and the epoch probe on the real 4 h panel: the towers get the bars back, the decision head trades but buys volatility, and a slow transformer with EMA keeps its signal (a look, rule C5)
 - `docs/results/mx-real-4h-004.md`: Round 5: the owner's label idea at maker cost (M1 / M2), one fold, two seeds: the ranking does not improve, but M2's decision head, kept to its strongest trades, makes money net of cost and beats random books on VAL and TEST (a look, rule C5)
-- `docs/results/mx-real-4h-005.md`: Round 6 (interim, 3 of 7 folds): M2's fixed selective decision book is positive in every fold read so far, on both seeds, and above the random and top-risk placebos; not yet judged (the accept rule needs 7 folds)
+- `docs/results/mx-real-4h-005.md`: Round 6: W2 (absolute payoff) holds the pre-registered accept rule on both seeds, W1 (market-neutral payoff) does not; the edge sits in a few coins per fold (without them W2's book is below 0)
 - `docs/results/mx7-e5-001.md`: MX7 on E5, round 1: the plain modular arm does not read the regime-flipped signal (a look, rule C5)
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
@@ -100,7 +100,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 10 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 13 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
@@ -185,17 +185,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-103 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+105 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 89
+- entry `rolling`: 91
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-72 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+73 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -259,6 +259,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-n8-account/scan.py`: N8 account scan: the ACCOUNT section (eval/account.py) of every run folder on Drive that holds battery tables.
 - `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
 - `docs/audit/2026-12-06-mx-real-4h/readers/c_placebo.py`: Is R7's decision book a high-volatility (beta) bet in a bull market? Compare it with long books that pick the same
+- `docs/audit/2026-12-06-mx-real-4h/readers/crop_window.py`: H25s (round 8): the same contract artifact with only the last K bars of its window, as if it had been built with a
 - `docs/audit/2026-12-06-mx-real-4h/readers/edge.py`: Where is an edge net of cost? R6 TEST frames: holding k bars, top-q selection, model-level TP / SL (no training).
 - `docs/audit/2026-12-06-mx-real-4h/readers/gradscale.py`: How large is each joined term's gradient on the trunk, against the difficulty's? (fixture data, tiny model, CPU)
 - `docs/audit/2026-12-06-mx-real-4h/readers/h22.py`: H22: is M2's selective edge the risk tilt? Select the top 5 % /margin/ inside each risk tercile of the timestamp
