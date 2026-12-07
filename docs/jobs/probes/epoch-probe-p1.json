@@ -1,5 +1,5 @@
 {
-  "note": "epoch probe P2: transformer d128 x4 layers, lr 3e-4 constant. python -m tools.epoch_probe docs/jobs/epoch-probe-p2.json --seed S --out DIR",
+  "note": "epoch probe P1: gru d32, lr 3e-4 constant (the R6 recipe). python -m tools.epoch_probe docs/jobs/probes/epoch-probe-p1.json --seed S --out DIR",
   "config": {
     "device": "cuda",
     "day_metrics": true,
@@ -25,18 +25,9 @@
     "architecture": "modular",
     "model_overrides": {
       "preset": [
-        "relative"
-      ],
-      "overrides": {
-        "stem.d_model": 128,
-        "trunk.n_layers": 4,
-        "trunk.n_heads": 8,
-        "trunk.ffn_mult": 4,
-        "towers.mean.width": 64,
-        "towers.uncertainty.width": 64,
-        "towers.confidence.width": 64,
-        "towers.classification.width": 64
-      }
+        "relative",
+        "gru"
+      ]
     },
     "train": {
       "epochs": 8,
@@ -47,7 +38,7 @@
       },
       "cross_section_loss": "rank_ic"
     },
-    "run_dir": "/content/probe/p2",
+    "run_dir": "/content/probe/p1",
     "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/preprocessing_output_1_path5",
     "input_timeframes": [
       "4h"

@@ -7,6 +7,12 @@ when ``train.ema_decay`` is set) and writes ``DIR/epoch_probe_seed<S>.json``: cl
 of mu, the per-timestamp market lean (corr of the mean mu with the market's move), and the top 1 % / 5 % |mu| books
 over 1 bar and over 5 bars (``path_close``, when the artifact has it), absolute and market-relative, net of the round
 trip 0.0016. A diagnostic: the selection, the outputs and the identity of a run are not changed.
+
+PURPOSE:  one fold's VAL / TEST reading after every epoch (rank IC, lean, books), to see when a recipe loses its signal.
+TAGS:     tools, epoch probe, diagnostic, rank ic, early stopping, overfitting, books, rolling fold 0
+PITFALLS: Configs live in docs/jobs/probes/ (they are not Colab job files: tests/jobs check docs/jobs/*.json as jobs).
+  The books use the taker round trip 0.0016, not the maker 0.0004 of round 5 on. Early stop is off, so it trains every
+  epoch it is given; the EMA copy is read when train.ema_decay is set.
 """
 import argparse
 import json

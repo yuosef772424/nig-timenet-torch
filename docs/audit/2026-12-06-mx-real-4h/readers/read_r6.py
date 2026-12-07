@@ -1,0 +1,74 @@
+"""Round 6 reading (PREREGISTERED.md round 6): the fixed book (top 5 % per timestamp by |p_long - p_short|, risk-sized,
+5-bar hold, maker round trip 0.0004 x w) per fold and pooled, relative and absolute, against placebos.
+Usage: read_r6.py OUT_DIR [OUT_DIR ...]"""
+import glob
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # the readers of this folder
+from edge import fwd  # noqa: E402
+from read_r5 import load  # noqa: E402
+
+RT, Q = 0.0004, 0.05
+
+
+def boot_ci(day_vals, n=2000, seed=0):
+    r = np.random.default_rng(seed)
+    v = np.asarray(day_vals)
+    means = v[r.integers(0, len(v), (n, len(v)))].mean(1)
+    return np.quantile(means, [0.05, 0.95])
+
+
+for out in sys.argv[1:]:
+    for seed in (0, 1):
+        rows, pooled = [], {k: [] for k in ("rel", "abs", "risk", "rand", "no5")}
+        for d in sorted(glob.glob(f"{out}/fold_*_seed_{seed}")):
+            if not glob.glob(f"{d}/panel_frame_test.parquet"):      # a fold still training
+                continue
+            j = load(d)
+            ts = j["time"].to_numpy().astype("datetime64[ns]").astype(np.int64)
+            days = j["time"].dt.floor("D")
+            r5 = fwd(j, 5)
+            mkt = pd.Series(r5).groupby(ts).transform("mean").to_numpy()
+            rel5 = r5 - mkt
+            s = np.exp(j["y_close_difficulty"].to_numpy())
+            w = np.clip(s.mean() / s, 0.2, 5.0)
+            lg = j[[c for c in j.columns if "decision_logits" in c]].to_numpy()
+            p = np.exp(lg - lg.max(1, keepdims=True))
+            p /= p.sum(1, keepdims=True)
+            m = p[:, 0] - p[:, 1]
+            rk = pd.Series(np.abs(m)).groupby(ts).rank(pct=True).to_numpy()
+            side = np.where(rk > 1 - Q, np.sign(m), 0.0)
+            srk = pd.Series(s).groupby(ts).rank(pct=True).to_numpy()
+            risk = np.where(srk > 1 - Q, 1.0, 0.0)
+            rng = np.random.default_rng(int(d[-1]) + 10 * len(rows))
+            u = pd.Series(rng.random(len(j))).groupby(ts).rank(pct=True).to_numpy()
+            rand = np.where(u > 1 - Q, np.where(rng.random(len(j)) < np.mean(side[side != 0] > 0), 1.0, -1.0), 0.0)
+            res = {}
+            top5 = set(j.loc[side != 0, "coin"].value_counts().head(5).index)
+            no5 = np.where(j["coin"].isin(top5).to_numpy(), 0.0, side)
+            for name, sd, ret in (("rel", side, rel5), ("abs", side, r5), ("risk", risk, rel5), ("rand", rand, rel5),
+                                  ("no5", no5, rel5)):
+                sel = (sd != 0) & np.isfinite(ret)
+                pnl = w[sel] * (sd[sel] * ret[sel] - RT)
+                by_day = pd.Series(pnl).groupby(days[sel].to_numpy()).sum()
+                pooled[name].append(by_day)
+                res[name] = (pnl.mean(), np.mean(pnl > 0), len(pnl), (by_day > 0).mean())
+            test_start = j["time"].min().date()
+            rows.append((d.split("/")[-1], test_start, np.nanmean(mkt) * 100, res,
+                         np.mean(side[side != 0] > 0)))
+        print(f"== {out.split('/')[-2]} seed {seed}: {len(rows)} folds")
+        for name, start, mk, res, ls in rows:
+            print(f"  {name} from {start} market 5-bar {mk:+.3f}% long share {ls:.2f} | "
+                  + " | ".join(f"{k} {v[0] * 100:+.3f}% hit {v[1]:.2f} days+ {v[3]:.2f}" for k, v in res.items()))
+        for k, parts in pooled.items():
+            if not parts:
+                continue
+            day = pd.concat(parts)
+            lo, hi = boot_ci(day.to_numpy())
+            pos = sum(1 for r in rows if r[3][k][0] > 0)
+            print(f"  pooled {k:4s}: day P&L (sum of positions) mean {day.mean() * 100:+.3f}% [90% {lo * 100:+.3f}, {hi * 100:+.3f}] "
+                  f"days {len(day)} winning days {(day > 0).mean():.2f} | folds above 0: {pos}/{len(rows)}")

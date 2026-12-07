@@ -1,11 +1,11 @@
 {
-  "note": "epoch probe P1: gru d32, lr 3e-4 constant (the R6 recipe). python -m tools.epoch_probe docs/jobs/epoch-probe-p1.json --seed S --out DIR",
+  "note": "epoch probe P3: gru d32, lr 1e-4 cosine + EMA 0.999. python -m tools.epoch_probe docs/jobs/probes/epoch-probe-p3.json --seed S --out DIR",
   "config": {
     "device": "cuda",
     "day_metrics": true,
     "max_rows": 100000,
     "batch_size": 512,
-    "lr": 0.0003,
+    "lr": 0.0001,
     "rolling": {
       "mode": "expanding",
       "train_span": "1095D",
@@ -36,9 +36,11 @@
       "early_stop": {
         "patience": 3
       },
-      "cross_section_loss": "rank_ic"
+      "cross_section_loss": "rank_ic",
+      "lr_schedule": "cosine",
+      "ema_decay": 0.999
     },
-    "run_dir": "/content/probe/p1",
+    "run_dir": "/content/probe/p3",
     "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/preprocessing_output_1_path5",
     "input_timeframes": [
       "4h"

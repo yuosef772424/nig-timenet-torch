@@ -134,3 +134,24 @@ That selection was found by looking at TEST, so it is a hypothesis now, fixed he
   pooled per-day mean is above 0 with a 90 % bootstrap interval over days above 0, and the pooled book is above the
   top-risk-long and random placebos of the same size. Market-neutral training matters if W1's relative book beats
   W2's on both seeds; if W2's absolute book holds the W1 rule, the unhedged book is the simpler candidate.
+
+## Round 7 (written while round 6 ran, before J1 / J2 ran): H23, what the trunk learns from
+Rounds 4-5 (docs/results/mx-real-4h-003.md, -004.md): the branched trunk, trained by difficulty alone, gives the
+transformer a close rank IC of 0.047-0.058 against 0.065-0.074 when every loss trains it (P4). The decision head reads
+h; a trunk that also holds the direction signal may give it a better h. Code: `TrainSettings.trunk_joins`
+(trainer.objectives._join_trunk): the named objectives merge into the trunk's, and the audit still checks that no
+other branch reaches the trunk. The joined towers need `trunk_grad` > 0.
+- **J1:** W1 + `trunk_joins` [mean.high, mean.low, mean.close], `towers.mean.trunk_grad` 1: the trunk learns from
+  difficulty + every mean / rank loss; uncertainty, confidence and the decision stay isolated.
+- **J2:** W1 + `trunk_joins` [decision], `towers.decision.trunk_grad` 1000: the trunk learns from difficulty + the
+  payoff. Measured on the CI fixture (`readers/gradscale.py`) (model presets branched + tail4 at their default widths, after one epoch): the payoff's trunk gradient norm is
+  4e-4 against the difficulty's 0.5 and each rank term's 0.4-1.1, so the scale 1000 puts it on the same footing
+  (it scales only the gradient into the trunk; the decision head's own update is unchanged).
+- Each arm differs from W1 in one thing: which loss besides difficulty trains the trunk. 7 folds x seeds 0 / 1, read
+  with round 6's book and rules (`readers/read_r6.py`).
+- **Accept (a look):** an arm is better than W1 if its pooled relative book (round 6's fixed book) is above W1's on
+  both seeds and holds round 6's accept rule. J1 also reports the close rank IC (expected >= 0.06 if the trunk holds
+  the direction signal again). If J1's IC rises but its book does not, the decision head does not use what the
+  ranking puts in h (the head reads h; the cause is in the head or its loss, not the trunk).
+- **Order:** read round 6 first. If W1 fails round 6 on both seeds in more than 2 folds per seed, the failure is read
+  (C7) before J1 / J2 run; J1 / J2 may still run, since they ask a separate question (does the trunk help the head).

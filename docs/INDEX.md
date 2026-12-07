@@ -99,7 +99,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 10 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
@@ -184,18 +184,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-105 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+103 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
-- entry `?`: 4
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 87
+- entry `rolling`: 89
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-63 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+72 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -258,5 +257,14 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-n8-account/atr_and_charts.py`: Take-profit at k x ATR on the saved battery tables, and consistency charts of the model and its predictions.
 - `docs/audit/2026-11-22-n8-account/scan.py`: N8 account scan: the ACCOUNT section (eval/account.py) of every run folder on Drive that holds battery tables.
 - `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
+- `docs/audit/2026-12-06-mx-real-4h/readers/c_placebo.py`: Is R7's decision book a high-volatility (beta) bet in a bull market? Compare it with long books that pick the same
+- `docs/audit/2026-12-06-mx-real-4h/readers/edge.py`: Where is an edge net of cost? R6 TEST frames: holding k bars, top-q selection, model-level TP / SL (no training).
+- `docs/audit/2026-12-06-mx-real-4h/readers/gradscale.py`: How large is each joined term's gradient on the trunk, against the difficulty's? (fixture data, tiny model, CPU)
+- `docs/audit/2026-12-06-mx-real-4h/readers/h22.py`: H22: is M2's selective edge the risk tilt? Select the top 5 % /margin/ inside each risk tercile of the timestamp
+- `docs/audit/2026-12-06-mx-real-4h/readers/read_r5.py`: Round 5 reading (pre-registered, PREREGISTERED.md round 5): maker round trip 0.0004, 5-bar hold.
+- `docs/audit/2026-12-06-mx-real-4h/readers/read_r6.py`: Round 6 reading (PREREGISTERED.md round 6): the fixed book (top 5 % per timestamp by /p_long - p_short/, risk-sized,
+- `docs/audit/2026-12-06-mx-real-4h/readers/sel_r5.py`: Does the M2 decision head gain per trade when only its most confident trades are kept? (maker, 5-bar, relative,
+- `docs/audit/2026-12-06-mx-real-4h/readers/val_r5.py`: VAL check of the M2 decision head's selective book (VAL = Jul 2022 .. Jan 2023, a falling market; TEST was rising).
+- `docs/audit/2026-12-06-mx-real-4h/readers/what_m2.py`: What did M2's decision margin learn? Spearman with known signals, inside the timestamp; coin and hour concentration
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

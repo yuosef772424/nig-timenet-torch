@@ -1,5 +1,5 @@
 {
- "fingerprint": "e0027aeabf191125",
+ "fingerprint": "933335f98520cadf",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1573,6 +1573,7 @@
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.payoff_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.rank_ic_weight": "0.0",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.target_options": "{}",
+  "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.trunk_joins": "()",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.confidence_calibration": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.nig_mean": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.nig_uncertainty": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
@@ -1977,6 +1978,7 @@
   "nig_timenet_torch.workflow.settings.TrainSettings(target_options)": "None",
   "nig_timenet_torch.workflow.settings.TrainSettings(time_block_bars)": "1",
   "nig_timenet_torch.workflow.settings.TrainSettings(trace_representative)": "False",
+  "nig_timenet_torch.workflow.settings.TrainSettings(trunk_joins)": "()",
   "nig_timenet_torch.workflow.settings.TrainSettings(uncertainty_weighting)": "True",
   "nig_timenet_torch.workflow.settings.TrainSettings(weight_decay)": "0.0001",
   "nig_timenet_torch.workflow.settings.TrainSettings(weight_decay_groups)": "'all_params'",

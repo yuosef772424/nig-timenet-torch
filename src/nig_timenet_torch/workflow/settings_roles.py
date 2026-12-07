@@ -67,6 +67,7 @@ TRAIN_FIELD_ROLES: dict[str, tuple[str, ...]] = {
     "decision_loss": ("dormant:objectives",),
     "decision_options": ("dormant:objectives",),
     "target_options": ("dormant:objectives",),
+    "trunk_joins": ("dormant:objectives",),
 }
 
 

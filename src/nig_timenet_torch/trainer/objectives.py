@@ -6,6 +6,9 @@ PITFALLS: a term reads the outputs of OTHER branches detached (nig_mean detaches
     detaches mu): that is half of the isolation, the model's stop-gradients the other half, and the audit
     (trainer.branch_audit) checks the result; decision terms read ``y["path_close"]`` (raw returns, data path labels),
     never the scaled close label; the preset needs a model with per-target towers (model preset "branched").
+    ``trunk_joins`` (H23) merges objectives into the trunk's, but their gradient reaches the trunk only if the model's
+    tower lets it (``towers.<name>.trunk_grad`` > 0; one value for every target of the tower group, so join all of
+    a group's targets, or the audit refuses the others); with trunk_grad 0 a join only renames, it changes nothing.
 
 Config (trainer config top key ``objectives``, absent = today's training, byte-equal config):
 ``{"preset": "branched", "options": {...}}`` or ``{"list": [{"name", "branch": [groups], "terms": [{"kind",
@@ -73,7 +76,7 @@ TERM_DEFAULTS = {
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
-                   "path_direction_options": {}, "target_options": {}}
+                   "path_direction_options": {}, "target_options": {}, "trunk_joins": ()}
 #: the model param groups that form the trunk branch (only those the model has are used)
 TRUNK_GROUPS = ("stem", "trunk", "regime", "router", "experts", "trunk_objective")
 
@@ -337,7 +340,8 @@ CONFIDENCE_ROLE = "confidence"
 
 
 def _nig_objectives(name, t, c, have, options, rank_w):
-    lab = dict(options["target_options"].get(t, {}))       # one label for every term of the target (mean, evidence)
+    given = options["target_options"]
+    lab = dict(given[t]) if t in given else {}              # one label for every term of the target (mean, evidence)
     mean_terms = [Term("nig_mean", name, float(options["nig_mean_weight"]), lab)]
     if rank_w > 0:
         mean_terms.append(Term("rank_ic", name, rank_w, lab))
@@ -379,7 +383,23 @@ def _branched_preset(model, targets_cfg: dict, options: dict) -> list[Objective]
         terms = [_term({"kind": kind, "weight": w, **options[f"{kind}_options"]})
                  for kind, w in options["decision"].items()]
         objs.append(Objective("decision", have("towers.decision", "heads.decision"), tuple(terms)))
-    return objs
+    return _join_trunk(objs, tuple(options["trunk_joins"]))
+
+
+def _join_trunk(objs: list[Objective], joins: tuple) -> list[Objective]:
+    """H23 (round 7): the named objectives are merged into the trunk's: one objective "trunk" that owns the trunk
+    groups and their branches, its loss the sum of their terms. So their gradient reaches the trunk as well; every other
+    branch stays isolated (the audit checks it against the merged objective)."""
+    if not joins:
+        return objs
+    by_name = {o.name: o for o in objs}
+    bad = [n for n in joins if n not in by_name or n == "trunk"]
+    if bad or "trunk" not in by_name or len(set(joins)) != len(joins):
+        raise ValueError(f"objectives preset trunk_joins: distinct objective names other than 'trunk' of a model "
+                         f"with a trunk objective, got {list(joins)}; the preset has {list(by_name)}")
+    parts = [by_name["trunk"], *(by_name[n] for n in joins)]
+    trunk = Objective("trunk", tuple(g for o in parts for g in o.branch), tuple(t for o in parts for t in o.terms))
+    return [trunk if o.name == "trunk" else o for o in objs if o.name not in joins]
 
 
 PRESETS = {"branched": _branched_preset}

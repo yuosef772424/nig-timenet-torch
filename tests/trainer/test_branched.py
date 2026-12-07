@@ -314,3 +314,40 @@ def test_target_options_reach_every_term_of_the_target_and_unknown_targets_are_r
         resolve_objectives(bad, ToyBranched(), resolve_targets(_cfg()))
     with pytest.raises(ValueError, match="target_options"):
         TrainSettings(objectives="branched", target_options={"close": True})
+
+
+def test_trunk_joins_merge_an_objective_into_the_trunk_and_the_audit_accepts_its_gradient():
+    """H23 (round 7): a tower that passes its gradient to the trunk is legal once its objective joins the trunk's."""
+    model = ToyBranched(leak=True)                                  # the close mean tower reads h with its gradient
+    tcfg = resolve_targets(_cfg())
+    spec = {**BRANCHED, "options": {**BRANCHED["options"], "trunk_joins": ["mean.close"]}}
+    objs = {o.name: o for o in resolve_objectives(spec, model, tcfg)}
+    assert "mean.close" not in objs
+    assert objs["trunk"].branch == ("trunk", "trunk_objective", "towers.mean.close", "heads.mean.close")
+    assert [t.kind for t in objs["trunk"].terms] == ["own_task", "nig_mean"]
+    x, y = _data()
+    report = branch_audit(model, list(objs.values()), x, y, TermContext(tcfg, {"lambda_reg": 0.1, "lambda_calib": 0.1}))
+    assert report["objectives"]["trunk"]["towers.mean.close"] > 0
+    # the same merged objective without the close mean's gradient in the trunk: the trunk gets only the difficulty's
+    alone = Objective("trunk", objs["trunk"].branch, objs["trunk"].terms[:1])
+    ctx = TermContext(tcfg, {"lambda_reg": 0.1, "lambda_calib": 0.1})
+    assert not torch.allclose(*(torch.autograd.grad(objective_loss(o, model(x), y, ctx)[0],
+                                                    model.trunk[1].weight)[0] for o in (objs["trunk"], alone)))
+
+
+@pytest.mark.parametrize("joins", [["mean.volume"], ["trunk"], ["mean.close", "mean.close"]])
+def test_trunk_joins_refuse_unknown_trunk_or_repeated_names(joins):
+    spec = {**BRANCHED, "options": {**BRANCHED["options"], "trunk_joins": joins}}
+    with pytest.raises(ValueError, match="trunk_joins"):
+        resolve_objectives(spec, ToyBranched(), resolve_targets(_cfg()))
+
+
+def test_trunk_joins_setting_reaches_the_preset_and_a_json_list_is_kept_as_a_tuple():
+    from nig_timenet_torch.workflow.flat_run import branched_objectives
+    from nig_timenet_torch.workflow.settings import TrainSettings
+    t = TrainSettings(objectives="branched", trunk_joins=["decision"])
+    assert t.trunk_joins == ("decision",)
+    assert branched_objectives(t, {}, 0.0002)["options"]["trunk_joins"] == ("decision",)
+    assert "trunk_joins" not in branched_objectives(TrainSettings(objectives="branched"), {}, 0.0002)["options"]
+    with pytest.raises(ValueError, match="trunk_joins"):
+        TrainSettings(objectives="branched", trunk_joins="decision")

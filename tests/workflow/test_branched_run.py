@@ -52,3 +52,25 @@ def test_branched_training_runs_and_the_trunk_is_reached_only_by_its_objective(a
     assert np.isfinite(row["train_total_loss"]) and "train_decision_path_direction_share_flat" in row
     table = run.table("test")
     assert {f"y_close_decision_logits_{i}" for i in range(3)} <= set(table.columns)
+
+
+@pytest.mark.slow     # rule E3: trains
+@pytest.mark.parametrize("joins, tower", [(("mean.high", "mean.low", "mean.close"), "mean"),
+                                          (("decision",), "decision")])
+def test_trunk_joins_train_the_trunk_with_the_joined_objectives_and_the_audit_passes(art_path, tmp_path, joins, tower):
+    """H23 (round 7): with the joined towers' trunk_grad 1, the merged "trunk" objective is the only one that reaches
+    the trunk, and it reaches the joined towers too; every other branch stays isolated (the audit raises otherwise)."""
+    over = {"train.epochs": 1, "train.batch_size": 64, "train.device": "cpu", "evaluation.battery.enabled": False,
+            "model.architecture": "modular",
+            "model.overrides": {"preset": ["branched", "tiny"], "overrides": {f"towers.{tower}.trunk_grad": 1.0}},
+            "train.objectives": "branched", "train.decision_loss": "payoff", "train.grad_clip_norm": 1.0,
+            "train.trunk_joins": joins, "split.cross_section": True, "train.cross_section_loss": "rank_ic",
+            "train.selection_metric": "val_rank_ic_min_reg"}
+    s = updated(RunSettings(run_dir=str(tmp_path / "run"), data=LoaderSettings(name=str(art_path))), over)
+    run = steps.build(steps.prepare(s, tmp_path / "out"))
+    steps.train(run)
+    audit = run.trainer.audit_report["objectives"]
+    assert not set(joins) & set(audit)
+    assert [o for o, g in audit.items() if g["trunk"] > 0] == ["trunk"]
+    first = "towers.decision" if tower == "decision" else "towers.mean.close"
+    assert audit["trunk"][first] > 0

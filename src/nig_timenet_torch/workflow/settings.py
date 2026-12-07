@@ -218,6 +218,9 @@ class TrainSettings:
     # bool}} (trainer.objectives LABEL_OPTIONS; owner 2026-12-06: train on the coin's move beyond its timestamp, in
     # units of the move the trunk expects); None = the stored labels
     target_options: dict | None = None
+    # objectives of the "branched" preset merged into the trunk's (trainer.objectives._join_trunk; H23, round 7):
+    # e.g. ("mean.close",) lets the close mean / rank loss train the trunk too; () = the trunk learns from its own only
+    trunk_joins: tuple[str, ...] = ()
 
     def __post_init__(self):
         if self.objectives not in OBJECTIVE_MODES:
@@ -234,6 +237,9 @@ class TrainSettings:
         if self.target_options is not None and not all(isinstance(v, dict) for v in self.target_options.values()):
             raise ValueError(f"TrainSettings.target_options: {{target: {{option: value}}}}, got "
                              f"{self.target_options!r}")
+        if not isinstance(self.trunk_joins, (list, tuple)) or not all(isinstance(n, str) for n in self.trunk_joins):
+            raise ValueError(f"TrainSettings.trunk_joins: a list of objective names, got {self.trunk_joins!r}")
+        object.__setattr__(self, "trunk_joins", tuple(self.trunk_joins))     # JSON gives a list
         if self.objectives != TrainSettings.objectives:
             mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
                                      ("direction_balance", self.direction_balance != 0.0),

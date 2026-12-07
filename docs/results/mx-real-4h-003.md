@@ -12,7 +12,7 @@ Runs:
   epochs (best epoch 1).
 - Outputs: `MyDrive/crypto/nig_timenet_runs/modular-rolling-r{7,8,9}-001/out` (seed 0) and `.../out_s1` (seed 1).
   The owner moved them to the shared folder from the first account.
-- Epoch probe: `python -m tools.epoch_probe docs/jobs/epoch-probe-p{1..4}.json --seed {0,1}` at b5be90b, fold 0, 12
+- Epoch probe: `python -m tools.epoch_probe docs/jobs/probes/epoch-probe-p{1..4}.json --seed {0,1}` at b5be90b, fold 0, 12
   epochs, early stop off. VAL and TEST are read after every epoch, from the EMA copy when there is one. The
   per-epoch JSONs were on the first runtime's local disk and are lost with it; the numbers below are its printed lines.
 - Fold 0: TRAIN to 2022-07-24, VAL 2022-07 .. 2023-01 (a falling market), TEST 2023-01-12 .. 2023-07-05 (a rising
