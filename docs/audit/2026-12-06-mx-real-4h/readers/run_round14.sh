@@ -4,6 +4,7 @@
 # 0 / 1, the fast path). Usage: run_round14.sh [build|train|all]
 MODE=${1:-all}
 source /content/nig_env.sh
+export NIG_REPO_DIR=$(cd "$(dirname "$0")/../../../.." && pwd)   # the job entries read the commit from it
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 A=$R/docs/audit/2026-12-06-mx-real-4h/readers
 D=/content/drive/MyDrive/crypto/nig_timenet_runs
