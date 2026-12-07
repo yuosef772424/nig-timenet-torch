@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-53 notes (rule C7: the failure reading is inside each).
+54 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -66,6 +66,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/mx-real-4h-009.md`: Round 11: no book choice beats the base book; W2's profit sits only in the top 5 % of the decision margin
 - `docs/results/mx-real-4h-010.md`: Round 13: W2's edge does not transfer to coins it never saw; it is a property of its 23 coins
 - `docs/results/mx-real-4h-011.md`: Round 15: no short model needed; a separate cut for each side (split) beats the base book and is far more stable
+- `docs/results/mx-real-4h-012.md`: Round 15b: split needs no market hedge, but it does not survive taker cost and is still concentrated
 - `docs/results/mx7-e5-001.md`: MX7 on E5, round 1: the plain modular arm does not read the regime-flipped signal (a look, rule C5)
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
