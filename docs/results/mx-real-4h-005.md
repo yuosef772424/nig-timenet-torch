@@ -3,8 +3,11 @@
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, round 6, written before W1 / W2 ran.
 Status: INTERIM. Folds 0-2 of both arms finished on 2026-12-06. Resumes on new Colab runtimes stopped twice:
 - the tunnel went down at about 00:10 UTC;
-- on 2026-12-07 at about 12:30 UTC both jobs exited 1 and the runtime went offline (cause not read yet, the log is
-  `MyDrive/crypto/nig_timenet_runs/logs_round6/round6-w*.log`).
+- on 2026-12-07 at about 12:30 UTC both resumed jobs exited 1. The cause was a bug, not the runtime: a resumed EMA kept
+  the checkpoint's CPU copy beside the CUDA model, so the first update after the resume failed (fixed in a29db80, with
+  a test).
+- Folds 3-6 then ran at code sha 9e69f1c with that one fix in the working tree (`readers/resume_round6.sh`). The fix
+  changes only where the EMA copy lives after a resume, and switches.py differs from 9e69f1c by the fix alone.
 Folds 3-6 are still to run, and the accept rule is applied only to all 7.
 
 Runs:
