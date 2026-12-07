@@ -207,8 +207,17 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
     if settings.train.compile and device.type == "cuda":
         # the whole forward + loss (and through AOT autograd its backward): the model alone saved nothing, most ops are
         # in the loss (docs/audit/2026-12-07-speed/PLAN.md); the model and its state_dict keys are untouched
-        trainer.compute_losses = torch.compile(trainer.compute_losses, mode=settings.train.compile, dynamic=True)
+        trainer.compute_losses = compile_losses(trainer.compute_losses, settings.train.compile)
     return trainer
+
+
+def compile_losses(fn, mode: str):
+    """``torch.compile`` of the forward + loss, without donated buffers: the epoch diagnostics (trainer/trace.py,
+    loss_balance, branch_audit) take several gradients of one loss with retain_graph=True, which a donating compiled
+    backward refuses (Y365's first run, 2026-12-07)."""
+    import torch._functorch.config as functorch_config
+    functorch_config.donated_buffer = False
+    return torch.compile(fn, mode=mode, dynamic=True)
 
 
 def amp_dtype(amp: str, device: torch.device) -> torch.dtype | None:

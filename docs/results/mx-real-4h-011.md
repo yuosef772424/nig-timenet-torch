@@ -47,6 +47,9 @@ avg4 pooled day P&L, mean [90 % CI], folds above 0, per-fold avg4, seed spread:
 - split loses only fold 4 (2025-01 .. 2025-06): -1.32 %. Both sides lose there (short5 -1.80, long5 -0.12). It is the
   fold where every book in rounds 6-15 lost.
 
+## The samples it failed on
+- Fold 4's rows on both sides (above). The short tail fails in folds 3-6 (2024-07 .. 2026), when it is taken alone.
+
 ## Bias
 - split is balanced by construction (half the positions long and half short, when both tails exist; 1.6-1.9 positions
   a timestamp, base 2.0).
@@ -54,8 +57,8 @@ avg4 pooled day P&L, mean [90 % CI], folds above 0, per-fold avg4, seed spread:
 ## Selective use
 - Not read here (no5 and the streak split were not computed for the side books).
 
-## Why base was weaker
-One named cause: **the |margin| cut mixes the two sides on one scale; the margin is long-biased, so the cut keeps
+## Why it failed
+Why the short side failed alone and base was weaker than split. One named cause: **the |margin| cut mixes the two sides on one scale; the margin is long-biased, so the cut keeps
 mostly longs and loses the short tail, which earns in other periods than the long one.**
 
 ## Caveats
