@@ -148,7 +148,17 @@ Printed:
    - The folds K loses at 10 bars: fold 4 (2025-01 .. 06, the fold every book has found hardest).
    - K was found after five readings on these tables, so it is confirmed only on models that took no part in finding
      it: 17g (W2's four seeds, and round 18's arms when they finish).
-8. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
+8. **17g, W2 part (pre-registered "Round 17g", `ens_filters.py` on `modular-rolling-w2-001` / `-w2b-001`,
+   `logs_round17/ens_filters_w2.txt`): K does not hold round 6's rule on W2 at taker cost.**
+   - 10 bars: +0.238 % [-0.21, +0.70], 6 / 7. 20 bars: +0.152 %, 3 / 7.
+   - The mechanism transfers: K raises W2's gross per trade as on Y365 (10 bars +0.225 -> +0.357 %; 20 bars +0.253 ->
+     +0.426 %). The level above taker cost is not shown off Y365's tables.
+   - Reading: W2's ensemble has a smaller gross than Y365's (E at 10 bars +0.225 % against +0.264 %; at 20 bars
+     +0.253 % against +0.325 %), and K multiplies it by about the same factor (1.6-1.7 on W2, 1.8-2.1 on Y365), so on
+     W2 it lands closer to the cost. The yearly scale (anchor 365) is what lifts the base; K amplifies whatever base
+     it gets. 17h tests K on fresh Y365 seeds (Y365c, seeds 4 / 5), the model K was found on,
+     but seeds that took no part in finding it.
+9. **Round 18 is running on the owner's CPU runtime** (started 23:08 UTC, `DEVICE=cpu run_round18.sh`, about 45 min a
    fold): H10 / H20, seeds 0 / 1.
 
 Round 18, as pre-registered (H10 / H20, `readers/run_round18.sh`, jobs `modular-rolling-y365h{10,20}-001`,
