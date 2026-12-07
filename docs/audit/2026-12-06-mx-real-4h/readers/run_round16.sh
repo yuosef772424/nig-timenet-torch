@@ -32,6 +32,9 @@ import json
 s = json.load(open("docs/audit/2026-12-06-mx-real-4h/readers/wide_4h.json"))
 s["scaling"] = {**s["scaling"], "anchor_days": 365}
 s["output"]["path"], s["runtime"]["spill_dir"] = "/content/wide365_art", "/content/wide365_spill"
+# one thread: the second try failed in add_market_context ("cannot reindex on an axis with duplicate labels") with
+# 2 threads sharing the market frame; every coin reindexes fine in one thread (suspected: a race in the lazy index cache)
+s["runtime"]["workers"] = 1
 json.dump(s, open("/content/cfg/wide365.json", "w"), indent=1)
 PY
 [ -f /content/wide365_art/manifest.json ] || python -m nig_timenet_torch.data.cli build --config /content/cfg/wide365.json \
