@@ -1,5 +1,5 @@
-"""Round 17i (PREREGISTERED.md, "Round 17i"): E and K (17e) as a netted portfolio, against the per-trade book.
-Usage: netted.py A_OUT B_OUT (seeds 0 / 1 from A, 2 / 3 from B; pass OUT OUT for a two-seed study)"""
+"""Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin
+and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py A_OUT B_OUT"""
 import glob
 import sys
 
@@ -16,36 +16,38 @@ from read_r5 import load
 HOLDS = (5, 10, 20)
 
 
-def grid(j, v):
-    """time x coin matrix on the full 4 h grid of the fold (missing rows are 0)."""
+def grid(j, v, fill=0.0):
     p = pd.DataFrame({"t": j["time"].to_numpy(), "c": j["coin"].to_numpy(), "v": v}).pivot_table(
         index="t", columns="c", values="v", aggfunc="sum")
-    full = pd.date_range(p.index.min(), p.index.max(), freq="4h")
-    return p.reindex(full).fillna(0.0)
+    full = pd.date_range(p.index.min(), p.index.max() + pd.Timedelta(hours=4 * 21), freq="4h")
+    return p.reindex(full).fillna(fill)
 
 
-def netted(j, side, s, k, rel):
-    """Day P&L (gross, cost per unit of half round trip) of the netted book, and its turnover."""
+def marked(j, side, s, k, fk, rel):
+    """(day gross marked to market, day flows netted, day flows per trade) of the book held in units."""
     w = np.clip(s.mean() / s, 0.2, 5.0)
-    entry = grid(j, np.where(side != 0, w * side, 0.0))
-    pos = entry.rolling(k, min_periods=1).sum() * 5 / k
-    r = pd.DataFrame({"t": j["time"].to_numpy(), "c": j["coin"].to_numpy(), "r": j["y_ret"].to_numpy()})
-    rr = r.pivot_table(index="t", columns="c", values="r").reindex(pos.index)
+    ok = (side != 0) & np.isfinite(fk)
+    a = grid(j, np.where(ok, side * w * 5 / k, 0.0))                     # signed entry notional
+    r = grid(j, j["y_ret"].to_numpy(), np.nan).reindex(columns=a.columns).fillna(0.0)
+    p = (1 + r).cumprod().shift(1).fillna(1.0)                            # price before the bar's move
+    dp = p.shift(-1) - p                                                  # the bar's price change
+    bar = (a / p).rolling(k, min_periods=1).sum().mul(dp).sum(axis=1)
     if rel:
-        rr = rr.sub(rr.mean(axis=1), axis=0)
-    rr = rr.reindex(columns=pos.columns).fillna(0.0)
-    bar = (pos * rr).sum(axis=1)
-    turn = pos.diff().fillna(pos).abs().sum(axis=1) + 0.0
-    turn.iloc[-1] += pos.iloc[-1].abs().sum()          # close what is open at the fold's end
-    day = pos.index.floor("D")
-    return bar.groupby(day).sum(), turn.groupby(day).sum()
+        v = grid(j, np.isfinite(fk).astype(float)).reindex(columns=a.columns).fillna(0.0)
+        hedge = v.div(v.sum(axis=1).replace(0, np.nan), axis=0).mul(a.sum(axis=1), axis=0).fillna(0.0) / p
+        bar = bar - hedge.rolling(k, min_periods=1).sum().mul(dp).sum(axis=1)
+    exits = (a / p).shift(k).fillna(0.0) * p                              # each trade's value k bars later
+    day = a.index.floor("D")
+    net = (a - exits).abs().sum(axis=1).groupby(day).sum()
+    per = (a.abs() + exits.abs()).sum(axis=1).groupby(day).sum()
+    return bar.groupby(day).sum(), net, per
 
 
 def main(a, b):
     runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
     folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
     key = ["time", "coin"]
-    day, turns = {}, {}
+    day, tot = {}, {}
     for fold in folds:
         tabs = [load(f"{o}/{fold}_seed_{s}") for o, s in runs]
         j = tabs[0]
@@ -56,30 +58,30 @@ def main(a, b):
         s = np.exp(np.mean([t.set_index(key)["y_close_difficulty"].reindex(idx).to_numpy() for t in tabs], axis=0))
         side = sides(m, ts, "split")
         books = {"E": side, "K": np.where(conviction(m, side, j["time"]), side, 0.0)}
-        w = np.clip(s.mean() / s, 0.2, 5.0)
         for k in HOLDS:
             fk = fwd(j, k)
             for rel in (True, False):
                 rk = centred(fk, ts) if rel else fk
-                tag = "rel" if rel else "abs"
                 for name, sd in books.items():
-                    base = f"{name}{k}_{tag}"
-                    ok = (sd != 0) & np.isfinite(rk)
-                    per_trade_turn = float((w[ok] * 2 * 5 / k).sum())
-                    g, tn = netted(j, sd, s, k, rel)
-                    day.setdefault(f"{base}_trade_gross", []).append(day_pnl(j, sd, s, rk, 0.0) * 5 / k)
-                    day.setdefault(f"{base}_net_gross", []).append(g)
+                    base = f"{name}{k}_{'rel' if rel else 'abs'}"
+                    g, net, pt = marked(j, sd, s, k, fk, rel)
+                    tg = day_pnl(j, sd, s, rk, 0.0) * 5 / k
+                    day.setdefault(f"{base}_trade_gross", []).append(tg)
+                    day.setdefault(f"{base}_mark_gross", []).append(g)
                     for c in (RT, TAKER):
                         day.setdefault(f"{base}_trade_{c}", []).append(day_pnl(j, sd, s, rk, c) * 5 / k)
-                        day.setdefault(f"{base}_net_{c}", []).append(g - tn * c / 2)
-                    turns.setdefault(base, []).append((float(tn.sum()), per_trade_turn))
+                        cost = net.reindex(g.index, fill_value=0.0) * c / 2
+                        day.setdefault(f"{base}_mark_net_{c}", []).append(g - cost)
+                    t0 = tot.setdefault(base, [0.0, 0.0, 0.0, 0.0])
+                    for i, x in enumerate((tg.sum(), g.sum(), net.sum(), pt.sum())):
+                        t0[i] += float(x)
         print(f"== {fold}: E {(books['E'] != 0).sum()} K {(books['K'] != 0).sum()}", flush=True)
-    print("== pooled (per-trade book vs netted portfolio; cost = round trip per trade, half per unit traded netted)")
+    print("== pooled (trade = per-trade book, P&L on the entry day; mark = held in units, marked bar by bar, cost "
+          "on the net flow per coin and bar)")
     for k in day:
         line(k, day[k])
-    for k, v in turns.items():
-        net, tr = map(sum, zip(*v, strict=True))
-        print(f"  turnover {k:10s} netted / per-trade {net / tr:.3f}")
+    for k, (tg, g, net, pt) in tot.items():
+        print(f"  check {k:8s} marked / per-trade gross {g / tg:.3f} | turnover netted / per-trade {net / pt:.3f}")
 
 
 if __name__ == "__main__":

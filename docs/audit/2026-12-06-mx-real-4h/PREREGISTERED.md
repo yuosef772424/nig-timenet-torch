@@ -597,3 +597,11 @@ abs), and the cost is half a round trip x |change of the position|. Read on Y365
   5 / 10 / 20 bars on Y365; K at 10 / 20 on W2). This is a cost-accounting change, not a new signal: it would make
   netted taker the judged cost for every book from here on (both kept in the tables).
 - K on Y365 netted is printed but is not a test (K was found on those tables).
+- **Amendment (2026-12-08 00:00 UTC, after the first run, before any verdict was read):** the check failed. The
+  first `netted.py` held a constant notional per bar (rebalanced each bar) instead of units: its gross fell short of
+  the per-trade gross by 3-10 % at 5 / 10 bars and 22 % at 20 bars (the winners' growth in a held position is lost).
+  That run is discarded. `netted.py` v2 holds units: each trade enters at its notional and exits at its grown value
+  k bars later, so the gross is the per-trade gross by construction; the netted cost is half a round trip x |net flow
+  per coin and bar| (entries minus exits). The P&L is marked to market bar by bar (the hedge of the relative book
+  marked the same way). Check: the marked gross summed over all days within 3 % of the per-trade gross. The rule
+  above is unchanged, judged on the marked netted line.
