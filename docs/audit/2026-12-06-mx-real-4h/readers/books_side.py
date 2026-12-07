@@ -49,9 +49,10 @@ def placebo(j, side, rng):
 
 
 def main(a, b):
-    runs = [(a, 0), (a, 1), (b, 2), (b, 3)]
+    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
+    n = len(runs)       # a 2-seed study (Y365, W2w) is read as avg2: pass its out folder twice
     folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
-    day = {(bk, k, i): [] for bk in BOOKS for k in ("book", "rand") for i in range(4)}
+    day = {(bk, k, i): [] for bk in BOOKS for k in ("book", "rand") for i in range(n)}
     rng = np.random.default_rng(0)
     for fold in folds:
         print(f"== {fold}")
@@ -69,15 +70,15 @@ def main(a, b):
                 hit = float(np.mean(side[taken & np.isfinite(ret)] * ret[taken & np.isfinite(ret)] > RT))
                 line.append(f"{bk} {d.mean() * 100:+.3f}% n/ts {taken.sum() / len(np.unique(ts)):.2f} hit {hit:.2f}")
             print(f"  seed {seed}: " + " | ".join(line))
-    print("== pooled avg4 (rule: >= 5/7 folds > 0, CI > 0, above rand; long5 / split also >= base)")
+    print(f"== pooled avg{n} (rule: >= 5/7 folds > 0, CI > 0, above rand; long5 / split also >= base)")
     for bk in BOOKS:
         for k in ("book", "rand"):
-            per_fold = [pd.concat([day[(bk, k, i)][f] for i in range(4)], axis=1).fillna(0.0).mean(1)
+            per_fold = [pd.concat([day[(bk, k, i)][f] for i in range(n)], axis=1).fillna(0.0).mean(1)
                         for f in range(len(folds))]
             v = pd.concat(per_fold)
             lo, hi = boot_ci(v.to_numpy())
-            seeds = [pd.concat(day[(bk, k, i)]).mean() * 100 for i in range(4)]
-            print(f"  {bk:6s} {k:4s} avg4 {v.mean() * 100:+.3f}% [90% {lo * 100:+.3f}, {hi * 100:+.3f}] folds>0 "
+            seeds = [pd.concat(day[(bk, k, i)]).mean() * 100 for i in range(n)]
+            print(f"  {bk:6s} {k:4s} avg{n} {v.mean() * 100:+.3f}% [90% {lo * 100:+.3f}, {hi * 100:+.3f}] folds>0 "
                   f"{sum(f.mean() > 0 for f in per_fold)}/{len(folds)} | per fold "
                   + " ".join(f"{f.mean() * 100:+.2f}" for f in per_fold)
                   + " | seeds " + " ".join(f"{x:+.3f}" for x in seeds) + f" sd {np.std(seeds, ddof=1):.3f}")
