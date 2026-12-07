@@ -75,6 +75,24 @@ Per fold, relative book, % per trade (W2 seed 0 / seed 1): +0.09 / +0.06, +0.08 
   +0.36 / +0.02 %). With about 23 coins a timestamp, the book's profit comes from a few coins per fold.
   - This is the largest obstacle to trusting it with money. It is not settled by more seeds; it needs a wider universe
     or a per-coin cap (next hypotheses).
+- **A coin's edge does not repeat** (`readers/conc_r6.py`, a description):
+  - the Spearman of the per-coin P&L in a fold against the previous fold is -0.27..+0.27 (about 0);
+  - trading in fold k only the coins whose book was above 0 over folds < k does not beat the other coins (W2:
+    +0.78 against +0.50 % a day on seed 0, +0.07 against +1.02 % on seed 1).
+  - So the concentration is not a list of good coins to keep: which coins carry a fold changes from fold to fold.
+  - TRX is among the 5 most traded coins in every fold, with its fold P&L swinging from -338 % to +342 %: a low-s coin
+    sized up to 5x by w = mean(s) / s. Part of the concentration is the sizing (and unit size is not worse, above).
+- **The edge is in signals that persist, not in new ones** (`readers/streak_r6.py`, causal: a trade's streak is how
+  many consecutive previous 4 h bars the same coin was already in the book on the same side).
+  - W2's relative P&L per trade rises with the streak, from +0.06 / +0.02 % for a new entry to
+    +0.17..+0.25 % at 4-5 bars (seed 0 / 1). W1's does the same on seed 0 and only at 5+ bars on seed 1.
+  - New entries alone make +0.24 / +0.09 % a day relative (CI includes 0). Streak >= 1 alone makes
+    +0.97 / +0.90 % a day [CI above 0], with 70 % of the trades.
+  - Reading: the margin follows the last day's return, and a coin that keeps its place in the book is one whose move
+    continues; the model's value is in recognising a move that lasts, not in calling a new one.
+  - A first version of this reading grouped the trades by how often their coin was picked that day. That uses the
+    whole day, so it was hindsight; it pointed the same way but is not evidence. The same holds for a first "one trade
+    per coin per day" book that kept the day's largest margin; it is replaced by the day's first trade.
 - **Sizing:** a unit-size book (w = 1) is at least as good as the 1 / s sizing: W2 +1.32 / +1.26 % against
   +1.19 / +0.99 %, W1 +1.19 / +0.56 % against +0.86 / -0.03 %. Risk sizing does not earn its place on this book.
 - **Take profit:** a TP at 0.5 or 1 x the predicted sigma on bar closes 1..5 cuts W2's absolute book from +1.72 / +2.29
@@ -99,3 +117,5 @@ not repeat across regimes.** Evidence:
   - a wider universe: the artifact has about 23 coins per timestamp, against the 100 the split asks for (a data
     rebuild).
 - **Sizing:** unit size in place of 1 / s in the decision payoff's training (it is better as a book on both arms).
+- **Persistence as a rule:** a book that enters only on the second consecutive pick (streak >= 1), pre-registered and
+  read on runs it was not found on (rounds 7 / 8).

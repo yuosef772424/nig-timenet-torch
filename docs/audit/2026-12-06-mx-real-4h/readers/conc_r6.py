@@ -4,7 +4,8 @@ Per fold (round 6's relative book: top 5 % by |margin|, risk-sized, 5-bar, maker
 - coins traded, the 5 most traded (trades, net P&L sum), the share of the fold's P&L from its best 3 coins, coins > 0;
 - rho_prev: Spearman, over coins traded in both, of the per-coin mean P&L in this fold against the previous fold.
 Books, pooled over folds like read_r6 (day P&L, 90 % bootstrap):
-- "cap1": at most one trade per coin per day (the one with the largest |margin|): does the edge survive spreading?
+- "cap1": at most one trade per coin per day, the day's FIRST (causal; a first version kept the day's largest |margin|,
+  which is known only after the day ends: hindsight, its result is void);
 - "prev+": fold k trades only the coins whose book summed > 0 over folds 0..k-1 (known before fold k starts; fold 0
   is left out); "prev-" the others. A coin edge that repeats makes prev+ > prev-.
 - "rel" on folds 1..6, the comparison for prev+ / prev-.
@@ -45,6 +46,7 @@ def fold_book(d):
     side = np.where(rk > 1 - Q, np.sign(m), 0.0)
     sel = (side != 0) & np.isfinite(rel5)
     b = pd.DataFrame({"coin": j["coin"].to_numpy()[sel], "day": j["time"].dt.floor("D").to_numpy()[sel],
+                      "t": j["time"].to_numpy()[sel],
                       "am": np.abs(m)[sel], "pnl": w[sel] * (side[sel] * rel5[sel] - RT)})
     return b
 
@@ -80,7 +82,7 @@ for out in sys.argv[1:]:
             print(f"  {d.split('/')[-1]}: coins {len(cnt)} > 0 {int((sums > 0).sum())} | best3 share {best3:+.2f} | "
                   f"rho_prev {rho:+.2f} | most traded: "
                   + ", ".join(f"{c} {n} {sums[c] * 100:+.1f}%" for c, n in top.items()))
-            cap = b.sort_values("am", ascending=False).drop_duplicates(["coin", "day"])
+            cap = b.sort_values("t").drop_duplicates(["coin", "day"])
             pooled["cap1"].append(cap.groupby("day")["pnl"].sum())
             if k:
                 good = set(past[past > 0].index)
