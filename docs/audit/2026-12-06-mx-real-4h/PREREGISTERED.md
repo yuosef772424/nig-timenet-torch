@@ -633,3 +633,17 @@ max drawdown (40 %) is close to a year of its return (45 %); the adopted E5 make
 - **M holds** if its Calmar is above both parts' and its block CI is above 0 with >= 5 / 7 folds.
 - **V holds** if it raises the Calmar of at least two of its three books and keeps their block CI above 0.
 - Printed: the day correlation of E5 maker and K10 taker; the same lines on W2 (reference, not judged).
+
+## Round 17l (written 2026-12-07 23:55 UTC after 17k was read, before this ran): hold while the model agrees
+17i: the tails persist (netting removes 35 % of the 5-bar turnover), and 17e: the gross per trade grows with the
+hold. Every book so far exits at a fixed time. `readers/dynamic.py` reads, on Y365's four-seed ensemble (17d's E):
+- **D (dynamic exit):** a coin enters on E's split side; one position per coin; it is held while the coin's ensemble
+  margin keeps the entry's sign (**D0**) or while the coin stays in its side's outer 20 % of the timestamp's margin
+  ranks (**D20**), and at most 30 bars; a new signal on the held side keeps the position, on the other side it closes
+  and reverses. **DK0 / DK20:** the same with entries from K (17e) only.
+- The position is sized at entry (17d's difficulty size), held in units, marked bar by bar; the relative book hedges
+  the position's current value against the 23-coin mean each bar; cost = half a round trip x (entry notional + exit
+  value); per capital = divided by the mean gross exposure of the coin legs (as 17k).
+- **A D book holds** if at taker cost its block CI is above 0 with >= 5 / 7 folds and its Calmar per capital is above
+  K10 taker's (1.12, 17k). Four lines are judged; a hold of one is a candidate, confirmed only on Y365c / round 18.
+- Printed: mean hold in bars, trades, gross per trade, maker lines, and V (17k's volatility target) on each.
