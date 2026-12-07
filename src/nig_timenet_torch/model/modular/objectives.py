@@ -63,7 +63,7 @@ class RidgeBaseline(nn.Module):
         return {"rows": int(n), "l2": self.l2, "intercept": intercept, "coef_norm": float(coef.norm())}
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        if not self._checked and not torch.compiler.is_compiling():   # a compiled graph holds no host check
+        if not torch.compiler.is_compiling() and not self._checked:   # a compiled graph holds no host check
             if not bool(torch.isfinite(self.coef).all() and torch.isfinite(self.intercept)):
                 raise RuntimeError("the trunk objective's ridge is not fitted: call model.scalers.fit_scalers(model, "
                                    "x_train, y_train) (run.build does) or load a state_dict that holds it")

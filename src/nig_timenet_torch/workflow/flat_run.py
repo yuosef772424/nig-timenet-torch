@@ -205,7 +205,9 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
     trainer.group_channel = settings.split.cross_section
     trainer.amp_dtype = amp_dtype(settings.train.amp, device)
     if settings.train.compile and device.type == "cuda":
-        model.compile(mode=settings.train.compile, dynamic=True)   # in place: the state_dict keys stay the same
+        # the whole forward + loss (and through AOT autograd its backward): the model alone saved nothing, most ops are
+        # in the loss (docs/audit/2026-12-07-speed/PLAN.md); the model and its state_dict keys are untouched
+        trainer.compute_losses = torch.compile(trainer.compute_losses, mode=settings.train.compile, dynamic=True)
     return trainer
 
 

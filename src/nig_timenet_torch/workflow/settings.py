@@ -154,7 +154,7 @@ class TrainSettings:
     steps_per_execution: int = 1                           # Keras steps_per_execution (speed only)
     # speed (owner 2026-12-07, docs/audit/2026-12-07-speed/PLAN.md)
     amp: str = ""                                          # autocast: "" fp32 | "bf16" | "auto" (bf16 on cc >= 8: L4)
-    compile: str = ""                                      # torch.compile mode of the model ("" off; CUDA only)
+    compile: str = ""                     # torch.compile mode of the forward + loss ("" off; CUDA only; speed plan)
     grad_clip_norm: float | None = None                    # B-018 (TF 1.0)
     ema_decay: float | None = None                         # B-018 (TF use_ema)
     init: str = "torch"                                    # B-007: trainer.switches.INITS ("keras")
