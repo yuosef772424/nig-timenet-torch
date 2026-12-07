@@ -35,7 +35,7 @@ class _Fitted(nn.Module):
         self._checked = False
 
     def _require_fit(self, value: torch.Tensor, what: str) -> None:
-        if self._checked:
+        if self._checked or torch.compiler.is_compiling():     # once; a compiled graph holds no host check
             return
         if not bool(torch.isfinite(value).all()):
             raise RuntimeError(f"{what} is not fitted: call model.scalers.fit_scalers(model, x_train, y_train) (run."
