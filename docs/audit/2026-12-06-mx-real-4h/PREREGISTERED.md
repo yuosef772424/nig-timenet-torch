@@ -558,3 +558,15 @@ trades), held round 6's rule at taker cost at 10 bars (+0.568 % [+0.07, +1.05], 
   - K's long / short split.
 - **K becomes the judged candidate book** (for round 18 and the next training) if it beats chance, needs no hedge, and
   holds per model. no5 decides whether the next step is the universe (Y365w) or the book.
+
+## Round 17g (written 2026-12-07 after 17f was read, before this ran): K on models that did not find it
+17f: K beat its placebo at both holds (10 bars: +0.568 % against a p95 of +0.506 %; 20 bars: +0.497 % against
++0.412 %). It held with no hedge (abs +0.96 / +0.73 %, 6 / 7) and per seed (4 / 4 above 0 at 10 bars). no5 is about 0
+(-0.09 / +0.04 %): still a few coins, with TRX in every fold's five. By 17f's rule, **K is the candidate book**. It was
+found on Y365's tables after five readings, so it is confirmed only on models that took no part in finding it.
+`readers/ens_filters.py` unchanged, taker 0.0016:
+- **W2 (round 6's model, the 23 coins without the yearly scale; four seeds, `modular-rolling-w2-001` /
+  `-w2b-001`):** **K holds on W2** if K at 10 or 20 bars holds round 6's rule (>= 5 / 7 folds, CI > 0).
+- **Round 18 (H10 / H20, two seeds each, when they finish):** **K holds on a model trained for the hold** if H10's K
+  at 10 bars, or H20's K at 20 bars, holds round 6's rule. Read with `ens_filters.py OUT OUT` (a two-seed ensemble).
+- Printed: E and C on the same tables, and every other hold.
