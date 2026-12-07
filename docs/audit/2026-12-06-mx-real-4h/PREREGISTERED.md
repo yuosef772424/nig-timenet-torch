@@ -287,3 +287,26 @@ cut on near-equal margins. Two book choices are read on W2's four seeds (0 / 1 f
   - The choice is confirmed on new seeds (round 10's W2w outputs are a different universe, so they are not a
     confirmation of this one; read them too, printed).
 - Printed, not judged: per seed, per fold; no5 of each book; the long share; mu's rank IC per fold.
+
+## Round 12 (written 2026-12-07 after rounds 8 and 11 were read, before either artifact was built): the 96-bar window
+Round 8 (`docs/results/mx-real-4h-008.md`): W2 is above H25s (16 bars) on both seeds and H25s fails, so as written
+the older bars carry signal and the 96-bar artifact is built.
+- **Data:** `readers/run_round12.sh` builds two artifacts with `readers/w96_cfg.py`.
+  - Both use the 23-coin artifact's own data_settings and round 10's raw 1 h candles; only the 4 h window differs.
+  - **w96** is 96 bars (16 days). **w32** is 32 bars, the same build path, so it is the control.
+  - Round 10's check showed this source rebuilds the 23-coin features to within 1e-3, the cross-asset channels
+    included when the coin set is the same; `check_w32.txt` / `check_w96.txt` show it again.
+  - The close / volume channels are scaled over the window, so w96's differ by construction.
+- **Arms** (W2's job, only `artifact` changed; seeds 0-3, the fast path of the speed plan):
+  - **W32r** on w32. The control: the same model on the rebuilt data. If its avg4 falls outside round 9's W2 avg4
+    interval ([+0.004, +1.54]), the rebuild is not the same data and W96 is judged against W32r only (as below
+    anyway).
+  - **W96** on w96.
+- **Accept:** the longer window is better if all three hold:
+  - W96's avg4 holds round 6's accept rule (>= 5 / 7 folds above 0, the pooled day CI above 0, above the top-risk
+    placebo and the random book);
+  - W96's avg4 is above W32r's;
+  - W96's per-seed pooled book is above W32r's on at least 3 of the 4 seeds.
+  - Then W96 becomes the base recipe. Otherwise the base keeps 32 bars, and the 16-bar loss of round 8 is read as
+    "32 is enough".
+- Printed, not judged: no5, the margin's and mu's rank IC by fold, the long share.
