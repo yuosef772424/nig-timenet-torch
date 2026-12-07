@@ -116,7 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         *path, last = k.split(".")
         for p in path:
             node = node.setdefault(p, {})
-        node[last] = json.loads(v)
+        try:
+            node[last] = json.loads(v)
+        except json.JSONDecodeError:      # a bare string (a path)
+            node[last] = v
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cfg = from_dict(rolling_job.RollingConfig, config)
