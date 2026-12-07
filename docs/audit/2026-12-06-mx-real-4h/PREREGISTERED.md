@@ -583,3 +583,17 @@ mechanism transfers; its level above taker cost is not yet shown off the tables 
 - Printed:
   - E at maker, against Y365's avg4 split (a reproduction check of the recipe on new seeds);
   - the six-seed ensemble (Y365 + Y365c), read once both exist.
+
+## Round 17i (written 2026-12-07 23:45 UTC, before it ran): the cost of a book that nets overlapping trades
+Every book so far charges a full round trip on every entry. A coin that stays in the tail for several bars is then
+closed and reopened at every bar on paper, while a real account holds it. `readers/netted.py` rebuilds E and K
+(17e's definitions, unchanged) as a portfolio: the position in a coin at bar t is (5 / k) x the sum of the sized
+entries of the last k bars (k = the hold), the bar P&L is position x the bar's move (relative to the 23-coin mean, and
+abs), and the cost is half a round trip x |change of the position|. Read on Y365 (four seeds) and W2 (four seeds).
+- **Check first:** the netted book's gross P&L (no cost) is within 10 % of the per-trade book's gross; otherwise the
+  reader is wrong and nothing below is read.
+- **Printed:** turnover of the netted book / turnover of the per-trade book, per book and hold.
+- **Netting changes the taker verdict** if a book that fails round 6's rule at taker per trade holds it netted (E at
+  5 / 10 / 20 bars on Y365; K at 10 / 20 on W2). This is a cost-accounting change, not a new signal: it would make
+  netted taker the judged cost for every book from here on (both kept in the tables).
+- K on Y365 netted is printed but is not a test (K was found on those tables).
