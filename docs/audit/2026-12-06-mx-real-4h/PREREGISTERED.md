@@ -310,3 +310,29 @@ the older bars carry signal and the 96-bar artifact is built.
   - Then W96 becomes the base recipe. Otherwise the base keeps 32 bars, and the 16-bar loss of round 8 is read as
     "32 is enough".
 - Printed, not judged: no5, the margin's and mu's rank IC by fold, the long share.
+
+## Round 13 (written 2026-12-07 before any unseen-coin prediction was made): W2's models on coins they never saw
+The owner asked (2026-12-07) to test the trained W2 on coins it has not seen. Round 6-11 found the book concentrated in
+a few coins (no5 < 0 on every seed). This round asks whether what W2 learned is a rule about market behaviour or a fit
+to its 23 coins. No training: `readers/run_round13.sh` (`readers/unseen_coins.py`).
+- **Models:** W2's 7 fold x 4 seed models (seeds 0 / 1 from `modular-rolling-w2-001`, 2 / 3 from `-w2b-001`).
+  - Each is rebuilt on the 23-coin artifact: its scalers are fitted on the fold's train rows, as in training.
+  - Its best-epoch weights are loaded, as W2's own test used them.
+  - **Check (a stop, not a reading):** the restored model re-predicts W2's saved test table to within 1e-3 on every
+    float column, or the round stops.
+- **Data:** round 10's wide artifact (the same 1 h candles and build settings, 119 coins), the fold's own test
+  timestamps.
+  - **old:** the 23 seen coins. This is the control for the wide build, whose cross-asset channels (breadth,
+    MOM_ORTH_NATR, MKT_CORR_60) see 119 coins.
+  - **new:** the 96 coins W2 never saw, as their own cross-section (the relative inputs and the top-5 % book are
+    taken within them).
+- **Reading:** `seeds4.py` (avg4, the judged book; round 6's book unchanged), `read_r6.py` per seed, `conc_r6.py`.
+- **Rules:**
+  - **old is usable as a control** if its avg4 is inside round 9's W2 avg4 interval ([+0.004, +1.54] % a day).
+    Otherwise the wide build itself moves the model, and "new" is reported but not read as a coin test.
+  - **W2's edge transfers to unseen coins** if new's avg4 holds round 6's accept rule: >= 5 / 7 folds above 0, the
+    pooled day CI above 0, above the top-risk placebo (avg4 risk) and the random book (ens4 rand).
+  - If old holds and new fails, the edge is a property of the 23 coins (a selection or memorised effect); the next
+    step is then training on the wide universe (round 10's W2w), not more arms on the 23.
+- Printed, not judged: no5 and the long share on new, the per-trade P&L (new's book holds about 5 coins a timestamp,
+  W2's 1-2), the margin's rank IC by fold.
