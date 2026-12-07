@@ -2,7 +2,9 @@
 # Round 16 (PREREGISTERED.md): Y365 seeds 2 / 3 (Y365b), then Y365 on the 119-coin universe (Y365w), each read with
 # the judged split book (normal and under the battery's conditions) and the battery (battery_restore.py).
 # One study at a time on the GPU; the wide build runs after Y365b (RAM: a build beside two training processes).
-# Usage: run_round16.sh   (on Colab, needs /content/y365_path and the raw candles in /content/wide/raw_1h)
+# Usage: run_round16.sh [all|wide]   (on Colab, needs /content/y365_path and the raw candles in /content/wide/raw_1h;
+#   wide = from the wide build on, after Y365b ran)
+MODE=${1:-all}
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd); A=$R/docs/audit/2026-12-06-mx-real-4h/readers
 export NIG_REPO_DIR=$R PYTHONPATH=$R/src
@@ -15,12 +17,16 @@ job() {   # job id, local artifact
     --max-minutes 720 > $L/$1_train.log 2>&1
   echo "$1 train exit $? $(date +%T)" >> $L/done.txt
 }
+if [ "$MODE" = all ]; then
 job y365b-001 /content/y365_path
 for v in "rel 0.0004" "abs 0.0004" "abs 0.0016"; do set -- $v
   python -u $A/books_side.py $D/modular-rolling-y365-001/out $D/modular-rolling-y365b-001/out $1 $2 > $L/split_y365x4_${1}_${2}.txt 2>&1; done
 echo "y365x4 read done $(date +%T)" >> $L/done.txt
 python -u $A/battery_restore.py docs/jobs/modular-rolling-y365b-001.json /content/y365_path $D/modular-rolling-y365b-001 \
   $D/modular-rolling-y365b-001/battery > $L/y365b_battery.log 2>&1 &
+fi
+# the data build computes indicators with pandas_ta_classic (not in every runtime)
+python -c 'import pandas_ta_classic' 2> /dev/null || pip install -q pandas-ta-classic==0.8.32 >> $L/pip.log 2>&1
 python3 - <<'PY'
 import json
 s = json.load(open("docs/audit/2026-12-06-mx-real-4h/readers/wide_4h.json"))
