@@ -155,7 +155,7 @@ class FixedRegime(_Router):
         return {"edges": edges.tolist(), "rows": int(stat.numel())}
 
     def forward(self, regime: torch.Tensor, *extra: torch.Tensor) -> dict[str, torch.Tensor]:
-        if not bool(torch.isfinite(self.edges).all()):
+        if not torch.compiler.is_compiling() and not bool(torch.isfinite(self.edges).all()):
             raise RuntimeError("fixed_regime is not fitted: model.scalers.fit_scalers(model, x_train, y_train) sets "
                                "its tercile edges (run.build does) or load a state_dict that holds them")
         bins = (regime[:, 0:1] > self.edges).sum(dim=-1)

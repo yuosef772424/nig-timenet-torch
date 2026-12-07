@@ -63,7 +63,7 @@ class BayesLinear(nn.Module):
         """KL / n_train in training mode, None in eval."""
         if not self.training:
             return None
-        if not bool(torch.isfinite(self.n_train)):
+        if not torch.compiler.is_compiling() and not bool(torch.isfinite(self.n_train)):
             raise RuntimeError("BayesLinear.n_train is not set: model.scalers.fit_scalers(model, x_train, "
                                "y_train) sets it (run.build does) or load a state_dict that holds it")
         return self.kl() / self.n_train
