@@ -366,3 +366,21 @@ a full year, passed on once a day.
   - A fail on both seeds (below W2 on both) means the per-window scaling is not what holds the model back.
   - In between (above on one seed) is not a pass; it is written as such.
 - Printed, not judged: no5, the streak split, the long share, the margin's rank IC by fold.
+
+## Round 15 (written 2026-12-07 before any side book was computed): long-only, short-only and split books
+The owner asked (2026-12-07) whether separate long and short models would be better. The free question first: does
+each side of W2's decision margin earn on its own? No training: `readers/books_side.py` on W2's four seeds (the same
+rows as round 11).
+- **Books** (round 6's sizing, 5-bar hold, maker 0.0004 x size; the same capital as the base book):
+  - base: top 5 % per timestamp by |margin|, side = its sign (round 6);
+  - long5: the top 5 % by margin, long only (margin > 0);
+  - short5: the bottom 5 % by margin, short only (margin < 0);
+  - split: the top 2.5 % long + the bottom 2.5 % short, each side with its own cut.
+- **Rules** (avg4 = the four seed books side by side):
+  - **The short side has an edge of its own** if short5 holds round 6's rule: >= 5 / 7 folds above 0, the pooled day
+    CI above 0, above its random book (random positions with the same long share). Only then is a short head or model
+    worth an arm.
+  - **long5 replaces base** if it holds round 6's rule and its avg4 is at least base's (+0.78 %).
+  - **split replaces base** under the same condition.
+  - If short5 fails and long5 holds, the recommendation is a long-only book, and no short model.
+- Printed, not judged: the same books on round 13's old / new groups, and the per-seed spread.

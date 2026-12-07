@@ -1,0 +1,87 @@
+"""Round 15 (PREREGISTERED.md, "Round 15"): does each side of W2's decision margin earn on its own? No training.
+- base:   top 5 % per timestamp by |margin|, side = its sign (round 6);
+- long5:  top 5 % by margin, long only (margin > 0);
+- short5: bottom 5 % by margin, short only (margin < 0);
+- split:  top 2.5 % long + bottom 2.5 % short, each side with its own cut.
+Sizing, hold, cost and the placebos as `books_r11.py` (the same capital as the 5 % book). Judged on avg4.
+Usage: books_side.py OUT_A OUT_B   (seeds 0 / 1 from OUT_A, 2 / 3 from OUT_B; a round 13 group passes its folder
+twice)"""
+import glob
+import sys
+
+import numpy as np
+import pandas as pd
+from books_r11 import RT, boot_ci, margin, rel_move
+from read_r5 import load
+
+BOOKS = ("base", "long5", "short5", "split")
+
+
+def sides(m, ts, book):
+    """+1 / -1 / 0 per row for one book; the cuts are taken within each timestamp."""
+    def pct(v):
+        return pd.Series(v).groupby(ts).rank(pct=True).to_numpy()
+    if book == "base":
+        return np.where(pct(np.abs(m)) > 0.95, np.sign(m), 0.0)
+    up, down = pct(m), pct(-m)
+    if book == "long5":
+        return np.where((up > 0.95) & (m > 0), 1.0, 0.0)
+    if book == "short5":
+        return np.where((down > 0.95) & (m < 0), -1.0, 0.0)
+    return np.where((up > 0.975) & (m > 0), 1.0, np.where((down > 0.975) & (m < 0), -1.0, 0.0))
+
+
+def day_pnl(j, side, s, ret):
+    w = np.clip(s.mean() / s, 0.2, 5.0)
+    sel = (side != 0) & np.isfinite(ret)
+    pnl = w[sel] * (side[sel] * ret[sel] - RT)
+    return pd.Series(pnl).groupby(j["time"].dt.floor("D").to_numpy()[sel]).sum()
+
+
+def placebo(j, side, rng):
+    """Random positions, as many per timestamp as the book holds, with the book's long share."""
+    ts = j["time"].to_numpy()
+    n_per_ts = pd.Series(side != 0).groupby(ts).transform("sum").to_numpy()
+    u = pd.Series(rng.random(len(j))).groupby(ts).rank(method="first").to_numpy()
+    taken = side != 0
+    ls = float(np.mean(side[taken] > 0)) if taken.any() else 0.5
+    return np.where(u <= n_per_ts, np.where(rng.random(len(j)) < ls, 1.0, -1.0), 0.0)
+
+
+def main(a, b):
+    runs = [(a, 0), (a, 1), (b, 2), (b, 3)]
+    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    day = {(bk, k, i): [] for bk in BOOKS for k in ("book", "rand") for i in range(4)}
+    rng = np.random.default_rng(0)
+    for fold in folds:
+        print(f"== {fold}")
+        for i, (o, seed) in enumerate(runs):
+            j = load(f"{o}/{fold}_seed_{seed}")
+            s = np.exp(j["y_close_difficulty"].to_numpy())
+            ret, m, ts = rel_move(j), margin(j), j["time"].to_numpy()
+            line = []
+            for bk in BOOKS:
+                side = sides(m, ts, bk)
+                d = day_pnl(j, side, s, ret)
+                day[(bk, "book", i)].append(d)
+                day[(bk, "rand", i)].append(day_pnl(j, placebo(j, side, rng), s, ret))
+                taken = side != 0
+                hit = float(np.mean(side[taken & np.isfinite(ret)] * ret[taken & np.isfinite(ret)] > RT))
+                line.append(f"{bk} {d.mean() * 100:+.3f}% n/ts {taken.sum() / len(np.unique(ts)):.2f} hit {hit:.2f}")
+            print(f"  seed {seed}: " + " | ".join(line))
+    print("== pooled avg4 (rule: >= 5/7 folds > 0, CI > 0, above rand; long5 / split also >= base)")
+    for bk in BOOKS:
+        for k in ("book", "rand"):
+            per_fold = [pd.concat([day[(bk, k, i)][f] for i in range(4)], axis=1).fillna(0.0).mean(1)
+                        for f in range(len(folds))]
+            v = pd.concat(per_fold)
+            lo, hi = boot_ci(v.to_numpy())
+            seeds = [pd.concat(day[(bk, k, i)]).mean() * 100 for i in range(4)]
+            print(f"  {bk:6s} {k:4s} avg4 {v.mean() * 100:+.3f}% [90% {lo * 100:+.3f}, {hi * 100:+.3f}] folds>0 "
+                  f"{sum(f.mean() > 0 for f in per_fold)}/{len(folds)} | per fold "
+                  + " ".join(f"{f.mean() * 100:+.2f}" for f in per_fold)
+                  + " | seeds " + " ".join(f"{x:+.3f}" for x in seeds) + f" sd {np.std(seeds, ddof=1):.3f}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
