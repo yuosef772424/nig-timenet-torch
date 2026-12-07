@@ -74,7 +74,8 @@
           "risk_scaled": true
         }
       },
-      "amp": "auto"
+      "amp": "auto",
+      "compile": "default"
     },
     "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-w32r-001/train",
     "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/w32_23_path5",

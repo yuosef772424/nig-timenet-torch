@@ -74,7 +74,8 @@
           "risk_scaled": true
         }
       },
-      "amp": "auto"
+      "amp": "auto",
+      "compile": "default"
     },
     "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-w2f-001/train",
     "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/preprocessing_output_1_path5",
@@ -92,5 +93,5 @@
     "rolling_summary.md",
     "rolling_folds.csv"
   ],
-  "note": "W2f (speed plan check, docs/audit/2026-12-07-speed/PLAN.md): W2 on seeds 0-3 through the fast path (8 worker processes on one GPU, bf16 autocast where the GPU has it, no battery tables). Set workers to the count l4_bench.sh found. Read with readers/seeds4.py-style avg4 against W2 + W2b."
+  "note": "W2f (speed plan check, docs/audit/2026-12-07-speed/PLAN.md): W2 on seeds 0-3 through the fast path (8 worker processes on one GPU, bf16 autocast where the GPU has it, the compiled forward + loss, no battery tables). Set workers to the count l4_bench.sh found. Read with readers/seeds4.py-style avg4 against W2 + W2b."
 }
