@@ -940,3 +940,27 @@ from moving the others. `readers/c1d_sides.py` on Y365's four seeds (stride 1) p
   (evaluation only).
 Nothing is adopted or dropped on it. If one leg holds the edge, or if mean centring is moved by single coins,
 it names the target of the next decision-payoff arm after R1.
+
+## Round X3 (written 2026-12-08 23:45 UTC before it ran): crowding as a book of its own
+The owner: "crowding can be a book of its own". X1 found TOP_LS's cross-sectional IC with the next 5-bar relative
+move at -0.026, 7/7 folds. X2 found that it pulls against E5's momentum tails, so it is tried beside E5, not inside it.
+`readers/x3_crowd_book.py`, model-free, on the 23 coins of the vision panel (price = open-interest value / open
+interest, as screen_x1).
+- **X3**, the one judged book. Per 4 h bar of the fold test windows:
+  - long the 3 coins with the lowest TOP_LS, short the 3 with the highest, 0.5 / 3 each (gross 1, net 0);
+  - a held coin stays while it ranks within 6 of its end;
+  - the signal is read one bar (4 h) before the trade;
+  - P&L = weights x next bar's return - 0.0002 per side x turnover (maker);
+  - flat on bars with fewer than 15 coins known.
+- **X3 passes as a book** if, per capital, all hold:
+  - a block CI > 0 and >= 5 / 7 folds;
+  - a Calmar >= 1.0;
+  - a Calmar above 90 % of 50 placebo draws (TOP_LS shuffled across coins within each bar).
+- **X3 joins E5 as a second book** if it passes, and the 50 / 50 mix of E5 (Y365 four seeds, maker, netted and
+  marked, per capital) has a Calmar above E5's own over the same days.
+- Printed, counted for nothing:
+  - X3 at taker;
+  - its long and short legs;
+  - no buffer, K 1, K 5, lag 0, lag 6;
+  - FUND, and TOP_LS + FUND;
+  - X3 in 2022, before the folds. TOP_LS was screened on the fold windows, so 2022 is its only unscreened year.
