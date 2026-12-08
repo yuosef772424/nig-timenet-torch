@@ -19,7 +19,10 @@ stays inside its branch (docs/plans/2026-12-06-modular-trainer.md section 3.0).
 Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (long, short, flat); p = softmax.
 - ``payoff``: -(p_long (r - 2c) + p_short (-r - 2c) - p_flat flat_cost), r = path_close[:, bar - 1] clipped to
   +-``clip``: linear in the move, so a wrong call costs its size, not its square (no shrinking toward "say nothing");
-  ``relative`` true: r minus its timestamp mean in the batch (a market-neutral payoff; needs whole timestamps).
+  ``relative`` true (or "mean"): r minus its timestamp mean in the batch (a market-neutral payoff; needs whole
+  timestamps); "median": minus the timestamp median, so a skewed tail does not shift every other coin's label (C1d).
+  ``clip_mad`` k (with ``relative``): the centred r clipped to +-k x the timestamp's median |centred r|, so one coin's
+  outsized move weighs at most k typical moves in the loss.
 - ``path_direction``: p_long w(k_long) + p_short w(k_short) + p_flat flat_cost, k_side = the first bar 1..K whose
   close is on the side's right side of the entry by more than ``threshold`` (default the round trip 2c), w = the
   owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
@@ -71,7 +74,7 @@ RISK_WEIGHT_RANGE = (0.2, 5.0)
 TERM_DEFAULTS = {
     "payoff": {"logits_key": None, "bar": 1, "clip": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
                "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False, "risk_scaled": False,
-               "risk_target": "close"},
+               "risk_target": "close", "clip_mad": None},
     "nig_mean": dict(LABEL_OPTIONS), "nig_uncertainty": dict(LABEL_OPTIONS), "rank_ic": dict(LABEL_OPTIONS),
     "confidence_calibration": dict(LABEL_OPTIONS),
     "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
@@ -222,10 +225,19 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
     clip = term.options["clip"]
     if clip is not None:
         r = r.clamp(-float(clip), float(clip))
-    if term.options["relative"]:
+    rel = term.options["relative"]
+    if rel not in (False, True, "mean", "median"):
+        raise ValueError(f"payoff relative must be false, true / 'mean' or 'median', got {rel!r}")
+    if term.options.get("clip_mad") is not None and not rel:
+        raise ValueError("payoff clip_mad needs relative (it clips the centred move)")
+    if rel:
         if ctx.groups is None:
             raise ValueError("payoff relative=True needs whole-timestamp batches (SplitSettings.cross_section)")
-        r = r - _group_mean(r, ctx.groups)
+        r = r - (_group_median(r, ctx.groups) if rel == "median" else _group_mean(r, ctx.groups))
+        k = term.options.get("clip_mad")
+        if k is not None:
+            lim = float(k) * _group_median(r.abs(), ctx.groups)
+            r = torch.maximum(torch.minimum(r, lim), -lim)
     rt = 2.0 * _cost(term)
     flat = float(term.options["flat_cost"])
     side = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt)
@@ -233,6 +245,21 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
         side = side * risk_weight(outputs, term.options["risk_target"])
     pay = side - p[:, 2] * flat
     return -pay.mean(), {"share_flat": p[:, 2].mean().detach(), "mean_pay": pay.mean().detach()}
+
+
+def _group_median(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
+    """Per row: the median of ``v`` over the rows of its group (the mean of the two middle values of an even group);
+    no host sync."""
+    inv, counts = group_index(groups.reshape(-1))
+    order = torch.argsort(v.detach(), stable=True)
+    order = order[torch.argsort(inv[order], stable=True)]       # by group, ascending value within each group
+    start = torch.cumsum(counts, 0) - counts
+    lo = start + (counts - 1).clamp_min(0) // 2
+    hi = start + counts // 2
+    n = len(v)
+    sv = v[order]
+    med = (sv[lo.clamp_max(n - 1)] + sv[hi.clamp_max(n - 1)]) / 2
+    return med[inv]
 
 
 def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
@@ -290,7 +317,7 @@ OBJECTIVE_TERMS.register("own_task", _task, version=1, needs_target=True, option
                          doc="the target's own TASK_REGISTRY loss (trunk difficulty, auxiliary heads)")
 OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
                          options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative",
-                                  "risk_scaled", "risk_target"),
+                                  "risk_scaled", "risk_target", "clip_mad"),
                          doc="the decision's expected payoff net of the round trip (linear in the move)")
 OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
                          options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",

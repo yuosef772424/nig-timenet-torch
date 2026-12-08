@@ -236,6 +236,30 @@ def test_payoff_relative_subtracts_the_timestamp_mean_and_needs_groups():
         objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
 
 
+def test_payoff_relative_median_and_clip_mad_bound_one_coins_pull():
+    from nig_timenet_torch.trainer.objectives import _group_median
+    g = torch.tensor([3, 3, 3, 3, 7, 7, 7])
+    v = torch.tensor([0.0, 10.0, 1.0, 2.0, 5.0, -1.0, 4.0])
+    assert torch.allclose(_group_median(v, g), torch.tensor([1.5] * 4 + [4.0] * 3))
+    # one timestamp, 3 coins always long: a 0.30 jump shifts the mean by 0.10, the median not at all
+    out = {"y_close_decision_logits": torch.tensor([[20.0, 0.0, 0.0]] * 3)}
+    y = {PATH_KEY: torch.tensor([[0.30], [0.01], [-0.01]])}
+    groups = torch.tensor([0, 0, 0])
+    base = {**TERM_DEFAULTS["payoff"], "cost_per_side": 0.0, "flat_cost": 0.0}
+
+    def pay(**kw):
+        term = Term("payoff", None, 1.0, {**base, **kw})
+        return -objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}, groups))[0].item()
+    assert pay(relative="mean") == pytest.approx(0.0, abs=1e-6)
+    assert pay(relative="median") == pytest.approx((0.29 + 0.0 - 0.02) / 3, abs=1e-6)
+    # centred by the median: +0.29, 0, -0.02; the median |.| is 0.02, so k = 2 clips the jump to +0.04
+    assert pay(relative="median", clip_mad=2.0) == pytest.approx((0.04 + 0.0 - 0.02) / 3, abs=1e-6)
+    with pytest.raises(ValueError, match="clip_mad needs relative"):
+        pay(clip_mad=2.0)
+    with pytest.raises(ValueError, match="relative must be"):
+        pay(relative="rank")
+
+
 def test_path_direction_scale_multiplies_penalty_and_flat():
     out = {"y_close_decision_logits": torch.tensor([[0.0, 0.0, 20.0], [20.0, 0.0, 0.0]])}
     y = {PATH_KEY: torch.full((2, 5), -0.01)}                       # a long never comes back: w = 1
