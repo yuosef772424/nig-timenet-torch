@@ -1,0 +1,198 @@
+{
+ "_note": "fingerprint of build_panel_synthetic(PanelSyntheticSettings(n_coins=6, n_bars=400, seed=1)), measured where its sha256 equalled the pre-E5 digest c9868f85...c70",
+ "arrays": {
+  "X_4h": {
+   "shape": [
+    1200,
+    32,
+    3
+   ],
+   "dtype": "float32",
+   "sum": -1.958286435547052,
+   "abs_sum": 2026.4269658473931,
+   "sq_sum": 65.91325413611551
+  },
+  "base_params": {
+   "shape": [
+    1200,
+    2
+   ],
+   "dtype": "float32",
+   "sum": 948.7069702841109,
+   "abs_sum": 948.7069702841109,
+   "sq_sum": 1862.3624954824338
+  },
+  "last_candles": {
+   "shape": [
+    1200,
+    7
+   ],
+   "dtype": "float64",
+   "sum": 2.01267072e+21,
+   "abs_sum": 2.01267072e+21,
+   "sq_sum": 3.375706173631488e+39
+  },
+  "oracle_beta": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 1292.7727571509263,
+   "abs_sum": 1292.7727571509263,
+   "sq_sum": 1450.720125681384
+  },
+  "oracle_market": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": -0.6764602381672808,
+   "abs_sum": 24.375213167582338,
+   "sq_sum": 0.8097530554116544
+  },
+  "oracle_regime": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 1637.3393023179501,
+   "abs_sum": 1637.3393023179501,
+   "sq_sum": 2507.6204752038616
+  },
+  "oracle_sigma": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 27.56403919009948,
+   "abs_sum": 27.56403919009948,
+   "sq_sum": 0.720271043196627
+  },
+  "oracle_signal": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": -4.762548559711124,
+   "abs_sum": 926.1544062911345,
+   "sq_sum": 1140.4402100213501
+  },
+  "oracle_specific_sd": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 24.529614644939535,
+   "abs_sum": 24.529614644939535,
+   "sq_sum": 0.5674567685655045
+  },
+  "oracle_y_close_reg_mean": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 0.0019777988656027867,
+   "abs_sum": 2.8961940001870428,
+   "sq_sum": 0.012686918819026522
+  },
+  "oracle_y_close_reg_sd": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 38.98143805642218,
+   "abs_sum": 38.98143805642218,
+   "sq_sum": 1.440542086393254
+  },
+  "oracle_y_high_reg_mean": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 28.91352692352204,
+   "abs_sum": 28.91352692352204,
+   "sq_sum": 0.79653144486842
+  },
+  "oracle_y_high_reg_sd": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 23.474829810688103,
+   "abs_sum": 23.474829810688103,
+   "sq_sum": 0.5233603694793396
+  },
+  "oracle_y_low_reg_mean": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": -28.911549124656435,
+   "abs_sum": 28.911549124656435,
+   "sq_sum": 0.794664885400441
+  },
+  "oracle_y_low_reg_sd": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float64",
+   "sum": 23.473883027561087,
+   "abs_sum": 23.473883027561087,
+   "sq_sum": 0.5226811390726771
+  },
+  "y_close_class": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": 589.0,
+   "abs_sum": 589.0,
+   "sq_sum": 589.0
+  },
+  "y_close_reg": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": -0.9874556806075816,
+   "abs_sum": 33.50989419006737,
+   "sq_sum": 1.60369191897819
+  },
+  "y_high_class": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": 736.0,
+   "abs_sum": 736.0,
+   "sq_sum": 736.0
+  },
+  "y_high_reg": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": 29.735666069540457,
+   "abs_sum": 29.735666069540457,
+   "sq_sum": 1.3465605695084177
+  },
+  "y_low_class": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": 480.0,
+   "abs_sum": 480.0,
+   "sq_sum": 480.0
+  },
+  "y_low_reg": {
+   "shape": [
+    1200
+   ],
+   "dtype": "float32",
+   "sum": -29.10448966709737,
+   "abs_sum": 29.10448966709737,
+   "sq_sum": 1.3895874668867543
+  }
+ }
+}
