@@ -11,6 +11,7 @@ from books_r11 import RT, boot_ci, margin, rank_ic
 from books_side import day_pnl, sides
 from edge import fwd
 from read_r5 import load
+from runs import runs_and_folds
 
 TAKER = 0.0016
 
@@ -69,8 +70,7 @@ def range_exit(j, x):
 
 
 def main(a, b, panel_out):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     panels = {s: panel_scores(panel_out, s) for s in (0, 1)}
     day, gross, corr_b, info = {}, {}, {}, []
 

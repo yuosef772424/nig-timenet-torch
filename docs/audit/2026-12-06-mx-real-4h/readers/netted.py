@@ -1,6 +1,5 @@
 """Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin
 and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py A_OUT B_OUT [DAYS.parquet]"""
-import glob
 import sys
 
 import numpy as np
@@ -12,6 +11,7 @@ from ens_books import line
 from ens_filters import conviction
 from forest_merges import TAKER, centred
 from read_r5 import load
+from runs import runs_and_folds
 
 HOLDS = (5, 10, 20)
 
@@ -47,8 +47,7 @@ def marked(j, side, s, k, fk, rel):
 
 
 def main(a, b, save=None):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     key = ["time", "coin"]
     day, tot = {}, {}
     for fold in folds:

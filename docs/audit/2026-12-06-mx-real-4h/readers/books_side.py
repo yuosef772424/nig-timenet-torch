@@ -10,7 +10,6 @@ twice)
   books_side.py OUT_A OUT_B abs 0.0016   (the stress reading: no market hedge, the battery's taker cost)
   books_side.py OUT_A OUT_B rel 0.0016 20   (round 18: a HOLD of 20 bars, each trade sized x 5 / HOLD: the same
   capital as the 5-bar book)"""
-import glob
 import sys
 
 import numpy as np
@@ -18,6 +17,7 @@ import pandas as pd
 from books_r11 import RT, boot_ci, margin
 from edge import fwd
 from read_r5 import load
+from runs import runs_and_folds
 
 BOOKS = ("base", "long5", "short5", "split")
 KINDS = ("book", "rand", "no5")    # no5: the book without its fold's 5 most traded coins (round 10's test)
@@ -55,9 +55,8 @@ def placebo(j, side, rng):
 
 
 def main(a, b, kind="rel", cost=RT, hold=5):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
+    runs, folds = runs_and_folds(a, b)
     n = len(runs)       # a 2-seed study (Y365, W2w) is read as avg2: pass its out folder twice
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
     day = {(bk, k, i): [] for bk in BOOKS for k in KINDS for i in range(n)}
     rng = np.random.default_rng(0)
     for fold in folds:

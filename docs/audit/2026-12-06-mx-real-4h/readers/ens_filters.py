@@ -1,6 +1,5 @@
 """Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
 judged at taker cost. Usage: ens_filters.py Y365_OUT Y365B_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -11,6 +10,7 @@ from edge import fwd
 from ens_books import line
 from forest_merges import TAKER, centred
 from read_r5 import load
+from runs import runs_and_folds
 
 HOLDS = (5, 10, 20)
 
@@ -32,8 +32,7 @@ def conviction(m, side, times):
 
 
 def main(a, b):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     key = ["time", "coin"]
     day, gross, count = {}, {}, {}
     for fold in folds:

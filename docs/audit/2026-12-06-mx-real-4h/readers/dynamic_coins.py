@@ -1,6 +1,5 @@
 """Round 17n (PREREGISTERED.md, "Round 17n"): where DK20's profit sits (equal size against the difficulty size, per
 coin). Usage: dynamic_coins.py A_OUT B_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -12,11 +11,11 @@ from dynamic_robust import band, summary
 from ens_filters import conviction
 from forest_merges import TAKER
 from read_r5 import load
+from runs import runs_and_folds
 
 
 def main(a, b):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     key = ["time", "coin"]
     out, coin_rows = {}, []
     for fold in folds:

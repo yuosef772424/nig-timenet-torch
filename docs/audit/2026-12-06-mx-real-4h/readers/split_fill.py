@@ -1,6 +1,5 @@
 """Round 17c (PREREGISTERED.md, "Round 17c"): split's maker fills against its misses, on Y365's four seeds.
 Usage: split_fill.py Y365_OUT Y365B_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -10,13 +9,13 @@ from books_side import day_pnl, sides
 from edge import fwd
 from forest_merges import centred
 from read_r5 import load
+from runs import runs_and_folds
 
 FILL = 0.0005
 
 
 def main(a, b):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     keys = ("split", "fill", "miss")
     day = {k: [[None] * len(runs) for _ in folds] for k in keys}
     gross = {k: [] for k in keys}

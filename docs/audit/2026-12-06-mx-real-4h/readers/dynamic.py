@@ -1,6 +1,5 @@
 """Round 17l (PREREGISTERED.md, "Round 17l"): hold while the model agrees (dynamic exit) on the four-seed ensemble.
 Usage: dynamic.py A_OUT B_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -12,6 +11,7 @@ from combo import vol_target
 from ens_filters import conviction
 from forest_merges import TAKER
 from read_r5 import load
+from runs import runs_and_folds
 
 MAX_HOLD = 30
 
@@ -65,8 +65,7 @@ def report(name, series, extra=""):
 
 
 def main(a, b):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     key = ["time", "coin"]
     res = {}
     for fold in folds:

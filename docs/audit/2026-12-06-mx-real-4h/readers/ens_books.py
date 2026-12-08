@@ -1,6 +1,5 @@
 """Round 17d (PREREGISTERED.md, "Round 17d"): the four Y365 seeds as one model (margin averaged), and the panel's
 reversal body as a book of its own. Usage: ens_books.py Y365_OUT Y365B_OUT PANEL_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -10,6 +9,7 @@ from books_side import day_pnl, sides
 from edge import fwd
 from forest_merges import TAKER, centred, panel_scores
 from read_r5 import load
+from runs import runs_and_folds
 
 HOLDS = (5, 10, 20)
 
@@ -29,8 +29,7 @@ def line(name, per_fold):
 
 
 def main(a, b, panel_out):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     panel = panel_scores(panel_out, 0)
     day, gross = {}, {}
     for fold in folds:

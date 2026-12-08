@@ -1,6 +1,5 @@
 """Round 17b (PREREGISTERED.md, "Round 17b"): the panel (`panel-rolling-001`) as a second book beside Y365's split.
 Usage: panel_sleeve.py Y365_OUT Y365B_OUT PANEL_OUT"""
-import glob
 import sys
 
 import numpy as np
@@ -10,6 +9,7 @@ from books_side import day_pnl, sides
 from edge import fwd
 from forest_merges import TAKER, centred, panel_scores
 from read_r5 import load
+from runs import runs_and_folds
 
 
 def summary(name, per_fold):
@@ -23,8 +23,7 @@ def summary(name, per_fold):
 
 
 def main(a, b, panel_out):
-    runs = [(o, s) for o, s in ((a, 0), (a, 1), (b, 2), (b, 3)) if glob.glob(f"{o}/fold_*_seed_{s}")]
-    folds = sorted({d.split("/")[-1].split("_seed_")[0] for d in glob.glob(f"{a}/fold_*_seed_0")})
+    runs, folds = runs_and_folds(a, b)
     panels = {s: panel_scores(panel_out, s) for s in (0, 1)}
     keys = ("split", "P", "H", "P_taker")
     day = {k: [[None] * len(runs) for _ in folds] for k in keys}
