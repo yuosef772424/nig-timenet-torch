@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-62 notes (rule C7: the failure reading is inside each).
+63 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -90,10 +90,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/train-val-gap-reading-001.md`: train-val-gap-reading-001: why does training improve while validation does not?
 - `docs/results/two-frames-001.md`: two-frames-001: the panel model with a 1h window beside the 4h window, walk-forward (owner 2026-11-18)
 - `docs/results/v1rep-i2-001.md`: v1rep-i2-001: V1 on two new seeds, and M3 without its residual indicator channels (owner 2026-11-20; exploratory, C5)
+- `docs/results/x1-external-features-001.md`: X1: funding and the top traders' long / short ratio predict a coin's relative move, beyond the model's margin
 
 ## Audits
 
-24 audit folders.
+25 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -115,10 +116,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 51 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 52 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
+- `docs/audit/2026-12-08-external-features/`: External features and the input set (owner 2026-12-08) (`PLAN.md`), 4 files
 
 ## Handoffs
 
@@ -213,7 +215,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-97 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+100 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -310,5 +312,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/wide_cfg.py`: Write the wide-universe build config: the 23-coin artifact's own data_settings, with only the coin list (and where
 - `docs/audit/2026-12-06-mx-real-4h/readers/wide_check.py`: Round 10 data check: does the wide build reproduce the 23-coin artifact on the 23 coins? For each coin of the old
 - `docs/audit/2026-12-07-forest/forest_scan.py`: Inventory and digest of the past runs on Drive (owner 2026-12-07: "explore the forest of models and their
+- `docs/audit/2026-12-08-external-features/fetch_vision.py`: Fetch per-coin derivatives data that is not derived from the coin's own candles (owner 2026-12-08): funding rate
+- `docs/audit/2026-12-08-external-features/screen_x1.py`: Round X1 (PREREGISTERED.md, 2026-12-08 20:16 UTC): screen of inputs not derived from the coin's candles.
+- `docs/audit/2026-12-08-external-features/screen_x1_s2.py`: Round X1, S2 (PREREGISTERED.md, 2026-12-08 20:16 UTC): does a feature that passed S1 add to the model's margin?
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

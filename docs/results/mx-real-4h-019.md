@@ -97,3 +97,33 @@ Printed beside the rules, counted for nothing:
    be weak there too, since it is also strided. That expectation does not change the rule.
 3. If round 19b holds: a shorter margin smoothing (the mean margin over the last 2-3 bars) as DK20's band input.
    That would return the persistence without retraining. It is a reader change, judged on Y365s8 + Y365s8b.
+
+## Addendum: round 19b (2026-12-08 20:17 UTC): the stride-8 gain does not hold on fresh seeds
+Pre-registration: "Round 19b" (18:37 UTC, before Y365s8b ran).
+- Y365s8b trained from 18:37 to 20:13 UTC. It was interrupted by the runtime loss at about 19:00 and resumed by
+  `run_round19c.sh` at the saved commit.
+- Read as `s8b` (seeds 2 / 3) and `s8x4` (seeds 0-3).
+
+| line | reading | rule | verdict |
+|---|---|---|---|
+| Y365s8b E5 maker | +0.105 % a day [block90 +0.023, +0.210], 6/7, maxDD 61.2 %, Calmar **0.63** | CI > 0, >= 5 / 7, Calmar >= 1.14 | **fails** (Calmar) |
+| s8x4 E5 maker (four seeds) | +0.166 % a day [+0.079, +0.266], 6/7, maxDD 53.0 %, Calmar **1.14** | Calmar >= 1.95 (Y365's four seeds) | **fails** |
+
+**Stride 8 is not the training sampling of the E5 maker book.** Y365's four seeds stay the reference:
+- they have a lower day mean (+0.149 % against +0.166 %);
+- but about half the drawdown (28 % against 53 %).
+
+Seeds 0 / 1's Calmar of 2.08 was the luck of two seeds. The same thing happened in 17h, when DK20 was found on four
+seeds and failed on two fresh ones.
+
+Printed, counted for nothing:
+- s8x4 E's gross per trade is +0.226 % (s8b alone +0.158 %);
+- s8x4 E5 at taker per trade is +0.111 % [-0.63, +0.85], 4/7;
+- DK20 rel maker on s8x4 is +0.159 % a day, Calmar 0.81.
+
+**Reading:**
+- The stride model's day mean is a little higher, but its drawdown doubles.
+- Fewer train rows give seeds that disagree more (Calmar 2.08 against 0.63).
+- The ensemble of four does not recover the drawdown.
+- The owner's instruction that new trainings use stride 8 stands. Every result read on stride-8 models is to be
+  compared with these four seeds, not with Y365.
