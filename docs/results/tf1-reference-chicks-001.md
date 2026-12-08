@@ -97,3 +97,23 @@ Runs:
   - TF-1 fails.
 - **The test that would decide:** the same model on all test rows (stride 1, about 570 periods, so the
   market-neutral section is computed), and on a test period where the market rose. A short book loses there.
+
+## Addendum 2 (2026-12-08, the same chicks model on the full test, stride 1)
+`run_battery` on all rows: VAL 287,949, TEST 288,325, 566 periods, 509 coins. **The strided curve was a sampling
+accident.**
+- The ranking is gone: IC is -0.013 on VAL and +0.002 on TEST. The model is still short 88 % of the time.
+- On all rows after cost, the model ties the shuffled and "always down" rows:
+  - model -0.113 % a trade, CI [-0.25, +0.04];
+  - shuffled directions -0.113 %;
+  - always down -0.107 %.
+- **The market-neutral portfolio loses at every q** (-0.30 % .. -0.31 % a period, VAL choice q 30 %). The 41 / 95
+  positive weeks are no better than chance.
+- The per-coin table is spread both ways. With 56 trades a coin, its standard error is about 6.7 points of accuracy,
+  so the top coins are the tail of noise.
+- **The one consistent thread: the confident slice.**
+  - Confidence >= Q75(VAL) has accuracy 0.561 on VAL and 0.561 on TEST.
+  - Its net at 0.16 % is -0.016 % on VAL and +0.089 % on TEST.
+  - At maker cost (0.04 %) that is about +0.10 % and +0.21 % a trade.
+  - It is mostly short, so it carries the market's beta. It is not adopted. If it is ever read, it needs the
+    market-neutral split and our marked account.
+- TF-1 verdict unchanged: the TF recipe does not beat ours.
