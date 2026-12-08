@@ -212,3 +212,28 @@ Relative book, taker, per capital (each line / its own mean exposure):
   - Then the concentration question (to pre-register): is the edge in low-volatility coins? This is read with an
     equal-size book (w = 1) against the difficulty size. If the equal size keeps the edge spread over more coins, the
     size is the cause; if not, the model's skill is in those coins, and Y365w (more coins of each kind) is the test.
+
+## Round 17n (pre-registered "Round 17n", `readers/dynamic_coins.py`, `logs_round17/dynamic_coins_y365.txt`): where DK20's profit sits
+| DK20, relative, taker, per capital | day [block90] | folds > 0 | max DD | Calmar |
+|---|---|---|---|---|
+| difficulty size (17l) | +0.163 % [+0.065, +0.276] | 7/7 | 28.9 % | 2.05 |
+| equal size | +0.220 % [+0.066, +0.403] | 6/7 | 59.8 % | 1.34 |
+| difficulty size, no5 | +0.019 % [-0.112, +0.137] | 3/7 | 113 % | 0.06 |
+| **equal size, no5** | +0.068 % [-0.120, +0.249] | **3/7** | 154 % | 0.16 |
+
+- **The size is not the cause** (the rule): equal size, no5 fails as the difficulty size does.
+- **The profit is not in the low-volatility coins either:**
+  - Per coin over the seven folds, 15 of 23 coins are net positive at taker (14 / 23 at equal size).
+  - The rank correlation of a coin's net with its calmness is +0.05 (+0.15 at equal size).
+  - The best coins span the range: XRP (calm rank 9), BNB (5), TRX (3), SOL (14), XLM (10), INJ (20), ICP (16).
+  - BTC, the calmest, loses at both sizes.
+  - The top five coins carry 73 % (difficulty) / 79 % (equal) of the net.
+- **TRX:** it is entered most (1 080 of 6 400 entries) but earns 15 % of the net. It is in every fold's five because
+  K fires on it most, not because it carries the book.
+- **Reading:** no5 removes the five coins on which K fires most in each fold (about 40 % of the entries), chosen after
+  the fact. The edge per coin is noisy: a typical coin is positive in 3-5 of 7 folds. So the book is a portfolio of
+  small, noisy edges over about 15 coins, and losing a third of its entries leaves too few to beat the cost.
+  - That makes no5 a test of breadth, which 23 coins cannot pass.
+  - Y365w (119 coins) is its real test.
+- **The difficulty size does its job:** against equal size it halves the drawdown (29 % against 60 %) for a lower
+  return, and raises the Calmar from 1.34 to 2.05. It is a risk control, not the source of the edge.
