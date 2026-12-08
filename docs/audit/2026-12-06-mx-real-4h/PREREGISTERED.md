@@ -695,3 +695,11 @@ yearly scale of close / volume); W2's DK20 at taker is weaker (+0.099 %, Calmar 
 - **The two-model ensemble helps** if its DK20 rel at taker has a block CI above 0, >= 5 / 7 folds and a Calmar
   per capital above Y365's DK20 (2.05). Otherwise the weaker model dilutes the stronger, and models are combined only
   when they are about as good.
+
+## Round 17q (written 2026-12-08 14:14 UTC after 17h / 17o were read, before H10 / H20 were read): DK20 at maker
+17o: DK20 fails at taker on Y365c. At maker its Calmar per capital is above E5 maker's on all three models read:
+3.29 / 1.95 (Y365, found there), 2.01 / 0.90 (W2), 1.62 / 1.14 (Y365c). `read_night.sh` (`dynamic.py`,
+`combo.py`), unchanged, on each of round 18's arms (H10, H20) and later Y365w:
+- **DK20 is the judged maker book** if, on at least two of H10 / H20 / Y365w, its rel maker line has a block CI above 0,
+  >= 5 / 7 folds, and a Calmar per capital above the same model's E5 maker (combo.py's E5 line).
+- Until then, E5 maker stays the adopted book. No taker book is a candidate.
