@@ -895,3 +895,38 @@ The owner asked for each coin's profit when every signal of the model is traded,
 - Each trade is held 5 bars, a new one every bar. It is costed at maker and at taker, on the coin's own move (abs)
   and on its move against the 23-coin mean (rel).
 - It decides nothing. It shows where the model's signals earn and lose, coin by coin.
+
+## Round X2 (written 2026-12-08 23:09 UTC before it ran): a TOP_LS overlay on E5, no training
+X1's arm left TOP_LS's information outside the margin (partial IC -0.032, `docs/results/x1-arm-001.md`).
+`readers/x2_overlay.py` asks whether that information is in E5's tails.
+- **E5** is round 17d's book, on Y365's four seeds.
+- **The overlay X2** keeps a trade only on the side of crowding:
+  - a long only when the coin's TOP_LS ranks in the lower half of its timestamp;
+  - a short only when it ranks in the upper half;
+  - a row without TOP_LS keeps its trade.
+- **The placebo** drops as many of E5's trades at random, 200 draws.
+- **X2 passes** (maker, day P&L on ens scale, Calmar = mean x 365 / max drawdown of the pooled curve) if all hold:
+  - a 90 % CI > 0 and >= 5 / 7 folds;
+  - a Calmar >= E5's own;
+  - a Calmar above 90 % of the placebo draws, so it is not a thinner book's luck.
+- Printed, counted for nothing:
+  - the same on s8x4;
+  - X2 at taker.
+- If X2 passes on Y365, it is the candidate filter for paper trading, and R1 is read with it too.
+
+## Round R1 (written 2026-12-08 23:09 UTC before it ran): the decision head trained on the relative move
+C1c and X1 name one cause: the decision head trains on the absolute 5-bar move, so it leans long and learns the
+market's direction, while E5 earns the relative move of the extremes.
+- **R1x4** = `modular-rolling-y365r1s8-001` (seeds 0 / 1) and `-y365r1s8b-001` (seeds 2 / 3): Y365s8 / Y365s8b
+  with `decision_options.payoff.relative: true` and nothing else changed. It is read by `read_night.sh r1x4` and
+  judged against s8x4 with X1's rule.
+- **R1 passes** if the four-seed E5 maker line (combo, per capital) has all of:
+  - a block CI > 0 and >= 5 / 7 folds;
+  - a mean >= +0.166 % a day and a Calmar >= 1.48 (1.3 x s8x4's 1.14).
+- **If R1 passes**, it is confirmed at stride 1 on four seeds against Y365's Calmar 1.95, and X1's inputs are tried
+  on it.
+- **If it fails**, it is read: the long share of the argmax signals (C1c's 57 %) and the margin's IC.
+- Printed, counted for nothing:
+  - E's gross per trade;
+  - K10 at taker;
+  - E5 at taker.
