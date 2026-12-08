@@ -647,3 +647,17 @@ hold. Every book so far exits at a fixed time. `readers/dynamic.py` reads, on Y3
 - **A D book holds** if at taker cost its block CI is above 0 with >= 5 / 7 folds and its Calmar per capital is above
   K10 taker's (1.12, 17k). Four lines are judged; a hold of one is a candidate, confirmed only on Y365c / round 18.
 - Printed: mean hold in bars, trades, gross per trade, maker lines, and V (17k's volatility target) on each.
+
+## Round 17m (written 2026-12-08 00:06 UTC after 17l was read, before this ran): is DK20 robust on Y365?
+17l: DK20 (K's entries, held while the coin stays in its side's outer 20 % of the margin ranks, at most 30 bars)
+holds at taker: +0.163 % a day per capital [block +0.065, +0.276], 7 / 7, Calmar 2.05. Four exits were judged, so
+DK20 is a candidate. `readers/dynamic_robust.py`, Y365's four seeds, relative book, taker 0.0016, per capital (each
+line divided by its own mean exposure):
+- **Per seed:** DK20 built from one seed's margin (its own K). Holds if >= 3 of 4 seeds have day > 0 with >= 5 / 7
+  folds.
+- **Placebo:** E's entries thinned at random to K's count per timestamp-fold (30 draws), the same exit. Holds if
+  DK20's day is above the placebo's p95.
+- **Band and cap:** the keep band at 15 % / 25 %, the cap at 20 / 40 bars. Holds if all four stay above 0 with
+  >= 5 / 7 folds.
+- **DK20 robust** if all three hold. Printed, not judged: no5 (the five most-entered coins of each fold removed from
+  the entries), long only, short only.

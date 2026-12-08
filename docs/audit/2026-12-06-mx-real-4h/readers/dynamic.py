@@ -22,7 +22,7 @@ def mat(j, v, idx, cols, fill):
     return p.reindex(index=idx, columns=cols).to_numpy(dtype=float, na_value=fill) if len(p) else None
 
 
-def simulate(entry, keep, w, r, rbar, rel):
+def simulate(entry, keep, w, r, rbar, rel, cap=MAX_HOLD):
     """Per coin state machine. Returns per-bar P&L (gross), per-bar flows, per-bar gross exposure, holds, trade P&Ls."""
     n, c = entry.shape
     pnl, flow, expo = np.zeros(n), np.zeros(n), np.zeros(n)
@@ -31,7 +31,7 @@ def simulate(entry, keep, w, r, rbar, rel):
         v, age, tp = 0.0, 0, 0.0                                   # signed value held, bars held, trade P&L
         for t in range(n):
             if v != 0.0:
-                if age >= MAX_HOLD or keep[t, k] * np.sign(v) <= 0 or (entry[t, k] != 0 and entry[t, k] != np.sign(v)):
+                if age >= cap or keep[t, k] * np.sign(v) <= 0 or (entry[t, k] != 0 and entry[t, k] != np.sign(v)):
                     flow[t] += abs(v)
                     holds.append(age)
                     trades.append(tp)
