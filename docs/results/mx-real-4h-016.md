@@ -132,3 +132,50 @@ Per capital (1x gross exposure of the coin legs), marked and netted, Y365's four
   - The volatility target's leverage is capped at 2x, but its real cost of resizing is not charged. It changes the
     size once a day, a small turnover against the books'.
   - The expanding median s* starts from the first fold.
+
+## Round 17l (pre-registered "Round 17l", `readers/dynamic.py`, `logs_round17/dynamic_{y365,w2}.txt`): hold while the model agrees
+Per capital (/ mean gross exposure of the coin legs), held in units, marked; Y365's four-seed ensemble; rule at taker:
+block CI > 0, >= 5 / 7, Calmar above K10 taker's 1.12:
+
+| book | maker: day, Calmar | taker: day [block90] | folds | max DD | Calmar | hold (bars) | gross / notional | verdict |
+|---|---|---|---|---|---|---|---|---|
+| D0 (E entries, hold while the sign holds) | +0.072 %, 0.72 | +0.033 % [-0.019, +0.107] | 6/7 | 40.9 % | 0.29 | 17.8 | +0.260 % | fails |
+| D20 (E entries, hold while in the outer 20 %) | +0.153 %, 2.03 | +0.084 % [+0.011, +0.181] | 7/7 | 31.5 % | 0.98 | 9.6 | +0.308 % | fails (Calmar) |
+| DK0 (K entries, sign) | +0.072 %, 0.57 | +0.040 % [-0.025, +0.124] | 5/7 | 49.6 % | 0.29 | 22.0 | +0.310 % | fails |
+| **DK20 (K entries, outer 20 %)** | **+0.224 %, 3.29** | **+0.163 % [+0.065, +0.276]** | **7/7** | 28.9 % | **2.05** | 10.4 | **+0.475 %** | **holds** |
+
+- **DK20 is the new candidate.**
+  - At taker cost its Calmar (2.05) is above every fixed-hold book at maker (E5 maker 1.95, 17k).
+  - At maker it gives 3.29, with a 25 % drawdown and a worst month of -15 %.
+  - Volatility-targeted at taker (V): Calmar 2.08, worst month -12 %.
+  - Unhedged (abs) at taker: +0.202 % [+0.065, +0.329], 7 / 7, Calmar 1.48 (a 50 % drawdown).
+- **W2, read the same way (a model that took no part in finding it; reference, not judged by the rule):**
+  - DK20 rel at taker: +0.099 % [+0.008, +0.203], 6 / 7, Calmar 0.95.
+  - At maker: +0.174 %, 7 / 7, Calmar 2.01.
+  - W2's fixed-hold K failed at taker (17g); its DK20 holds the CI part of the rule.
+- **Exposure:** DK20 holds 2.36 units on average, but its p95 is 2.15x the mean and its max 3.59x (D20: 1.82x /
+  2.83x).
+  - An account sized to the p95 exposure earns the "day" and "year" figures / 2.15. DK20 taker would be about
+    +0.076 % a day (+28 % a year) with a 13 % max drawdown.
+  - The Calmar does not change with the size.
+
+## What the model learned (17l)
+- **The exit matters as much as the entry.**
+  - Holding while the coin stays in the outer fifth of the ranks keeps the trade about 10 bars, and exits it when the
+    model's view fades. This is not a fixed time.
+  - The gross per notional rises from K10's +0.473 % (17e, 10 bars fixed) to +0.475 % at 10.4 bars on average, while
+    the turnover is lower: one entry and one exit per held view.
+- **Holding until the sign flips is too long (D0 / DK0):** 18-22 bars on average, a third to a half of them at the
+  30-bar cap. The model's view near 0 carries no edge, so these trades give back what the tail earned.
+- So the signal lives in the outer ranks at entry and while the trade is held. The rank, not the sign, says when the
+  view is gone.
+
+## Next hypotheses (17l)
+1. **Robustness of DK20 on Y365 (17m, to pre-register now):**
+   - per seed;
+   - a placebo (K's entries thinned at random to DK20's count, the same exit);
+   - no5;
+   - long / short;
+   - the keep band (15 % / 25 %) and the cap (20 / 40 bars).
+2. **Confirmation:** DK20 on Y365c (17h's job) and on round 18's arms when they finish, with the same reader. A
+   confirmation there makes DK20 the judged taker book.
