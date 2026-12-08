@@ -182,3 +182,33 @@ block CI > 0, >= 5 / 7, Calmar above K10 taker's 1.12:
    - the keep band (15 % / 25 %) and the cap (20 / 40 bars).
 2. **Confirmation:** DK20 on Y365c (17h's job) and on round 18's arms when they finish, with the same reader. A
    confirmation there makes DK20 the judged taker book.
+
+## Round 17m (pre-registered "Round 17m", `readers/dynamic_robust.py`, `logs_round17/dynamic_robust_y365.txt`): DK20 is robust on Y365
+Relative book, taker, per capital (each line / its own mean exposure):
+
+| reading | day [block90] | folds > 0 | max DD | Calmar | condition |
+|---|---|---|---|---|---|
+| DK20 | +0.163 % [+0.065, +0.276] | 7/7 | 28.9 % | 2.05 | |
+| seed 0 / 1 / 2 / 3 | +0.122 / +0.156 / +0.103 / +0.118 % | 7 / 7 / 6 / 6 | 32-37 % | 1.41 / 1.63 / 1.02 / 1.21 | **4 / 4 above 0** |
+| placebo (E's entries thinned at random to K's count, same exit; 30 draws) | mean +0.095 %, p95 +0.114 %, max +0.120 % | | | | **DK20 above the max** |
+| band 15 % / 25 % | +0.157 / +0.136 % | 7/7, 7/7 | 30 / 33 % | 1.94 / 1.49 | **stable** |
+| cap 20 / 40 bars | +0.165 / +0.167 % | 7/7, 7/7 | 31 / 30 % | 1.91 / 2.05 | **stable** |
+| long only / short only | +0.190 / +0.079 % | 7/7, 6/7 | 36 / 96 % | 1.92 / 0.30 | (printed) |
+| no5 | +0.019 % [-0.112, +0.137] | 3/7 | 113 % | 0.06 | (printed) |
+
+- **DK20 is robust on Y365 by 17m's three conditions.**
+  - The four-seed ensemble adds to every single seed (Calmar 2.05 against 1.02-1.63).
+  - The exit rule earns part of it by itself: the placebo, random entries from E with the same exit, earns +0.095 %
+    a day at taker.
+  - K's selection adds the rest (+0.163 % against a placebo max of +0.120 %).
+- **What does not change:**
+  - **Concentration.** Without each fold's five most-entered coins, DK20 is about 0 (+0.019 %, 3 / 7).
+  - TRX is in the five of every fold, with BNB, XMR, INJ, ETH and BTC recurring. These are mostly the low-volatility
+    coins of the 23, which the difficulty size (clip(mean s / s, 0.2, 5)) weights up.
+  - **The long side carries it.** The short-only book has a 96 % drawdown per capital.
+- **Next:**
+  - **Confirm DK20 on Y365c and round 18's arms** with `dynamic.py` (17h's and 17g's jobs), next to their
+    pre-registered readings.
+  - Then the concentration question (to pre-register): is the edge in low-volatility coins? This is read with an
+    equal-size book (w = 1) against the difficulty size. If the equal size keeps the edge spread over more coins, the
+    size is the cause; if not, the model's skill is in those coins, and Y365w (more coins of each kind) is the test.
