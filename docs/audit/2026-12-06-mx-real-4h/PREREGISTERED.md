@@ -812,3 +812,28 @@ Printed, counted for nothing:
 
 About 11 features are screened, so a single pass can be luck. That is why S1 asks fold consistency and t >= 2, and S2
 must hold too.
+
+## Round X1 arm (written 2026-12-08 21:55 UTC before the artifact was built or any arm trained)
+S1 and S2 passed for FUND and TOP_LS, both contrarian (`docs/results/x1-external-features-001.md`). One training arm
+tests whether the model uses them.
+- **The artifact `y365_23_x1`** is y365_23_path5 plus three channels on every window bar
+  (`python -m nig_timenet_torch.data.external_channels`):
+  - `fund_8h`: the last settled funding rate at the bar's close, in bp per 8 h, clipped at +-30, / 10;
+  - `top_ls`: log top-trader position long / short ratio, from a record stamped 5 min to 1 h before the bar's
+    close, clipped at +-2; 0 where unknown (before 2021-11-01, gaps);
+  - `ext_ok`: 1 where `top_ls` is known.
+  - The scaling is fixed, not fitted on any split, so no fold leaks. This replaces the "train-scaled" of the
+    round X1 section: a fixed scale needs no per-fold statistic.
+- **The arm X1x4** = `modular-rolling-y365x1s8-001` (seeds 0 / 1) and `modular-rolling-y365x1s8b-001` (seeds 2 / 3):
+  Y365s8 / Y365s8b with this artifact and nothing else changed. It is judged against s8x4 (Y365s8 + Y365s8b, the
+  same four seeds at stride 8), read by `read_night.sh x1x4` like s8x4.
+- **X1 passes** if the four-seed E5 maker line has all of:
+  - a block CI > 0 and >= 5 / 7 folds positive;
+  - a Calmar >= 1.14 and a mean per day >= +0.166 % (s8x4's own, `mx-real-4h-019.md`);
+  - and the Calmar is at least 1.3 x s8x4's (>= 1.48), so seed noise alone does not pass it.
+- **If X1 passes**, it is confirmed at stride 1 on four seeds against Y365's (Calmar 1.95) before adoption (owner,
+  2026-12-08). If it fails, it is READ (rule C7) before anything else: the per-fold rank IC against s8x4 (the
+  metrics exist only from 2021-11, so fold 0 trains on 14 months of them), and the partial IC of FUND / TOP_LS on
+  X1x4's own margin (S2's script): if that stays as in S2, the model did not use the inputs.
+- Printed beside them, counted for nothing: E's gross per trade at 5 bars, DK20 rel maker, E5 at taker, the
+  per-fold rank IC.

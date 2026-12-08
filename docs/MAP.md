@@ -64,6 +64,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `data/custom_features.py` | Run the registered custom feature families over a frame in registry order. | custom features, families, registry order, feature matrix |
 | `data/custom_registry.py` | The registry of custom feature families and the Bars view they read; adding a family is one function plus one decorator line. | custom features, registry, bars, family order |
 | `data/derive.py` | What the five derived-artifact tools share: load and check the source, the per-coin candle cache and thread pool, writing the new artifact with its derivation json, the common command-line flags. | derived artifact, derive pipeline, candle cache, per-coin pool, derivation json, write artifact, argparse |
+| `data/external_channels.py` | Add channels not derived from the coin's candles (funding rate, top-trader long / short ratio, a mask) to every bar of a contract artifact's base-frame windows, from data.binance.vision files (round X1, 2026-12-08). | external channels, funding rate, long short ratio, top trader, derivatives data, derived artifact, no lookahead |
 | `data/fetch.py` | Download raw candles (Binance USDT-perpetual API and the public data.binance.vision archive) into the layout the old project reads. | fetch, binance, klines, csv layout, asset registry, resume |
 | `data/indicator_channels.py` | Add indicator channels (RSI 14, stochastic %K / %D 14-3-3, relative quote volume) to every bar of the base frame's windows of a contract artifact, from the coin's own base-frame candles with full warm-up history. | indicator channels, rsi, stochastic, volume, relative volume, derived artifact, binance vision, no lookahead |
 | `data/indicators.py` | Compute pandas_ta_classic indicators by name plus the custom families, and derive the feature list from what really ran. | indicators, pandas_ta_classic, feature list, synthetic frame, exclude from features |
@@ -342,6 +343,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `colab_ops/__main__.py`: runnable (`python -m nig_timenet_torch.colab_ops`)
 - `data/btc_relative.py`: runnable (`python -m nig_timenet_torch.data.btc_relative`)
 - `data/cli.py`: runnable (`python -m nig_timenet_torch.data.cli`)
+- `data/external_channels.py`: runnable (`python -m nig_timenet_torch.data.external_channels`)
 - `data/indicator_channels.py`: runnable (`python -m nig_timenet_torch.data.indicator_channels`)
 - `data/lower_timeframe.py`: runnable (`python -m nig_timenet_torch.data.lower_timeframe`)
 - `data/market_channel.py`: runnable (`python -m nig_timenet_torch.data.market_channel`)
