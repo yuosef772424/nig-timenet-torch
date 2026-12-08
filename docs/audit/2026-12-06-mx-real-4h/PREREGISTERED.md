@@ -672,3 +672,18 @@ DK20, relative book, taker:
 - **The size is the cause** if the equal-size no5 has day > 0 with >= 5 / 7 folds. Otherwise the skill sits in a few
   coins whatever the size, and only more coins (Y365w) can spread it.
 - Printed: the equal-size DK20 against 17l's rule (block CI > 0, >= 5 / 7, Calmar > 1.12).
+
+## Round 17o (written 2026-12-08 00:17 UTC after 17n was read, before Y365c and round 18 finished): confirming DK20
+17l-17n: DK20 holds on Y365 at taker (+0.163 % a day per capital [block +0.065, +0.276], 7 / 7, Calmar 2.05), is
+robust there (17m), and its profit is spread over about 15 of 23 coins (17n). It was found on Y365's four seeds.
+`readers/read_night.sh` (`dynamic.py` on every seed found) reads:
+- **Y365c (seeds 4 / 5, a two-seed ensemble):** **DK20 is confirmed** if DK20 rel at taker holds 17l's rule there
+  (block CI > 0, >= 5 / 7 folds, Calmar per capital > 1.12).
+- **Round 18 (H10 / H20, two seeds each):** each arm read the same way; **DK20 transfers to a model trained for a
+  longer hold** if it holds the same rule on at least one arm.
+- **DK20 becomes the judged taker book** if it is confirmed on Y365c and transfers to one arm. Then the six-seed
+  ensemble (Y365 + Y365c) is printed as the book to carry.
+- Disclosure: fold 0 of Y365c was read once, as a dry run of the reader on seeds 4 / 5 (DK20 rel taker +0.100 % a day
+  in that fold). Nothing else of Y365c or round 18 has been read.
+- Two seeds are a weaker ensemble than four (17m: single seeds have Calmar 1.02-1.63 against 2.05). If Y365c fails on
+  the Calmar alone, its six-seed ensemble is printed but does not count as the confirmation.
