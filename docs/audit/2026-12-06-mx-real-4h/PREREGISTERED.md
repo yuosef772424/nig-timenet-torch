@@ -742,3 +742,12 @@ best epoch is still chosen on val rank IC. Two jobs, seeds 0 / 1, read by `read_
 - **Amendment (2026-12-08 17:35 UTC, before any of round 19 ran):** the owner asked for a stride of 8, not 16. The jobs are
   `modular-rolling-y365s8-001` (Y365s8) and `-y365ws8-001` (Y365ws8) with `split.train_stride` 8. Everything else
   above is unchanged: epochs 40, patience 6, the rules and the references. Read "16" as 8 and "s16" as s8.
+
+## Round 17q amendment (written 2026-12-08 18:14 UTC after H10 / H20 were read, before any of Y365ws8 was read)
+Y365w (round 16's wide model at the smoke cap) was never trained, so 17q's third model does not exist.
+- **Y365ws8 stands in for Y365w in 17q.** It is the same recipe on the same wide artifact (`top_coins` 100), with no
+  smoke cap and `train_stride` 8.
+- The rule is unchanged: DK20 rel maker has a block CI > 0, >= 5 / 7 folds and a Calmar per capital above Y365ws8's own
+  E5 maker line.
+- H10 passes 17q and H20 fails (`docs/results/mx-real-4h-018.md`). **DK20 is the judged maker book only if Y365ws8
+  passes.** Otherwise E5 maker stays the adopted book.
