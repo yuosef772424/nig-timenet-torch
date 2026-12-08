@@ -237,3 +237,19 @@ Relative book, taker, per capital (each line / its own mean exposure):
   - Y365w (119 coins) is its real test.
 - **The difficulty size does its job:** against equal size it halves the drawdown (29 % against 60 %) for a lower
   return, and raises the Calmar from 1.34 to 2.05. It is a risk control, not the source of the edge.
+
+## Round 17p (pre-registered "Round 17p", `dynamic.py` on eight seeds, `logs_round17/dynamic_y365w2.txt`): two models as one
+| DK20 rel, per capital | taker: day [block90] | folds | max DD | Calmar | maker Calmar |
+|---|---|---|---|---|---|
+| Y365 (4 seeds, 17l) | +0.163 % [+0.065, +0.276] | 7/7 | 28.9 % | **2.05** | 3.29 |
+| W2 (4 seeds) | +0.099 % [+0.008, +0.203] | 6/7 | 37.8 % | 0.95 | 2.01 |
+| Y365 + W2 (8 seeds) | +0.159 % [+0.078, +0.278] | 7/7 | 32.8 % | 1.77 | 2.96 |
+
+- **Fails** (Calmar 1.77, below Y365's 2.05). The weaker model dilutes the stronger one. Its CI's lower bound is a
+  little higher (+0.078 against +0.065), as an eight-seed average is smoother, but the drawdown is larger.
+- The NaN-safe mean was added to `dynamic.py` for this reading. W2's tables miss some of Y365's rows. The four-seed
+  results are unchanged.
+- **Reading:** models are worth combining when they are about as good, as seeds of the same model are (17d / 17m).
+  W2 differs from Y365 only by the scaling that makes Y365 better, so it adds noise, not a view. A combination should
+  use a model with a different view (another horizon, round 18's H10 / H20, or another feature set), and is judged
+  the same way.
