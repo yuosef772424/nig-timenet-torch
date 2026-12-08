@@ -930,3 +930,13 @@ market's direction, while E5 earns the relative move of the extremes.
   - E's gross per trade;
   - K10 at taker;
   - E5 at taker.
+
+## Round C1d (written 2026-12-08 23:17 UTC before it ran): E5's long leg and short leg apart (information)
+The owner asks how much E5's longs and shorts each earned, and whether a better relative target keeps some coins
+from moving the others. `readers/c1d_sides.py` on Y365's four seeds (stride 1) prints:
+- each leg (long, short, both) on rel and abs, at maker and taker: day P&L, CI, folds, Calmar, gross per trade, hit;
+- the market's own move on each leg's trades;
+- how far one coin moves the timestamp mean, and E5 graded on median-centred and leave-one-out-centred moves
+  (evaluation only).
+Nothing is adopted or dropped on it. If one leg holds the edge, or if mean centring is moved by single coins,
+it names the target of the next decision-payoff arm after R1.
