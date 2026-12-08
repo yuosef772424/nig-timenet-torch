@@ -769,7 +769,7 @@ others.
   - E5 at taker (`ens_filters.py`);
   - the per-fold rank IC.
 
-## Round X1 (written 2026-12-08 20:31 UTC before any feature was computed): inputs not derived from the coin's candles
+## Round X1 (written 2026-12-08 20:16 UTC before any feature was computed): inputs not derived from the coin's candles
 The owner (2026-12-08): add inputs that do not come from the coin's own candles. Data (`docs/audit/2026-12-08-external-
 features/fetch_vision.py`, data.binance.vision, USD-M) on the 23 coins of the y365_23 artifact:
 - funding (monthly files);
