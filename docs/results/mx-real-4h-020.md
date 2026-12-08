@@ -35,7 +35,7 @@ Runs:
 
 ## The samples it failed on
 - The tails of 100 coins: the top and bottom 5 % per timestamp, about 5 coins a side, against 1-2 on the 23.
-- On the wide set these are mostly small, volatile coins (`mx-real-4h-010.md`, round 10).
+- On the wide set most of these are small coins (not counted here; the per-coin split was not run).
 
 ## Bias
 - None new is read. The per-side reading was not run on this model.
