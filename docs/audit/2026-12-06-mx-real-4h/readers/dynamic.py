@@ -99,6 +99,7 @@ def main(a, b):
                     d["g"].append(pd.Series(pnl, idx).groupby(day).sum())
                     d["f"].append(pd.Series(flow, idx).groupby(day).sum())
                     d["e"].append(expo.mean())
+                    d.setdefault("ex", []).append(expo)
                     d["h"] += holds
                     d["tr"] += trades
         print(f"== {fold}: E {(side != 0).sum()} K {(kside != 0).sum()}", flush=True)
@@ -108,8 +109,10 @@ def main(a, b):
         ex = float(np.mean(d["e"]))
         h, tr = np.array(d["h"]), np.array(d["tr"])
         traded = sum(f.sum() for f in d["f"]) / 2                     # about the entry notional
+        xs = np.concatenate(d["ex"])
         info = (f" | exposure {ex:.2f} trades {len(h)} hold {h.mean():.1f} bars (max-hold share "
-                f"{(h >= MAX_HOLD).mean():.2f}) gross/notional {tr.sum() / traded * 100:+.3f}%")
+                f"{(h >= MAX_HOLD).mean():.2f}) gross/notional {tr.sum() / traded * 100:+.3f}% | exposure p95 / max "
+                f"{np.quantile(xs, 0.95) / ex:.2f} / {xs.max() / ex:.2f} x mean")
         for c in (RT, TAKER):
             net = [(g - f * c / 2) / ex for g, f in zip(d["g"], d["f"], strict=True)]
             report(f"{name}_{c}", net, info if c == RT else "")
