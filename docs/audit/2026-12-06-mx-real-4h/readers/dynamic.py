@@ -72,15 +72,15 @@ def main(*outs):
         tabs = [load(f"{o}/{fold}_seed_{s}") for o, s in runs]
         j = tabs[0]
         ix = pd.MultiIndex.from_frame(j[key])
-        m = np.mean([t[key].assign(m=margin(t)).set_index(key)["m"].reindex(ix).to_numpy() for t in tabs], axis=0)
-        s = np.exp(np.mean([t.set_index(key)["y_close_difficulty"].reindex(ix).to_numpy() for t in tabs], axis=0))
+        m = np.nanmean([t[key].assign(m=margin(t)).set_index(key)["m"].reindex(ix).to_numpy() for t in tabs], axis=0)
+        s = np.exp(np.nanmean([t.set_index(key)["y_close_difficulty"].reindex(ix).to_numpy() for t in tabs], axis=0))
         ts = j["time"].to_numpy()
         side = sides(m, ts, "split")
         kside = np.where(conviction(m, side, j["time"]), side, 0.0)
         pct = pd.Series(m).groupby(ts).rank(pct=True).to_numpy()
         idx = pd.date_range(j["time"].min(), j["time"].max(), freq="4h")
         cols = sorted(j["coin"].unique())
-        w = mat(j, np.clip(s.mean() / s, 0.2, 5.0), idx, cols, 0.0)
+        w = mat(j, np.clip(np.nanmean(s) / s, 0.2, 5.0), idx, cols, 0.0)
         r = mat(j, j["y_ret"].to_numpy(), idx, cols, np.nan)
         rbar = np.nanmean(np.where(np.isfinite(r), r, np.nan), axis=1)
         rbar = np.where(np.isfinite(rbar), rbar, 0.0)
