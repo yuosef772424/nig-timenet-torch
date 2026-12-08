@@ -720,3 +720,22 @@ the yardstick our books meet, fixed now:
   DK20 maker (1.62-3.29).
 - If it passes at taker, the difference between the two recipes (data, target, model) becomes the next training arm
   here. If it passes only at maker or only long-only, it is compared but changes no adopted book.
+
+## Round 19 (written 2026-12-08 17:29 UTC, before any of it ran): train on every 16th timestamp, judge on every row
+The owner (2026-12-08): new trainings use a stride of 16 for the training data and 1 for the test.
+`split.train_stride` keeps every 16th TRAIN timestamp (all coins of it together); val and test keep every row
+(`max_rows` null). Because the train set shrinks about 16 times, epochs go from 8 to 40 and patience from 3 to 6. The
+best epoch is still chosen on val rank IC. Two jobs, seeds 0 / 1, read by `read_night.sh` unchanged:
+- **Y365s16** (`modular-rolling-y365s16-001`, 23 coins) against Y365 (the same seeds and recipe, `max_rows` 100000).
+  **Train stride 16 is kept as the default sampling** if Y365s16's lines below each have a block CI above 0, win
+  >= 5 / 7 folds, and a Calmar per capital at least that of Y365c (the fresh-seed reference, not the seeds the books
+  were found on):
+  - E5 maker: Calmar 1.14;
+  - DK20 rel maker: Calmar 1.62.
+
+  Printed beside them, counted for nothing: E's gross per trade at 5 bars (Y365c +0.182 %) and the per-fold rank IC.
+- **Y365ws16** (`modular-rolling-y365ws16-001`, wide artifact, `top_coins` 100, B-098) is read the same way.
+  **The wide universe adds edge** if its E5 maker and DK20 maker lines hold the same three conditions. It is the
+  first wide model trained without the smoke cap, so its failure is read with C7 before any wide arm follows.
+- If Y365s16 fails and Y365 holds, stride 16 is not kept. The reading names the cause: fewer gradient steps
+  (best epoch = last) or less information (best epoch early, val IC lower).

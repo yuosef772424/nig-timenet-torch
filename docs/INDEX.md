@@ -140,7 +140,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Decisions
 
-55 decisions (format: `docs/decisions/README.md`).
+56 decisions (format: `docs/decisions/README.md`).
 
 - `docs/decisions/D-001-trainer-fit-defaults.md`: D-001 — trainer fit: schedule, early-stopping and fit defaults (ROADMAP T1)
 - `docs/decisions/D-002-colab-runner-defaults.md`: D-002 — Colab runner and notebook support: new defaults (ROADMAP T3)
@@ -197,15 +197,16 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-054-chicks-modular-defaults.md`: D-054 — Defaults of the chicks port, the run-name guard and the modular-experiments layer (merged in MG5)
 - `docs/decisions/D-055-n11-modular-model-defaults.md`: D-055 — n11 modular model defaults
 - `docs/decisions/D-056-modular-trainer-defaults.md`: D-056 — Modular trainer: one loss per branch, the decision head, path labels, ordered means off
+- `docs/decisions/D-057-mt-defaults.md`: D-057 — train stride: train on every k-th timestamp, judge on every row
 
 ## Job files
 
-118 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+120 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 104
+- entry `rolling`: 106
 - entry `staged`: 2
 
 ## One-off scripts under docs/

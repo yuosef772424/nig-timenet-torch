@@ -1,5 +1,5 @@
 {
- "fingerprint": "7ca18d466d8d1dc5",
+ "fingerprint": "e65738ce0296a57d",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1944,6 +1944,7 @@
   "nig_timenet_torch.workflow.settings.SplitSettings(top_coins)": "None",
   "nig_timenet_torch.workflow.settings.SplitSettings(train_end)": "''",
   "nig_timenet_torch.workflow.settings.SplitSettings(train_share)": "0.8",
+  "nig_timenet_torch.workflow.settings.SplitSettings(train_stride)": "1",
   "nig_timenet_torch.workflow.settings.SplitSettings(val_end)": "''",
   "nig_timenet_torch.workflow.settings.SplitSettings(val_share)": "0.1",
   "nig_timenet_torch.workflow.settings.TrainSettings(amp)": "''",
