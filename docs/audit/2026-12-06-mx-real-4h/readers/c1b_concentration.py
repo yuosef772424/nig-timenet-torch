@@ -86,6 +86,32 @@ def main(a, b):
     best10 = o[-10:].sum()
     print(f"  best 10 days: {best10 * 100:+.1f}% = {best10 / v.sum():.0%} of the total {v.sum() * 100:+.1f}% "
           f"({len(v)} days); worst 10 days {o[:10].sum() * 100:+.1f}%")
+    print("== 5. information (added after the pre-registration, counted for nothing)")
+    coins = sorted(base["coin"].unique())
+    rng = np.random.default_rng(0)
+    means = []
+    for _ in range(40):
+        drop = set(rng.choice(coins, 5, replace=False))
+        parts = []
+        for fi, j, m, s, rk in frames:
+            keep = ~j["coin"].isin(drop).to_numpy()
+            jj = j[keep].reset_index(drop=True)
+            parts.append(trades(jj, sides(m[keep], jj["time"].to_numpy(), "split"), s[keep], rk[keep]).assign(fold=fi))
+        means.append(pd.concat(parts).groupby(["fold", "day"])["pnl"].sum().mean())
+    q = np.quantile(means, [0.05, 0.5, 0.95])
+    print(f"  rerank without 5 RANDOM coins (40 draws): mean day 5% {q[0] * 100:+.3f} median {q[1] * 100:+.3f} "
+          f"95% {q[2] * 100:+.3f}; share of draws > 0 {np.mean(np.array(means) > 0):.0%}")
+    cf = base.groupby(["fold", "coin"])["pnl"].sum().unstack(fill_value=0.0)
+    plus, minus = [], []
+    for k in range(1, len(cf)):
+        past_ok = cf.iloc[:k].sum() > 0
+        plus.append(cf.iloc[k][past_ok].sum())
+        minus.append(cf.iloc[k][~past_ok].sum())
+        rho = cf.iloc[k].corr(cf.iloc[:k].sum(), method="spearman")
+        print(f"  fold {cf.index[k]}: coins profitable in earlier folds {int(past_ok.sum())} earn "
+              f"{plus[-1] * 100:+.1f}%, the others {minus[-1] * 100:+.1f}% | rank corr with the past {rho:+.2f}")
+    print(f"  causal coin choice, folds 1-6: past-profitable coins {sum(plus) * 100:+.1f}%, the others "
+          f"{sum(minus) * 100:+.1f}%")
 
 
 if __name__ == "__main__":
