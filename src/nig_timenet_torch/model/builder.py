@@ -283,6 +283,8 @@ class NigTimeNetV2(OracleWeights, nn.Module):
             if HEAD_REGISTRY.entry(kind).meta["task_type"] not in AUX_TASK_TYPES:
                 raise ValueError(f"aux_heads takes the auxiliary head kinds (task types {AUX_TASK_TYPES}), "
                                  f"not {kind!r}")
+            if HEAD_REGISTRY.get(kind) is None:
+                raise ValueError(f"aux head {kind!r} has no forward here (the modular model builds it)")
             if AUX_TARGET not in self.nig_targets:
                 raise ValueError(f"aux_heads need the {AUX_TARGET!r} NIG head (their label)")
             spec = head_spec(kind, AUX_TARGET)

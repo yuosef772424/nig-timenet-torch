@@ -63,20 +63,23 @@ def _pinball_fn(t):
 GROUP_KEY = "__group"
 
 
-def _rank_ic_fn(targets):
-    """Mean over ``targets`` of the rank IC of the NIG mean with its label, inside each timestamp when the trainer
-    passes the groups (a cross-section run), else over all rows."""
+def _rank_ic_fn(targets, reduce=np.mean):
+    """``reduce`` (mean; ``val_rank_ic_min_reg``: min) over ``targets`` of the rank IC of the NIG mean with its
+    label, inside each timestamp when the trainer passes the groups (a cross-section run), else over all rows."""
     specs = [head_spec("nig_regression", t) for t in targets]
 
     def fn(outputs, labels, logs) -> float:
         groups = _np(labels[GROUP_KEY]) if GROUP_KEY in labels else None
-        return float(np.mean([metrics.rank_ic(_np(labels[s.label_key]), _np(outputs[s.output_keys["mu"]]), groups)
+        return float(reduce([metrics.rank_ic(_np(labels[s.label_key]), _np(outputs[s.output_keys["mu"]]), groups)
                               for s in specs]))
     return fn
 
 
 SELECTION_METRICS.register("val_rank_ic_reg", _rank_ic_fn(TARGET_COLUMNS), version=1, higher_is_better=True,
                            selectable=True)
+# H11 (docs/results/mx-real-4h-001.md): the WEAKEST target's rank IC, so one target's gain cannot hide another's loss
+SELECTION_METRICS.register("val_rank_ic_min_reg", _rank_ic_fn(TARGET_COLUMNS, np.min), version=1,
+                           higher_is_better=True, selectable=True)
 for _t in TARGET_COLUMNS:
     SELECTION_METRICS.register(f"val_rank_ic_{_t}_reg", _rank_ic_fn((_t,)), version=1, higher_is_better=True,
                                selectable=True)

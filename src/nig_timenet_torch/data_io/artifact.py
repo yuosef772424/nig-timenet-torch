@@ -2,7 +2,8 @@
     consistent with the data itself.
 TAGS: artifact loader, rule d1, manifest, sealed coins, time seal, hash verification
 PITFALLS: the sealed count and lock hash are pinned in this module, never read from the manifest; verify_hashes re-reads
-    every file and is separate from load_artifact; mmap=True only changes how arrays are read, not what is checked.
+    every file and is separate from load_artifact; mmap=True only changes how arrays are read, not what is checked;
+    the max bar time uses label_bars (the longer of the horizon and the path labels).
 
 Loader of a contract artifact exported by the TF side (ROADMAP T2, rule D1; docs/DATA_ARTIFACT_CONTRACT.md).
 
@@ -30,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from nig_timenet_torch.core.coins import norm_coin
-from nig_timenet_torch.core.label_time import label_bar_open
+from nig_timenet_torch.core.label_time import label_bar_open, label_bars
 from nig_timenet_torch.core.schema import TS_COL
 from nig_timenet_torch.data_io import npy_dir
 from nig_timenet_torch.data_io.npy_dir import sha256_file
@@ -183,7 +184,7 @@ def load_artifact(path: str | Path, *, mmap: bool = False) -> Artifact:
                             f"{list(manifest.timeframes)} but the data holds {dataset['base_tf']!r} / "
                             f"{list(dataset['timeframes'])} (the manifest does not describe this data)")
     ts = np.asarray(dataset["last_candles"])[:, TS_COL].astype("int64")
-    latest = pd.Timestamp(int(label_bar_open(ts.max(), dataset["forecast_horizon"], _bar_ns(dataset["base_tf"]))),
+    latest = pd.Timestamp(int(label_bar_open(ts.max(), label_bars(dataset), _bar_ns(dataset["base_tf"]))),
                           tz="UTC")
     if latest >= TIME_SEAL:
         raise ArtifactError(f"{path}: a window's label bar ({latest.isoformat()}) is at or after the time seal "

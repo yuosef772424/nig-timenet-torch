@@ -30,11 +30,12 @@ def test_tags_are_known_and_dormant_switches_exist():
 
 def test_derived_lists_equal_the_hand_kept_lists():
     # the lists as they were written by hand before the table (membership lists: order is not read)
-    assert roles.RESUMABLE_TRAIN_FIELDS == ("epochs", "device", "trace_representative", "steps_per_execution")
+    assert roles.RESUMABLE_TRAIN_FIELDS == ("epochs", "device", "trace_representative", "steps_per_execution",
+                                            "compile")
     assert run_common.RESUMABLE_TRAIN_FIELDS == roles.RESUMABLE_TRAIN_FIELDS
     assert set(gate_run._PER_RUN_KEYS) == {"seed", "epochs", "device", "trace_representative"}
     assert set(roles.BASELINE_PER_RUN_FIELDS) == {"seed", "epochs", "batch_size", "device", "trace_representative"}
     assert set(study_settings._OWN_KEYS) == {"device", "batch_size", "lr", "seed"}
     assert set(gates_job._NOT_CONFIGURATION) == {"seed", "epochs", "device"}
     assert set(roles.STUDY_HASH_SKIP_FIELDS) == {"epochs", "device", "trace_representative", "steps_per_execution",
-                                                 "seed"}
+                                                 "seed", "compile"}

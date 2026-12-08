@@ -4,7 +4,7 @@ TAGS: flat run, run steps, trainer config, stage inputs, anchors by name, head k
 PITFALLS: heads come from head_spec / targets_config (never a literal output name); price anchors and last_close are
     taken by column NAME (LAST_COLUMN_INDEX), never by position (the target-mode codec needs ``dataset=``); the
     trainer config must stay byte-equal to the baseline's (it is hashed into the RunIdentity,
-    tests/pins/trainer_config.json).
+    tests/pins/trainer_config.json); ``path_close`` (n, K) joins the label dict only when the artifact has it.
 SOURCE: ported from feat/ar-stream aa0f3dd (workflow/flat_run.py); changes: trainer config from
     trainer.targets.targets_config (not flat_trainer_config), price targets read from the artifact, predict per stage.
 """
@@ -16,6 +16,7 @@ import pandas as pd
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.label_time import PATH_KEY
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TARGET_COLUMNS, TS_COL
 from nig_timenet_torch.data_io.asset_index import asset_ids, row_coins
 from nig_timenet_torch.data_io.target_codec import TARGET_CODECS, anchor_column
@@ -105,7 +106,10 @@ def flat_inputs(dataset: dict, idx: np.ndarray, time_channel: bool = False, coin
         gid = torch.as_tensor(time_ids(dataset, idx), dtype=torch.float32)
         x = torch.cat([x, gid[:, None, None].expand(-1, x.shape[1], 1)], dim=-1)
     keys = [head_spec(kind, t).label_key for t in price_targets(dataset) for kind in HEAD_KINDS]
-    return x, {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
+    y = {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
+    if PATH_KEY in dataset:      # path labels (TargetSettings.path_bars = K > 0): (n, K), the same rows as every label
+        y[PATH_KEY] = torch.as_tensor(np.asarray(dataset[PATH_KEY])[idx], dtype=torch.float32)
+    return x, y
 
 
 def model_settings(base: ModelSettings, targets: tuple[str, ...]) -> ModelSettings:
@@ -119,12 +123,14 @@ def model_settings(base: ModelSettings, targets: tuple[str, ...]) -> ModelSettin
 
 
 def trainer_config(targets, label_smoothing: float, train: TrainSettings | None = None, *,
-                   aux_kinds: dict | None = None, cost_per_side: float = DEFAULT_COST_PER_SIDE) -> dict:
+                   aux_kinds: dict | None = None, cost_per_side: float = DEFAULT_COST_PER_SIDE,
+                   aux_options: dict | None = None) -> dict:
     """The oracle's trainer config (reference/data_default/config.json) with the run's label smoothing; the per-target
     part comes from ``trainer.targets.targets_config`` (HeadSpec), only the options are the run's. ``train`` carries
     the D-021 loss switches; a switch at its default leaves the config byte-equal to the baseline's (pinned).
     ``aux_kinds`` ({target: [kind]}, the model's ``aux_kinds``; LS1): the auxiliary heads' targets join with a fixed
-    loss weight (``train.aux_loss_weight``, never Kendall), the side payoffs net of ``cost_per_side`` per side."""
+    loss weight (``train.aux_loss_weight``, never Kendall), the side payoffs net of ``cost_per_side`` per side;
+    ``aux_options`` ({head kind: options}, the model's ``aux_options``) adds the model's own options to a kind."""
     t = train or TrainSettings()
     options = {"nig_regression": {"use_calibration_loss": True, "lambda_reg_var": "lambda_reg",
                                   "lambda_calib_var": "lambda_calib"},
@@ -158,10 +164,36 @@ def trainer_config(targets, label_smoothing: float, train: TrainSettings | None 
             nig = head_spec("nig_regression", t_).output_keys
             side.update(variance_weight=t.aux_variance_weight, nig_keys={k: nig[k] for k in ("nu", "alpha", "beta")})
         options.update({"side_payoff": side,
-                        "upper_quantile": {"loss_weight": t.aux_loss_weight, "quantile": t.aux_quantile}})
+                        "upper_quantile": {"loss_weight": t.aux_loss_weight, "quantile": t.aux_quantile},
+                        "difficulty": {"loss_weight": t.aux_loss_weight, **(aux_options or {}).get("difficulty", {})}})
     used = {k for ks in kinds.values() for k in ks}
-    return {"targets": targets_config(kinds, options_by_kind={k: v for k, v in options.items() if k in used}),
-            "loss": loss, "constraints": []}
+    cfg = {"targets": targets_config(kinds, options_by_kind={k: v for k, v in options.items() if k in used}),
+           "loss": loss, "constraints": []}
+    if t.objectives != TrainSettings.objectives:      # TR: branched training (only when set: config pinned)
+        cfg["objectives"] = branched_objectives(t, loss, cost_per_side)
+    return cfg
+
+
+#: the cross-section loss that becomes a rank term of each mean objective under branched training
+RANK_CROSS_SECTION = "rank_ic"
+
+
+def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> dict:
+    """The trainer config's ``objectives`` section of ``TrainSettings.objectives`` (trainer.objectives); moves the
+    mixing switches out of ``loss`` (Kendall off; the rank term of the cross-section loss into each mean objective)."""
+    loss["use_uncertainty_weighting"] = False
+    rank = 0.0
+    if loss.pop("cross_section", TrainSettings.cross_section_loss) == RANK_CROSS_SECTION:
+        rank = float(loss.pop("cross_section_weight", 1.0))
+    loss.pop("cross_section_weight", None)
+    cost = {"cost_per_side": cost_per_side}
+    given = t.decision_options or {}
+    terms = t.decision_loss.split("+")
+    return {"preset": t.objectives, "options": {
+        "rank_ic_weight": rank, "decision": dict.fromkeys(terms, 1.0),
+        **{f"{k}_options": {**cost, **(given[k] if k in given else {})} for k in ("payoff", "path_direction")},
+        **({"target_options": t.target_options} if t.target_options else {}),
+        **({"trunk_joins": t.trunk_joins} if t.trunk_joins else {})}}
 
 
 def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int, n_features: int,
@@ -171,17 +203,48 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
     model = build_model(ms, seq_len, n_features - int(settings.split.cross_section)).to(device)
     trainer = _trainer(settings, model, targets)
     trainer.group_channel = settings.split.cross_section
+    trainer.amp_dtype = amp_dtype(settings.train.amp, device)
+    if settings.train.compile and device.type == "cuda":
+        # the whole forward + loss (and through AOT autograd its backward): the model alone saved nothing, most ops are
+        # in the loss (docs/audit/2026-12-07-speed/PLAN.md); the model and its state_dict keys are untouched
+        trainer.compute_losses = compile_losses(trainer.compute_losses, settings.train.compile)
     return trainer
+
+
+def compile_losses(fn, mode: str):
+    """``torch.compile`` of the forward + loss, without donated buffers: the epoch diagnostics (trainer/trace.py,
+    loss_balance, branch_audit) take several gradients of one loss with retain_graph=True, which a donating compiled
+    backward refuses (Y365's first run, 2026-12-07)."""
+    import torch._functorch.config as functorch_config
+    functorch_config.donated_buffer = False
+    return torch.compile(fn, mode=mode, dynamic=True)
+
+
+def amp_dtype(amp: str, device: torch.device) -> torch.dtype | None:
+    """TrainSettings.amp -> the autocast dtype (None = fp32): "bf16" always, "auto" only on a CUDA GPU of compute
+    capability >= 8 (bf16 tensor cores; the T4 is 7.5 and stays fp32)."""
+    if amp == "bf16":
+        return torch.bfloat16
+    if amp == "auto" and device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8:
+        return torch.bfloat16
+    return None
 
 
 def _trainer(settings: RunSettings, model, targets) -> Trainer:
     t = settings.train
     cfg = trainer_config(targets, t.label_smoothing, t, aux_kinds=getattr(model, "aux_kinds", None),
-                         cost_per_side=settings.evaluation.battery.cost_per_side)
+                         cost_per_side=settings.evaluation.battery.cost_per_side,
+                         aux_options=getattr(model, "aux_options", None))
     return Trainer(model, cfg, selection_metric=t.selection_metric,
-                   optimizer=lambda ps: torch.optim.AdamW(
-                       param_groups(t.weight_decay_groups, model, ps, t.weight_decay), lr=t.lr,
-                       weight_decay=t.weight_decay))
+                   optimizer=lambda ps: _adamw(param_groups(t.weight_decay_groups, model, ps, t.weight_decay),
+                                               t.lr, t.weight_decay))
+
+
+def _adamw(groups: list[dict], lr: float, weight_decay: float) -> torch.optim.AdamW:
+    """AdamW, fused (one kernel for every parameter: speed only, the same update up to rounding) when every parameter
+    is on a CUDA device."""
+    on_cuda = all(p.is_cuda for g in groups for p in g["params"])
+    return torch.optim.AdamW(groups, lr=lr, weight_decay=weight_decay, fused=True if on_cuda else None)
 
 
 def trainer_for_model(settings: RunSettings, model, targets) -> Trainer:

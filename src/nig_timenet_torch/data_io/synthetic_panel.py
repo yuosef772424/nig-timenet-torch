@@ -40,7 +40,7 @@ from nig_timenet_torch.data_io.synthetic import (
 from nig_timenet_torch.stats import metrics
 
 __all__ = ["PanelSyntheticSettings", "build_panel_synthetic", "write_panel_synthetic", "panel_summary",
-           "BETA_FLOOR"]
+           "BETA_FLOOR", "specific_signal", "add_panel_oracles"]
 
 BETA_FLOOR = 0.2                   # betas are clipped at this (every coin moves WITH the market)
 
@@ -87,8 +87,18 @@ class PanelSyntheticSettings:
         pd.Timedelta(self.base_tf), pd.Timestamp(self.start)
 
 
-def _simulate(s: PanelSyntheticSettings) -> dict:
-    """Bar arrays (coins, bars) and per-block parameters; ``eps`` = the standardised SPECIFIC bar innovation."""
+def specific_signal(eps: np.ndarray, t: int, signal_bars: int) -> np.ndarray:
+    """E4's planted feature at bar ``t``: the standardised sum of the last ``signal_bars`` specific innovations of
+    every coin (zeros before there are that many bars)."""
+    if t < signal_bars - 1:
+        return np.zeros(eps.shape[0])
+    return eps[:, t - signal_bars + 1:t + 1].sum(axis=1) / math.sqrt(signal_bars)
+
+
+def _simulate(s: PanelSyntheticSettings, market_mult: np.ndarray | None = None, signal_fn=None) -> dict:
+    """Bar arrays (coins, bars) and per-block parameters; ``eps`` = the standardised SPECIFIC bar innovation.
+    ``market_mult`` (per block, default all 1) scales the market factor's sd of a block; ``signal_fn(eps, t)`` (default
+    ``specific_signal``) gives the coin-specific feature the drift is built from (E5 passes both)."""
     rng = np.random.default_rng(s.seed)
     c, h, k = s.n_coins, s.horizon, s.substeps
     n_bars = s.burn_in_bars + s.n_bars
@@ -105,10 +115,10 @@ def _simulate(s: PanelSyntheticSettings) -> dict:
         t = d * h - 1
         log_v = s.vol_persistence * log_v + math.sqrt(1.0 - s.vol_persistence ** 2) * s.vol_sd * rng.standard_normal()
         v = math.exp(log_v)
-        z = (bars["eps"][:, t - s.signal_bars + 1:t + 1].sum(axis=1) / math.sqrt(s.signal_bars)
-             if t >= s.signal_bars - 1 else np.zeros(c))
+        z = specific_signal(bars["eps"], t, s.signal_bars) if signal_fn is None else signal_fn(bars["eps"], t)
+        mult = 1.0 if market_mult is None else float(market_mult[d])
         mu = a * math.sqrt(h) * sig_i * v * z / (h * k)                     # per step
-        m_steps = s.market_sigma * v / math.sqrt(k) * rng.standard_normal((h, k))
+        m_steps = s.market_sigma * mult * v / math.sqrt(k) * rng.standard_normal((h, k))
         spec = (sig_i * v / math.sqrt(k))[:, None, None] * rng.standard_normal((c, h, k))
         steps = beta[:, None, None] * m_steps[None] + spec + mu[:, None, None]
         path = np.cumsum(steps.reshape(c, h * k), axis=1).reshape(c, h, k)
@@ -118,7 +128,8 @@ def _simulate(s: PanelSyntheticSettings) -> dict:
         bars["ll"][:, sl] = np.minimum(path.min(axis=2), start) - start
         bars["lc"][:, sl] = path[:, :, -1] - start
         bars["eps"][:, sl] = spec.sum(axis=2) / (sig_i * v)[:, None]
-        blocks["sigma"][:, d] = v * np.sqrt((beta * s.market_sigma) ** 2 + sig_i ** 2)   # per-bar sd of the coin
+        # per-bar sd of the coin
+        blocks["sigma"][:, d] = v * np.sqrt((beta * s.market_sigma * mult) ** 2 + sig_i ** 2)
         blocks["mu"][:, d], blocks["z_sig"][:, d] = mu, z
         blocks["market"][:, d] = m_steps.sum()
         blocks["spec_sd"][:, d] = sig_i * v * math.sqrt(h)
@@ -156,13 +167,9 @@ def panel_summary(ds: dict) -> dict:
             "share_up_close": float((y > 0).mean())}
 
 
-def build_panel_synthetic(settings: PanelSyntheticSettings | None = None) -> dict:
-    """The E4 dataset dict: the keys of the real artifact, the E1 oracle columns (exact conditional mean / sd of every
-    label), plus ``oracle_beta``, ``oracle_market`` (the market factor's realised log move over the row's horizon),
-    ``oracle_specific_sd`` and ``oracle_regime``; ``synthetic['panel']`` holds ``panel_summary``."""
-    s = settings or PanelSyntheticSettings()
-    sim = _simulate(s)
-    ds = dataset_from_rows(s, sim_rows(s, sim), sim["kappa"], "nig_timenet_torch.data_io.synthetic_panel")
+def add_panel_oracles(ds: dict, s: PanelSyntheticSettings, sim: dict) -> None:
+    """Add the E4 oracle columns ``oracle_beta`` / ``oracle_market`` / ``oracle_specific_sd`` / ``oracle_regime`` to
+    ``ds`` (row order = coin-major, one row per block after the burn-in)."""
     h = s.horizon
     blocks = np.arange(s.burn_in_bars // h, (s.burn_in_bars + s.n_bars) // h)
     flat = lambda a: np.ascontiguousarray(a).reshape(-1)  # noqa: E731
@@ -170,6 +177,16 @@ def build_panel_synthetic(settings: PanelSyntheticSettings | None = None) -> dic
     ds[f"{ORACLE_PREFIX}market"] = flat(sim["market"][:, blocks])
     ds[f"{ORACLE_PREFIX}specific_sd"] = flat(sim["spec_sd"][:, blocks])
     ds[f"{ORACLE_PREFIX}regime"] = flat(np.repeat(sim["regime"][None, blocks], s.n_coins, axis=0))
+
+
+def build_panel_synthetic(settings: PanelSyntheticSettings | None = None) -> dict:
+    """The E4 dataset dict: the keys of the real artifact, the E1 oracle columns (exact conditional mean / sd of every
+    label), plus ``oracle_beta``, ``oracle_market`` (the market factor's realised log move over the row's horizon),
+    ``oracle_specific_sd`` and ``oracle_regime``; ``synthetic['panel']`` holds ``panel_summary``."""
+    s = settings or PanelSyntheticSettings()
+    sim = _simulate(s)
+    ds = dataset_from_rows(s, sim_rows(s, sim), sim["kappa"], "nig_timenet_torch.data_io.synthetic_panel")
+    add_panel_oracles(ds, s, sim)
     ds["environment"] = {"name": "E4", "coins": [b["name"] for b in ds["asset_bounds"]],
                          "rows": int(len(ds["last_candles"]))}
     ds["synthetic"]["panel"] = panel_summary(ds)

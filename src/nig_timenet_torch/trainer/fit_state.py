@@ -18,8 +18,8 @@ import torch
 from nig_timenet_torch.trainer import checkpoint
 from nig_timenet_torch.trainer.identity import RunIdentity, SeedMismatchError, check_resume
 
-__all__ = ["clone_state", "require_optimizer", "check_run_args", "load_resume_checkpoint", "base_state",
-           "restore_base", "check_checkpoint_identity", "save_best_weights", "finish_weights"]
+__all__ = ["clone_state", "save_branch_audit", "require_optimizer", "check_run_args", "load_resume_checkpoint",
+           "base_state", "restore_base", "check_checkpoint_identity", "save_best_weights", "finish_weights"]
 
 
 def clone_state(model: torch.nn.Module) -> dict:
@@ -85,6 +85,15 @@ def save_best_weights(run_dir, weights: dict, tracker, metric: str) -> None:
     if run_dir is not None:
         checkpoint.save_best(run_dir, weights, {"best": tracker.best, "best_epoch": tracker.best_epoch,
                                                 "metric": metric})
+
+
+def save_branch_audit(run_dir, report: dict) -> None:
+    """``branch_audit.json``: the gradient norm of every objective on every param group (a no-op without a run
+    folder; trainer.branch_audit)."""
+    if run_dir is not None:
+        path = Path(run_dir) / "branch_audit.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=1, sort_keys=True))
 
 
 def finish_weights(model: torch.nn.Module, best_weights: dict | None, restore_best: bool, ema=None) -> bool:

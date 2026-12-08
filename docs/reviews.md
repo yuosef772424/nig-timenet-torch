@@ -270,3 +270,46 @@ superseded by the walk-forward readings of #61-#73 except N3 (horizon), which N9
 
 ### Actions
 - Next review after 5 more merged PRs (the counter in `docs/STATUS.md` counts #74 as the review itself).
+
+## 2026-12-08 — sixth review (inside MT #83; covers #74-#83)
+
+Eight PRs merged since the fifth review (#74 the review itself, #75-#78, #80-#82); the counter test failed on main
+(8 > 5 + 2). Inputs: friction rows 148-203, suggestions rows 218-298, the open bottlenecks, and the N11 / MT results
+notes `docs/results/mx-real-4h-001.md` .. `-017.md`. Row numbers are CSV line numbers (line 1 = header).
+
+### Open bottlenecks ranked by gain / difficulty (goal: profit after cost, stable over folds and seeds)
+
+| rank | id | what | gain | difficulty | addressed by |
+|---|---|---|---|---|---|
+| 1 | B-074 | the cost wall | high | M | partly: maker books (E5 maker adopted) and hold-while-in-band exits (DK20, 17l-17q) pay; every taker book failed on fresh seeds (17h / 17o) |
+| 2 | B-098 (new) | the wide universe was never trained at full sampling: `max_rows` 100000 strides train / val / test to about 1 row in 4 on 100 coins | high: the 23-coin results may not be the ceiling | S (config) | arm Y365w-full (no cap), then + a liquidity input |
+| 3 | B-085 | Colab runtime / tunnel loss (three times on 2026-12-08) | medium runtime | S-M | mitigated: fold checkpoints, resume from a worktree at the saved commit, results read through the Drive connector |
+| 4 | B-095 | purge / embargo of val and test rows | medium | S | when the split code is touched |
+| 5 | B-097, B-096 | branched towers and the flat decision head | medium | - | the relative preset is what the books use; parked |
+
+### Repeated frictions -> rule proposals
+
+| friction (rows) | count | proposal | where |
+|---|---|---|---|
+| STATUS at 59 / 60 lines (155, 161, 163, 166, 172, 175) | 6 | none: HB7 archives closed rows; no recurrence since #76 | done |
+| Drive connector refuses files over 10 MB (153, 165, 170, 171, 196) | 5 | readings run on Colab and write short text files (`readers/read_night.sh` -> `logs_night/`), which the connector reads; no new rule | done in MT |
+| a resume across commits is refused (`code_sha`) (177, 280, MT 2026-12-08) | 3 | resume from a `git worktree` at the saved commit (MT did it); proposal: allow the resume when the `src/` tree hash is equal | H7 (suggestion 280) |
+| agent worktrees branch from main, editable install points at the main checkout (191, 201, 202) | 3 | none new: rule A4 agents are given the base commit and `pip install -e` of their worktree in the prompt | prompt practice |
+| the review counter drifts / is hand-kept (180, 295, 298) | 3 | the counter line is written by `tools.review_counter --write`; this review ran it | H7 |
+| CI ratchets missed by a local run (156, 188, 198) | 3 | none: run the full fast suite before a PR (CLAUDE.md) | - |
+
+### Rules: retire / amend
+- Retired: none. Weaker than claimed: F3 (overdue again by 3 merges: sessions working on long model branches do not
+  merge for weeks, so the counter is checked late).
+
+### Suggestions decided (rows 218-298)
+Every open row now carries `2026-12-08 review (sixth): ...`: done where a later step did it, declined where the
+modular trainer or the N8 account superseded it, accepted (when the code is touched, or H7 for close_step and the
+counter) otherwise.
+
+### ROADMAP order
+The MT campaign (rounds in `docs/results/mx-real-4h-*`) stays first: round 18 (H10 / H20), then the TF-1 comparison
+(the owner's run of the TF project, pre-registered), then Y365w-full. H7 after.
+
+### Actions
+- Next review after 5 more merged PRs.

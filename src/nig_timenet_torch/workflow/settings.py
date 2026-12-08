@@ -134,6 +134,10 @@ class SplitSettings:
             raise ValueError("split.coin_channel needs split.cross_section (the snapshot model reads whole timestamps)")
 
 
+#: TrainSettings.objectives values; the decision-head terms TrainSettings.decision_loss may join
+OBJECTIVE_MODES = ("none", "branched")
+DECISION_TERMS = ("payoff", "path_direction")
+
 @dataclass(frozen=True)
 class TrainSettings:
     epochs: int = 5                                        # passes over the training rows
@@ -148,6 +152,9 @@ class TrainSettings:
     trace_representative: bool = False                     # trainer trace on the representative batch set (D-019)
     # D-021 switches (TR1 + the B-060 / B-062 candidates); every default reproduces the run before D-021
     steps_per_execution: int = 1                           # Keras steps_per_execution (speed only)
+    # speed (owner 2026-12-07, docs/audit/2026-12-07-speed/PLAN.md)
+    amp: str = ""                                          # autocast: "" fp32 | "bf16" | "auto" (bf16 on cc >= 8: L4)
+    compile: str = ""                     # torch.compile mode of the forward + loss ("" off; CUDA only; speed plan)
     grad_clip_norm: float | None = None                    # B-018 (TF 1.0)
     ema_decay: float | None = None                         # B-018 (TF use_ema)
     init: str = "torch"                                    # B-007: trainer.switches.INITS ("keras")
@@ -198,8 +205,53 @@ class TrainSettings:
     # lr * lr_min_ratio at the last epoch). The run path never passed a schedule before, so every run was constant.
     lr_schedule: str = "constant"
     lr_min_ratio: float = 0.1                              # read only by a non-constant schedule; in (0, 1]
+    # TR (owner 2026-12-06, docs/plans/2026-12-06-modular-trainer.md): "none" = the per-target losses (as before);
+    # "branched" = one loss per branch (trainer.objectives), the trunk trained only by its own objective; needs a
+    # model with per-target towers (modular preset "branched"); Kendall is switched off with it; cross_section_loss
+    # "rank_ic" becomes a rank term of each mean objective (weight cross_section_weight)
+    objectives: str = "none"
+    # with "branched" and a model with a decision head: its losses, OBJECTIVE_TERMS names joined by "+"
+    # ("payoff", "path_direction" (needs the data path labels), "payoff+path_direction")
+    decision_loss: str = "payoff"
+    # options of the decision terms, {term: {option: value}} (trainer.objectives TERM_DEFAULTS; "weight" sets the
+    # term's weight); None = the defaults. Round 3 (docs/results/mx-real-4h-002.md) showed the defaults make flat
+    # optimal: e.g. {"payoff": {"bar": 5, "flat_cost": 0.0}, "path_direction": {"scale": 0.0134, "flat_cost": 0.0}}
+    decision_options: dict | None = None
+    # label options of a target's mean / evidence / confidence objectives, {target: {"relative": bool, "risk_scaled":
+    # bool}} (trainer.objectives LABEL_OPTIONS; owner 2026-12-06: train on the coin's move beyond its timestamp, in
+    # units of the move the trunk expects); None = the stored labels
+    target_options: dict | None = None
+    # objectives of the "branched" preset merged into the trunk's (trainer.objectives._join_trunk; H23, round 7):
+    # e.g. ("mean.close",) lets the close mean / rank loss train the trunk too; () = the trunk learns from its own only
+    trunk_joins: tuple[str, ...] = ()
 
     def __post_init__(self):
+        if self.objectives not in OBJECTIVE_MODES:
+            raise ValueError(f"TrainSettings.objectives must be one of {OBJECTIVE_MODES}, not {self.objectives!r}")
+        bad = [k for k in self.decision_loss.split("+") if k not in DECISION_TERMS]
+        if bad or not self.decision_loss:
+            raise ValueError(f"TrainSettings.decision_loss: '+'-joined names of {DECISION_TERMS}, got "
+                             f"{self.decision_loss!r}")
+        if self.decision_options is not None:
+            extra = [k for k in self.decision_options if k not in self.decision_loss.split("+")]
+            if extra or not all(isinstance(v, dict) for v in self.decision_options.values()):
+                raise ValueError(f"TrainSettings.decision_options: {{term of decision_loss: {{option: value}}}}, got "
+                                 f"{self.decision_options!r}")
+        if self.target_options is not None and not all(isinstance(v, dict) for v in self.target_options.values()):
+            raise ValueError(f"TrainSettings.target_options: {{target: {{option: value}}}}, got "
+                             f"{self.target_options!r}")
+        if not isinstance(self.trunk_joins, (list, tuple)) or not all(isinstance(n, str) for n in self.trunk_joins):
+            raise ValueError(f"TrainSettings.trunk_joins: a list of objective names, got {self.trunk_joins!r}")
+        object.__setattr__(self, "trunk_joins", tuple(self.trunk_joins))     # JSON gives a list
+        if self.amp not in ("", "bf16", "auto"):
+            raise ValueError(f"TrainSettings.amp must be '', 'bf16' or 'auto', got {self.amp!r}")
+        if self.objectives != TrainSettings.objectives:
+            mixed = [n for n, on in (("loss_balance", self.loss_balance != TrainSettings.loss_balance),
+                                     ("direction_balance", self.direction_balance != 0.0),
+                                     ("cross_section_loss 'ic'", self.cross_section_loss == "ic"),
+                                     ("base_loss_weight", self.base_loss_weight != 1.0)) if on]
+            if mixed:
+                raise ValueError(f"TrainSettings.objectives {self.objectives!r} refuses {mixed} (they mix branches)")
         if self.batch_by not in BATCHINGS:
             raise ValueError(f"TrainSettings.batch_by must be one of {sorted(BATCHINGS)}, not {self.batch_by!r}")
         BATCH_ORDERS.entry(self.batch_order)               # unknown names raise now

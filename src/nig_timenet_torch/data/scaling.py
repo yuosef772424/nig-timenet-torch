@@ -19,7 +19,8 @@ import numpy as np
 from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.settings import ScalingSettings
 
-__all__ = ["classify_feature", "calc_scale_params", "window_scale_params", "process_windows", "KIND_PREFIXES",
+__all__ = ["classify_feature", "calc_scale_params", "window_scale_params", "process_windows", "anchor_params",
+           "standardize_params", "log_volume_input", "ANCHOR_INPUT", "ANCHORED_KINDS", "KIND_PREFIXES",
            "SCALE_ABS_FLOOR", "SCALE_REL_FLOOR", "DEFAULT_KIND", "NEVER_ZEROED_KINDS"]
 
 SCALE_ABS_FLOOR = 1e-8
@@ -122,12 +123,58 @@ def window_scale_params(close_windows: np.ndarray, method: str = "robust") -> tu
     return lo, np.maximum(np.maximum(hi - lo, np.abs(lo) * SCALE_REL_FLOOR), SCALE_ABS_FLOOR)
 
 
-def _standardize(sub: np.ndarray, method: str, eps: float) -> np.ndarray:
+#: the kinds ``ScalingSettings.anchor_days`` moves from the window's own statistics to the coin's trailing history
+ANCHORED_KINDS = ("price_level", "log_volume")
+_DAY_NS = 86_400 * 10**9
+
+
+def _same(v):
+    return v
+
+
+def log_volume_input(v):
+    """The values a log-volume channel is standardised on."""
+    return np.log1p(np.clip(v, 0, None))
+
+
+#: what an anchored kind's statistics are taken on (the identity for prices)
+ANCHOR_INPUT = {"log_volume": log_volume_input}
+
+
+def anchor_params(bar_times_ns: np.ndarray, values: np.ndarray, end_idx: np.ndarray, days: int, method: str,
+                  min_bars: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(centres, scales, ok) per row: the robust (or min / range) statistics of ``values`` over the coin's bars of the
+    ``days`` UTC days BEFORE the day of the row's last bar (updated once a day, so neighbouring rows share them, and
+    nothing of the row's own day is used). ``ok`` is False where fewer than ``min_bars`` finite bars are available."""
+    bar_day = np.asarray(bar_times_ns, dtype=np.int64) // _DAY_NS
+    row_day = bar_day[end_idx]
+    v = np.asarray(values, dtype="float64")
+    centres, scales = np.zeros(len(end_idx)), np.ones(len(end_idx))
+    ok = np.zeros(len(end_idx), dtype=bool)
+    for d in np.unique(row_day):
+        lo, hi = np.searchsorted(bar_day, d - days, "left"), np.searchsorted(bar_day, d, "left")
+        hist = v[lo:hi]
+        hist = hist[np.isfinite(hist)]
+        if len(hist) < min_bars:
+            continue
+        rows = row_day == d
+        centres[rows], scales[rows] = calc_scale_params(hist, method)
+        ok[rows] = True
+    return centres, scales, ok
+
+
+def standardize_params(sub: np.ndarray, method: str, eps: float) -> tuple[np.ndarray, np.ndarray]:
+    """(centre, scale) over axis 1 (kept) of the per-window standardisation: min / (range + eps) or median / IQR."""
     if method == "minmax":
         lo, hi = sub.min(axis=1, keepdims=True), sub.max(axis=1, keepdims=True)
-        return (sub - lo) / (hi - lo + eps)
+        return lo, hi - lo + eps
     q25, q50, q75 = np.percentile(sub, [25, 50, 75], axis=1, keepdims=True)
-    return (sub - q50) / np.maximum(q75 - q25, 1e-8)
+    return q50, np.maximum(q75 - q25, 1e-8)
+
+
+def _standardize(sub: np.ndarray, method: str, eps: float) -> np.ndarray:
+    c, s = standardize_params(sub, method, eps)
+    return (sub - c) / s
 
 
 def _sign_robust(sub: np.ndarray, eps: float) -> np.ndarray:
@@ -176,16 +223,18 @@ def _kind_transform(kind: str, sub: np.ndarray, c: np.ndarray, s: np.ndarray, me
         "sign_robust": lambda: _sign_robust(sub, eps),
         "binary_flag": lambda: sub * 2.0 - 1.0,
         "funding_rate": lambda: sub * 1000.0,
-        "log_volume": lambda: _standardize(np.log1p(np.clip(sub, 0, None)), method, eps),
+        "log_volume": lambda: _standardize(log_volume_input(sub), method, eps),
         "log_centered": lambda: sub - np.median(sub, axis=1, keepdims=True),
     }
     return simple.get(kind, lambda: _standardize(sub, method, eps))()
 
 
 def process_windows(windows: np.ndarray, columns: list[str], centers: np.ndarray, scales: np.ndarray,
-                    s: ScalingSettings) -> np.ndarray:
+                    s: ScalingSettings, anchors: dict | None = None) -> np.ndarray:
     """Raw windows (N, T, F) -> normalised float32 inputs; constant columns (except flags) become 0, values are
-    clipped to +-clip_abs (percent-change prices to +-price_pct_clip)."""
+    clipped to +-clip_abs (percent-change prices to +-price_pct_clip). ``anchors`` ({kind: (centres, scales)}, (N,)
+    each; ``ScalingSettings.anchor_days``): a "price_level" column is (x - c) / s and a "log_volume" one
+    (log1p(x) - c) / s with these per-row statistics instead of the window's own."""
     raw = windows
     x = np.asarray(windows, dtype="float32")
     n, _, n_cols = x.shape
@@ -205,6 +254,9 @@ def process_windows(windows: np.ndarray, columns: list[str], centers: np.ndarray
     for kind, idx in by_kind.items():
         if kind == "price_level" and pct_mode:
             x[:, :, idx] = _pct_change_columns(np.asarray(raw)[:, :, idx], axis=1)
+        elif anchors is not None and kind in anchors:
+            ac, asc = (np.asarray(a, dtype="float32").reshape(n, 1, 1) for a in anchors[kind])
+            x[:, :, idx] = (ANCHOR_INPUT.get(kind, _same)(x[:, :, idx]) - ac) / asc
         else:
             x[:, :, idx] = _kind_transform(kind, x[:, :, idx], c, sc, s.scaler_type, s.eps)
     x[np.broadcast_to(degenerate[:, None, :], x.shape)] = 0.0

@@ -15,6 +15,7 @@ L2 kernel regularisation: torch has no per-layer kernel_regularizer, so the mode
 total and raw loss, as the TF trainer adds ``model.losses``.
 """
 
+import contextlib
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -24,6 +25,8 @@ import torch
 from nig_timenet_torch.core.config import from_dict
 from nig_timenet_torch.core.seeds import epoch_seed, seed_everything
 from nig_timenet_torch.trainer import checkpoint, fit_state
+from nig_timenet_torch.trainer.branch_audit import branch_audit
+from nig_timenet_torch.trainer.clipping import BranchClipper
 from nig_timenet_torch.trainer.cross_section_loss import CROSS_SECTION_LOSSES, cross_section_loss
 from nig_timenet_torch.trainer.day_weights import DayWeightSettings, make_day_weighter
 from nig_timenet_torch.trainer.direction_balance import direction_balance_loss
@@ -31,6 +34,7 @@ from nig_timenet_torch.trainer.groups import BATCH_ORDERS, group_batches, group_
 from nig_timenet_torch.trainer.identity import RunIdentity
 from nig_timenet_torch.trainer.log_groups import GroupedLogs, tensor_logs
 from nig_timenet_torch.trainer.loss_balance import make_balancer
+from nig_timenet_torch.trainer.objectives import TermContext, objective_loss, resolve_objectives
 from nig_timenet_torch.trainer.schedules import (
     LrSettings,
     ParamSchedule,
@@ -46,7 +50,7 @@ from nig_timenet_torch.trainer.selection_metric import (
     compute_selection_metric,
 )
 from nig_timenet_torch.trainer.switches import INITS, EmaWeights, apply_init
-from nig_timenet_torch.trainer.targets import resolve_loss, resolve_targets, validate_trainer_config
+from nig_timenet_torch.trainer.targets import LOSS_DEFAULTS, resolve_loss, resolve_targets, validate_trainer_config
 from nig_timenet_torch.trainer.task_weighting import UncertaintyWeightedLoss
 from nig_timenet_torch.trainer.tasks import TASK_REGISTRY
 from nig_timenet_torch.trainer.trace import epoch_trace, epoch_trace_mean
@@ -244,7 +248,67 @@ class Trainer:
         if self.direction_balance < 0 or unknown or (self.direction_balance > 0 and not self.balance_targets):
             raise ValueError(f"loss 'direction_balance' must be >= 0 and name targets of the config "
                              f"('direction_balance_targets'; unknown: {unknown})")
+        #: branched training (owner 2026-12-06, trainer.objectives): one loss per branch; None = per-target losses
+        self.objectives = None
+        #: the branch audit of the last ``fit`` (trainer.branch_audit), None before / without objectives
+        self.audit_report = None
+        self.ema = None
+        if "objectives" in config:
+            self._init_objectives(config["objectives"], loss_cfg)
         self.optimizer = self._attach_optimizer(optimizer)
+
+    def _init_objectives(self, cfg: dict, loss_cfg: dict) -> None:
+        """Resolve the objectives against the model; the per-target switches that mix losses are refused with them
+        (Kendall, a loss balancer, the D-032 terms: a rank term is an objective term instead)."""
+        mixed = [k for k, bad in (("use_uncertainty_weighting", bool(loss_cfg["use_uncertainty_weighting"])),
+                                  ("balance", loss_cfg["balance"] != LOSS_DEFAULTS["balance"]),
+                                  ("cross_section", loss_cfg["cross_section"] != LOSS_DEFAULTS["cross_section"]),
+                                  ("direction_balance", float(loss_cfg["direction_balance"]) != 0.0)) if bad]
+        if mixed:
+            raise ValueError(f"branched training (trainer config 'objectives') refuses the loss switches {mixed}: "
+                             "they mix the losses of different branches")
+        self.objectives = resolve_objectives(cfg, self.model, self.targets_cfg)
+
+    def _branch_clipper(self) -> BranchClipper:
+        """The one-pass per-branch clipper, built once per objectives list."""
+        cached = getattr(self, "_clipper", None)
+        if cached is None or cached[0] is not self.objectives:
+            self._clipper = (self.objectives, BranchClipper(self._branch_params()))
+        return self._clipper[1]
+
+    def _branch_params(self) -> list[list[torch.nn.Parameter]]:
+        groups = self.model.param_groups()
+        return [[p for g in o.branch for p in groups[g]] for o in self.objectives]
+
+    def _branched_losses(self, y, sample_weight, outputs, groups):
+        """(total, raw, per-objective losses, stats): the sum of the objectives plus the model's extra losses."""
+        if sample_weight is not None and isinstance(sample_weight, Mapping):
+            raise NotImplementedError("branched training takes one sample-weight tensor, not a per-target mapping")
+        ctx = TermContext(self.targets_cfg, self.scheduled_vars, groups, sample_weight)
+        per, stats = {}, {}
+        for o in self.objectives:
+            loss, st = objective_loss(o, outputs, y, ctx)
+            per[o.name] = loss
+            stats.update({f"{o.name}_{k}": v for k, v in st.items()})
+        total = torch.stack(list(per.values())).sum()
+        extra_fn = getattr(self.model, "extra_losses", None)
+        extra = list(extra_fn().values()) if extra_fn is not None else []
+        if extra:
+            total = total + torch.stack([e.to(torch.float32) for e in extra]).sum()
+        return total, total, per, stats
+
+    def _audit(self, x, y, batch_size: int) -> dict:
+        """The branch audit (trainer.branch_audit) on the first ``batch_size`` training rows (whole timestamps in a
+        cross-section run)."""
+        dev = self.device
+        if self.group_channel:
+            ix = group_batches(row_groups(x), batch_size, shuffle=False)[0]
+        else:
+            ix = torch.arange(min(batch_size, len(x)))
+        xb, yb = x[ix].to(dev), {k: v[ix].to(dev) for k, v in y.items()}
+        gid = row_groups(xb) if self.group_channel else (None if self.row_times is None else self.row_times[ix].to(dev))
+        return branch_audit(self.model, self.objectives, xb, yb, TermContext(self.targets_cfg, self.scheduled_vars,
+                                                                             gid))
 
     def _attach_optimizer(self, optimizer):
         if optimizer is None or isinstance(optimizer, torch.optim.Optimizer):
@@ -276,6 +340,10 @@ class Trainer:
         a time-block batch); else they are read from the group channel of ``x``.
         ``plain``: the NIG / class losses only, without the D-032 terms
         (the per-head gradient trace, whose rows are not whole timestamps)."""
+        if self.objectives is not None:
+            outputs = self.model(x) if outputs is None else outputs
+            gid = groups if groups is not None else (row_groups(x) if self.group_channel and x is not None else None)
+            return self._branched_losses(y, sample_weight, outputs, gid)
         cross = CROSS_SECTION_LOSSES[self.cross_section] is not None
         if plain or (not cross and not self.direction_balance):
             return self._base_losses(x, y, sample_weight, training, outputs)
@@ -317,11 +385,14 @@ class Trainer:
             raise RuntimeError("Trainer has no optimizer")
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
-        total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
-                                                                 groups=groups)
+        with self._autocast():
+            total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
+                                                                     groups=groups)
         self.balancer.update(per_target, self._shared)
         total.backward()
-        if grad_clip_norm is not None:
+        if grad_clip_norm is not None and self.objectives is not None:   # each branch clipped on its own norm
+            self._branch_clipper()(grad_clip_norm)
+        elif grad_clip_norm is not None:
             torch.nn.utils.clip_grad_norm_(list(self.parameters()), grad_clip_norm)
         self.optimizer.step()
         if as_tensors:
@@ -347,12 +418,13 @@ class Trainer:
         rows do not interact), only the loss reads the groups."""
         self.model.eval()
         dev = self.device
-        gid = row_groups(x) if self.group_channel else groups
-        if self.group_channel:  # whole timestamps per chunk (rows are time-major: workflow cross_section)
-            parts = [self.model(x[c].to(dev)) for c in group_chunks(gid, batch_size)]
-        else:
-            parts = [self.model(xb.to(dev)) for xb in x.split(batch_size)]
-        outputs = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
+        gid = row_groups(x).cpu() if self.group_channel else groups   # chunk borders are found on the CPU
+        with self._autocast():
+            if self.group_channel:  # whole timestamps per chunk (rows are time-major: workflow cross_section)
+                parts = [self.model(x[c].to(dev)) for c in group_chunks(gid, batch_size)]
+            else:
+                parts = [self.model(xb.to(dev)) for xb in x.split(batch_size)]
+        outputs = {k: torch.cat([p[k].float() for p in parts]) for k in parts[0]}
         y = {k: v.to(dev) for k, v in y.items()}
         total, raw, per_target, stats = self.compute_losses(None, y, outputs=outputs,
                                                                groups=None if gid is None else gid.to(dev))
@@ -360,6 +432,15 @@ class Trainer:
         labels = y if gid is None else {**y, GROUP_KEY: gid}  # a rank metric reads the timestamps
         logs["selection_metric"] = compute_selection_metric(self.selection_metric, outputs, labels, logs)
         return logs
+
+    #: speed (owner 2026-12-07): the autocast dtype of the forward and the losses (None = full fp32); bf16 on an
+    #: Ampere / Ada GPU (L4). The parameters, the optimizer and the gradients stay fp32.
+    amp_dtype: torch.dtype | None = None
+
+    def _autocast(self):
+        if self.amp_dtype is None:
+            return contextlib.nullcontext()
+        return torch.autocast(device_type=self.device.type, dtype=self.amp_dtype)
 
     @property
     def device(self) -> torch.device:
@@ -501,12 +582,18 @@ class Trainer:
         of every training row, required by (and only by) a grouping ``batch_by`` (``_batch_groups``); ``day_groups``:
         the UTC day of every training row, required by (and only by) ``settings.day_weights``."""
         groups = self._check_fit(settings, run_dir, identity, x_train, batch_groups)
+        if self.row_times is None and self.day_weighter is None and batch_monitor is None:   # their ids stay on the CPU
+            x_train, y_train, x_val, y_val = _on_device_if_it_fits(self.device, x_train, y_train, x_val, y_val)
         self.day_weighter = make_day_weighter(settings.day_weights, day_groups, len(x_train), grouped_batches=(
             groups is not None or self.group_channel or BATCH_ORDERS.entry(settings.batch_order).meta["needs_times"]))
         seed_everything(settings.seed)
         tracker = BestTracker(settings.early_stop, SELECTION_METRICS.entry(self.selection_metric).meta[
             "higher_is_better"])
         ema, history, best_weights = self._start_or_resume(settings, run_dir, identity, resume, tracker)
+        self.ema = ema       # read-only for an on_epoch probe (the EMA copy it should evaluate); None without EMA
+        if self.objectives is not None:      # refuse a run whose losses leak out of their branches (owner rule)
+            self.audit_report = self._audit(x_train, y_train, settings.batch_size)
+            fit_state.save_branch_audit(run_dir, self.audit_report)
         longest = 0.0
         if batch_monitor is not None:
             batch_monitor.start(self)
@@ -561,3 +648,17 @@ class Trainer:
         if settings.trace:
             row.update(self._trace(x_train, y_train, settings.batch_size, trace_batches))
         return row
+
+
+def _on_device_if_it_fits(dev: torch.device, x_train, y_train: dict, x_val, y_val: dict):
+    """Speed only: the fit's train and validation tensors are moved to a CUDA device once when they take less than a
+    third of its free memory, so batches are gathered there instead of copied every step (B-019 keeps big data on
+    the CPU: that case is unchanged). The caller's tensors are not touched; the values are the same."""
+    if dev.type != "cuda":
+        return x_train, y_train, x_val, y_val
+    tensors = [x_train, x_val, *y_train.values(), *y_val.values()]
+    need = sum(t.numel() * t.element_size() for t in tensors if isinstance(t, torch.Tensor))
+    if need > torch.cuda.mem_get_info(dev)[0] / 3:
+        return x_train, y_train, x_val, y_val
+    move = lambda d: {k: v.to(dev, non_blocking=True) for k, v in d.items()}  # noqa: E731
+    return x_train.to(dev), move(y_train), x_val.to(dev), move(y_val)

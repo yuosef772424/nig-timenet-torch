@@ -137,3 +137,17 @@ def test_ema_warm_up_follows_the_trained_weights_early():
     for _ in range(300):
         ema.update(m)
     assert float(ema.weights()["weight"]) > 0.999 and ema.current_decay() < 0.999
+
+
+def test_ema_load_puts_the_shadow_on_the_live_models_device_and_dtype():
+    """Round 6 (2026-12-07): a checkpoint is loaded on the CPU; the shadow must follow the model (cuda there), or the
+    first update after a resume mixes devices. The dtype stands in for the device on a CPU-only machine."""
+    model = torch.nn.Linear(3, 2)
+    ema = switches.EmaWeights(model, 0.9)
+    saved = {"updates": 7, "shadow": {k: v.to(torch.float64) for k, v in ema.state_dict()["shadow"].items()}}
+    fresh = switches.EmaWeights(model, 0.9)
+    fresh.load_state_dict(saved)
+    assert fresh.updates == 7
+    assert all(v.dtype == torch.float32 and v.device == p.device
+               for (k, v), p in zip(fresh.shadow.items(), model.state_dict().values(), strict=True))
+    fresh.update(model)                     # no device / dtype mix

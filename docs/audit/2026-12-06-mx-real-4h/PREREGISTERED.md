@@ -1,0 +1,722 @@
+# Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06)
+
+Written BEFORE any number of these jobs is read (`docs/PHILOSOPHY.md` section 2, step 1). Exploratory (rule C5).
+Owner message 2026-12-06: "run the experiment" (the bridge to a Colab T4 was given). Smoke `modular-rolling-smoke-002`
+passed (2 folds, finite outputs); gates `modular-gates-001` ran before the arms (their report is read with the arms).
+
+## The question
+Does the modular model with the panel recipe read the real 4 h panel at least as well as the reference panel model,
+and does a stage the owner asked for (the trunk's difficulty objective, routed experts with the market router) add
+to it? E5 says (`docs/results/mx7-e5-001.md`): the recipe reads a stable signal; the experts did not help on a
+regime-flipped one (H9: experts are side arms).
+
+## Arms (one commit, artifact `preprocessing_output_1` (4 h), input fingerprint b1b981d1...)
+| arm | architecture | presets / overrides |
+|---|---|---|
+| R0 (reference) | nig_timenet_v2 | `encoder gru`, `cross_input relative` (= `panel-rolling-ref-003`) |
+| R1 | modular | `relative`, `gru` (uncertainty and confidence towers detached: the default) |
+| R2 | modular | `relative`, `gru`, `difficulty` |
+| R3 | modular | `relative`, `gru`, `moe4`, `market` |
+
+All: entry `rolling`, expanding, train 1095 D, test 180 D, step 180 D, embargo 2 D, 7 folds, seeds 0 and 1,
+`split.cross_section` with the 100 longest-listed coins, at most 100000 rows per split (the T4 budget; the reference
+ran 400000 on an L4: R0 is re-run here on the same budget), batch 512, lr 3e-4, 8 epochs, patience 3,
+`cross_section_loss rank_ic`, selection `val_rank_ic_reg`, day metrics on.
+
+## Metrics
+1. Close rank IC by timestamp per fold and seed (`rolling_folds.csv`), and across folds.
+2. T-profit: the pooled test days per seed (`pooled_days_seed_<s>/panel_report.md`), the absolute and the neutral
+   books net of 0.0008 per side, next to every day-metric baseline, day-block CI.
+3. Diagnostics: high / low rank IC, 80 % coverage, share predicted up, router load and entropy per fold (R3),
+   the difficulty head's rank correlation with |error| (R2).
+
+## Accept rules (fixed now)
+- **Not worse than the reference (R1):** close rank IC not below R0's in more than 4 of 7 folds on both seeds and the
+  pooled mean difference within twice the seed spread. Refuted otherwise (the modular model then reads less).
+- **A stage helps (R2, R3 against R1):** close rank IC above R1 in >= 5 of 7 folds on both seeds, and the pooled mean
+  difference larger than twice the seed spread. Kept as a switch either way (off by default, rule B1).
+- **Profit:** an arm's book beats every day-metric baseline on the pooled days with a CI that excludes 0, on both
+  seeds. A failed arm gets the C7 reading before the next arm.
+
+## Amendment (owner 2026-12-06, before any arm started): one fold, two seeds
+The owner asked for one fold with two seeds (time). Every arm runs fold 0 only (`max_folds 1`: train the first 1095
+days, test the next 180), seeds 0 and 1; everything else as above. With one fold the fold-count rules cannot be
+applied; they become, on this fold: **not worse** = R1's close rank IC not below R0's by more than twice R0's seed
+spread; **a stage helps** = R2 / R3 above R1 on both seeds by more than twice R1's seed spread; **profit** as above on
+the fold's test days. One fold is one market period: every outcome is a look (C5), not a result, and the 7-fold
+walk-forward stays the test that decides.
+
+## Round 2 (written after R0-R3 were read, before R4 started)
+R1-R3 read the close mean with a NEGATIVE rank IC on VAL and TEST (both seeds), while R0 is positive and the modular
+high / low rank IC are far above R0's (reading: `docs/results/mx-real-4h-001.md`). Named cause: with
+`heads.ordered_means` (the default) mu_high = mu_close + softplus and mu_low = mu_close - softplus come from one Linear
+on one mean tower, so the large, easy high / low rank-IC terms move mu_close, and the selection metric
+(`val_rank_ic_reg`, the mean over the three targets) cannot see a negative close.
+- **R4** (`modular-rolling-r4-001`): R1 with `heads.ordered_means false`; same fold, seeds, budget.
+- **Confirmed** if the close rank IC on TEST is > 0 on both seeds and above R1's by more than twice R1's seed spread.
+  **Refuted** if it stays <= 0 on both seeds (the cause is elsewhere: the tower, the trunk or the stem).
+- A look (C5), like every arm here.
+
+## Round 3 (written after R4 was read, before R5 / R6 started): branched training (owner 2026-12-06)
+The owner asked for a trainer in which every loss owns its branch and the trunk is not moved by any branch loss
+(plan `docs/plans/2026-12-06-modular-trainer.md`, D-056). Artifact: `preprocessing_output_1` with path labels K = 5
+(`add_path_labels_artifact`, fingerprint 1c0b8137..., 304362 of 304514 rows kept); same fold, seeds 0 / 1, budget
+and recipe as R4 except where named; selection `val_rank_ic_min_reg` for both (H11).
+- **R6** (`modular-rolling-r6-001`, control): R4 (modular `relative`, `gru`, ordered means off, joint training) on
+  the path artifact with the min selection.
+- **R5** (`modular-rolling-r5-001`): modular `relative`, `gru`, `branched` (per-target towers, every tower detached,
+  the trunk trained ONLY by the sample-difficulty objective, decision head); `train.objectives` "branched",
+  `decision_loss` "payoff+path_direction", the rank term (weight 1) inside each mean objective.
+- Readings, all on TEST, per seed:
+  1. close / high / low rank IC (R5 vs R6). Expectation written now: R5 lower, because no target loss shapes the
+     trunk; how much lower is the question.
+  2. The decision head's book: per row argmax of (long, short, flat), day mean of the position's return net of 0.0016
+     round trip, the share of flat rows, against always_long and last_bar_asymmetry on the same days.
+  3. The timidity measures of plan 3.3: sd(mu) / sd(y), the share of rows with abs(mu) above the round-trip cost.
+  4. The branch audit file (every objective inside its branch).
+- **Accept (a look, C5):** R5 "keeps the reading" if its close rank IC is not below R6's by more than twice R6's seed
+  spread; the decision head "trades" if its flat share is below 0.9 and its net day mean is above always_long's on
+  both seeds. Either outcome is read with rule C7 before the next arm.
+
+## Round 4 (written after round 3 was read, before R7-R9 ran): H13 + H14 (owner 2026-12-06: "start H13 and H14 together")
+Same fold, seeds 0 / 1, artifact and budget as round 3; every arm is R5 plus the modular preset `tail4` (each tower
+also reads the last 4 bars of the scaled input, beside the detached h: H14). Only the decision loss differs:
+- **R7:** `payoff` at bar 5 (a 20 h hold, flat 0) + `path_direction` in return units (`scale` 0.0134 = the mean |r1|
+  of the artifact, flat 0).
+- **R8:** R7 with `payoff.relative` true (the bar-5 move minus its timestamp mean: market-neutral).
+- **R9:** R7 without `path_direction`.
+Readings (TEST, per seed):
+1. H14: close / high / low rank IC of R7 against R5 (0.042, 0.10, 0.15) and R6 (0.070, 0.47, 0.52).
+2. H13: the decision book per arm: trades per day, long share, net per trade over the 5-bar hold (round trip 0.0016),
+   hit, win / loss ratio. Compared with always_long over the same hold and with the round-3 tail books (R6 top 1 %
+   |mu|, which flipped sign between seeds).
+- **Accept (a look):**
+  - H14 holds if R7's high and low rank IC are at least 0.35 on both seeds, and its close is not below R5's.
+  - H13 holds for an arm if it trades on 1-30 % of rows and its net per trade is above 0 on BOTH seeds.
+  - The path term helps if R7 beats R9 on net per trade on both seeds.
+  - Relative beats absolute if R8 beats R7 on both seeds.
+
+## Round 5 (written after round 4 was read, before M1 / M2 ran): the coin's surprise, risk-sized, at maker cost
+Owner 2026-12-06: "lower the weight of the targets the model predicts easily"; the costs are maker (0.0002 per side,
+round trip 0.0004). Round 4 showed the decision head buys volatility after a rise, and a top-sigma placebo does
+better (docs/results/mx-real-4h-003.md). Same fold, seeds 0 / 1, 100000 rows, 8 epochs; both arms on P4's trunk
+recipe (transformer d128 x 4, lr 1e-4 cosine, EMA 0.999), branched + `tail4`. The trunk is the same in both arms of
+a seed (only the trunk objective reaches it), so each branch is compared on its own:
+- **M1:** stored labels; decision = R7's (payoff bar 5 + path_direction in return units), maker cost.
+- **M2:** close mean / evidence / confidence trained on `(y - timestamp mean) x w`, w = mean(s) / s, s = exp(the
+  trunk's predicted log difficulty) (`target_options` relative + risk_scaled); decision = payoff alone at bar 5,
+  relative and risk-sized (`risk_scaled`), maker cost.
+Readings (TEST, per seed; every book over the 5-bar hold, net of 0.0004):
+1. Mean branch: rank IC of mu against the raw label and against the relative risk-scaled label, M2 against M1.
+2. A market-neutral book from mu: long the top 10 %, short the bottom 10 % of each timestamp, each position sized
+   w; against the same book from the placebos (predicted sigma, |asym|, the 1-day return, random).
+3. The decision books: trades per day, long share, relative net per trade risk-sized, hit, win / loss; against
+   the placebo books of the same size.
+- **Accept (a look):**
+  - The owner's label idea holds if M2's market-neutral mu book is above 0 net and above every placebo book, on both
+    seeds, and M1's is not.
+  - M2's decision holds if it trades on 1-50 % of rows and its relative risk-sized net per trade is above 0 and
+    above every placebo of the same size, on both seeds.
+  - Expected for M1's decision: again a long volatility bet that does not beat the top-sigma placebo.
+
+## Round 6 (written after round 5 was read, before W1 / W2 ran): does M2's selective decision book hold across folds?
+Round 5 (docs/results/mx-real-4h-004.md): M2's decision head, kept to its top 1-10 % per timestamp by |p_long -
+p_short|, made +0.08 to +0.29 % per trade net of maker cost (relative, risk-sized, 5-bar hold) on TEST and VAL, both
+seeds, and beat random books; on VAL (falling) it beat the top-risk placebo, on TEST (rising) it only matched it.
+That selection was found by looking at TEST, so it is a hypothesis now, fixed here:
+- **The book:** per timestamp, the rows in the top 5 % of |p_long - p_short|, side = sign; each position sized
+  w = mean(s) / s over the fold's TEST rows (s = exp(predicted log difficulty)), clamped [0.2, 5]; 5-bar hold;
+  round trip 0.0004 x w. Relative = the 5-bar move minus its timestamp mean (a hedge with the equal-weight market).
+- **W1:** M2's recipe (`docs/jobs/modular-rolling-w1-001.json`), 7 folds of the expanding walk-forward, seeds 0 / 1.
+- **W2:** W1 with the decision payoff absolute (risk-sized, not market-neutral): the only change. Read with the
+  same book, relative and absolute.
+- **Accept (a look):** W1 holds if, on both seeds, the relative book is above 0 net in at least 5 of 7 folds, its
+  pooled per-day mean is above 0 with a 90 % bootstrap interval over days above 0, and the pooled book is above the
+  top-risk-long and random placebos of the same size. Market-neutral training matters if W1's relative book beats
+  W2's on both seeds; if W2's absolute book holds the W1 rule, the unhedged book is the simpler candidate.
+
+## Round 7 (written while round 6 ran, before J1 / J2 ran): H23, what the trunk learns from
+Rounds 4-5 (docs/results/mx-real-4h-003.md, -004.md): the branched trunk, trained by difficulty alone, gives the
+transformer a close rank IC of 0.047-0.058 against 0.065-0.074 when every loss trains it (P4). The decision head reads
+h; a trunk that also holds the direction signal may give it a better h. Code: `TrainSettings.trunk_joins`
+(trainer.objectives._join_trunk): the named objectives merge into the trunk's, and the audit still checks that no
+other branch reaches the trunk. The joined towers need `trunk_grad` > 0.
+- **J1:** W1 + `trunk_joins` [mean.high, mean.low, mean.close], `towers.mean.trunk_grad` 1: the trunk learns from
+  difficulty + every mean / rank loss; uncertainty, confidence and the decision stay isolated.
+- **J2:** W1 + `trunk_joins` [decision], `towers.decision.trunk_grad` 1000: the trunk learns from difficulty + the
+  payoff. Measured on the CI fixture (`readers/gradscale.py`) (model presets branched + tail4 at their default widths, after one epoch): the payoff's trunk gradient norm is
+  4e-4 against the difficulty's 0.5 and each rank term's 0.4-1.1, so the scale 1000 puts it on the same footing
+  (it scales only the gradient into the trunk; the decision head's own update is unchanged).
+- Each arm differs from W1 in one thing: which loss besides difficulty trains the trunk. 7 folds x seeds 0 / 1, read
+  with round 6's book and rules (`readers/read_r6.py`).
+- **Accept (a look):** an arm is better than W1 if its pooled relative book (round 6's fixed book) is above W1's on
+  both seeds and holds round 6's accept rule. J1 also reports the close rank IC (expected >= 0.06 if the trunk holds
+  the direction signal again). If J1's IC rises but its book does not, the decision head does not use what the
+  ranking puts in h (the head reads h; the cause is in the head or its loss, not the trunk).
+- **Order:** read round 6 first. If W1 fails round 6 on both seeds in more than 2 folds per seed, the failure is read
+  (C7) before J1 / J2 run; J1 / J2 may still run, since they ask a separate question (does the trunk help the head).
+
+## Round 8 and the owner's delegated decisions (written 2026-12-07, before round 6 folds 3-6 and round 7 were read)
+The owner delegated three decisions (2026-12-07). The priority is a profit after cost that is stable across folds and
+seeds, not the hit rate. Each decision is fixed here before the evidence is read.
+
+- **O-9 (trunk isolation), decided by round 7's rule as written.**
+  - If J1 or J2 is better than W1 on both seeds, the rule is relaxed and the better of them becomes the base recipe:
+    `trunk_joins` is allowed and the base job sets it.
+  - The tie-break between J1 and J2 is the higher pooled relative book, the mean of the two seeds.
+  - If neither is better, O-9 stays as it is and W1 is the base.
+- **H24 (O-8, round 8): the close heads on the 20 h relative label.**
+  - The arm is the base recipe + `target_options.close.path_bar` 5. The close mean, rank, evidence and confidence
+    terms train on `path_close[:, 4] x 100` (the 5-bar move in the stored label's unit; `y_close_reg` is
+    `path_close[:, 0] x 100` on this artifact, checked on 200000 rows), relative and risk-scaled as in the base.
+  - It is the only change: the high / low heads keep their 4 h labels, and the selection stays `val_rank_ic_min_reg`
+    (on the stored 4 h labels; a known mismatch, kept so the arm differs in one thing).
+  - 7 folds x seeds 0 / 1, read with round 6's book and rules.
+  - Accept: better than the base if its pooled relative book is above the base's on both seeds and holds round 6's
+    accept rule.
+  - Also reported (not judged): the close rank IC against the relative 5-bar move, against the base's.
+- **H25 (a longer input window): built only if the evidence asks for it.** Today's input is 32 bars of 4 h (5.3 days,
+  18 features). A new artifact is built if both hold:
+  - (a) the base's relative book holds round 6's accept rule, or is above 0 in at least 5 of 7 folds on both seeds
+    (there is an edge to extend);
+  - (b) its margin leans on the longest context it has: within-timestamp Spearman of the margin with ret_1d >= 0.40
+    in at least 5 of 7 folds on both seeds (`read_r6.py`, "margin~ret_1d").
+  - Then the window is 96 bars (16 days: three times today's, enough for a 1-2 week move), with the same features,
+    and the arm is the base recipe on it, the only change. Otherwise H25 is not built, and the reason is written in
+    the round's results note.
+
+## Round 8 as run (written 2026-12-07 after round 6 was read, before round 7 was read and before H24 / H25s ran)
+Two changes to the section above, each with its reason. Neither makes a claim easier to pass: one moves the base to
+the arm that passed, the other replaces a build with a cheaper test that can still order it.
+- **The base recipe is W2, not W1.** The section above named W1 the base, written before round 6 was read. Round 6
+  (`docs/results/mx-real-4h-005.md`): W1 fails round 6's accept rule (seed 0's interval reaches -0.03 %, seed 1's
+  pooled book is -0.03 % a day); W2's relative book holds it on both seeds and is above W1's on both. The owner asked
+  for H24 to differ from the BEST recipe in one thing: that is W2. O-9 is still decided by round 7 against W1, as
+  written (J1 / J2 are W1 copies, so W1 is their control). If a J arm wins, W2 + its join is a later arm.
+- **H24** = `docs/jobs/modular-rolling-h24-001.json`: W2 + `target_options.close.path_bar` 5, the only change. Read
+  and judged as above, with W2 in place of the base.
+- **H25: the 96-bar artifact is not built now; a 16-bar arm (H25s) asks the same question first.** Both conditions
+  above hold (W1 above 0 in 6 / 5 of 7 folds; margin~ret_1d +0.44..+0.64 in all 7 folds of both arms and seeds), but
+  on reading, (b) does not measure what it was written for: ret_1d is the last 6 of the 32 bars, so a margin that
+  leans on it shows the model uses the last day, not that it lacks older context. The 96-bar build is also not a
+  cut: `preprocessing_output_1` was converted from the TF project's data, so a longer window means rebuilding the
+  18 features from raw candles. The cheap test of "does the window length matter":
+  - **H25s** = `docs/jobs/modular-rolling-h25s-001.json`: W2 on the same artifact cut to its last 16 bars (close and
+    volume re-scaled over the 16 bars, exactly as a 16-bar build would; `readers/crop_window.py`), the only change.
+  - **Read:** the older bars carry signal if W2's pooled relative book is above H25s's on both seeds AND H25s fails
+    round 6's accept rule. Then the 96-bar artifact is built (next round). Otherwise (H25s holds the rule or is at
+    or above W2 on a seed) the longer window is not built, and the reason is written in the results note.
+- H24 and H25s run in parallel on one runtime (two processes), 7 folds x seeds 0 / 1, read with `readers/read_r6.py`.
+
+## Round 9 (written 2026-12-07 after round 6 and its concentration / streak readings, before W3 / W2b ran)
+Runs on a third runtime (the owner's account, its own Drive). Its `preprocessing_output_1` has the same fingerprint
+(`b1b981d1...`) as the one rounds 6-8 use, and `art1_path` is built from it the same way, so W3 / W2b are comparable
+with W2.
+- **W3** = `docs/jobs/modular-rolling-w3-001.json`: W2 with the decision payoff unit-sized (`risk_scaled` false), the
+  only change. Why: the unit-size BOOK beat the risk-sized one on both arms and seeds (`mx-real-4h-005.md`), and the
+  sizing w = mean(s) / s lets one low-s coin (TRX) carry or sink a fold.
+  - Read with round 6's book as written (risk-sized, so the book is the same and only the training differs) and with
+    the unit book.
+  - Better than W2 if its pooled relative book is above W2's on both seeds and holds round 6's accept rule.
+  - Also reported (not judged): no5 and the share of the fold P&L from the most traded coin, against W2's.
+- **W2b** = `docs/jobs/modular-rolling-w2b-001.json`: W2 on seeds 2 / 3, the only change.
+  - W2 holds on 4 seeds if seeds 2 and 3 each hold round 6's accept rule. If either fails, W2's pass on seeds 0 / 1
+    is written as seed luck, and the base recipe is judged again on all four seeds pooled.
+- Secondary reading for rounds 7-9 (pre-registered from round 6's streak reading, which found it): the relative book
+  restricted to streak >= 1 (the coin was already picked on the same side at the previous 4 h bar), by
+  `readers/streak_r6.py`. It repeats if, on the new runs, streak >= 1 has a higher relative P&L per trade than streak 0
+  on every arm-seed and its pooled day CI is above 0 on W2b's seeds.
+
+## Round 9 follow-up (written 2026-12-07 after W2b's reading, before `readers/seeds4.py` was run)
+W2b failed round 6's accept rule on both its seeds (seed 2: +0.67 % a day [-0.10, +1.48], 5 / 7 folds; seed 3: +0.25 %
+[-0.54, +1.06], 4 / 7). As written in round 9, W2's pass on seeds 0 / 1 is seed luck, and the base recipe is judged
+again on all four seeds pooled. How, fixed here before any number of it is computed (`readers/seeds4.py`):
+- **avg4 (the judged reading):** the four seed books side by side, a quarter of the capital each (the day P&L is the
+  mean of the four seeds' day P&L, a seed with no trade that day counting 0). W2 holds on four seeds if avg4 holds round
+  6's accept rule: >= 5 / 7 folds above 0, the pooled day CI above 0, above the top-risk placebo (avg4 risk) and the
+  random book.
+- **ens4 (a new candidate, no training):** one book from the mean decision margin of the four seed models on the same
+  (coin, time) rows, and the mean s for the 1 / s size; round 6's book otherwise. Why: the seeds differ much more than
+  the arms do (seed 3 +0.25 against seed 0 +1.19 % a day), so the variance across seeds is the obstacle now, and the
+  mean of several seeds is the usual cure. ens4 is adopted as the book of the base recipe if it holds round 6's accept
+  rule. It is read on the same seeds that showed the problem, so it is confirmed only on new seeds (the next W2 runs,
+  e.g. round 10's W2w seeds 0 / 1 are not enough alone: two seeds make a weak ensemble).
+- Printed, not judged: ens4's absolute, no5, unit and streak >= 1 / new books, and the correlation of the seed margins.
+- The streak rule (round 9's secondary) is judged as written from `streak_r6.py` on W3 and W2b, not from ens4.
+
+## Round 10 (written 2026-12-07 before the wide artifact was built or W2w ran): does the edge survive a wider universe?
+The owner asked to apply the suggestions (2026-12-07). The main obstacle in round 6 is concentration: without its
+fold's 5 most traded coins W2's book is below 0, with about 23 coins a timestamp.
+- **Data:** `readers/wide_4h.json` = the build settings stored in `preprocessing_output_1` (`meta.pkl`
+  `data_settings`), with only the coin list changed: the 23 + the earliest-listed non-sealed coins, 120 in all
+  (`readers/wide_cfg.py`; listing date = the first candle in the owner's 4 h cache). Candles from data.binance.vision,
+  1 h, resampled to 4 h as before. Sealed coins and the time seal are applied by the build as always. Path labels K = 5.
+  - Part of the change, by construction: the cross-asset channels (breadth, MOM_ORTH_NATR) are computed over the wider
+    universe; the coin set is chosen by listing date, not by later performance.
+- **W2w** = `docs/jobs/modular-rolling-w2w-001.json`: W2 on that artifact, the only change (`top_coins` 100 keeps the
+  100 coins with the most train rows of each fold). 7 folds x seeds 0 / 1, read with round 6's book and rules.
+- **Accept (the concentration test):** the edge survives a wider universe if, on both seeds, the relative book holds
+  round 6's accept rule AND `no5` (the book without the fold's 5 most traded coins) is above 0 pooled.
+  - If the relative book holds but no5 does not, the edge is still a few coins' and the wide universe did not cure it.
+  - If the relative book fails, the 23-coin edge does not carry to a wider universe (a selection effect of the 23).
+- Also reported (not judged): the per-trade P&L against W2's (the book now holds about 5 coins a timestamp, W2's
+  1-2), the most-traded coin's share of the fold P&L, and the streak reading (round 9's secondary rule).
+
+## Round 11 (written 2026-12-07 after round 8 was read, before `readers/books_r11.py` was run): book choices, no training
+Round 8's reading found, outside its arms:
+- the decision margin's within-timestamp rank IC against the relative 5-bar move is about 0 (-0.003 .. -0.006 a fold
+  on average);
+- the close mean `mu` has +0.035 .. +0.047, above 0 in 27 of 28 fold-seeds of W2 / H24.
+
+So the head that ranks the cross-section is not the one traded. Round 9 named the cause of W2's seed spread: the top-5 %
+cut on near-equal margins. Two book choices are read on W2's four seeds (0 / 1 from `modular-rolling-w2-001`, 2 / 3 from
+`modular-rolling-w2b-001`), the same outputs, no new training. Fixed here before any number of it is computed:
+- **Common to every book:** round 6's book otherwise: 5-bar hold, relative 5-bar move, size w = clip(mean(s) / s, 0.2,
+  5), maker 0.0004 x w a trade, the day P&L as in `seeds4.py`; judged on **avg4** (the four seed books side by side, a
+  quarter of the capital each).
+- **mu5:** the top 5 % per timestamp by |mu - mean_t(mu)| (the close mean, centred within the timestamp); the side is
+  the sign of the centred mu. The only change from the base book is the score that ranks and signs.
+- **m10 / m20:** the base margin book with the top 10 / 20 % instead of 5 %, each position sized w x 0.05 / Q (the same
+  capital as the 5 % book). The only change is the cut.
+- **mu10:** mu5 with the 10 % cut, sized as m10 (printed, judged only if mu5 and m10 both pass).
+- **Accept:** a book replaces the base book if its avg4 holds round 6's accept rule (>= 5 / 7 folds above 0, the pooled
+  day CI above 0, above its own top-risk placebo and a random book of the same cut and long share) AND its pooled avg4
+  is at or above the base book's (+0.78 % a day, `logs_round9/seeds4.txt`) AND its seed spread is smaller. The seed
+  spread is the standard deviation over the 4 seeds of the pooled day mean.
+  - Two books passing: the higher pooled avg4.
+  - The choice is confirmed on new seeds (round 10's W2w outputs are a different universe, so they are not a
+    confirmation of this one; read them too, printed).
+- Printed, not judged: per seed, per fold; no5 of each book; the long share; mu's rank IC per fold.
+
+## Round 12 (written 2026-12-07 after rounds 8 and 11 were read, before either artifact was built): the 96-bar window
+Round 8 (`docs/results/mx-real-4h-008.md`): W2 is above H25s (16 bars) on both seeds and H25s fails, so as written
+the older bars carry signal and the 96-bar artifact is built.
+- **Data:** `readers/run_round12.sh` builds two artifacts with `readers/w96_cfg.py`.
+  - Both use the 23-coin artifact's own data_settings and round 10's raw 1 h candles; only the 4 h window differs.
+  - **w96** is 96 bars (16 days). **w32** is 32 bars, the same build path, so it is the control.
+  - Round 10's check showed this source rebuilds the 23-coin features to within 1e-3, the cross-asset channels
+    included when the coin set is the same; `check_w32.txt` / `check_w96.txt` show it again.
+  - The close / volume channels are scaled over the window, so w96's differ by construction.
+- **Arms** (W2's job, only `artifact` changed; seeds 0-3, the fast path of the speed plan):
+  - **W32r** on w32. The control: the same model on the rebuilt data. If its avg4 falls outside round 9's W2 avg4
+    interval ([+0.004, +1.54]), the rebuild is not the same data and W96 is judged against W32r only (as below
+    anyway).
+  - **W96** on w96.
+- **Accept:** the longer window is better if all three hold:
+  - W96's avg4 holds round 6's accept rule (>= 5 / 7 folds above 0, the pooled day CI above 0, above the top-risk
+    placebo and the random book);
+  - W96's avg4 is above W32r's;
+  - W96's per-seed pooled book is above W32r's on at least 3 of the 4 seeds.
+  - Then W96 becomes the base recipe. Otherwise the base keeps 32 bars, and the 16-bar loss of round 8 is read as
+    "32 is enough".
+- Printed, not judged: no5, the margin's and mu's rank IC by fold, the long share.
+
+## Round 13 (written 2026-12-07 before any unseen-coin prediction was made): W2's models on coins they never saw
+The owner asked (2026-12-07) to test the trained W2 on coins it has not seen. Round 6-11 found the book concentrated in
+a few coins (no5 < 0 on every seed). This round asks whether what W2 learned is a rule about market behaviour or a fit
+to its 23 coins. No training: `readers/run_round13.sh` (`readers/unseen_coins.py`).
+- **Models:** W2's 7 fold x 4 seed models (seeds 0 / 1 from `modular-rolling-w2-001`, 2 / 3 from `-w2b-001`).
+  - Each is rebuilt on the 23-coin artifact: its scalers are fitted on the fold's train rows, as in training.
+  - Its best-epoch weights are loaded, as W2's own test used them.
+  - **Check (a stop, not a reading):** the restored model re-predicts W2's saved test table to within 1e-3 on every
+    float column, or the round stops.
+- **Data:** round 10's wide artifact (the same 1 h candles and build settings, 119 coins), the fold's own test
+  timestamps.
+  - **old:** the 23 seen coins. This is the control for the wide build, whose cross-asset channels (breadth,
+    MOM_ORTH_NATR, MKT_CORR_60) see 119 coins.
+  - **new:** the 96 coins W2 never saw, as their own cross-section (the relative inputs and the top-5 % book are
+    taken within them).
+- **Reading:** `seeds4.py` (avg4, the judged book; round 6's book unchanged), `read_r6.py` per seed, `conc_r6.py`.
+- **Rules:**
+  - **old is usable as a control** if its avg4 is inside round 9's W2 avg4 interval ([+0.004, +1.54] % a day).
+    Otherwise the wide build itself moves the model, and "new" is reported but not read as a coin test.
+  - **W2's edge transfers to unseen coins** if new's avg4 holds round 6's accept rule: >= 5 / 7 folds above 0, the
+    pooled day CI above 0, above the top-risk placebo (avg4 risk) and the random book (ens4 rand).
+  - If old holds and new fails, the edge is a property of the 23 coins (a selection or memorised effect); the next
+    step is then training on the wide universe (round 10's W2w), not more arms on the 23.
+- Printed, not judged: no5 and the long share on new, the per-trade P&L (new's book holds about 5 coins a timestamp,
+  W2's 1-2), the margin's rank IC by fold.
+
+## Round 10 as run (written 2026-12-07 before any W2w fold was read)
+The first W2w run lost its outputs: its runtime died at about 17:40 UTC, and Drive kept only the writes it had synced
+(3 of 14 fold-seeds). W2w runs again as `docs/jobs/modular-rolling-w2w-002.json`. It is the same data, recipe and
+seeds; only the speed path changes: 2 worker processes, the compiled forward + loss, no battery tables (the readers use
+the test table and the day panel). The round 10 rules are unchanged. The 3 kept folds of the first run are not used.
+
+## Round 14 (written 2026-12-07 before the anchored artifact was built): close / volume scaled by the trailing year
+The owner proposed (2026-12-07) that per-sample scaling may hide patterns: each window is scaled by its own
+statistics, so two neighbouring samples with the same raw values can look different. The fix: scaling parameters from
+a full year, passed on once a day.
+- **What changes:** of the 18 channels, only close (price_level) and volume (log_volume) are scaled by the window
+  itself (`data/scaling.py`); the other 16 are fixed per-bar maps and do not change.
+  - New build option `ScalingSettings.anchor_days` = 365. Both channels take the coin's robust median / IQR over the
+    365 UTC days before the row's own day (the volume on log1p).
+  - The statistics are updated once a day: every row of a day shares them, and nothing of that day is used.
+  - A row with less history than one window keeps its window's statistics.
+  - The labels (and `base_params`) are unchanged.
+- **Data:** `readers/run_round14.sh` rebuilds the 23-coin artifact from round 10's raw candles with this option only
+  (`w96_cfg.py OUT 32 PATH 365`). Path labels K = 5.
+  - Check, `logs_round14/check.txt`: every other channel equals the 23-coin artifact to 1e-3, as round 10's rebuild
+    did. Otherwise stop.
+- **Arm Y365:** W2's job on it, the only change in the data (the fast path: workers, compiled loss; round 10 as run
+  showed it keeps the recipe). 7 folds x seeds 0 / 1, read with `read_r6.py`.
+- **Accept:** Y365 is better than W2 if its pooled relative book is above W2's (round 6: +1.19 / +0.99 % a day) on
+  both seeds AND it holds round 6's accept rule. Because W2's seeds 0 / 1 were its best (round 9), a pass is not
+  adopted until seeds 2 / 3 run and its avg4 is above W2's (+0.78 %).
+  - A fail on both seeds (below W2 on both) means the per-window scaling is not what holds the model back.
+  - In between (above on one seed) is not a pass; it is written as such.
+- Printed, not judged: no5, the streak split, the long share, the margin's rank IC by fold.
+
+## Round 15 (written 2026-12-07 before any side book was computed): long-only, short-only and split books
+The owner asked (2026-12-07) whether separate long and short models would be better. The free question first: does
+each side of W2's decision margin earn on its own? No training: `readers/books_side.py` on W2's four seeds (the same
+rows as round 11).
+- **Books** (round 6's sizing, 5-bar hold, maker 0.0004 x size; the same capital as the base book):
+  - base: top 5 % per timestamp by |margin|, side = its sign (round 6);
+  - long5: the top 5 % by margin, long only (margin > 0);
+  - short5: the bottom 5 % by margin, short only (margin < 0);
+  - split: the top 2.5 % long + the bottom 2.5 % short, each side with its own cut.
+- **Rules** (avg4 = the four seed books side by side):
+  - **The short side has an edge of its own** if short5 holds round 6's rule: >= 5 / 7 folds above 0, the pooled day
+    CI above 0, above its random book (random positions with the same long share). Only then is a short head or model
+    worth an arm.
+  - **long5 replaces base** if it holds round 6's rule and its avg4 is at least base's (+0.78 %).
+  - **split replaces base** under the same condition.
+  - If short5 fails and long5 holds, the recommendation is a long-only book, and no short model.
+- Printed, not judged: the same books on round 13's old / new groups, and the per-seed spread.
+
+## The judged book is split (owner 2026-12-07, written before any Y365 or W2w-002 result)
+Round 15 found split (the top 2.5 % long + the bottom 2.5 % short of the decision margin, each side with its own
+cut; `readers/books_side.py`) better than round 6's book on W2: avg4 +0.95 % [+0.26, +1.67], 6 / 7 folds, seed sd
+0.09. The owner adopted it ("ثبت المقسم"). From here on:
+- **Every arm is judged on split** with round 6's rule (>= 5 / 7 folds above 0, the pooled day CI above 0, above the
+  random book), on the pooled avg of its seeds. The base book is still printed, so the record stays comparable.
+- **Y365 (round 14):** better than W2 if its split book is above W2's split on both seeds 0 / 1 (+1.02 / +0.82 % a day)
+  AND its avg2 split holds the rule. Seeds 2 / 3 before adoption, as written in round 14.
+- **W2w-002 (round 10):** the edge survives the wide universe if its avg2 split holds the rule AND split no5 (the book
+  without the fold's 5 most traded coins) is above 0 pooled. Round 10's other readings are unchanged.
+- Both are read with `books_side.py OUT OUT` (a 2-seed study passes its folder twice).
+
+## Round 15b (written 2026-12-07 before it ran): split under the battery's conditions
+The owner asked why the battery was not used. It ran on W2's four seeds and says "not tradable" on 27 of 28
+fold-seeds, but it reads `mu` (the mean head), ranked over the whole fold, on the coin's own move, at 0.16 % a round
+trip. Our book reads the decision margin within a timestamp, on the move relative to the market, at 0.04 %. Two of
+those differences are risks for split, read here with `books_side.py` (no training):
+- **abs 0.0004:** the coin's own 5-bar move, no market hedge assumed (split holds both sides, so it is partly hedged
+  by construction).
+- **abs 0.0016:** the same at the battery's taker cost.
+- **split is tradable as a book** if `abs 0.0004` holds round 6's rule on avg4. If it holds only on `rel`, the profit
+  needs a market hedge whose cost is not counted, and that hedge must be costed before any money use.
+- **The cost margin:** if `abs 0.0016` also holds, the edge survives taker fills; if not, split needs maker fills,
+  and round 13's fill / miss reading (fills adversely selected on small coins) must be repeated on the 23.
+
+## Round 16 (written 2026-12-07 after Y365 seeds 0 / 1 were read, before Y365b or Y365w ran)
+Y365 passed round 14's rule on split (seeds 0 / 1 +1.29 / +1.16 % a day, above W2's +1.02 / +0.82; avg2 +1.23 %
+[+0.38, +2.07], 7 / 7 folds). Round 14 adopts a pass only after seeds 2 / 3. And round 10's question (does the
+edge survive a wider universe?) is now asked of Y365. W2w-002 was stopped in its first fold (nothing of it was read);
+its job stays as the W2 control, not run now. `readers/run_round16.sh`:
+- **Y365b:** `docs/jobs/modular-rolling-y365b-001.json` = Y365 with seeds 2 / 3.
+  - **Adopt Y365** if the four-seed split book (Y365 seeds 0-3, `books_side.py` rel 0.0004) holds round 6's rule
+    and its avg4 is above W2's split avg4 (+0.95 %).
+- **Y365w:** `docs/jobs/modular-rolling-y365w-001.json` = W2w-002's job (119 coins, top_coins per fold) on the wide
+  artifact rebuilt with `anchor_days` 365 (checked against the wide artifact: only close / volume may differ).
+  - **The edge survives the wide universe** if its avg2 split holds round 6's rule AND split no5 is above 0 pooled
+    (round 10's rule, on the judged book).
+- Printed for both, not judged: split under the battery's conditions (abs 0.0004, abs 0.0016) and the battery itself
+  (`battery_restore.py`).
+
+## Round 17 (written 2026-12-07 before it ran): five merges from the forest, free readings on Y365's tables
+Source: `docs/audit/2026-12-07-forest/FOREST_MAP.md`, section 3 (A-E). No training. Reader:
+`readers/forest_merges.py` on Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1, `-y365b-001` seeds 2 / 3).
+The split book, sizing, cost and pooled-day statistics are those of `books_side.py` (rel, maker 0.0004 unless named).
+avg4 = the four seed books side by side; a "per-trade" number is the mean over trades of side x move (gross) or
+size-weighted net, pooled over seeds and folds.
+- **A. The panel as a second opinion.** The panel run is `panel-rolling-001` (the owner's; GRU, relative inputs,
+  rank_ic, 8 h label); its test frames are concatenated over folds per seed (panel seed = Y365 seed mod 2) and joined
+  to Y365's test rows on (time, coin). Panel score = its `mu` centred within the timestamp, ranked among the joined
+  coins. A split trade *agrees* when the panel ranks the coin in the upper half (long) or lower half (short).
+  - Printed: the share of Y365 rows joined; the mean per-timestamp rank correlation of the panel score and the margin;
+    the panel's own rank IC on the 5-bar relative move of the 23.
+  - **The panel adds** if, pooled over avg4, the agreeing trades' gross per trade is above split's by >= 0.03 %, the
+    disagreeing trades' below split's, and agree > disagree on >= 5 / 7 folds.
+- **B. Breadth timing from our own margin.** breadth_t = the mean decision margin of the 23 coins at timestamp t.
+  Basket move = the equal-weight mean of the coins' 5-bar move (abs) from t.
+  - Printed: the per-fold time-series rank correlation of breadth_t and the basket move, and a timing book: long the
+    basket when breadth_t is above its trailing 30-day median (causal), flat otherwise, 0.0004 per round trip,
+    against always-long on the same timestamps.
+  - **Breadth times the market** if the correlation is > 0 on >= 5 / 7 folds avg4 AND the timing book's pooled day
+    mean minus always-long's has a 90 % CI above 0.
+- **C. A longer hold.** split held 10 and 20 bars (`fwd(j, k)`, relative), each trade's size scaled by 5 / k (the same
+  capital as the 5-bar book), at 0.0004 and 0.0016.
+  - **A longer hold pays** if split at 0.0016 holds round 6's rule (>= 5 / 7 folds, CI > 0) at k = 10 or k = 20.
+  - Printed: the gross per trade at k = 5 / 10 / 20 (the forest says the gross grows with the horizon).
+- **D. An uncertainty filter.** split, keeping a trade only when its `y_close_difficulty` is below the timestamp's
+  median over the 23 coins.
+  - **The filter helps** if its gross per trade is above split's by >= 0.03 % AND its pooled day mean holds round 6's
+    rule.
+- **E. Short exits by range.** split's short side, closed early when the coin's low over the 5-bar path reaches
+  entry x (1 - x * R), x = 0.5 and 1, where R = the coin's trailing 14-bar mean of (fut_high - fut_low) (causal;
+  `fut_low` chained bar by bar). The exit is at that level, else at the 5-bar close; the relative move subtracts the
+  timestamp's mean 5-bar move.
+  - **The short side becomes a source** if short5 with the exit (rel, 0.0004) holds round 6's rule pooled avg4
+    (short5 alone was -0.04 % in round 16).
+- Nothing here changes the adopted model; a pass names a training arm or a book change for the next period, and that
+  arm is pre-registered on its own.
+
+## Round 17b (written 2026-12-07 after round 17 was read, before this ran): the panel as a second book
+Round 17 found the panel's score (`panel-rolling-001`) negatively correlated with Y365's margin and ranking the 23
+coins by itself (IC > 0 on 28 / 28 fold-seeds), while agreement selected the weaker split trades. Here the panel is a
+book of its own, beside split. Reader: `readers/panel_sleeve.py`, Y365 seeds 0-3 with panel seed = seed mod 2.
+- **P:** the panel's own split book on the coins it scores: long the top 2.5 %, short the bottom 2.5 % of its centred
+  mu per timestamp (`books_side.sides(..., "split")` on the panel score), sized, held and costed as split (rel,
+  0.0004, 5 bars).
+- **H:** half of split plus half of P (each at half its capital), the same total capital as split.
+- **P is a book** if it holds round 6's rule on avg4.
+- **H is better than split** if H holds round 6's rule AND its pooled day mean / day sd (the Sharpe of the day
+  series) is above split's by >= 10 %. Printed: the correlation of P's and split's day P&L, per fold and pooled, and
+  P at taker cost.
+
+## Round 18 (written 2026-12-07, for the next GPU period; nothing of it has run): train for the hold that pays
+Round 17: Y365's split book held longer earns more gross per trade (5 / 10 / 20 bars: +0.18 / +0.24 / +0.32 %), but
+at taker cost it fails round 6's rule at every hold (4 / 7 folds at 10 and 20 bars). The model was trained for 5 bars.
+Two arms, each one change from Y365 (seeds 0 / 1, the fast path, run side by side on one GPU,
+`readers/run_round18.sh`):
+- **H10:** `docs/jobs/modular-rolling-y365h10-001.json`: `payoff.bar` 10 on `y365_23_path10`.
+- **H20:** `docs/jobs/modular-rolling-y365h20-001.json`: `payoff.bar` 20 on `y365_23_path20`.
+- Both: embargo 4D (a 20-bar label ends 3.5 days after its timestamp; the test windows are unchanged).
+- The artifacts: rebuilt 2026-12-07 by `readers/prep_y365_23.sh` (305 007 rows, the same check as round 14's).
+Reading: `books_side.py OUT OUT rel COST HOLD` with HOLD = the arm's bar (each trade sized x 5 / HOLD).
+- **An arm is tradable at taker cost** if its avg2 split at 0.0016 holds round 6's rule (>= 5 / 7 folds, CI > 0,
+  above random).
+- **An arm beats Y365 at its own hold** if its avg2 split at 0.0016 is above Y365's at the same hold, on both seeds.
+  Y365's seeds 0 / 1 at 10 and 20 bars are read by the same reader, so the comparison is like for like.
+- Printed:
+  - maker 0.0004;
+  - abs (no hedge) at 0.0016;
+  - no5;
+  - gross per trade;
+  - the battery (`battery_restore.py`; it reads `mu` at 4 h, so it does not judge the hold).
+- If an arm passes, seeds 2 / 3 run before adoption (round 16's practice).
+
+## Round 17c (written 2026-12-07 before it ran): are split's maker fills adversely selected?
+Round 15b's open question 1 (round 13: on unseen small coins the filled maker orders lost and the missed ones earned).
+Reader: `readers/split_fill.py` on Y365's four seeds, the definition of `read_r6.py`:
+- A split trade **fills** if the next 4 h bar trades 5 bp through the entry (long: fut_low <= -0.0005; short:
+  fut_high >= +0.0005). Otherwise it is a **miss**.
+- The move is the same 5-bar relative move from the entry close, at 0.0004.
+- **The maker assumption holds for split** if the filled trades alone hold round 6's rule (avg4: >= 5 / 7 folds,
+  CI > 0).
+- If they do not, split is tradable only with taker entries, i.e. it is judged at 0.0016 (round 17: it fails there
+  at 5 bars).
+- Printed: fill share, the miss book, the filled trades' gross per trade against split's.
+
+## Round 17d (written 2026-12-07 before it ran): more models together, and the opposing tendency as its own book
+Owner 2026-12-07: "two opposing features may both be added: in the end we will have more than one model and more than
+one way to filter and trade". Rounds 17 / 17b: the 23 coins hold continuation in the margin's tails and reversal in
+the panel's body. Reader: `readers/ens_books.py` on Y365's four seeds (no training).
+- **E (the seed ensemble):** the four seeds' decision margins averaged per row (the four models as one), then split.
+  - Holds: 5 / 10 / 20 bars, each trade sized x 5 / hold.
+  - Costs: 0.0004 and 0.0016.
+  - **The ensemble is better** if E at 5 bars, 0.0004, is above the avg4 of the single seeds (+1.23 %) with round 6's
+    rule.
+  - **The ensemble is tradable at taker** if E at 0.0016 holds round 6's rule at any hold.
+- **R (the reversal body):** the panel's centred mu (`panel-rolling-001`, seed 0, on the rows it scores), long the top
+  20 % and short the bottom 20 % per timestamp.
+  - Holds: 5 / 10 / 20 bars, sized x 5 / hold and x 0.025 / 0.20 (the capital of split), at 0.0004.
+  - **The reversal body is a book** if R holds round 6's rule at any hold.
+  - Printed: the day correlation of R with E, and E + R at half capital each.
+- These readings use one fold-pooled CI per line. With six E lines and three R lines, a pass is read with that
+  multiplicity in mind: a pass on one hold alone is a candidate, not an adoption.
+
+## Round 17e (written 2026-12-07 after 17d was read, before this ran): filters from the four models, judged at taker
+17d: the seed ensemble (E) passed its rule (+1.32 % a day against +1.23 %, gross +0.191 % a trade), but no hold holds
+round 6's rule at taker cost. Two filters that keep fewer, stronger trades. Reader: `readers/ens_filters.py`, Y365
+seeds 0-3, no training.
+- **C (consensus):** an E split trade is kept only when >= 3 of the 4 seeds, each on its own margin, put the coin in
+  the same split tail at that timestamp.
+- **K (conviction):** an E split trade is kept only when its |ensemble margin| is above the median |ensemble margin|
+  of E's own trades over the trailing 30 days (causal, the current timestamp excluded).
+- Holds: 5 / 10 / 20 bars, sized x 5 / hold.
+- **A filter makes the book tradable at taker** if it holds round 6's rule at 0.0016 (>= 5 / 7 folds, CI > 0) at any
+  hold. Six lines are judged (two filters x three holds); a single pass is a candidate for seeds 4+ or a fresh period,
+  not an adoption.
+- Printed: the same at 0.0004, the trade count and the gross per trade against E's.
+
+## Round 17f (written 2026-12-07 after 17e was read, before this ran): is the conviction filter real?
+17e: K, the ensemble split book with the conviction filter (|margin| above the trailing 30-day median of the book's
+trades), held round 6's rule at taker cost at 10 bars (+0.568 % [+0.07, +1.05], 6 / 7) and at 20 bars (+0.497 %
+[+0.11, +0.89], 6 / 7), gross +0.47 / +0.68 % a trade. Six lines were judged, so it is a candidate. Reader
+`readers/ens_robust.py` (Y365 seeds 0-3, no training), each at 10 and 20 bars, 0.0016 unless named:
+- **placebo:** E's trades thinned at random to K's count per timestamp-day (50 draws). **K beats chance** if its
+  pooled day mean is above the 95th percentile of the draws at both holds.
+- **no5:** K without the fold's five most traded coins. **K is not a few coins** if no5 > 0 pooled at either hold.
+- **abs:** K on the coin's own move (no hedge), taker. **K needs no hedge** if it holds round 6's rule at either hold.
+- **per seed:** K built from each single seed's margin (its own split and its own trailing median). **K holds per
+  model** if >= 3 of 4 seeds are above 0 pooled at 10 bars.
+- Printed, not judged:
+  - the window 15 / 60 days and the threshold quantile 0.67 (sensitivity);
+  - K's long / short split.
+- **K becomes the judged candidate book** (for round 18 and the next training) if it beats chance, needs no hedge, and
+  holds per model. no5 decides whether the next step is the universe (Y365w) or the book.
+
+## Round 17g (written 2026-12-07 after 17f was read, before this ran): K on models that did not find it
+17f: K beat its placebo at both holds (10 bars: +0.568 % against a p95 of +0.506 %; 20 bars: +0.497 % against
++0.412 %). It held with no hedge (abs +0.96 / +0.73 %, 6 / 7) and per seed (4 / 4 above 0 at 10 bars). no5 is about 0
+(-0.09 / +0.04 %): still a few coins, with TRX in every fold's five. By 17f's rule, **K is the candidate book**. It was
+found on Y365's tables after five readings, so it is confirmed only on models that took no part in finding it.
+`readers/ens_filters.py` unchanged, taker 0.0016:
+- **W2 (round 6's model, the 23 coins without the yearly scale; four seeds, `modular-rolling-w2-001` /
+  `-w2b-001`):** **K holds on W2** if K at 10 or 20 bars holds round 6's rule (>= 5 / 7 folds, CI > 0).
+- **Round 18 (H10 / H20, two seeds each, when they finish):** **K holds on a model trained for the hold** if H10's K
+  at 10 bars, or H20's K at 20 bars, holds round 6's rule. Read with `ens_filters.py OUT OUT` (a two-seed ensemble).
+- Printed: E and C on the same tables, and every other hold.
+
+## Round 17h (written 2026-12-07 after 17g's W2 part was read, before Y365c trained): K on fresh Y365 seeds
+17g on W2: K at taker did not hold round 6's rule (10 bars +0.238 % [-0.21, +0.70] 6 / 7; 20 bars +0.152 % 3 / 7).
+It did raise the gross per trade as on Y365 (10 bars +0.225 → +0.357 %; 20 bars +0.253 → +0.426 %). The filter's
+mechanism transfers; its level above taker cost is not yet shown off the tables it was found on.
+- **Y365c:** `docs/jobs/modular-rolling-y365c-001.json`, Y365 with seeds 4 / 5. It is trained on the CPU runtime
+  (`readers/run_cpu_job.sh y365c-001`: device cpu, no compile) and read with `ens_filters.py OUT OUT` (a two-seed
+  ensemble).
+- **K holds out of sample** if its K at 10 or 20 bars, taker, holds round 6's rule.
+- **K is adopted as the judged book** only if it holds on Y365c AND on at least one of round 18's arms (17g).
+- Printed:
+  - E at maker, against Y365's avg4 split (a reproduction check of the recipe on new seeds);
+  - the six-seed ensemble (Y365 + Y365c), read once both exist.
+
+## Round 17i (written 2026-12-07 23:35 UTC, before it ran): the cost of a book that nets overlapping trades
+Every book so far charges a full round trip on every entry. A coin that stays in the tail for several bars is then
+closed and reopened at every bar on paper, while a real account holds it. `readers/netted.py` rebuilds E and K
+(17e's definitions, unchanged) as a portfolio: the position in a coin at bar t is (5 / k) x the sum of the sized
+entries of the last k bars (k = the hold), the bar P&L is position x the bar's move (relative to the 23-coin mean, and
+abs), and the cost is half a round trip x |change of the position|. Read on Y365 (four seeds) and W2 (four seeds).
+- **Check first:** the netted book's gross P&L (no cost) is within 10 % of the per-trade book's gross; otherwise the
+  reader is wrong and nothing below is read.
+- **Printed:** turnover of the netted book / turnover of the per-trade book, per book and hold.
+- **Netting changes the taker verdict** if a book that fails round 6's rule at taker per trade holds it netted (E at
+  5 / 10 / 20 bars on Y365; K at 10 / 20 on W2). This is a cost-accounting change, not a new signal: it would make
+  netted taker the judged cost for every book from here on (both kept in the tables).
+- K on Y365 netted is printed but is not a test (K was found on those tables).
+- **Amendment (2026-12-07 23:40 UTC, after the first run, before any verdict was read):** the check failed. The
+  first `netted.py` held a constant notional per bar (rebalanced each bar) instead of units: its gross fell short of
+  the per-trade gross by 3-10 % at 5 / 10 bars and 22 % at 20 bars (the winners' growth in a held position is lost).
+  That run is discarded. `netted.py` v2 holds units: each trade enters at its notional and exits at its grown value
+  k bars later, so the gross is the per-trade gross by construction; the netted cost is half a round trip x |net flow
+  per coin and bar| (entries minus exits). The P&L is marked to market bar by bar (the hedge of the relative book
+  marked the same way). Check: the marked gross summed over all days within 3 % of the per-trade gross. The rule
+  above is unchanged, judged on the marked netted line.
+
+## Round 17j (written 2026-12-07 23:45 UTC after 17i was read, before this ran): the account curve of the candidate
+17i (v2): netting cuts the turnover to 0.65 / 0.77 / 0.86 of the per-trade book (5 / 10 / 20 bars) but changes no
+taker verdict (Y365 E5 netted +0.55 % [-0.36, +1.48] 7 / 7; W2 K10 +0.27 % [-0.23, +0.83]). Marked to market, the
+day series of the same P&L is noisier than the per-trade series (which puts a k-bar trade on its entry day): Y365 K20
+rel at taker goes from [+0.11, +0.89] to [-0.07, +0.96] netted. The marked series is the account's real day P&L,
+and its days are autocorrelated (positions held over days), so an iid day bootstrap is too narrow for it.
+`readers/netted.py` saves its day series (third argument); `readers/account.py` reads them:
+- For every line: a moving-block bootstrap 90 % CI (blocks of 10 days, within each fold's series, pooled), the max
+  drawdown of the cumulative sum of day P&L (per fold and pooled), the worst calendar month, and days above 0.
+- **K stays the candidate** only if Y365's K, marked and netted at taker, at 10 or 20 bars (rel or abs), keeps a
+  block-bootstrap CI above 0 and >= 5 / 7 folds. Otherwise the candidate is withdrawn until a model raises the base
+  (round 18, Y365c), and the next judged line is the marked netted one.
+- Printed as reference: E5 maker marked (the adopted book), and W2's lines.
+
+## Round 17k (written 2026-12-07 23:52 UTC after 17j was read, before this ran): drawdown control on capital
+17j: K10 rel at taker, marked and netted, holds (+0.59 % [block +0.12, +1.21], 6 / 7), but at 1x coin-leg exposure its
+max drawdown (40 %) is close to a year of its return (45 %); the adopted E5 maker book has 54 % against 28 %.
+`readers/combo.py` reads 17j's day series (`days_y365.parquet`), divides each by its mean gross exposure (from
+`netted_y365.txt`), and reads, on Y365:
+- **M (mix):** half E5 rel maker + half K10 rel taker (both marked, netted).
+- **V (volatility target), causal:** a book's day P&L times min(2, s* / s30), where s30 is the standard deviation of
+  its own day P&L over the trailing 30 days (shifted one day) and s* the expanding median of s30 up to that day.
+  Applied to E5 maker, K10 taker and M.
+- **Calmar** = (mean day P&L x 365) / max drawdown of the pooled curve.
+- **M holds** if its Calmar is above both parts' and its block CI is above 0 with >= 5 / 7 folds.
+- **V holds** if it raises the Calmar of at least two of its three books and keeps their block CI above 0.
+- Printed: the day correlation of E5 maker and K10 taker; the same lines on W2 (reference, not judged).
+
+## Round 17l (written 2026-12-07 23:55 UTC after 17k was read, before this ran): hold while the model agrees
+17i: the tails persist (netting removes 35 % of the 5-bar turnover), and 17e: the gross per trade grows with the
+hold. Every book so far exits at a fixed time. `readers/dynamic.py` reads, on Y365's four-seed ensemble (17d's E):
+- **D (dynamic exit):** a coin enters on E's split side; one position per coin; it is held while the coin's ensemble
+  margin keeps the entry's sign (**D0**) or while the coin stays in its side's outer 20 % of the timestamp's margin
+  ranks (**D20**), and at most 30 bars; a new signal on the held side keeps the position, on the other side it closes
+  and reverses. **DK0 / DK20:** the same with entries from K (17e) only.
+- The position is sized at entry (17d's difficulty size), held in units, marked bar by bar; the relative book hedges
+  the position's current value against the 23-coin mean each bar; cost = half a round trip x (entry notional + exit
+  value); per capital = divided by the mean gross exposure of the coin legs (as 17k).
+- **A D book holds** if at taker cost its block CI is above 0 with >= 5 / 7 folds and its Calmar per capital is above
+  K10 taker's (1.12, 17k). Four lines are judged; a hold of one is a candidate, confirmed only on Y365c / round 18.
+- Printed: mean hold in bars, trades, gross per trade, maker lines, and V (17k's volatility target) on each.
+
+## Round 17m (written 2026-12-08 00:06 UTC after 17l was read, before this ran): is DK20 robust on Y365?
+17l: DK20 (K's entries, held while the coin stays in its side's outer 20 % of the margin ranks, at most 30 bars)
+holds at taker: +0.163 % a day per capital [block +0.065, +0.276], 7 / 7, Calmar 2.05. Four exits were judged, so
+DK20 is a candidate. `readers/dynamic_robust.py`, Y365's four seeds, relative book, taker 0.0016, per capital (each
+line divided by its own mean exposure):
+- **Per seed:** DK20 built from one seed's margin (its own K). Holds if >= 3 of 4 seeds have day > 0 with >= 5 / 7
+  folds.
+- **Placebo:** E's entries thinned at random to K's count per timestamp-fold (30 draws), the same exit. Holds if
+  DK20's day is above the placebo's p95.
+- **Band and cap:** the keep band at 15 % / 25 %, the cap at 20 / 40 bars. Holds if all four stay above 0 with
+  >= 5 / 7 folds.
+- **DK20 robust** if all three hold. Printed, not judged: no5 (the five most-entered coins of each fold removed from
+  the entries), long only, short only.
+
+## Round 17n (written 2026-12-08 00:09 UTC after 17m was read, before this ran): where DK20's profit sits
+17m: DK20 is robust on Y365 (per seed 4 / 4, above its placebo's max, band and cap stable), but without each fold's
+five most-entered coins it is about 0 (+0.019 %, 3 / 7), and those are mostly the low-volatility coins (TRX, BNB,
+XMR, ETH, BTC) that the difficulty size weights up to 5x. `readers/dynamic_coins.py`, Y365's four-seed ensemble,
+DK20, relative book, taker:
+- **Equal size (w = 1)** against the difficulty size: day per capital, block CI, folds, Calmar, and no5.
+- Per coin: entries, net P&L share of the book, mean difficulty rank (1 = calmest), for both sizes.
+- **The size is the cause** if the equal-size no5 has day > 0 with >= 5 / 7 folds. Otherwise the skill sits in a few
+  coins whatever the size, and only more coins (Y365w) can spread it.
+- Printed: the equal-size DK20 against 17l's rule (block CI > 0, >= 5 / 7, Calmar > 1.12).
+
+## Round 17o (written 2026-12-08 00:17 UTC after 17n was read, before Y365c and round 18 finished): confirming DK20
+17l-17n: DK20 holds on Y365 at taker (+0.163 % a day per capital [block +0.065, +0.276], 7 / 7, Calmar 2.05), is
+robust there (17m), and its profit is spread over about 15 of 23 coins (17n). It was found on Y365's four seeds.
+`readers/read_night.sh` (`dynamic.py` on every seed found) reads:
+- **Y365c (seeds 4 / 5, a two-seed ensemble):** **DK20 is confirmed** if DK20 rel at taker holds 17l's rule there
+  (block CI > 0, >= 5 / 7 folds, Calmar per capital > 1.12).
+- **Round 18 (H10 / H20, two seeds each):** each arm read the same way; **DK20 transfers to a model trained for a
+  longer hold** if it holds the same rule on at least one arm.
+- **DK20 becomes the judged taker book** if it is confirmed on Y365c and transfers to one arm. Then the six-seed
+  ensemble (Y365 + Y365c) is printed as the book to carry.
+- Disclosure: fold 0 of Y365c was read once, as a dry run of the reader on seeds 4 / 5 (DK20 rel taker +0.100 % a day
+  in that fold). Nothing else of Y365c or round 18 has been read.
+- Two seeds are a weaker ensemble than four (17m: single seeds have Calmar 1.02-1.63 against 2.05). If Y365c fails on
+  the Calmar alone, its six-seed ensemble is printed but does not count as the confirmation.
+
+## Round 17p (written 2026-12-08 00:19 UTC, before this ran): two models as one (Y365 + W2, eight seeds)
+The owner (2026-12-07): several models and several ways to filter may be combined. W2 and Y365 differ in one thing (the
+yearly scale of close / volume); W2's DK20 at taker is weaker (+0.099 %, Calmar 0.95) than Y365's (+0.163 %, 2.05).
+`readers/dynamic.py` on the eight seeds together (their margins averaged on Y365's rows), unchanged:
+- **The two-model ensemble helps** if its DK20 rel at taker has a block CI above 0, >= 5 / 7 folds and a Calmar
+  per capital above Y365's DK20 (2.05). Otherwise the weaker model dilutes the stronger, and models are combined only
+  when they are about as good.
+
+## Round 17q (written 2026-12-08 14:14 UTC after 17h / 17o were read, before H10 / H20 were read): DK20 at maker
+17o: DK20 fails at taker on Y365c. At maker its Calmar per capital is above E5 maker's on all three models read:
+3.29 / 1.95 (Y365, found there), 2.01 / 0.90 (W2), 1.62 / 1.14 (Y365c). `read_night.sh` (`dynamic.py`,
+`combo.py`), unchanged, on each of round 18's arms (H10, H20) and later Y365w:
+- **DK20 is the judged maker book** if, on at least two of H10 / H20 / Y365w, its rel maker line has a block CI above 0,
+  >= 5 / 7 folds, and a Calmar per capital above the same model's E5 maker (combo.py's E5 line).
+- Until then, E5 maker stays the adopted book. No taker book is a candidate.
+
+## Round TF-1 (written 2026-12-08 15:19 UTC, before any result was seen): judging the TF project's results
+The owner will run the reference TF project (`crypto-signal-prediction`) and hand over its results. They are judged by
+the yardstick our books meet, fixed now:
+- **Out of sample:** only periods not used to pick anything (quantile, side, score, threshold, coin list). A setting
+  chosen on val is read on test only; a single split counts as one fold.
+- **Cost:** net at maker (0.04 % round trip) and taker (0.16 %), on the turnover actually traded. The TF default
+  (`market_neutral_report`, 0.08 %) is printed but decides nothing.
+- **All coins:** a universe fixed before the test (e.g. top-N by liquidity at its start), not a selection of winners.
+- **Market vs model:** the long-short (market-neutral) line decides; a long-only line counts only with its beta.
+- **Target:** the score is close-referenced (`p_up_close` or a close return). `high_reg` / `low_reg` scores are not
+  counted (their same-type reference is a known spurious correlation in the TF pipeline).
+- **The rule:** the TF recipe beats ours if, at the same cost, its net per day per capital has a bootstrap CI above 0,
+  it wins >= 5 / 7 folds (or the same share of its periods), and its Calmar is above our E5 maker (1.14-1.95) and
+  DK20 maker (1.62-3.29).
+- If it passes at taker, the difference between the two recipes (data, target, model) becomes the next training arm
+  here. If it passes only at maker or only long-only, it is compared but changes no adopted book.

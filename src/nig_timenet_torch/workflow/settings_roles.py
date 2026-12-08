@@ -37,6 +37,8 @@ TRAIN_FIELD_ROLES: dict[str, tuple[str, ...]] = {
     "device": ("resume", "gate-run", "baseline-run", "job-key", "job-set"),
     "trace_representative": ("resume", "gate-run", "baseline-run"),
     "steps_per_execution": ("resume",),
+    "amp": _C,
+    "compile": ("resume",),
     "grad_clip_norm": _C,
     "ema_decay": _C,
     "init": _C,
@@ -63,6 +65,11 @@ TRAIN_FIELD_ROLES: dict[str, tuple[str, ...]] = {
     "aux_variance_weight": ("dormant:model.aux_heads",),
     "lr_schedule": _C,
     "lr_min_ratio": ("dormant:lr_schedule",),
+    "objectives": _C,
+    "decision_loss": ("dormant:objectives",),
+    "decision_options": ("dormant:objectives",),
+    "target_options": ("dormant:objectives",),
+    "trunk_joins": ("dormant:objectives",),
 }
 
 

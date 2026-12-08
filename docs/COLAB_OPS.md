@@ -51,10 +51,15 @@ in ~10 s, and writes `/content/nig_env.sh` (`PYTHONPATH` = the venv + the repo's
 # once per runtime: the config of the job file, pointed at the local artifact copy
 colab_ops exec 'mkdir -p /content/cfg && cd /content/nig-timenet-torch && python -c "
 import json; j = json.load(open(\"docs/jobs/<job>.json\")); c = j[\"config\"]; c[\"artifact\"] = \"/content/art1\"
+c[\"run_dir\"] = \"/content/drive/MyDrive/crypto/nig_timenet_runs/<job>/train\"
 json.dump(c, open(\"/content/cfg/<job>.json\", \"w\"))"'
-colab_ops start '. /content/nig_env.sh && cd /content/nig-timenet-torch && NIG_REPO_DIR=/content/nig-timenet-torch python -u -m nig_timenet_torch.jobs.<entry> --config /content/cfg/<job>.json --out /content/drive/MyDrive/nig_timenet_runs/<job>/out --max-minutes <N>' <job>
+colab_ops start '. /content/nig_env.sh && cd /content/nig-timenet-torch && NIG_REPO_DIR=/content/nig-timenet-torch python -u -m nig_timenet_torch.jobs.<entry> --config /content/cfg/<job>.json --out /content/drive/MyDrive/crypto/nig_timenet_runs/<job>/out --max-minutes <N>' <job>
 colab_ops wait <pid> --limit 400      # or: colab_ops out <pid>
 ```
+Bridge runs write their outputs AND checkpoints (`run_dir`) under the shared project folder
+`MyDrive/crypto/nig_timenet_runs/`, never the account's own `MyDrive/nig_timenet_runs/`. The runtime can come back on
+another Google account, and that account's own Drive does not hold the first one's runs. On 2026-12-06 round 4's
+seed 1 was lost this way. Also keep scratch readers and logs that matter there, not on `/content`.
 
 `--out` on Drive keeps the reports when the runtime is recycled (`run_dir` holds only the checkpoints). The smoke job
 of the entry runs first, on the same commit (rule E5).
@@ -64,6 +69,10 @@ of the entry runs first, on the same commit (rule E5).
 - A recycled runtime is an empty machine with a NEW tunnel URL: everything under `/content` that is not Drive is gone
   (2026-11-16: the look outputs under `/content/look` and the job `--out` folders under `/content/out_*` were lost;
   only the `run_dir` checkpoints on Drive survived). Write `--out` and look outputs to Drive.
+- A runtime that dies loses every Drive write it had not synced yet, even ones its own `ls` showed (2026-12-07: a
+  W2w run kept 3 of 14 fold-seeds, a 3 GB artifact copy lost `X_4h.npy`, logs went back two hours). Check a large
+  copy on Drive from ANOTHER runtime (or after a remount) before relying on it, and keep the inputs to rebuild it
+  (the raw tar) there.
 - Never move the artifact through the bridge (about 80 kB/s): copy it inside Colab (`setup`, ~40 s); build slices
   (`nig-envs e3p`, E4) on Colab.
 - Do not update the checkout a running job imports from: use a second checkout for other work

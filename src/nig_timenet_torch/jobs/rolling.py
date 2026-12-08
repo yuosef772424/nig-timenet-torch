@@ -48,8 +48,12 @@ class RollingConfig:
     day_metrics: bool = False          # D-032: every fold also writes the day metrics; the study pools their days
     architecture: str = "nig_timenet_v2"   # model.architectures.ARCHITECTURES ("snapshot_panel": owner 2026-11-18)
     input_timeframes: list = field(default_factory=list)   # [] = the artifact's one frame; ["4h", "1h"] side by side
+    battery: bool = True               # False: no battery tables / report per fold (day metrics, test report stay)
+    workers: int = 1                   # speed: fold x seeds as this many processes on one GPU (rolling.fold_ids)
 
     def __post_init__(self):
+        if self.workers < 1:
+            raise ValueError(f"RollingConfig.workers must be >= 1, got {self.workers}")
         if self.device not in DEVICES:
             raise ValueError(f"RollingConfig.device must be one of {DEVICES}, got {self.device!r}")
         run_settings(self)                              # the sections check their own values
@@ -67,7 +71,7 @@ def run_settings(cfg: RollingConfig, code_sha: str = "") -> RunSettings:
                          max_rows=cfg.max_rows, batch_size=cfg.batch_size, lr=cfg.lr,
                          model_overrides=cfg.model_overrides, train=cfg.train, split=cfg.split, code_sha=code_sha,
                          architecture=cfg.architecture, input_timeframes=tuple(cfg.input_timeframes))
-    return updated(s, {"evaluation.battery.day_metrics": cfg.day_metrics})
+    return updated(s, {"evaluation.battery.day_metrics": cfg.day_metrics, "evaluation.battery.enabled": cfg.battery})
 
 
 def rolling_settings(cfg: RollingConfig) -> RollingSettings:
@@ -78,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     started, t_mono = time.time(), time.monotonic()
     config, out, max_minutes, _rest = contract.entry_args(argv)
     cfg = from_dict(RollingConfig, config)
+    if cfg.workers > 1:
+        return launch_workers(config, out, max_minutes, cfg)
     contract.write_device_json(out, cfg.device)
     summary = rolling_run.run_rolling(run_settings(cfg, contract.code_sha()), rolling_settings(cfg), out,
                                       ckpt_root=cfg.run_dir, deadline=contract.deadline(max_minutes, t_mono))
@@ -95,6 +101,63 @@ def main(argv: list[str] | None = None) -> int:
     contract.write_manifest(out, config, input_fingerprint=summary["data_fingerprint"], started=started)
     print(f"rolling OK: {summary['n_folds']} folds")
     return 0
+
+
+def worker_shares(folds: list[int], seeds: list[int], workers: int) -> list[tuple[list[int], list[int]]]:
+    """(fold ids, seeds) of every worker: each seed gets workers // len(seeds) workers (at least one), and a seed's
+    folds are dealt round robin so that every worker holds early (small) and late (large) training windows."""
+    per_seed = max(1, workers // len(seeds))
+    shares = []
+    for seed in seeds:
+        for k in range(per_seed):
+            part = folds[k::per_seed]
+            if part:
+                shares.append((part, [seed]))
+    return shares
+
+
+def launch_workers(config: dict, out, max_minutes: int, cfg: RollingConfig) -> int:
+    """Speed (owner 2026-12-07): the study as ``cfg.workers`` processes of this entry on the same GPU, each with a
+    share of the fold x seeds (``rolling.fold_ids`` / ``seeds``) and ``workers`` 1; the process that completes the set
+    writes the summary, the pooled days and the manifest (as two processes sharing a study always did). Their logs
+    are ``out/workers/part_<i>.log``. Returns the largest exit code."""
+    import json
+    import subprocess
+    from pathlib import Path
+
+    from nig_timenet_torch.workflow import run_common
+    from nig_timenet_torch.workflow.rolling import rolling_folds
+
+    rolling = rolling_settings(cfg)
+    if rolling.fold_ids is not None:
+        raise ValueError("RollingConfig.workers splits the folds itself: leave rolling.fold_ids unset")
+    if rolling.retrain_every_k != 1:
+        raise ValueError("RollingConfig.workers needs rolling.retrain_every_k == 1 (a reused model comes from an "
+                         "earlier fold of the same process)")
+    art = run_common.load_data(run_settings(cfg))
+    folds = [f.index for f in rolling_folds(art.dataset, rolling)]
+    del art
+    shares = worker_shares(folds, list(rolling.seeds), cfg.workers)
+    wdir = Path(out) / "workers"
+    wdir.mkdir(parents=True, exist_ok=True)
+    procs = []
+    for i, (fold_ids, seeds) in enumerate(shares):
+        part = {**config, "workers": 1, "rolling": {**config["rolling"], "fold_ids": fold_ids, "seeds": seeds}}
+        path = wdir / f"part_{i}.json"
+        path.write_text(json.dumps(part, indent=1), encoding="utf-8")
+        log = open(wdir / f"part_{i}.log", "w", encoding="utf-8")       # noqa: SIM115 (closed after wait)
+        cmd = [sys.executable, "-u", "-m", "nig_timenet_torch.jobs.rolling", "--config", str(path), "--out",
+               str(out), "--max-minutes", str(max_minutes)]
+        procs.append((subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))
+        print(f"rolling worker {i}: folds {fold_ids} seeds {seeds}", flush=True)
+    codes = []
+    for p, log in procs:
+        codes.append(p.wait())
+        log.close()
+    print(f"rolling workers done: exit codes {codes}", flush=True)
+    if not (Path(out) / "rolling_summary.json").is_file() and not any(codes):
+        print("rolling workers: no summary written (a deadline cut a part?): run the job again", flush=True)
+    return max(codes)
 
 
 if __name__ == "__main__":

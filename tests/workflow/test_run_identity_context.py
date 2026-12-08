@@ -28,14 +28,16 @@ from nig_timenet_torch.workflow.settings import RunSettings, SplitSettings, Trai
 #: fields that do not change what a run learns, so a resume may change them
 NOT_IN_IDENTITY = {"epochs": "a resumed run may get more epochs", "device": "where it runs, not what it learns",
                    "trace_representative": "log only (D-019)",
-                   "steps_per_execution": "speed only: the same updates in the same order"}
+                   "steps_per_execution": "speed only: the same updates in the same order",
+                   "compile": "speed only: the same model, compiled kernels"}
 
 #: field -> (non-default value, settings both arms share so the field is read)
 TRAIN_CASES = {
     "epochs": (7, {}), "batch_size": (128, {}), "seed": (1, {}), "lr": (2e-3, {}), "weight_decay": (2e-4, {}),
     "label_smoothing": (0.05, {}), "selection_metric": ("val_rank_ic_reg", {}),
     "early_stop": (EarlyStopSettings(patience=3), {}), "device": ("cpu", {}), "trace_representative": (True, {}),
-    "steps_per_execution": (2, {}), "grad_clip_norm": (1.0, {}), "ema_decay": (0.99, {}), "init": ("keras", {}),
+    "steps_per_execution": (2, {}), "amp": ("bf16", {}), "compile": ("default", {}),
+    "grad_clip_norm": (1.0, {}), "ema_decay": (0.99, {}), "init": ("keras", {}),
     "weight_decay_groups": ("exclude_norm_bias", {}), "uncertainty_weighting": (False, {}),
     "class_loss_weight": (0.5, {}), "lambda_reg_end": (0.1, {}), "lambda_calib_end": (0.2, {}),
     "beta_nll": (0.5, {}), "beta_nll_normalize": (True, {}),
@@ -48,6 +50,10 @@ TRAIN_CASES = {
     "time_block_bars": (2, {}), "day_weights": (DayWeightSettings(), {}), "aux_loss_weight": (0.5, {}),
     "aux_quantile": (0.8, {}), "aux_variance_weight": (1.0, {}), "lr_schedule": ("cosine", {}),
     "lr_min_ratio": (0.2, {"lr_schedule": "cosine"}),
+    "objectives": ("branched", {}), "decision_loss": ("path_direction", {"objectives": "branched"}),
+    "decision_options": ({"payoff": {"bar": 5}}, {"objectives": "branched"}),
+    "target_options": ({"close": {"relative": True}}, {"objectives": "branched"}),
+    "trunk_joins": (("mean.close",), {"objectives": "branched"}),
 }
 
 SPLIT_CASES = {"train_end": {"train_end": "2024-01-01", "val_end": "2024-06-01"},
@@ -94,7 +100,19 @@ def test_every_train_and_split_field_is_classified():
     assert set(run_common.IDENTITY_SELECTION["split"]) == set(SPLIT_CASES)
 
 
-@pytest.mark.parametrize("name", sorted(TRAIN_CASES))
+#: fields whose non-default value needs a branched model (modular preset "branched"): checked on the trainer config
+#: (which the identity hashes) instead of through a built trainer
+BRANCHED_ONLY = ("objectives", "decision_loss", "decision_options", "target_options", "trunk_joins")
+
+
+@pytest.mark.parametrize("name", BRANCHED_ONLY)
+def test_a_branched_field_moves_the_trainer_config(name):
+    value, shared = TRAIN_CASES[name]
+    cfg = lambda t: flat_run.trainer_config(tuple(TARGET_COLUMNS), 0.0, TrainSettings(**t))   # noqa: E731
+    assert cfg(dict(shared)) != cfg({**shared, name: value})
+
+
+@pytest.mark.parametrize("name", sorted(set(TRAIN_CASES) - set(BRANCHED_ONLY)))
 def test_a_train_field_moves_the_identity_unless_it_is_listed(model, name):
     value, shared = TRAIN_CASES[name]
     base, changed = _hashes(model, _settings(dict(shared))), _hashes(model, _settings({**shared, name: value}))

@@ -36,6 +36,7 @@ from nig_timenet_torch.model.heads import (
     kinds_with_task,
     nig_outputs,
 )
+from nig_timenet_torch.model.modular.assembly import build_modular
 from nig_timenet_torch.model.nig_layers import ConfidenceHead, NIGHead, NIGUncertainty, OrderedMeans
 from nig_timenet_torch.model.snapshot import SNAPSHOT_DEFAULT_CONFIG, build_snapshot_panel
 
@@ -158,6 +159,9 @@ def build_tiny_mlp(seq_len: int, n_features: int, **config) -> TinyMLP:
 
 ARCHITECTURES.register("tiny_mlp", build_tiny_mlp, version=1,
                        default_config={"price_targets": list(TARGET_COLUMNS), "hidden": 32})
+
+# owner 2026-12-06: a clean new model (stem -> trunk -> towers -> heads) in model/modular/, not a wrapper of v2
+ARCHITECTURES.register("modular", build_modular, version=1, default_config={})
 
 # owner 2026-11-18 ("100 x 3"): the whole moment as one input, per-coin input / output weights (model/snapshot.py);
 # needs split.cross_section and split.coin_channel

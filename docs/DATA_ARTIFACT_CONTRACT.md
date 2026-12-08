@@ -250,7 +250,24 @@ converted by hand with `data.load_data_from_drive(fmt="pkl.gz")` + `data.save_da
 | Sealed coins present in the TF data | 183 of 183 (all removed by the export) |
 | `data_sha256` | `c572b1b36960...` |
 
-Two consequences. (1) All 183 sealed coins were inside the TF main data, so earlier TF results (profile-004 included) are
+**That artifact is no longer at that path (checked 2026-12-07).** `MyDrive/crypto_model/torch_artifacts/preprocessing_output_1`
+now holds a different, smaller artifact, the one every modular 4 h run (N11, rounds 1-9) used. It is built by this repo
+(`producer nig_timenet_torch.data`), not converted from TF:
+
+| What | Value |
+|---|---|
+| `data_sha256` | `b1b981d140b8...` |
+| Rows | 304,514 (`X_4h` (n, 32, 18), robust window scaling, horizon 1) |
+| Coins | 23: the 24 of the default registry minus TONUSDT (no candle file) |
+| Source | `history_1h` 1 h candle files, resampled to 4 h (`meta.pkl` `data_settings` holds the full build settings) |
+| `source_commit` / `time_seal` / `max_bar_time` | `4fe8620` / 2026-10-01 / 2026-09-30T20:00Z |
+| With path labels K = 5 (`data.path_labels`) | 304,362 rows (`art1_path` in the round scripts) |
+
+So "535 coins" above is the 2026-11-03 TF export (`c572b1b36960`), and "23 coins" is what the modular runs train on.
+`split.top_coins` 100 keeps all 23. A wider build with the same settings and only the coin list changed is
+`docs/audit/2026-12-06-mx-real-4h/readers/wide_4h.json` (2026-12-07).
+
+Two consequences of the 2026-11-03 export. (1) All 183 sealed coins were inside the TF main data, so earlier TF results (profile-004 included) are
 not a clean holdout test (`docs/bottlenecks.csv` B-022). (2) STILL UNVERIFIED: that `last_candles` column 3 is the bar OPEN
 time; `max_bar_time` and the time-seal check rest on that assumption (B-020). [2026-11-08: settled internally by T5r
 (`prediction_made_at - timestamp` = 4h on every TEST row, `future_close(i) = last_close(i+2)`); raw klines not checked.]

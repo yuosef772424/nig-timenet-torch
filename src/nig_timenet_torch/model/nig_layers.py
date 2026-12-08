@@ -153,9 +153,9 @@ class NIGUncertainty(nn.Module):
         aleatoric = torch.sqrt(beta / a1)
         epistemic = torch.sqrt(beta / (nu * a1))
         if self.unc_max is not None:
-            cap = torch.tensor(self.unc_max, dtype=aleatoric.dtype, device=aleatoric.device)
-            aleatoric = torch.minimum(torch.where(torch.isfinite(aleatoric), aleatoric, cap), cap)
-            epistemic = torch.minimum(torch.where(torch.isfinite(epistemic), epistemic, cap), cap)
+            cap = self.unc_max                     # a Python number: no tensor copied to the device each call
+            aleatoric = torch.where(torch.isfinite(aleatoric), aleatoric, cap).clamp(max=cap)
+            epistemic = torch.where(torch.isfinite(epistemic), epistemic, cap).clamp(max=cap)
         return epistemic, aleatoric
 
 

@@ -65,7 +65,7 @@ class TargetNorm(nn.Module):
     def _stats(self, target: str) -> tuple[torch.Tensor, torch.Tensor]:
         i = self._i(target)
         m, s = self.mean[i], self.std[i]
-        if not bool(torch.isfinite(s)):
+        if not torch.compiler.is_compiling() and not bool(torch.isfinite(s)):
             raise RuntimeError("target_norm is not fitted: call model.target_norm.fit_target_norm(model, y_train) "
                                "(run.build does) or load a state_dict that holds it")
         return m, s

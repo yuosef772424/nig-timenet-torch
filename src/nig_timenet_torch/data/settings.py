@@ -4,7 +4,8 @@ PURPOSE: Strict frozen settings of the native data pipeline: one dataclass per s
     tree round-trips through JSON.
 TAGS: data settings, frozen dataclass, dotted keys, defaults, round trip, strict
 PITFALLS: defaults reproduce the TF production preset; changing one is a decision (docs/decisions), pinned by
-    tests/pins/defaults.json.
+    tests/pins/defaults.json; ``targets.path_bars`` K > 0 adds path_close and lengthens every label end to
+    max(horizon, K) bars.
 
 Settings of the native data pipeline (raw candles -> windows -> contract artifact).
 
@@ -30,6 +31,7 @@ SOURCE_KINDS = ("files", "synthetic")
 FETCH_SOURCES = ("", "futures", "vision")
 HIGHER_TF_MODES = ("legacy", "closed")
 PRICE_NORM_MODES = ("window_scale", "pct_change")
+ANCHOR_PRICE_MODES = PRICE_NORM_MODES[:1]          # ScalingSettings.anchor_days scales prices: window_scale only
 SCALER_TYPES = ("robust", "minmax")
 PRICE_TARGETS = TARGET_COLUMNS
 
@@ -209,6 +211,7 @@ class TargetSettings:
     reg_target_scale: float = 100.0           # y_*_reg = clip(raw, +-clip) * scale (return-unit modes)
     reg_target_clip: float | None = None      # None = the mode's own default (1.0 for return, 10.0 for window_scale)
     entry_close_reg: str = "abs_return"       # close head of the "entry_range" mode: abs_return or range_pos
+    path_bars: int = 0                        # K > 0: also build path_close (n, K) = close(bar k) / entry - 1; 0 = off
 
     def __post_init__(self):
         _fix(self, ("targets",))
@@ -221,6 +224,8 @@ class TargetSettings:
         bad = [t for t in self.targets if t not in PRICE_TARGETS]
         if bad or self.horizon < 1:
             raise ValueError(f"TargetSettings: targets must be among {PRICE_TARGETS} (got {bad}), horizon >= 1")
+        if self.path_bars < 0:
+            raise ValueError(f"TargetSettings.path_bars must be >= 0 (0 = no path labels), got {self.path_bars}")
 
 
 @dataclass(frozen=True)
@@ -231,10 +236,15 @@ class ScalingSettings:
     eps: float = 1e-8                         # added to the scale so a flat window does not divide by zero
     price_norm_mode: str = "window_scale"     # price columns: scaled by the window itself, or as % change
     price_pct_clip: float = 100.0             # pct_change only: clip of the % change
+    # > 0: the price-level and log-volume channels are scaled by the coin's robust statistics over the last
+    # anchor_days UTC days before the row's day (updated daily) instead of by the window's own; 0 = the window's
+    anchor_days: int = 0
 
     def __post_init__(self):
         _check_choice("ScalingSettings.scaler_type", self.scaler_type, SCALER_TYPES)
         _check_choice("ScalingSettings.price_norm_mode", self.price_norm_mode, PRICE_NORM_MODES)
+        if self.anchor_days < 0 or (self.anchor_days and self.price_norm_mode not in ANCHOR_PRICE_MODES):
+            raise ValueError("ScalingSettings.anchor_days must be >= 0 and needs price_norm_mode 'window_scale'")
         if not self.price_pct_clip > 0 or self.clip_abs < 0:
             raise ValueError("ScalingSettings: price_pct_clip must be > 0 and clip_abs >= 0")
 

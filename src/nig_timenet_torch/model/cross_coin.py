@@ -17,7 +17,7 @@ import torch
 from torch import nn
 
 __all__ = ["CrossCoinBlock", "CrossSectionPool", "CROSS_COIN_KINDS", "CrossCoin", "RelativeInputs",
-           "CROSS_INPUTS", "split_group", "group_grid", "center_groups"]
+           "CROSS_INPUTS", "split_group", "group_grid", "group_index", "center_groups"]
 
 
 def split_group(x: torch.Tensor, n_features: int) -> tuple[torch.Tensor, torch.Tensor | None]:
@@ -28,6 +28,21 @@ def split_group(x: torch.Tensor, n_features: int) -> tuple[torch.Tensor, torch.T
     if x.shape[-1] != n_features + 1:
         raise ValueError(f"expected {n_features} feature channels (+ 1 group channel), got {x.shape[-1]}")
     return x[..., :n_features], x[:, -1, n_features].round().to(torch.int64)
+
+
+def group_index(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """(inv, counts) without a host-device sync (speed: torch.unique / bincount wait for the device): ``inv`` = the
+    group index 0..G-1 of every row, groups in ascending id (as ``torch.unique``); ``counts`` (len(gid),) = rows per
+    group, zero past the last group (the buckets are sized by the row count, which needs no read-back)."""
+    n = len(gid)
+    if n == 0:
+        return gid.new_zeros(0), gid.new_zeros(0)
+    sid, order = torch.sort(gid, stable=True)
+    new = torch.ones(n, dtype=torch.int64, device=gid.device)
+    new[1:] = (sid[1:] != sid[:-1]).to(torch.int64)
+    inv = torch.empty(n, dtype=torch.int64, device=gid.device)
+    inv[order] = torch.cumsum(new, 0) - 1
+    return inv, torch.zeros(n, dtype=torch.int64, device=gid.device).index_add_(0, inv, torch.ones_like(inv))
 
 
 def group_grid(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, int, int]:
@@ -44,9 +59,9 @@ def group_grid(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, int, int]
 def center_groups(v: torch.Tensor, gid: torch.Tensor) -> torch.Tensor:
     """``v`` (B, ...) minus its mean over the rows of the same group (``cross_center``: a mean that says how a coin
     moves AGAINST its timestamp; the timestamp's own move, which no input predicts, is left at 0)."""
-    inv, _, n_groups, _ = group_grid(gid)
-    n = torch.bincount(inv, minlength=n_groups).to(v.dtype).reshape(-1, *[1] * (v.dim() - 1))
-    mean = v.new_zeros(n_groups, *v.shape[1:]).index_add_(0, inv, v) / n
+    inv, counts = group_index(gid)
+    n = counts.clamp_min(1).to(v.dtype).reshape(-1, *[1] * (v.dim() - 1))
+    mean = v.new_zeros(len(counts), *v.shape[1:]).index_add_(0, inv, v) / n
     return v - mean[inv]
 
 
@@ -62,11 +77,11 @@ class RelativeInputs(nn.Module):
     def forward(self, x: torch.Tensor, gid: torch.Tensor | None) -> torch.Tensor:
         if gid is None:
             return torch.cat([x, torch.zeros_like(x), torch.zeros_like(x), x], dim=-1)
-        inv, _, n_groups, _ = group_grid(gid)
-        n = torch.bincount(inv, minlength=n_groups).to(x.dtype)[:, None, None]
-        mean = x.new_zeros(n_groups, *x.shape[1:]).index_add_(0, inv, x) / n
+        inv, counts = group_index(gid)
+        n = counts.clamp_min(1).to(x.dtype)[:, None, None]
+        mean = x.new_zeros(len(counts), *x.shape[1:]).index_add_(0, inv, x) / n
         dev = x - mean[inv]
-        var = x.new_zeros(n_groups, *x.shape[1:]).index_add_(0, inv, dev * dev) / n
+        var = x.new_zeros(len(counts), *x.shape[1:]).index_add_(0, inv, dev * dev) / n
         return torch.cat([x, dev, dev / (var[inv] + 1e-6).sqrt(), mean[inv]], dim=-1)
 
 

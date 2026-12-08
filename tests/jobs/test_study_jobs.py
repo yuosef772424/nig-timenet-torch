@@ -77,6 +77,23 @@ def test_rolling_entry_parts_share_one_study(tmp_path, art, monkeypatch):  # noq
     assert pooled["test"]["settings"]["rows"] == sum(f["test"]["settings"]["rows"] for f in folds) > 0
 
 
+def test_worker_shares_deal_folds_round_robin_per_seed():
+    assert rolling.worker_shares([0, 1, 2, 3, 4], [0, 1], 4) == [([0, 2, 4], [0]), ([1, 3], [0]), ([0, 2, 4], [1]),
+                                                                  ([1, 3], [1])]
+    assert rolling.worker_shares([0, 1], [0, 1, 2], 2) == [([0, 1], [0]), ([0, 1], [1]), ([0, 1], [2])]
+
+
+def test_rolling_workers_run_the_study_as_parallel_processes(tmp_path, art, monkeypatch):  # noqa: F811
+    """Speed (owner 2026-12-07): ``workers`` 2 runs the fold x seeds as two processes of this entry; the one that
+    completes the set writes the summary."""
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
+    out = run_entry(rolling, tmp_path, "w", art, monkeypatch, workers=2, day_metrics=True,
+                    rolling={"train_span": "20D", "test_span": "7D", "step": "10D", "embargo": "1D", "max_folds": 2},
+                    train={"epochs": 1, "selection_metric": "val_raw_loss"})
+    summary = json.loads((out / "rolling_summary.json").read_text())
+    assert summary["n_folds"] == 2 and (out / "workers" / "part_1.log").is_file()
+
+
 def test_configs_are_strict():
     ok = {"device": "cpu", "run_dir": "x"}
     with pytest.raises(ValueError, match="unknown key"):

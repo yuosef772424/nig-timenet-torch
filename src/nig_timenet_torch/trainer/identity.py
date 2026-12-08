@@ -102,14 +102,23 @@ def optimizer_settings(optimizer) -> dict:
     if not isinstance(optimizer, torch.optim.Optimizer):
         raise TypeError(f"optimizer must be a torch.optim.Optimizer, got {type(optimizer).__name__}")
     cls = type(optimizer)
-    groups = [{**{k: v for k, v in g.items() if k != "params"}, "n_params": len(g["params"])}
+    groups = [{**_math_only({k: v for k, v in g.items() if k != "params"}), "n_params": len(g["params"])}
               for g in optimizer.param_groups]
     for where, hp in [("defaults", optimizer.defaults), *[(f"param_groups[{i}]", g) for i, g in enumerate(groups)]]:
         absent = [k for k in ("lr", "weight_decay") if k not in hp]
         if absent:
             raise ValueError(f"{cls.__name__}.{where} has no {absent}: the run identity needs lr and weight_decay")
-    return {"type": f"{cls.__module__}.{cls.__qualname__}", "defaults": dict(optimizer.defaults),
+    return {"type": f"{cls.__module__}.{cls.__qualname__}", "defaults": _math_only(dict(optimizer.defaults)),
             "param_groups": groups}
+
+
+#: optimizer options that choose the kernels, not the update: hashed at their default (None), so a fused optimizer
+#: keeps the identity of the plain one (and of runs started before it)
+_KERNEL_OPTIONS = ("fused", "foreach")
+
+
+def _math_only(hp: dict) -> dict:
+    return {k: (None if k in _KERNEL_OPTIONS else v) for k, v in hp.items()}
 
 
 def build_run_identity(fit_settings, model_settings, trainer_config, optimizer, data_fingerprint: str, *,

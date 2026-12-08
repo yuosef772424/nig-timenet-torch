@@ -399,3 +399,14 @@ def test_the_status_note_names_the_pushed_branch_when_the_local_one_differs(repo
     assert cs.current_branch(repo) == "session-branch"
     _git(repo, "branch", "-q", "--unset-upstream")
     assert cs.current_branch(repo) == "my-branch"
+
+
+def test_a_default_added_by_an_earlier_record_of_the_pr_and_changed_again_keeps_its_old_value():
+    """Seen 2026-12-06: D-055 added a default (absent at the base) and D-056 of the same branch changed it; the later
+    record's line must read 'earlier value -> current', not '<new> -> current' (that line is stale for the pin)."""
+    lines = dd.draft_lines(current={"k": "False"}, base_eff={}, other_eff={"k": "True"}, other_pr_keys={"k"})
+    assert lines == [("k", "True", "False")]
+    assert dd.draft_lines({"k": "False"}, {}, {}, set()) == [("k", dp.ADDED, "False")]
+    assert dd.draft_lines({"k": "False"}, {}, {"k": "False"}, set()) == [("k", dp.ADDED, "False")]
+    # pinned by an earlier draft of the same record, then changed: the pin value is the old one
+    assert dd.draft_lines({"k": "2"}, {}, {"k": "1"}, set()) == [("k", "1", "2")]

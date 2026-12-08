@@ -1,0 +1,447 @@
+"""PURPOSE: Branched training (owner 2026-12-06): OBJECTIVE_TERMS, the loss terms an objective sums; Objective, one
+    loss that owns one branch (a set of the model's param groups); resolve_objectives and the "branched" preset.
+TAGS: objectives, branches, branch per loss, isolation, detached outputs, decision head, payoff, path direction,
+    trunk objective, owner isolation rule, trainer config objectives
+PITFALLS: a term reads the outputs of OTHER branches detached (nig_mean detaches nu / alpha / beta, nig_uncertainty
+    detaches mu): that is half of the isolation, the model's stop-gradients the other half, and the audit
+    (trainer.branch_audit) checks the result; decision terms read ``y["path_close"]`` (raw returns, data path labels),
+    never the scaled close label; the preset needs a model with per-target towers (model preset "branched").
+    ``trunk_joins`` (H23) merges objectives into the trunk's, but their gradient reaches the trunk only if the model's
+    tower lets it (``towers.<name>.trunk_grad`` > 0; one value for every target of the tower group, so join all of
+    a group's targets, or the audit refuses the others); with trunk_grad 0 a join only renames, it changes nothing.
+
+Config (trainer config top key ``objectives``, absent = today's training, byte-equal config):
+``{"preset": "branched", "options": {...}}`` or ``{"list": [{"name", "branch": [groups], "terms": [{"kind",
+"target"?, "weight"?, **options}]}]}``. Every objective owns its branch alone; the trainer sums the objectives and
+does ONE backward: because no parameter is shared and every cross-branch read is detached, each objective's gradient
+stays inside its branch (docs/plans/2026-12-06-modular-trainer.md section 3.0).
+
+Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (long, short, flat); p = softmax.
+- ``payoff``: -(p_long (r - 2c) + p_short (-r - 2c) - p_flat flat_cost), r = path_close[:, bar - 1] clipped to
+  +-``clip``: linear in the move, so a wrong call costs its size, not its square (no shrinking toward "say nothing");
+  ``relative`` true: r minus its timestamp mean in the batch (a market-neutral payoff; needs whole timestamps).
+- ``path_direction``: p_long w(k_long) + p_short w(k_short) + p_flat flat_cost, k_side = the first bar 1..K whose
+  close is on the side's right side of the entry by more than ``threshold`` (default the round trip 2c), w = the
+  owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
+  ``scale`` multiplies every penalty and flat_cost (scale ~ the mean |move| puts the term on payoff's return units).
+  Round 3 (docs/results/mx-real-4h-002.md): flat_cost 0.25 below the mean side penalty 0.41 makes flat optimal.
+- ``risk_scaled`` (payoff): each row's position is sized by w = mean(s) / s, s = exp(the trunk's predicted log
+  difficulty of ``risk_target``), read detached: every trade carries the same expected risk, so a volatile coin is
+  not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
+
+Label options of the NIG / rank / confidence terms (owner 2026-12-06, "lower the weight of what is easy to
+predict"): ``path_bar`` k > 0 trains on the move over k bars, ``path_close[:, k - 1] x path_scale`` (H24, round 8;
+path_scale 100 = the stored label's unit: y_close_reg is path_close[:, 0] x 100 on the 4 h artifact), before the
+two options below; ``relative`` takes the label minus its timestamp mean (the market's move is not the coin's surprise);
+``risk_scaled`` multiplies it by the same w (a move counts in units of the move the model expects for that row).
+Both off = today's label, byte-equal. The preset sets them per target with ``target_options`` {t: {...}}.
+"""
+
+import math
+from dataclasses import dataclass, field
+
+import torch
+
+from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.registry import Contract, Registry
+from nig_timenet_torch.model.cross_coin import group_index
+from nig_timenet_torch.model.heads import head_spec
+from nig_timenet_torch.trainer.cross_section_loss import group_correlation, group_ranks
+from nig_timenet_torch.trainer.tasks import (
+    TASK_REGISTRY,
+    classification_task_loss,
+    compute_confidence_calibration_loss,
+    evidential_task_loss,
+)
+
+__all__ = ["OBJECTIVE_TERMS", "TERM_DEFAULTS", "PRESET_DEFAULTS", "Objective", "Term", "resolve_objectives",
+           "objective_loss", "PATH_KEY", "DEFAULT_PATH_WEIGHTS", "TRUNK_GROUPS", "decision_probs", "path_penalties"]
+
+OBJECTIVE_TERMS = Registry("objective_term", Contract("objective_term", required_meta=("needs_target", "options")))
+
+#: label key of the path labels (data TargetSettings.path_bars): (n, K) raw returns c_k / entry - 1
+PATH_KEY = "path_close"
+#: the owner-approved schedule for K = 5 (T-2): right at bar 1..5, then "never within K"
+DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
+#: the label options of the NIG / rank / confidence terms and their defaults (today's label)
+LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close", "path_bar": 0, "path_scale": 100.0}
+#: the clamp of the risk weight w = mean(s) / s (a row predicted 5 times calmer than the batch counts 5 times, no more)
+RISK_WEIGHT_RANGE = (0.2, 5.0)
+#: every option of a term and its default (filled into Term.options once, by ``_term``)
+TERM_DEFAULTS = {
+    "payoff": {"logits_key": None, "bar": 1, "clip": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
+               "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False, "risk_scaled": False,
+               "risk_target": "close"},
+    "nig_mean": dict(LABEL_OPTIONS), "nig_uncertainty": dict(LABEL_OPTIONS), "rank_ic": dict(LABEL_OPTIONS),
+    "confidence_calibration": dict(LABEL_OPTIONS),
+    "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
+                       "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0, "scale": 1.0},
+}
+#: the "branched" preset's options and their defaults
+PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
+                   "path_direction_options": {}, "target_options": {}, "trunk_joins": ()}
+#: the model param groups that form the trunk branch (only those the model has are used)
+TRUNK_GROUPS = ("stem", "trunk", "regime", "router", "experts", "trunk_objective")
+
+
+@dataclass(frozen=True)
+class Term:
+    kind: str
+    target: str | None = None
+    weight: float = 1.0
+    options: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Objective:
+    """One loss that owns ``branch`` (model param-group names) alone."""
+    name: str
+    branch: tuple[str, ...]
+    terms: tuple[Term, ...]
+
+
+@dataclass
+class TermContext:
+    targets_cfg: dict
+    scheduled_vars: dict
+    groups: torch.Tensor | None = None
+    sample_weight: object = None
+
+
+def _view(outputs: dict, keys: dict, detach: tuple[str, ...]) -> dict:
+    """The outputs a term reads, with the named roles detached (other branches' outputs)."""
+    return {**outputs, **{keys[r]: outputs[keys[r]].detach() for r in detach if r in keys}}
+
+
+def _target(ctx: TermContext, name: str) -> dict:
+    if name not in ctx.targets_cfg:
+        raise KeyError(f"objective term reads target {name!r}, not in the trainer config {list(ctx.targets_cfg)}")
+    return ctx.targets_cfg[name]
+
+
+def risk_weight(outputs: dict, target: str) -> torch.Tensor:
+    """(n,) w = mean(s) / s, s = exp(the trunk's predicted log difficulty of ``target``), detached, clamped."""
+    key = head_spec("difficulty", target).output_keys["pred"]
+    if key not in outputs:
+        raise KeyError(f"risk_scaled reads {key!r}: the model has no difficulty trunk objective for {target!r} "
+                       "(model trunk_objective.kind 'difficulty')")
+    s = torch.exp(outputs[key].detach().to(torch.float32).reshape(-1))
+    return (s.mean() / s).clamp(*RISK_WEIGHT_RANGE)
+
+
+def _label(y: dict, key: str, outputs: dict, term: Term, ctx: TermContext) -> torch.Tensor:
+    """The label a NIG / rank / confidence term trains on: as stored, or relative and / or risk scaled."""
+    o = {**LABEL_OPTIONS, **term.options}       # a Term built by hand may leave its options empty
+    lab = y[key]
+    if o["path_bar"]:                           # H24: the move over path_bar bars instead of the stored 1-bar label
+        bar = int(o["path_bar"])
+        if PATH_KEY not in y or not 1 <= bar <= y[PATH_KEY].shape[1]:
+            raise ValueError(f"term {term.kind!r} path_bar={bar} needs the data path labels {PATH_KEY!r} with at least "
+                             f"{bar} bars (data TargetSettings.path_bars / data.path_labels)")
+        lab = (y[PATH_KEY][:, bar - 1:bar] * float(o["path_scale"])).reshape(lab.shape).to(lab.dtype)
+    if not (o["relative"] or o["risk_scaled"]):
+        return lab
+    v = lab.to(torch.float32).reshape(-1)
+    if o["relative"]:
+        if ctx.groups is None:
+            raise ValueError(f"term {term.kind!r} relative=True needs whole-timestamp batches "
+                             "(SplitSettings.cross_section)")
+        v = v - _group_mean(v, ctx.groups)
+    if o["risk_scaled"]:
+        v = v * risk_weight(outputs, o["risk_target"])
+    return v.reshape(lab.shape).to(lab.dtype)
+
+
+def _nig(detach: tuple[str, ...]):
+    def fn(outputs, y, term: Term, ctx: TermContext):
+        tcfg = {**_target(ctx, term.target), "use_calibration_loss": False}
+        view = _view(outputs, tcfg["output_keys"], detach)
+        return evidential_task_loss(_label(y, tcfg["true_key"], outputs, term, ctx), view, tcfg,
+                                    ctx.scheduled_vars, sample_weight=ctx.sample_weight)
+    return fn
+
+
+def _confidence(outputs, y, term: Term, ctx: TermContext):
+    tcfg = _target(ctx, term.target)
+    keys = tcfg["output_keys"]
+    loss = compute_confidence_calibration_loss(_label(y, tcfg["true_key"], outputs, term, ctx),
+                                               outputs[keys["mu"]].detach(),
+                                               outputs[keys["confidence"]], sample_weight=ctx.sample_weight)
+    return loss, {}
+
+
+def _classification(outputs, y, term: Term, ctx: TermContext):
+    tcfg = _target(ctx, term.target)
+    return classification_task_loss(y[tcfg["true_key"]], outputs, tcfg, ctx.scheduled_vars,
+                                    sample_weight=ctx.sample_weight)
+
+
+def _rank_term(outputs, y, term: Term, ctx: TermContext):
+    if ctx.groups is None:
+        raise ValueError("objective term 'rank_ic' needs whole-timestamp batches (SplitSettings.cross_section)")
+    tcfg = _target(ctx, term.target)
+    mu = outputs[tcfg["output_keys"]["mu"]].reshape(-1).to(torch.float32)
+    lab = _label(y, tcfg["true_key"], outputs, term, ctx).reshape(-1).to(torch.float32)
+    ic = group_correlation(mu, group_ranks(lab, ctx.groups), ctx.groups)
+    return 1.0 - ic, {"rank_ic": ic.detach()}
+
+
+def _task(outputs, y, term: Term, ctx: TermContext):
+    """Any TASK_REGISTRY loss of a config target as it is (the trunk's difficulty objective, an auxiliary head)."""
+    tcfg = _target(ctx, term.target)
+    fn = TASK_REGISTRY[tcfg["task_type"]]["fn"]
+    return fn(y[tcfg["true_key"]], outputs, tcfg, ctx.scheduled_vars, sample_weight=ctx.sample_weight)
+
+
+def decision_probs(outputs: dict, term: Term) -> torch.Tensor:
+    """(n, 3) softmax of the decision logits (long, short, flat)."""
+    key = term.options["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+    if key not in outputs:
+        raise KeyError(f"decision term {term.kind!r} reads {key!r}: the model has no decision head (model "
+                       "HeadSettings.decision)")
+    logits = outputs[key].to(torch.float32)
+    return torch.softmax(logits.reshape(-1, 3), dim=-1)
+
+
+def _path(y: dict, term: Term) -> torch.Tensor:
+    if PATH_KEY not in y:
+        raise KeyError(f"decision term {term.kind!r} needs the path labels y[{PATH_KEY!r}] (data "
+                       "TargetSettings.path_bars > 0)")
+    return y[PATH_KEY].to(torch.float32).reshape(len(y[PATH_KEY]), -1)
+
+
+def _cost(term: Term) -> float:
+    return float(term.options["cost_per_side"])
+
+
+def _payoff(outputs, y, term: Term, ctx: TermContext):
+    p = decision_probs(outputs, term)
+    path = _path(y, term)
+    bar = int(term.options["bar"])
+    r = path[:, bar - 1]
+    clip = term.options["clip"]
+    if clip is not None:
+        r = r.clamp(-float(clip), float(clip))
+    if term.options["relative"]:
+        if ctx.groups is None:
+            raise ValueError("payoff relative=True needs whole-timestamp batches (SplitSettings.cross_section)")
+        r = r - _group_mean(r, ctx.groups)
+    rt = 2.0 * _cost(term)
+    flat = float(term.options["flat_cost"])
+    side = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt)
+    if term.options["risk_scaled"]:
+        side = side * risk_weight(outputs, term.options["risk_target"])
+    pay = side - p[:, 2] * flat
+    return -pay.mean(), {"share_flat": p[:, 2].mean().detach(), "mean_pay": pay.mean().detach()}
+
+
+def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
+    """Per row: the mean of ``v`` over the rows of its group."""
+    inv, counts = group_index(groups.reshape(-1))            # no host sync
+    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add_(0, inv, v)
+    return (tot / counts.clamp_min(1).to(v.dtype))[inv]
+
+
+def path_penalties(path: torch.Tensor, weights, threshold: float, reward: float = 0.0
+                   ) -> tuple[torch.Tensor, torch.Tensor]:
+    """(penalty of a long, penalty of a short) per row: w at the first bar whose close is beyond ``threshold`` on the
+    side's right side of the entry (``weights[k - 1]``), ``weights[K]`` when no bar 1..K is."""
+    k_bars = path.shape[1]
+    w = torch.as_tensor(list(weights), dtype=path.dtype, device=path.device)
+    if len(w) != k_bars + 1:
+        raise ValueError(f"path weights need K + 1 = {k_bars + 1} entries (bars 1..K, then never), got {len(w)}")
+
+    def side(ok: torch.Tensor) -> torch.Tensor:
+        first = torch.where(ok.any(dim=1), ok.to(torch.int64).argmax(dim=1), torch.full_like(ok[:, 0], k_bars,
+                                                                                             dtype=torch.int64))
+        pen = w[first]
+        if reward > 0:
+            pen = torch.where(first == 0, -reward * path[:, 0].abs(), pen)
+        return pen
+
+    return side(path > threshold), side(-path > threshold)
+
+
+def _path_direction(outputs, y, term: Term, ctx: TermContext):
+    p = decision_probs(outputs, term)
+    path = _path(y, term)
+    o = term.options
+    threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
+    pen_long, pen_short = path_penalties(path, o["weights"], threshold, float(o["reward"]))
+    flat = float(o["flat_cost"])
+    per = (p[:, 0] * pen_long + p[:, 1] * pen_short + p[:, 2] * flat) * float(o["scale"])
+    return per.mean(), {"share_flat": p[:, 2].mean().detach(), "share_long": p[:, 0].mean().detach()}
+
+
+OBJECTIVE_TERMS.register("nig_mean", _nig(("nu", "alpha", "beta", "confidence")), version=1, needs_target=True,
+                         options=tuple(LABEL_OPTIONS),
+                         doc="the NIG loss as a loss of the mean: the evidence is read detached")
+OBJECTIVE_TERMS.register("nig_uncertainty", _nig(("mu", "confidence")), version=1, needs_target=True,
+                         options=tuple(LABEL_OPTIONS),
+                         doc="the NIG loss as a loss of the evidence (nu, alpha, beta): the mean is read detached")
+OBJECTIVE_TERMS.register("confidence_calibration", _confidence, version=1, needs_target=True,
+                         options=tuple(LABEL_OPTIONS),
+                         doc="the confidence calibration loss (the mean read detached; the head detaches the evidence)")
+OBJECTIVE_TERMS.register("class_bce", _classification, version=1, needs_target=True, options=(),
+                         doc="the binary classification loss of a class target")
+OBJECTIVE_TERMS.register("rank_ic", _rank_term, version=1, needs_target=True, options=tuple(LABEL_OPTIONS),
+                         doc="1 - the rank IC inside each timestamp of a NIG target's mean (needs the group channel)")
+OBJECTIVE_TERMS.register("own_task", _task, version=1, needs_target=True, options=(),
+                         doc="the target's own TASK_REGISTRY loss (trunk difficulty, auxiliary heads)")
+OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
+                         options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative",
+                                  "risk_scaled", "risk_target"),
+                         doc="the decision's expected payoff net of the round trip (linear in the move)")
+OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
+                         options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",
+                                  "scale"),
+                         doc="the owner's path-aware direction loss: the later the price comes back, the larger")
+
+
+def objective_loss(obj: Objective, outputs: dict, y: dict, ctx: TermContext) -> tuple[torch.Tensor, dict]:
+    """The weighted sum of the objective's terms and their stats ``<term>_<stat>``."""
+    total, stats = None, {}
+    for i, term in enumerate(obj.terms):
+        loss, st = OBJECTIVE_TERMS.get(term.kind)(outputs, y, term, ctx)
+        loss = loss.to(torch.float32) * float(term.weight)
+        total = loss if total is None else total + loss
+        tag = term.kind if sum(t.kind == term.kind for t in obj.terms) == 1 else f"{term.kind}{i}"
+        stats.update({f"{tag}_{k}": torch.as_tensor(v, dtype=torch.float32) for k, v in st.items()})
+    return total, stats
+
+
+# --------------------------------------------------------------------------------------------- config resolution
+
+def _term(d: dict) -> Term:
+    d = dict(d)
+    kind = d.pop("kind")
+    entry = OBJECTIVE_TERMS.entry(kind)
+    target, weight = d.pop("target", None), float(d.pop("weight", 1.0))
+    if entry.meta["needs_target"] and target is None:
+        raise ValueError(f"objective term {kind!r} needs a 'target'")
+    bad = [k for k in d if k not in entry.meta["options"]]
+    if bad:
+        raise ValueError(f"objective term {kind!r}: unknown option(s) {bad}; known {list(entry.meta['options'])}")
+    if not math.isfinite(weight) or weight < 0:
+        raise ValueError(f"objective term {kind!r}: weight must be finite and >= 0, got {weight}")
+    defaults = TERM_DEFAULTS[kind] if kind in TERM_DEFAULTS else {}
+    return Term(kind, target, weight, {**defaults, **d})
+
+
+def _check_disjoint(objectives: list[Objective], groups: dict) -> None:
+    owner: dict[str, str] = {}
+    for o in objectives:
+        if not o.branch:
+            raise ValueError(f"objective {o.name!r} owns no parameter group of the model")
+        for g in o.branch:
+            if g not in groups:
+                raise ValueError(f"objective {o.name!r}: unknown parameter group {g!r}; the model has {list(groups)}")
+            if g in owner:
+                raise ValueError(f"parameter group {g!r} is owned by objectives {owner[g]!r} and {o.name!r}: each "
+                                 "loss must own its branch alone (owner 2026-12-06)")
+            owner[g] = o.name
+
+
+#: the role name of a NIG target's confidence output (HeadSpec output_keys)
+CONFIDENCE_ROLE = "confidence"
+
+
+def _nig_objectives(name, t, c, have, options, rank_w):
+    given = options["target_options"]
+    lab = dict(given[t]) if t in given else {}              # one label for every term of the target (mean, evidence)
+    mean_terms = [Term("nig_mean", name, float(options["nig_mean_weight"]), lab)]
+    if rank_w > 0:
+        mean_terms.append(Term("rank_ic", name, rank_w, lab))
+    objs = [Objective(f"mean.{t}", have(f"towers.mean.{t}", f"heads.mean.{t}"), tuple(mean_terms)),
+            Objective(f"uncertainty.{t}", have(f"towers.uncertainty.{t}", f"heads.evidence.{t}"),
+                      (Term("nig_uncertainty", name, 1.0, lab),))]
+    if CONFIDENCE_ROLE in c["output_keys"]:
+        objs.append(Objective(f"confidence.{t}", have(f"towers.confidence.{t}", f"heads.confidence.{t}"),
+                              (Term("confidence_calibration", name, 1.0, lab),)))
+    return objs
+
+
+def _class_objectives(name, t, c, have, options, rank_w):
+    branch = have(f"towers.classification.{t}", f"heads.classification.{t}")
+    return [Objective(f"classification.{t}", branch, (Term("class_bce", name),))]
+
+
+def _trunk_objectives(name, t, c, have, options, rank_w):
+    return [Objective("trunk", have(*TRUNK_GROUPS), (Term("own_task", name),))]
+
+
+#: task type of a config target -> its objectives in the "branched" preset (other task types get none)
+_PRESET_BY_TASK = {"evidential": _nig_objectives, "classification": _class_objectives,
+                   "difficulty": _trunk_objectives}
+
+
+def _branched_preset(model, targets_cfg: dict, options: dict) -> list[Objective]:
+    """Every NIG target t: mean.t (nig_mean [+ rank_ic]), uncertainty.t, confidence.t; every class target:
+    classification.t; the trunk (its own objective, the model's difficulty head); the decision head."""
+    groups = model.param_groups()
+    have = lambda *names: tuple(n for n in names if n in groups)   # noqa: E731
+    rank_w = float(options["rank_ic_weight"])
+    objs: list[Objective] = []
+    for name, c in targets_cfg.items():
+        build = _PRESET_BY_TASK.get(c["task_type"])
+        if build is not None:
+            objs += build(name, name.rsplit("_", 1)[0], c, have, options, rank_w)
+    if "towers.decision" in groups or "heads.decision" in groups:
+        terms = [_term({"kind": kind, "weight": w, **options[f"{kind}_options"]})
+                 for kind, w in options["decision"].items()]
+        objs.append(Objective("decision", have("towers.decision", "heads.decision"), tuple(terms)))
+    return _join_trunk(objs, tuple(options["trunk_joins"]))
+
+
+def _join_trunk(objs: list[Objective], joins: tuple) -> list[Objective]:
+    """H23 (round 7): the named objectives are merged into the trunk's: one objective "trunk" that owns the trunk
+    groups and their branches, its loss the sum of their terms. So their gradient reaches the trunk as well; every other
+    branch stays isolated (the audit checks it against the merged objective)."""
+    if not joins:
+        return objs
+    by_name = {o.name: o for o in objs}
+    bad = [n for n in joins if n not in by_name or n == "trunk"]
+    if bad or "trunk" not in by_name or len(set(joins)) != len(joins):
+        raise ValueError(f"objectives preset trunk_joins: distinct objective names other than 'trunk' of a model "
+                         f"with a trunk objective, got {list(joins)}; the preset has {list(by_name)}")
+    parts = [by_name["trunk"], *(by_name[n] for n in joins)]
+    trunk = Objective("trunk", tuple(g for o in parts for g in o.branch), tuple(t for o in parts for t in o.terms))
+    return [trunk if o.name == "trunk" else o for o in objs if o.name not in joins]
+
+
+PRESETS = {"branched": _branched_preset}
+
+
+def resolve_objectives(cfg: dict, model, targets_cfg: dict) -> list[Objective]:
+    """The trainer config's ``objectives`` section against the model: a preset or an explicit list; checked: known
+    term kinds and options, known param groups, every group owned by at most one objective."""
+    if set(cfg) - {"preset", "options", "list"} or ("preset" in cfg) == ("list" in cfg):
+        raise ValueError(f"trainer config 'objectives' needs exactly one of 'preset' / 'list' (+ 'options' with a "
+                         f"preset), got keys {sorted(cfg)}")
+    if not hasattr(model, "param_groups"):
+        raise TypeError("branched training needs a model with param_groups() (the modular model)")
+    groups = model.param_groups()
+    if "preset" in cfg:
+        if cfg["preset"] not in PRESETS:
+            raise ValueError(f"unknown objectives preset {cfg['preset']!r}; known {list(PRESETS)}")
+        given = dict(cfg["options"]) if "options" in cfg else {}
+        bad = [k for k in given if k not in PRESET_DEFAULTS]
+        if bad:
+            raise ValueError(f"objectives preset options: unknown {bad}; known {list(PRESET_DEFAULTS)}")
+        options = {**PRESET_DEFAULTS, **given}
+        unknown = sorted(set(options["target_options"]) - {n.rsplit("_", 1)[0] for n in targets_cfg})
+        if unknown:
+            raise ValueError(f"objectives preset target_options: unknown targets {unknown}")
+        objectives = PRESETS[cfg["preset"]](model, targets_cfg, options)
+        # validates the term options of a preset as well, and fills their defaults
+        objectives = [Objective(o.name, o.branch, tuple(
+            _term({"kind": t.kind, **({"target": t.target} if t.target else {}), "weight": t.weight, **t.options})
+            for t in o.terms)) for o in objectives]
+    else:
+        objectives = [Objective(str(d["name"]), tuple(d["branch"]), tuple(_term(t) for t in d["terms"]))
+                      for d in cfg["list"]]
+    names = [o.name for o in objectives]
+    if len(set(names)) != len(names):
+        raise ValueError(f"objective names must be distinct, got {names}")
+    _check_disjoint(objectives, groups)
+    return objectives
