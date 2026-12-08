@@ -661,3 +661,14 @@ line divided by its own mean exposure):
   >= 5 / 7 folds.
 - **DK20 robust** if all three hold. Printed, not judged: no5 (the five most-entered coins of each fold removed from
   the entries), long only, short only.
+
+## Round 17n (written 2026-12-08 00:09 UTC after 17m was read, before this ran): where DK20's profit sits
+17m: DK20 is robust on Y365 (per seed 4 / 4, above its placebo's max, band and cap stable), but without each fold's
+five most-entered coins it is about 0 (+0.019 %, 3 / 7), and those are mostly the low-volatility coins (TRX, BNB,
+XMR, ETH, BTC) that the difficulty size weights up to 5x. `readers/dynamic_coins.py`, Y365's four-seed ensemble,
+DK20, relative book, taker:
+- **Equal size (w = 1)** against the difficulty size: day per capital, block CI, folds, Calmar, and no5.
+- Per coin: entries, net P&L share of the book, mean difficulty rank (1 = calmest), for both sizes.
+- **The size is the cause** if the equal-size no5 has day > 0 with >= 5 / 7 folds. Otherwise the skill sits in a few
+  coins whatever the size, and only more coins (Y365w) can spread it.
+- Printed: the equal-size DK20 against 17l's rule (block CI > 0, >= 5 / 7, Calmar > 1.12).
