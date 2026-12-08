@@ -163,8 +163,11 @@ block CI > 0, >= 5 / 7, Calmar above K10 taker's 1.12:
 - **The exit matters as much as the entry.**
   - Holding while the coin stays in the outer fifth of the ranks keeps the trade about 10 bars, and exits it when the
     model's view fades. This is not a fixed time.
-  - The gross per notional rises from K10's +0.473 % (17e, 10 bars fixed) to +0.475 % at 10.4 bars on average, while
-    the turnover is lower: one entry and one exit per held view.
+  - The gross per trade is the same as K10's (+0.475 % against +0.473 %, 17e), at about the same hold (10.4 bars).
+  - The cost per unit of capital is about half. A held view is one trade, whatever number of K signals repeat it:
+    - DK20: 1 391 trades on 2.36 units of mean exposure, about 590 a unit;
+    - K10: 6 332 trades on 4.81 units, netted to 0.82, about 1 080 a unit.
+  - So the same edge pays the cost once instead of about twice.
 - **Holding until the sign flips is too long (D0 / DK0):** 18-22 bars on average, a third to a half of them at the
   30-bar cap. The model's view near 0 carries no edge, so these trades give back what the tail earned.
 - So the signal lives in the outer ranks at entry and while the trade is held. The rank, not the sign, says when the
