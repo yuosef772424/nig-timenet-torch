@@ -271,7 +271,7 @@ superseded by the walk-forward readings of #61-#73 except N3 (horizon), which N9
 ### Actions
 - Next review after 5 more merged PRs (the counter in `docs/STATUS.md` counts #74 as the review itself).
 
-## 2026-12-08 — sixth review (inside MT, before its merge PR; covers #74-#82)
+## 2026-12-08 — sixth review (inside MT #83; covers #74-#83)
 
 Eight PRs merged since the fifth review (#74 the review itself, #75-#78, #80-#82); the counter test failed on main
 (8 > 5 + 2). Inputs: friction rows 148-203, suggestions rows 218-298, the open bottlenecks, and the N11 / MT results
