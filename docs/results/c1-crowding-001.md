@@ -3,6 +3,7 @@
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round C1" (2026-12-08 21:58 UTC, commit
 5b1e5a8, before it ran).
 Status: FINAL for C1. No training.
+Failure reading: not applicable (an audit of the adopted book, not an arm; it found no exposure by its rules)
 
 Run: `docs/audit/2026-12-06-mx-real-4h/readers/c1_crowding.py` on Y365's four seeds (`modular-rolling-y365-001` and
 `modular-rolling-y365b-001`). It ran on Colab from 21:59 UTC, at low priority beside the X1 arm. Output:
