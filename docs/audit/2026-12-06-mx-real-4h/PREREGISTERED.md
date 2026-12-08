@@ -837,3 +837,33 @@ tests whether the model uses them.
   X1x4's own margin (S2's script): if that stays as in S2, the model did not use the inputs.
 - Printed beside them, counted for nothing: E's gross per trade at 5 bars, DK20 rel maker, E5 at taker, the
   per-fold rank IC.
+
+## Round C1 (written 2026-12-08 22:25 UTC before it ran): is the adopted book a public pattern? (owner question)
+The owner asked whether the adopted book (E5 split at maker on Y365's four seeds) relies on plain patterns that
+institutions or whales trade away. Earlier readings say it earns continuation in the cross-sectional tails of 23
+large coins over 20 h, a published short-term momentum effect. `readers/c1_crowding.py Y365_OUT Y365B_OUT` tests
+it with no training.
+- **The rule books are built exactly like E5:**
+  - split: the top 2.5 % of the timestamp long and the bottom 2.5 % short;
+  - a 5-bar hold on the centred move, at maker 0.0004;
+  - ranked by a rule instead of the margin and sized by the realized 30-bar sd.
+- **The rules:**
+  - past 1-bar, 6-bar and 30-bar return;
+  - last-bar asymmetry;
+  - realized 30-bar sd.
+  - Each rule's sign, continuation or reversal, is picked per fold on that fold's VAL frame.
+- **E5 is printed twice:**
+  - with its own model sizing, which is the book as adopted;
+  - with the same realized-sd sizing as the rules (E5_sd).
+- **The book is called exposed to a public pattern if either holds:**
+  - the best rule's mean day is >= 70 % of E5_sd's;
+  - the alpha of E5 (model sizing) regressed on all five rule books has a 90 % block-bootstrap CI that holds 0.
+- **Then it is not traded with money** until a model adds what the rules lack. The X1 arm, inputs not taken from
+  the candles, is the first candidate.
+- Printed, counted for nothing:
+  - the fold trend of E5 and of the best rule;
+  - E5's P&L by decision hour, with the share at the funding settlements (00 / 08 / 16 UTC);
+  - the margin's rank correlation with each rule.
+- Not covered: the adverse selection of maker fills by year (17c's split_fill.py pooled it), capacity and impact.
+- The day P&L here is on ens_books' scale: the day sum of the trades. Only ratios and CIs are compared, not the
+  account's +0.149 % a day.
