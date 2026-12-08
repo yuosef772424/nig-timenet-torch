@@ -4,16 +4,21 @@
 # Then the conviction-filter reader on the job's out (a two-seed ensemble). Usage: run_cpu_job.sh NAME  (y365c-001)
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
-export NIG_REPO_DIR=$R OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export NIG_REPO_DIR=$R
+[ "${DEVICE:-cpu}" = cpu ] && export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 A=$R/docs/audit/2026-12-06-mx-real-4h/readers
 D=/content/drive/MyDrive/crypto/nig_timenet_runs
 L=$D/logs_cpu
 mkdir -p $L /content/cfg
 cd $R
-python3 - "$1" <<'PY'
+DEVICE=${DEVICE:-cpu}
+python3 - "$1" "$DEVICE" <<'PY'
 import json, os, shutil, sys
-name = sys.argv[1]
+name, device = sys.argv[1], sys.argv[2]
 c = json.load(open(f"docs/jobs/modular-rolling-{name}.json"))["config"]
+if device != "cpu":
+    json.dump(c, open(f"/content/cfg/{name}.json", "w"), indent=1)
+    sys.exit(0)
 local = "/content/" + os.path.basename(c["artifact"])
 if not os.path.isdir(local):
     shutil.copytree(c["artifact"], local + ".tmp")
