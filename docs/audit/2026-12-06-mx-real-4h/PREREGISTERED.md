@@ -813,7 +813,7 @@ Printed, counted for nothing:
 About 11 features are screened, so a single pass can be luck. That is why S1 asks fold consistency and t >= 2, and S2
 must hold too.
 
-## Round X1 arm (written 2026-12-08 21:55 UTC before the artifact was built or any arm trained)
+## Round X1 arm (written 2026-12-08 21:45 UTC, commit 2e0235a, before the artifact was built or any arm trained)
 S1 and S2 passed for FUND and TOP_LS, both contrarian (`docs/results/x1-external-features-001.md`). One training arm
 tests whether the model uses them.
 - **The artifact `y365_23_x1`** is y365_23_path5 plus three channels on every window bar
@@ -838,7 +838,7 @@ tests whether the model uses them.
 - Printed beside them, counted for nothing: E's gross per trade at 5 bars, DK20 rel maker, E5 at taker, the
   per-fold rank IC.
 
-## Round C1 (written 2026-12-08 22:25 UTC before it ran): is the adopted book a public pattern? (owner question)
+## Round C1 (written 2026-12-08 21:58 UTC, commit 5b1e5a8, before it ran at 21:59): is the adopted book a public pattern? (owner question)
 The owner asked whether the adopted book (E5 split at maker on Y365's four seeds) relies on plain patterns that
 institutions or whales trade away. Earlier readings say it earns continuation in the cross-sectional tails of 23
 large coins over 20 h, a published short-term momentum effect. `readers/c1_crowding.py Y365_OUT Y365B_OUT` tests
