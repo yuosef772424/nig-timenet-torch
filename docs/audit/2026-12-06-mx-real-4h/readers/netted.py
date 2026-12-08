@@ -1,5 +1,5 @@
 """Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin
-and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py A_OUT B_OUT [DAYS.parquet]"""
+and bar, marked to market bar by bar, against the per-trade book. Usage: netted.py OUT [OUT ...] [DAYS.parquet]"""
 import sys
 
 import numpy as np
@@ -46,8 +46,10 @@ def marked(j, side, s, k, fk, rel):
     return bar.groupby(day).sum(), net, per, expo
 
 
-def main(a, b, save=None):
-    runs, folds = runs_and_folds(a, b)
+def main(*args):
+    save = args[-1] if args[-1].endswith(".parquet") else None
+    outs = args[:-1] if save else args
+    runs, folds = runs_and_folds(*outs)
     key = ["time", "coin"]
     day, tot = {}, {}
     for fold in folds:
@@ -92,4 +94,4 @@ def main(a, b, save=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])
