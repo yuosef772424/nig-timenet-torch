@@ -768,3 +768,47 @@ others.
   - DK20 rel maker;
   - E5 at taker (`ens_filters.py`);
   - the per-fold rank IC.
+
+## Round X1 (written 2026-12-08 20:31 UTC before any feature was computed): inputs not derived from the coin's candles
+The owner (2026-12-08): add inputs that do not come from the coin's own candles. Data (`docs/audit/2026-12-08-external-
+features/fetch_vision.py`, data.binance.vision, USD-M) on the 23 coins of the y365_23 artifact:
+- funding (monthly files);
+- the 5-minute metrics (daily files from about 2021-12).
+
+`screen_x1.py` reads them on a 4 h grid. A value at time t uses only records stamped at or before t.
+
+**Features:**
+- **FUND:** the last funding rate known at t.
+- **FUND_CHG:** FUND minus the funding rate three settlements earlier.
+- **OI_CHG_4H, OI_CHG_24H:** the log change of open interest (contracts) over 4 h and 24 h.
+- **TOP_LS:** the log of the top-trader position long / short ratio. **TOP_LS_CHG_24H** is its 24 h change.
+- **ACC_LS:** the log of the global account long / short ratio. **ACC_LS_CHG_24H** is its 24 h change.
+- **TAKER_4H:** the mean log taker buy / sell volume ratio over the last 4 h. **TAKER_24H** is the same over 24 h.
+
+**The target:**
+- the 5-bar (20 h) forward log return from t, minus the 23-coin mean at t;
+- the price is the metrics' mark-price proxy (open-interest value / open interest).
+
+**The statistic:**
+- a Spearman IC per timestamp, across coins, on timestamps with at least 15 coins valued;
+- averaged over each fold's TEST window (the seven windows of `modular-rolling-y365s8-001`, 2023-01-05 to
+  2026-06-18);
+- pooled as the mean of the seven fold means, with t taken over the seven fold means.
+
+**S1, a feature passes if all three hold (either sign):**
+- the same sign in >= 5 / 7 folds;
+- |pooled IC| >= 0.015;
+- |t| >= 2.
+
+**S2 (after S1, on the four-seed test tables of Y365s8 / Y365s8b):**
+- the feature's IC after removing the rank of the model's close margin (the partial IC) has the same sign as in S1 in
+  >= 5 / 7 folds;
+- only features passing S1 and S2 go into one training arm, Y365s8 plus those inputs, pre-registered on its own.
+
+Printed, counted for nothing:
+- the IC on 2022 (before the first test window);
+- the IC of the market-wide means (mean FUND, total OI_CHG_24H, mean TAKER_24H) against the 23-coin basket's next
+  5-bar return, for the market-timing model.
+
+About 11 features are screened, so a single pass can be luck. That is why S1 asks fold consistency and t >= 2, and S2
+must hold too.
