@@ -751,3 +751,20 @@ Y365w (round 16's wide model at the smoke cap) was never trained, so 17q's third
   E5 maker line.
 - H10 passes 17q and H20 fails (`docs/results/mx-real-4h-018.md`). **DK20 is the judged maker book only if Y365ws8
   passes.** Otherwise E5 maker stays the adopted book.
+
+## Round 19b (written 2026-12-08 18:37 UTC after Y365s8 was read, before Y365s8b ran): E5 maker on fresh stride-8 seeds
+Y365s8 (seeds 0 / 1) fails round 19 on DK20 alone. Its DK20 rel maker has a Calmar of 0.59 against 1.62. Its E5 maker
+is the best E5 line read so far: +0.208 % a day [block +0.124, +0.307], 6/7, Calmar 2.08, against Y365's four seeds at
++0.149 % and Calmar 1.95 (`docs/results/mx-real-4h-019.md`). It was found on two seeds, so it is confirmed on two
+others.
+- **Y365s8b** (`docs/jobs/modular-rolling-y365s8b-001.json`) is Y365s8 with seeds 2 / 3 and nothing else changed. It is
+  read by `read_night.sh s8b` and, together with Y365s8, as `s8x4` (four seeds).
+- **Stride 8 becomes the training sampling of the E5 maker book** if both of these hold:
+  - Y365s8b's E5 maker line has a block CI > 0, >= 5 / 7 folds and a Calmar >= 1.14 (Y365c, the fresh-seed
+    reference of round 19);
+  - the four-seed s8x4 E5 maker line has a Calmar >= 1.95 (Y365's four seeds, `mx-real-4h-016.md`).
+- Printed beside them, counted for nothing:
+  - E's gross per trade at 5 bars;
+  - DK20 rel maker;
+  - E5 at taker (`ens_filters.py`);
+  - the per-fold rank IC.
