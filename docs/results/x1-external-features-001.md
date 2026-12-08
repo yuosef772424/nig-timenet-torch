@@ -60,7 +60,7 @@ S2 is the IC left after removing the rank of the four-seed margin within each ti
 ## Found along the way (information)
 **The decision head's margin ranks the whole cross-section backwards** on most folds:
 - its IC with the 5-bar relative return is -0.05 to +0.03 per fold-seed;
-- 23 of 28 fold-seeds are negative;
+- 24 of 28 fold-seeds are negative;
 - the run's own close mu IC is positive on all 28.
 
 The E5 book trades only the margin's tails, which earn (momentum, `mx-real-4h-015.md`). Its body bets the wrong way.
