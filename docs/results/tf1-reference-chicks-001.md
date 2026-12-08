@@ -72,3 +72,28 @@ Runs:
    training):
    - per-coin accuracy and net per trade against the coin's trailing volatility;
    - judged against 17n, where the DK20 profit was unrelated to calmness.
+
+## Addendum (2026-12-08, the owner's second battery: the chicks model on the stride-16 test)
+`run_battery` on the same 35-period strided split: VAL 18,040 rows, TEST 17,832 rows. Reading:
+- **VAL contradicts TEST.**
+  - VAL: IC -0.014, accuracy 0.509, and every confidence slice chosen on VAL loses on VAL (-0.24 % .. -0.31 % a trade).
+  - TEST: IC +0.126, accuracy 0.560.
+  - A ranking that is absent on VAL and strong on TEST is a test-period effect, not learned skill.
+- **The model is a short book:**
+  - P(p_dir > 0.5) is 0.12, so it is short 88 % of the time;
+  - the market fell (P(y > 0) 0.43 on TEST);
+  - the model makes +0.077 % a trade against +0.049 % for "always down" and -0.022 % for shuffled directions, CI
+    [-0.35, +0.54].
+- **Two weeks carry it:**
+  - 2026-11-08 (accuracy 0.92, +1.19 %) and 2026-11-13 (0.97, +3.61 %);
+  - 4 of 9 weeks are positive.
+  - An accuracy of 0.97 over 179 trades is the whole market falling together under a short book.
+- **The verdict "tradeable" is the best of the grid chosen after the fact:**
+  - SHORT top 5 %, 777 trades, +0.56 %;
+  - the market-neutral portfolio could not be computed (n < 50 periods);
+  - suggestion row 228 already notes that this verdict reads one post-hoc cell.
+- **Unchanged conclusion:**
+  - no skill separated from the market's direction;
+  - TF-1 fails.
+- **The test that would decide:** the same model on all test rows (stride 1, about 570 periods, so the
+  market-neutral section is computed), and on a test period where the market rose. A short book loses there.
