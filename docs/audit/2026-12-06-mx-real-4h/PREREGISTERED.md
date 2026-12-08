@@ -703,3 +703,20 @@ yearly scale of close / volume); W2's DK20 at taker is weaker (+0.099 %, Calmar 
 - **DK20 is the judged maker book** if, on at least two of H10 / H20 / Y365w, its rel maker line has a block CI above 0,
   >= 5 / 7 folds, and a Calmar per capital above the same model's E5 maker (combo.py's E5 line).
 - Until then, E5 maker stays the adopted book. No taker book is a candidate.
+
+## Round TF-1 (written 2026-12-08 15:19 UTC, before any result was seen): judging the TF project's results
+The owner will run the reference TF project (`crypto-signal-prediction`) and hand over its results. They are judged by
+the yardstick our books meet, fixed now:
+- **Out of sample:** only periods not used to pick anything (quantile, side, score, threshold, coin list). A setting
+  chosen on val is read on test only; a single split counts as one fold.
+- **Cost:** net at maker (0.04 % round trip) and taker (0.16 %), on the turnover actually traded. The TF default
+  (`market_neutral_report`, 0.08 %) is printed but decides nothing.
+- **All coins:** a universe fixed before the test (e.g. top-N by liquidity at its start), not a selection of winners.
+- **Market vs model:** the long-short (market-neutral) line decides; a long-only line counts only with its beta.
+- **Target:** the score is close-referenced (`p_up_close` or a close return). `high_reg` / `low_reg` scores are not
+  counted (their same-type reference is a known spurious correlation in the TF pipeline).
+- **The rule:** the TF recipe beats ours if, at the same cost, its net per day per capital has a bootstrap CI above 0,
+  it wins >= 5 / 7 folds (or the same share of its periods), and its Calmar is above our E5 maker (1.14-1.95) and
+  DK20 maker (1.62-3.29).
+- If it passes at taker, the difference between the two recipes (data, target, model) becomes the next training arm
+  here. If it passes only at maker or only long-only, it is compared but changes no adopted book.
