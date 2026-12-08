@@ -1,5 +1,5 @@
 """Round 17l (PREREGISTERED.md, "Round 17l"): hold while the model agrees (dynamic exit) on the four-seed ensemble.
-Usage: dynamic.py A_OUT B_OUT"""
+Usage: dynamic.py OUT [OUT ...] (every seed found in the folders)"""
 import sys
 
 import numpy as np
@@ -64,8 +64,8 @@ def report(name, series, extra=""):
           flush=True)
 
 
-def main(a, b):
-    runs, folds = runs_and_folds(a, b)
+def main(*outs):
+    runs, folds = runs_and_folds(*outs)
     key = ["time", "coin"]
     res = {}
     for fold in folds:
@@ -123,4 +123,4 @@ def main(a, b):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:])

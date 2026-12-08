@@ -1,5 +1,5 @@
 """Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
-judged at taker cost. Usage: ens_filters.py Y365_OUT Y365B_OUT"""
+judged at taker cost. Usage: ens_filters.py OUT [OUT ...] (every seed found in the folders)"""
 import sys
 
 import numpy as np
@@ -31,8 +31,8 @@ def conviction(m, side, times):
     return taken & np.isfinite(thr) & (np.abs(m) > thr)
 
 
-def main(a, b):
-    runs, folds = runs_and_folds(a, b)
+def main(*outs):
+    runs, folds = runs_and_folds(*outs)
     key = ["time", "coin"]
     day, gross, count = {}, {}, {}
     for fold in folds:
@@ -45,7 +45,7 @@ def main(a, b):
         s = np.exp(np.mean([t.set_index(key)["y_close_difficulty"].reindex(idx).to_numpy() for t in tabs], axis=0))
         side = sides(m, ts, "split")
         votes = np.sum([sides(p, ts, "split") == side for p in per], axis=0)
-        books = {"E": side, "C": np.where((side != 0) & (votes >= 3), side, 0.0),
+        books = {"E": side, "C": np.where((side != 0) & (votes >= max(2, int(np.ceil(0.75 * len(per))))), side, 0.0),
                  "K": np.where(conviction(m, side, j["time"]), side, 0.0)}
         for k in HOLDS:
             rk = centred(fwd(j, k), ts)
@@ -67,4 +67,4 @@ def main(a, b):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:])
