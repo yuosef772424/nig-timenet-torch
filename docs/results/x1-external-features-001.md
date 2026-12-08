@@ -2,6 +2,7 @@
 
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round X1" (2026-12-08 20:16 UTC, before any
 feature was computed).
+Failure reading: not applicable (a screen of inputs, no trained arm; the X1 arm gets its own reading)
 Status: FINAL for S1 and S2. The training arm is not run yet; it is pre-registered on its own before it runs.
 
 Runs:
