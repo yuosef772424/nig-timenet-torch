@@ -885,3 +885,13 @@ The owner asked for four measurements of E5 (round 17d's four-seed split book at
 
 **If one fails, it is named as the book's risk.** The book is then not traded with money before a sizing or a
 universe rule that holds out of sample is pre-registered.
+
+## Round C1c (written 2026-12-08 22:42 UTC before it ran): every signal, per coin (owner request; a description, no rule)
+The owner asked for each coin's profit when every signal of the model is traded, not only E5's pick. The reader is
+`readers/c1c_per_coin.py` on Y365's four seeds.
+- The decision probabilities are averaged over the seeds. Every row is traded two ways:
+  - argmax: long, short, or no trade when flat is the largest;
+  - sign of the margin, every row.
+- Each trade is held 5 bars, a new one every bar. It is costed at maker and at taker, on the coin's own move (abs)
+  and on its move against the 23-coin mean (rel).
+- It decides nothing. It shows where the model's signals earn and lose, coin by coin.
