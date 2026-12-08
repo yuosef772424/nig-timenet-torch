@@ -1,5 +1,5 @@
 {
-    "job_id": "modular-rolling-y365s16-001",
+    "job_id": "modular-rolling-y365s8-001",
     "repo_ref": "0000000000000000000000000000000000000000",
     "entry": "rolling",
     "args": [],
@@ -24,7 +24,7 @@
         "split": {
             "cross_section": true,
             "top_coins": 100,
-            "train_stride": 16
+            "train_stride": 8
         },
         "architecture": "modular",
         "model_overrides": {
@@ -75,7 +75,7 @@
             },
             "compile": "default"
         },
-        "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-y365s16-001/train",
+        "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-y365s8-001/train",
         "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/y365_23_path5",
         "input_timeframes": [
             "4h"
@@ -91,5 +91,5 @@
         "rolling_summary.md",
         "rolling_folds.csv"
     ],
-    "note": "Y365s16 (round 19, owner 2026-12-08: train on every 16th timestamp, judge on every row): Y365's job (23 coins, seeds 0 / 1) with split.train_stride 16 and max_rows null (val / test keep every row). The train set is about 1 / 16 of Y365's rows of a fold before its cap, so epochs go from 8 to 40 and the early-stop patience from 3 to 6 (best epoch on val rank IC, as before). One arm against Y365."
+    "note": "Y365s8 (round 19, owner 2026-12-08: train on every 8th timestamp, judge on every row): Y365's job (23 coins, seeds 0 / 1) with split.train_stride 8 and max_rows null (val / test keep every row). The train set is about 1 / 8 of Y365's rows of a fold before its cap, so epochs go from 8 to 40 and the early-stop patience from 3 to 6 (best epoch on val rank IC, as before). One arm against Y365. Stride 8 instead of 16: the owner, 2026-12-08."
 }

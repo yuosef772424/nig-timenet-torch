@@ -1,5 +1,5 @@
 {
-    "job_id": "modular-rolling-y365ws16-001",
+    "job_id": "modular-rolling-y365ws8-001",
     "repo_ref": "0000000000000000000000000000000000000000",
     "entry": "rolling",
     "args": [],
@@ -24,7 +24,7 @@
         "split": {
             "cross_section": true,
             "top_coins": 100,
-            "train_stride": 16
+            "train_stride": 8
         },
         "architecture": "modular",
         "model_overrides": {
@@ -75,7 +75,7 @@
             },
             "compile": "default"
         },
-        "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-y365ws16-001/train",
+        "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-y365ws8-001/train",
         "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/wide365_4h_path5",
         "input_timeframes": [
             "4h"
@@ -91,5 +91,5 @@
         "rolling_summary.md",
         "rolling_folds.csv"
     ],
-    "note": "Y365ws16 (round 19, owner 2026-12-08; B-098): Y365w's job (wide artifact, top_coins 100 per fold, seeds 0 / 1) with split.train_stride 16 and max_rows null, so the wide universe is no longer cut to 100000 rows per split; epochs 40, patience 6, as Y365s16. The first wide model trained without the smoke cap."
+    "note": "Y365ws8 (round 19, owner 2026-12-08; B-098): Y365w's job (wide artifact, top_coins 100 per fold, seeds 0 / 1) with split.train_stride 8 and max_rows null, so the wide universe is no longer cut to 100000 rows per split; epochs 40, patience 6, as Y365s8. The first wide model trained without the smoke cap. Stride 8 instead of 16: the owner, 2026-12-08."
 }

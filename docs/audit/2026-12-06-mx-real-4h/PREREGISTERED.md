@@ -739,3 +739,6 @@ best epoch is still chosen on val rank IC. Two jobs, seeds 0 / 1, read by `read_
   first wide model trained without the smoke cap, so its failure is read with C7 before any wide arm follows.
 - If Y365s16 fails and Y365 holds, stride 16 is not kept. The reading names the cause: fewer gradient steps
   (best epoch = last) or less information (best epoch early, val IC lower).
+- **Amendment (2026-12-08 17:35 UTC, before any of round 19 ran):** the owner asked for a stride of 8, not 16. The jobs are
+  `modular-rolling-y365s8-001` (Y365s8) and `-y365ws8-001` (Y365ws8) with `split.train_stride` 8. Everything else
+  above is unchanged: epochs 40, patience 6, the rules and the references. Read "16" as 8 and "s16" as s8.
