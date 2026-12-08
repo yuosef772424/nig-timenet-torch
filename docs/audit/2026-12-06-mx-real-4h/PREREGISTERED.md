@@ -867,3 +867,21 @@ it with no training.
 - Not covered: the adverse selection of maker fills by year (17c's split_fill.py pooled it), capacity and impact.
 - The day P&L here is on ens_books' scale: the day sum of the trades. Only ratios and CIs are compared, not the
   account's +0.149 % a day.
+
+## Round C1b (written 2026-12-08 22:28 UTC before it ran): how concentrated is E5's profit? (owner request)
+The owner asked for four measurements of E5 (round 17d's four-seed split book at maker, the line C1 read), made by
+`readers/c1b_concentration.py Y365_OUT Y365B_OUT`:
+- each coin's share of the profit;
+- E5 without the 5 coins with the largest profit. They are picked with hindsight over all folds, the worst case.
+  - "cut" removes their trades.
+  - "rerank" lets the book pick among the other 18 coins, as a book would that never had them.
+- E5 without the best 5 % of its days, and without the worst 5 %;
+- the share of the best 10 days in the total.
+
+**E5 is called robust to concentration if all three hold:**
+- the rerank line without the top 5 coins has a 90 % CI > 0 and >= 5 / 7 folds;
+- without the best 5 % of days, the mean day stays > 0 with a 90 % CI > 0;
+- the best 10 days hold < 50 % of the total.
+
+**If one fails, it is named as the book's risk.** The book is then not traded with money before a sizing or a
+universe rule that holds out of sample is pre-registered.
