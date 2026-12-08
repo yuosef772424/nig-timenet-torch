@@ -73,7 +73,8 @@ Printed beside the rules, counted for nothing:
   rows.
 - E5, the unselected book, is the line that improves.
 
-## Why it failed (DK20 only)
+## Why it failed
+This reading is of DK20 only; E5 passed.
 - **One named cause: a model trained on 1 / 8 of the timestamps has a noisier margin from one bar to the next.**
   - The hold-in-band exit fires sooner (8.6 against 11.2 bars).
   - The persistence that made DK20 pay on Y365 is gone.
