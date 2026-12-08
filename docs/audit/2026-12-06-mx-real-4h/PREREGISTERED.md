@@ -687,3 +687,11 @@ robust there (17m), and its profit is spread over about 15 of 23 coins (17n). It
   in that fold). Nothing else of Y365c or round 18 has been read.
 - Two seeds are a weaker ensemble than four (17m: single seeds have Calmar 1.02-1.63 against 2.05). If Y365c fails on
   the Calmar alone, its six-seed ensemble is printed but does not count as the confirmation.
+
+## Round 17p (written 2026-12-08 00:19 UTC, before this ran): two models as one (Y365 + W2, eight seeds)
+The owner (2026-12-07): several models and several ways to filter may be combined. W2 and Y365 differ in one thing (the
+yearly scale of close / volume); W2's DK20 at taker is weaker (+0.099 %, Calmar 0.95) than Y365's (+0.163 %, 2.05).
+`readers/dynamic.py` on the eight seeds together (their margins averaged on Y365's rows), unchanged:
+- **The two-model ensemble helps** if its DK20 rel at taker has a block CI above 0, >= 5 / 7 folds and a Calmar
+  per capital above Y365's DK20 (2.05). Otherwise the weaker model dilutes the stronger, and models are combined only
+  when they are about as good.
