@@ -15,7 +15,7 @@ from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.trainer.tasks import evidential_task_loss
 from nig_timenet_torch.trainer.tracker import EarlyStopSettings
 from nig_timenet_torch.trainer.trainer import FitSettings, Trainer
-from tests.model.modular.helpers import F, T, TARGETS, data, fitted
+from tests.model.modular.helpers import TARGETS, F, T, fitted
 from tests.trainer.fixture_setup import load_fixture, trainer_config
 
 
