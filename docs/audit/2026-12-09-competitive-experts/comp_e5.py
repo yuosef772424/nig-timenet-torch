@@ -65,6 +65,40 @@ def winners(run, stage: str) -> np.ndarray:
     return torch.cat(out).numpy()
 
 
+@torch.no_grad()
+def close_nll(run, stage: str) -> dict:
+    """Mean close-head NIG NLL on the stage: the model's own output (router pick for experts) and, for experts, every
+    expert used alone and the oracle winner (labels used: a diagnostic)."""
+    from nig_timenet_torch.model.modular.competition import nig_nll_rows
+    run.table(stage)
+    model, tc = run.trainer.model.eval(), run.trainer.targets_cfg
+    k = head_spec("nig_regression", "close").output_keys
+    true_key = next(c["true_key"] for c in tc.values() if c["output_keys"].get("mu") == k["mu"])
+    x, y = run.x[stage], run.y[stage][true_key]
+    comp = bool(getattr(model, "_competitive", False))
+    own, per, tot = [], [], 0
+    for i in range(0, len(x), 4096):
+        yy = y[i:i + 4096].to(run.device)
+        flow = model.forward_flow(x[i:i + 4096].to(run.device))
+        raw = {v: flow.get(v, "comp_e5") for st in model._output_stages for v in st.writes}
+        e = model.router.n_routed if comp else 1
+        n = len(raw[k["mu"]]) // e
+        mu, nu, al, be = (raw[k[r]].reshape(n, e) for r in ("mu", "nu", "alpha", "beta"))
+        nll = nig_nll_rows(yy.reshape(n, 1) - mu, nu, al, be)                 # (n, e)
+        per.append(nll.cpu())
+        if comp:
+            pick = flow.get("gates", "comp_e5").argmax(-1)
+            own.append(nll[torch.arange(n), pick].cpu())
+        else:
+            own.append(nll[:, 0].cpu())
+    per, own = torch.cat(per), torch.cat(own)
+    out = {"own": float(own.mean()), "median_own": float(own.median())}
+    if comp:
+        out["per_expert"] = [float(v) for v in per.mean(0)]
+        out["oracle_winner"] = float(per.min(1).values.mean())
+    return out
+
+
 def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, last: bool = False) -> dict:
     s = RunSettings(run_dir=str(out / f"{arm}-s{seed}"), data=LoaderSettings(name=str(art), local_dir=""))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -85,6 +119,7 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, last: bool =
            "oracle_ic": {g: reading[g]["oracle_rank_ic"] for g in reading}, "up_share": float((mu > 0).mean()),
            "history": [{k: h[k] for k in h if k in ("epoch", "train_raw_loss", "val_raw_loss", "selection_metric")}
                        for h in run.result.history]}
+    rec["close_nll"] = {st: close_nll(run, st) for st in ("val", "test")}
     if ARMS[arm]:
         pick = chosen_experts(run, "test")
         rec["expert_share_test"] = [float((pick == e).mean()) for e in range(int(pick.max()) + 1)]
