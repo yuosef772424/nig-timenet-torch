@@ -47,7 +47,7 @@ def main(a, b):
     key = ["time", "coin"]
     legs = {"both": lambda x: x, "long": lambda x: np.where(x > 0, x, 0.0), "short": lambda x: np.where(x < 0, x, 0.0)}
     day, gross, mkt = {}, {}, {}
-    gap, dom = [], []
+    gap, dom, shares, ics = [], [], [], []
     for fold in folds:
         tabs = [load(f"{o}/{fold}_seed_{s}") for o, s in runs]
         j = tabs[0]
@@ -59,6 +59,12 @@ def main(a, b):
         rets = {"rel": centred(raw, ts), "abs": raw, "rel-median": med(raw, ts), "rel-loo": loo(raw, ts)}
         side = sides(m, ts, "split")
         centre = raw - rets["rel"]
+        lg = np.mean([t[key].join(t[[c for c in t.columns if "decision_logits" in c]]).set_index(key)
+                      .reindex(idx).to_numpy() for t in tabs], axis=0)
+        shares.append(np.bincount(np.nanargmax(lg, 1), minlength=3) / len(lg))
+        f = pd.DataFrame({"ts": ts, "m": m, "r": rets["rel"]}).dropna()
+        rk = f.groupby("ts")[["m", "r"]].rank()
+        ics.append(rk["m"].groupby(f["ts"]).corr(rk["r"]).mean())
         for leg, f in legs.items():
             sd = f(side)
             t = (sd != 0) & np.isfinite(raw)
@@ -86,6 +92,10 @@ def main(a, b):
     for leg in legs:
         v = np.concatenate(mkt[leg])
         print(f"  {leg:6s} mean {np.nanmean(v) * 100:+.3f}% per trade (abs = rel + this) n {len(v)}")
+    sh = np.mean(shares, axis=0)
+    print(f"== the decision head: argmax shares long {sh[0]:.1%} short {sh[1]:.1%} flat {sh[2]:.1%} (four seeds' "
+          f"logits averaged) | margin rank IC with the centred 5-bar move per fold "
+          + " ".join(f"{x:+.4f}" for x in ics) + f" mean {np.mean(ics):+.4f}")
     print("== 3. how far one coin moves the centre")
     g, d = np.concatenate(gap), np.concatenate(dom)
     print(f"  |mean - median| of the 5-bar moves per timestamp: median {np.median(g) * 100:.3f}% "
