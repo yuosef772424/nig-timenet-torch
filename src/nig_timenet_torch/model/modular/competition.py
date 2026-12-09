@@ -3,7 +3,7 @@
 PURPOSE: Winner-take-all training of the routed experts (owner 2026-12-09): every expert runs on every row, the row
     trains only the expert with the lowest loss, the router is trained to name that winner, a handicap spreads the rows.
 TAGS: competitive experts, winner take all, router supervision, load balance handicap, mixture of experts, hard assignment
-PITFALLS: needs the trainer to call begin_competition(y per target) before the forward (Trainer.train_step does); without
+PITFALLS: needs the trainer to call begin_competition(true values keyed by mean output name) before the forward (Trainer.train_step does); without
     it the router's own argmax picks the expert and no router loss exists; the experts stage returns B * n rows
     (every expert on every row) so every tower must read only "h.moe" (build error otherwise; no decision head, no
     trunk objective, no x.tail); the winner is argmin over the rows' NIG NLL of the assign target (close, else the
@@ -62,7 +62,8 @@ class CompetitiveRouter(_Router):
         return [float(v) for v in self.handicap]
 
     def begin(self, targets: dict[str, torch.Tensor]) -> None:
-        """The batch's true values per target (label units); the next training forward assigns the winners."""
+        """The batch's true values keyed by the mean's output name (label units); the next training forward assigns
+        the winners."""
         self._targets = targets
 
     def end(self) -> None:
@@ -102,12 +103,12 @@ class CompetitiveRouter(_Router):
         if self.training and self._targets:
             keys = {t: head_spec("nig_regression", t).output_keys for t in targets}
             t = self._assign_key(keys)
-            if t not in self._targets:
-                raise KeyError(f"competitive experts: no true values for the assign target {t!r}; have "
-                               f"{list(self._targets)}")
             k = keys[t]
+            if k["mu"] not in self._targets:
+                raise KeyError(f"competitive experts: no true values for the assign target {t!r} ({k['mu']!r}); have "
+                               f"{list(self._targets)}")
             mu, nu, alpha, beta = (view[k[r]].reshape(n, e_n) for r in ("mu", "nu", "alpha", "beta"))
-            y = self._targets[t].reshape(n, 1).to(torch.float32)
+            y = self._targets[k["mu"]].reshape(n, 1).to(torch.float32)
             with torch.no_grad():
                 nll = nig_nll_rows(y - mu.detach().to(torch.float32), nu.detach(), alpha.detach(), beta.detach())
                 winner = (nll + self.handicap).argmin(-1)

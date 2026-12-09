@@ -19,7 +19,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from nig_timenet_torch.model.modular.registry import EXPERTS, REGIME_INPUTS, ROUTERS
+from nig_timenet_torch.model.modular.registry import EXPERTS, REGIME_INPUTS, ROUTERS, TRUNK_OBJECTIVES
 from nig_timenet_torch.model.modular.settings import ExpertsSettings, ModularSettings, RouterSettings
 
 __all__ = ["ROUTER_READS", "SoftmaxTopK", "FixedRegime", "StackedMLP", "ExpertBlock", "build_expert_stages"]
@@ -226,7 +226,7 @@ EXPERTS.register("stacked_mlp", _stacked_mlp, version=1,
 def _check_competitive(cfg: ModularSettings, used: dict) -> None:
     """The competitive experts hand B * n rows to the towers: only towers that read h.moe alone can take them."""
     bad = [n for n, s in used.items() if tuple(s.reads) != ("h.moe",)]
-    if bad or cfg.heads.decision or cfg.trunk_objective.kind != "none" or cfg.stem.tail_bars:
+    if bad or cfg.heads.decision or TRUNK_OBJECTIVES.entry(cfg.trunk_objective.kind).meta["head_kind"] is not None or cfg.stem.tail_bars:
         raise ValueError("competitive experts: every tower must read ('h.moe',) only (got others: "
                          f"{bad}), and heads.decision, trunk_objective and stem.tail_bars must be off")
 

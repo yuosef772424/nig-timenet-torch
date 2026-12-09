@@ -20,7 +20,7 @@ from tests.trainer.fixture_setup import load_fixture, trainer_config
 
 
 def _begin(model, y):
-    model.begin_competition({t: y[f"y_{t}_reg"] for t in TARGETS})
+    model.begin_competition({head_spec("nig_regression", t).output_keys["mu"]: y[f"y_{t}_reg"] for t in TARGETS})
 
 
 def test_the_row_nll_is_the_evidential_losss_nig_base():
