@@ -76,3 +76,16 @@ its net book is not below A0's on both seeds. It "helps" only if its close rank 
 seed spread on both seeds. Failing the first gets a C7 reading before any further arm. Exploratory (rule C5): one fold,
 two seeds; E5 round 1 predicts no regime specialisation (winner-regime MI 0), so on real data the expert specialisation is
 read through the winners' share per coin group and per market-volatility tercile when the first rule fails.
+
+## Amendment "Round 4: real data at the earlier model size" (owner 2026-12-09: a real training in parallel, model size as in the earlier rounds)
+
+Written before any round-4 number. Size of the rounds 10-17 (`docs/jobs/modular-rolling-w2w-002.json`): `stem.d_model` 128,
+`trunk.n_layers` 4, `n_heads` 8, `ffn_mult` 4, tower widths 64 (experts width 64 in the competitive arm), transformer trunk.
+Set: artifact `preprocessing_output_1` (4 h), the expanding walk-forward capped at 7 folds (train span 1095 D, test 180 D,
+step 180 D, embargo 2 D; a smaller number of folds is what the data allow), seeds 0 / 1, 100000 rows per split, 8 epochs,
+batch 512, `rank_ic` term, selection `val_rank_ic_reg`, lr 5e-5, `heads.ordered_means false`, no EMA, no cosine, eager.
+Arms (run in parallel as two processes, one difference): `big_a0` = preset `relative`; `big_c4nb` = `relative` + `market` +
+`comp4_nobal`. Configs `real/big_a0.json`, `real/big_c4nb.json`. Not used from the W2W recipe: `branched`, `tail4`, the
+decision head, the trunk objective, EMA, cosine (the competitive experts need towers that read `h.moe` only).
+Accept rules as in round 3 (per fold and pooled: the close rank IC of `big_c4nb` is >= `big_a0`'s minus twice `big_a0`'s seed
+spread on both seeds and its net book is not below; "helps" only above by more than twice the spread in >= 5 of the folds).
