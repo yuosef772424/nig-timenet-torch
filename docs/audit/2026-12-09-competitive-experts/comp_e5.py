@@ -1,5 +1,5 @@
 """Competitive experts on E5 (see PREREGISTERED.md): arms x seeds, one JSON line per run. Usage:
-python comp_e5.py OUT_DIR ARM[,ARM...] SEED[,SEED...] [EPOCHS]"""
+python comp_e5.py OUT_DIR ARM[,ARM...] SEED[,SEED...] [EPOCHS] [last]"""
 
 import json
 import sys
@@ -66,12 +66,13 @@ def winners(run, stage: str) -> np.ndarray:
     return torch.cat(out).numpy()
 
 
-def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
+def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, last: bool = False) -> dict:
     s = RunSettings(run_dir=str(out / f"{arm}-s{seed}"), data=LoaderSettings(name=str(art), local_dir=""))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     s = updated(s, {"train.epochs": epochs, "train.device": dev, "split.cross_section": True, "train.seed": seed,
                     "train.cross_section_loss": "rank_ic", "train.selection_metric": "val_rank_ic_reg",
-                    "train.early_stop.patience": 3, "evaluation.battery.enabled": False,
+                    "train.early_stop.patience": 99 if last else 3, "train.early_stop.restore_best_weights": not last,
+                    "evaluation.battery.enabled": False,
                     "model": ModelSettings("modular", {"preset": BASE + ARMS[arm]})})
     t0 = time.time()
     run = steps.run_all(s, out / f"{arm}-s{seed}-out")
@@ -79,7 +80,7 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
     reading = group_reading(tab, run.dataset, run.idx["test"], "oracle_regime_id")
     regime = np.asarray(run.dataset["oracle_regime_id"])[run.idx["test"]]
     mu = tab[head_spec("nig_regression", "close").output_keys["mu"]].to_numpy()
-    rec = {"arm": arm, "seed": seed, "epochs_done": run.result.epochs_done, "best_epoch": run.result.best_epoch,
+    rec = {"arm": arm + ("-last" if last else ""), "seed": seed, "epochs_done": run.result.epochs_done, "best_epoch": run.result.best_epoch,
            "minutes": round((time.time() - t0) / 60, 1),
            "ratio": {g: reading[g]["ratio"] for g in reading}, "ic": {g: reading[g]["model_rank_ic"] for g in reading},
            "oracle_ic": {g: reading[g]["oracle_rank_ic"] for g in reading}, "up_share": float((mu > 0).mean()),
@@ -109,13 +110,14 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
 def main() -> None:
     out, arms, seeds = Path(sys.argv[1]), sys.argv[2].split(","), [int(v) for v in sys.argv[3].split(",")]
     epochs = int(sys.argv[4]) if len(sys.argv) > 4 else 8
+    last = len(sys.argv) > 5 and sys.argv[5] == "last"      # all epochs, the LAST epoch's weights (no best restore)
     out.mkdir(parents=True, exist_ok=True)
     art = out / "e5.dataset"
     if not art.exists():
         write_regime_synthetic(art, RegimeSyntheticSettings(seed=1), source_commit="0" * 40)
     for seed in seeds:                                   # seeds are the outer loop: a cut job keeps a full seed
         for arm in arms:
-            rec = one_run(art, out, arm, seed, epochs)
+            rec = one_run(art, out, arm, seed, epochs, last)
             with open(out / "results.jsonl", "a") as f:
                 f.write(json.dumps(rec) + "\n")
             print(json.dumps({k: rec[k] for k in ("arm", "seed", "ratio", "up_share", "minutes")}), flush=True)
