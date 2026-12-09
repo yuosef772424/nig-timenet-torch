@@ -388,7 +388,7 @@ class Trainer:
         begin = getattr(self.model, "begin_competition", None)   # competitive experts: the winner needs the targets
         if begin is not None:
             begin({c["output_keys"]["mu"]: y[c["true_key"]] for c in self.targets_cfg.values()
-                   if "mu" in c.get("output_keys", {}) and c["true_key"] in y})   # by the mean's output name
+                   if "mu" in c["output_keys"] and c["true_key"] in y})   # by the mean's output name
         try:
             with self._autocast():
                 total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
