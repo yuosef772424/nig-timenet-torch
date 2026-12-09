@@ -964,3 +964,7 @@ interest, as screen_x1).
   - no buffer, K 1, K 5, lag 0, lag 6;
   - FUND, and TOP_LS + FUND;
   - X3 in 2022, before the folds. TOP_LS was screened on the fold windows, so 2022 is its only unscreened year.
+- **Amendment (2026-12-09 00:08 UTC, after X3 ran, so it is information, not a rule):** the within-bar shuffle
+  placebo trades every bar (turnover ~ 8x X3's), so fees alone put every draw near Calmar -0.28. X3 beating it says
+  little. `readers/x3_check.py` prints X3's exact Calmar (the printed 1.00 is rounded at the threshold) and a
+  placebo that permutes TOP_LS's coin names once per draw over the whole sample, keeping persistence and turnover.
