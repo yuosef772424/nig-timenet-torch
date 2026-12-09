@@ -49,7 +49,7 @@ def chosen_experts(run, stage: str) -> np.ndarray:
 def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
     s = RunSettings(run_dir=str(out / f"{arm}-s{seed}"), data=LoaderSettings(name=str(art), local_dir=""))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    s = updated(s, {"train.epochs": epochs, "train.device": dev, "split.cross_section": True, "seed": seed,
+    s = updated(s, {"train.epochs": epochs, "train.device": dev, "split.cross_section": True, "train.seed": seed,
                     "train.cross_section_loss": "rank_ic", "train.selection_metric": "val_rank_ic_reg",
                     "train.early_stop.patience": 3, "evaluation.battery.enabled": False,
                     "model": ModelSettings("modular", {"preset": BASE + ARMS[arm]})})
