@@ -205,6 +205,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `model/layers.py` | The layer classes of NIG-TimeNet v2 (instance norm, symlog, decomposition, patch embedding, relative GQA attention, transformer block, pooling, FiLM, gated fusion, Keras-style GRU) with TF-identical numerics. | layers, instance norm, stats mode, symlog, attention, transformer block, gru, film, keras port |
 | `model/modular/assembly.py` | ModularModel and build_modular: stages stem -> trunk -> towers -> heads (+ decision, trunk objective) built from a ModularSettings (widths inferred, a missing Flow input raises naming the stage), run through a Flow. | modular model, assembly, stages, flow, build pass, describe, param groups, per target, decision, architecture |
 | `model/modular/bayes.py` | BayesLinear, a linear layer with a mean-field Gaussian posterior on its weights (Bayes by Backprop with the local reparameterisation trick), its closed-form KL and an exact Gaussian predictive; the bayes_mlp tower body. | bayesian, bayes linear, variational, kl divergence, local reparameterisation, predictive variance, epistemic |
+| `model/modular/competition.py` | Winner-take-all training of the routed experts (owner 2026-12-09): every expert runs on every row, the row trains only the expert with the lowest loss, the router is trained to name that winner, a handicap spreads the rows. | competitive experts, winner take all, router supervision, load balance handicap, mixture of experts, hard assignment |
 | `model/modular/experts.py` | Routers (softmax_topk with selection-only load-balancing bias, fixed_regime terciles) and the stacked-weight expert block of the modular model; build_expert_stages gives the regime, router and experts stages. | experts, router, mixture of experts, top-k, load balancing bias, z-loss, stacked weights, modular model |
 | `model/modular/flow.py` | The one container every stage of the modular model reads from and writes to, like Bars in the data processor; a missing name raises naming the requesting stage. | flow, named tensors, stages, modular model, probe points |
 | `model/modular/head_parts.py` | The heads of the modular model: MeanHead (optional ordered means), EvidenceHead, ConfidenceHead2, ClassHead, DecisionHead (3 logits); Heads builds the HEAD_REGISTRY-named output dict, shared or one set per target. | heads, nig, evidence head, mean head, confidence head, class head, decision head, per target, output dict |
@@ -310,7 +311,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | custom_feature | `CUSTOM_FEATURES` | `data/custom_registry.py` | `ath_distance`, `calendar`, `crash_rebound`, `direction_consistency`, `fisher`, `fractal`, `jump`, `mean_reversion`, `position_in_range`, `psar`, `range_rel`, `returns`, `risk_adj_momentum`, `rsi_divergence`, `rvi`, `supertrend`, `trend_age`, `vol_asymmetry`, `vol_estimators`, `vol_ratio`, `vol_term_structure`, `volume_z` |
 | data provider | `DATA_PROVIDERS` | `experiment/data.py` | `arrays`, `artifact` |
 | encoder | `ENCODERS` | `model/encoders.py` | `conv_transformer`, `gru`, `itransformer`, `tcn`, `transformer` |
-| expert | `EXPERTS` | `model/modular/registry.py` | `stacked_mlp` |
+| expert | `EXPERTS` | `model/modular/registry.py` | `competitive_mlp`, `stacked_mlp` |
 | growth | `GROWTH` | `trainer/staged.py` | `coins`, `stride`, `time` |
 | head | `HEAD_REGISTRY` | `model/heads.py` | `binary_classification`, `decision`, `difficulty`, `multiclass_classification`, `nig_regression`, `side_payoff`, `upper_quantile` |
 | init | `INITS` | `trainer/switches.py` | `keras`, `torch` |
@@ -322,7 +323,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | model provider | `MODEL_PROVIDERS` | `experiment/models.py` | `architectures` |
 | objective_term | `OBJECTIVE_TERMS` | `trainer/objectives.py` | `class_bce`, `confidence_calibration`, `nig_mean`, `nig_uncertainty`, `own_task`, `path_direction`, `payoff`, `rank_ic` |
 | regime_input | `REGIME_INPUTS` | `model/modular/registry.py` | `market_stats`, `window_stats` |
-| router | `ROUTERS` | `model/modular/registry.py` | `fixed_regime`, `softmax_topk` |
+| router | `ROUTERS` | `model/modular/registry.py` | `competitive`, `fixed_regime`, `softmax_topk` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |
 | source | `SOURCES` | `data/sources.py` | `files`, `synthetic` |
 | stem | `STEMS` | `model/modular/registry.py` | `linear`, `patch_linear` |

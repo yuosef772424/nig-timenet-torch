@@ -2,12 +2,13 @@
 
 PURPOSE: Winner-take-all training of the routed experts (owner 2026-12-09): every expert runs on every row, the row
     trains only the expert with the lowest loss, the router is trained to name that winner, a handicap spreads the rows.
-TAGS: competitive experts, winner take all, router supervision, load balance handicap, mixture of experts, hard assignment
+TAGS: competitive experts, winner take all, router supervision, load balance handicap, mixture of experts,
+    hard assignment
 PITFALLS: needs the trainer to call begin_competition(true values keyed by the mean's output name) before the
     forward (Trainer.train_step does); without it the router's own argmax picks the expert, no router loss exists;
     the experts stage returns B * n rows (every expert on every row) so every tower must read only "h.moe" (build
-    error otherwise; no decision head, no trunk objective, no x.tail); the winner is argmin over the rows' NIG NLL of the assign target (close, else the
-    first target) plus a per-expert handicap, all detached; the handicap moves in training only: handicap +=
+    error otherwise; no decision head, no trunk objective, no x.tail); the winner is argmin over the rows' NIG NLL of
+    the assign target (close, else the first target) plus a per-expert handicap, all detached; the handicap moves in training only: handicap +=
     bias_rate * sign(win share - 1 / n), bias_rate 0 = no balancing; eval uses the router's argmax (hard top-1);
     the shared expert is NOT used (it would be the same for every expert).
 """
@@ -35,13 +36,14 @@ def nig_nll_rows(error: torch.Tensor, nu: torch.Tensor, alpha: torch.Tensor, bet
     omega = torch.clamp_min(2.0 * beta * (1.0 + nu), 1e-6)
     nu = torch.clamp_min(nu, 1e-6)
     alpha = torch.clamp_min(alpha, 1.0)
-    return (0.5 * torch.log(math.pi / nu) - alpha * torch.log(omega) + (alpha + 0.5) * torch.log(nu * error.square() + omega)
-            + torch.lgamma(alpha) - torch.lgamma(alpha + 0.5))
+    return (0.5 * torch.log(math.pi / nu) - alpha * torch.log(omega)
+            + (alpha + 0.5) * torch.log(nu * error.square() + omega) + torch.lgamma(alpha) - torch.lgamma(alpha + 0.5))
 
 
 class CompetitiveRouter(_Router):
-    """Linear(regime [, h.detach()] -> n logits). ``forward`` gives the router's own one-hot choice; ``select`` (called by
-    the model after the heads) picks the winner of the batch's rows in training and returns the winner's outputs."""
+    """Linear(regime [, h.detach()] -> n logits). ``forward`` gives the router's own one-hot choice; ``select``
+    (called by the model after the heads) picks the winner of the batch's rows in training and returns the winner's
+    outputs."""
 
     competitive = True
 
