@@ -14,6 +14,7 @@ PRs since last R-REVIEW: 0 (sixth review 2026-12-08 in MT, `docs/reviews.md`, co
 | MG5 | Merge DY1 (#79), chicks port, modular experiments, collected registers; light hardening | PR open | [#82](https://github.com/yuosef772424/nig-timenet-torch/pull/82) | branch `ccr-9e3fa384-742qcs` |
 | N11-plan | Plan: modular model (towers with own losses, routed experts, Bayesian layer) | in progress |  | branch `claude/multi-expert-model-improvement-h9lfiy` |
 | MT | Modular trainer: one loss per branch, branch audit, decision head, path labels | PR open | [#83](https://github.com/yuosef772424/nig-timenet-torch/pull/83) | branch `claude/multi-expert-model-improvement-h9lfiy`; plan `docs/plans/2026-12-06-modular-trainer.md` |
+| CE1 | Competitive experts: winner-take-all look on E5 (refuted round 1, `docs/results/competitive-experts-001.md`) | in progress |  | branch `ccr-527b328f-uhycey` |
 | H7 | Register and review tooling (fourth R-REVIEW) | todo | | counter derived, CSV columns, check-job vs colab-results, rmtree ratchet; fifth review adds 12 suggestions (RunIdentity with split settings, PR-section CI check, merged-row archive) |
 | TR1 | Trainer switches (clip, wd groups, EMA, init, timing, train gap) | todo | | B-018, B-007, HF-37 |
 | G3r | Gates on the baseline configuration | todo | | 3 seeds |
