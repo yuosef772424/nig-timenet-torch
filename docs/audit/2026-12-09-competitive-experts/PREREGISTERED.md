@@ -53,3 +53,26 @@ Accept rule: H11 is supported if the winner-regime MI is >= 0.15 nats on VAL and
 the MI stays < 0.05 on both seeds AND the gap stays > 2 nats; anything between is read as "moved, not enough". The
 "competition reads the regimes" rule of round 1 (regime-1 ratio above A0 and A1 on both seeds and regime-0 ratio >= 0.6)
 stays the rule for the ratio. A refuted H11 gets its C7 reading before H10 / H12.
+
+## Amendment "Round 3: real data" (owner 2026-12-09: competitive, 4 experts, no balancing, on the real data, lr 5e-5)
+
+Written before any real-data number of this study. Set: the real 4 h panel, artifact `preprocessing_output_1` (local copy
+`/content/art1`), fold 0 of the expanding walk-forward (train to 2022-07-24, val to 2023-01-04, TEST 2023-01-06 ..
+2023-07-05), 100000 rows per split cap, seeds 0 and 1, 8 epochs, `rank_ic` cross-section loss, selection
+`val_rank_ic_reg`, batch 512, **lr 5e-5** (owner; the R4 reference of `docs/results/mx-real-4h-001.md` used 3e-4), one
+commit. Configs: `real/a0.json`, `real/c4nb.json` (entry `jobs.rolling`).
+
+Arms (one difference): A0 = R4's recipe (presets `relative`, `gru`, `heads.ordered_means false`) at lr 5e-5, no experts;
+C4NB = A0 + presets `market`, `comp4_nobal` (four competitive experts, winner = lowest NIG NLL of the close head, no
+handicap, router CE on the winner). The no-balance setting is the owner's; round 1 found no effect of balancing on E5.
+
+Measured: TEST close rank IC per seed (cross-sectional, `rolling_summary`), VAL close rank IC, high / low rank IC, share
+predicted up (realised 0.507), the metric-1 net book per day against the baselines of the report, the router's TEST row
+share per expert and winner agreement, the train-val NLL gap per epoch. Trivial baselines: always_long, last_bar_asymmetry
+(rank IC +0.058), shuffled score 0 (rule C1). R4 at 3e-4 (0.0677 / 0.0690) is context, not the baseline (lr differs).
+
+Accept rule: C4NB "holds on real data" if its TEST close rank IC is >= A0's minus twice A0's seed spread on BOTH seeds AND
+its net book is not below A0's on both seeds. It "helps" only if its close rank IC is above A0's by more than twice A0's
+seed spread on both seeds. Failing the first gets a C7 reading before any further arm. Exploratory (rule C5): one fold,
+two seeds; E5 round 1 predicts no regime specialisation (winner-regime MI 0), so on real data the expert specialisation is
+read through the winners' share per coin group and per market-volatility tercile when the first rule fails.
