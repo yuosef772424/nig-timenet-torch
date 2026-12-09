@@ -46,6 +46,26 @@ def chosen_experts(run, stage: str) -> np.ndarray:
     return torch.cat(picks).numpy()
 
 
+@torch.no_grad()
+def winners(run, stage: str) -> np.ndarray:
+    """The lowest-NLL expert of every row of the stage (uses the labels: a diagnostic of what the experts learned, never
+    a model output)."""
+    from nig_timenet_torch.model.modular.competition import nig_nll_rows
+    run.table(stage)
+    model, tc = run.trainer.model.eval(), run.trainer.targets_cfg
+    k = head_spec("nig_regression", "close").output_keys
+    true_key = next(c["true_key"] for c in tc.values() if c["output_keys"].get("mu") == k["mu"])
+    x, y, out = run.x[stage], run.y[stage][true_key], []
+    for i in range(0, len(x), 4096):
+        flow = model.forward_flow(x[i:i + 4096].to(run.device))
+        raw = {v: flow.get(v, "comp_e5") for st in model._output_stages for v in st.writes}
+        n, e = len(raw[k["mu"]]) // model.router.n_routed, model.router.n_routed
+        mu, nu, al, be = (raw[k[r]].reshape(n, e) for r in ("mu", "nu", "alpha", "beta"))
+        yy = y[i:i + 4096].reshape(n, 1).to(run.device)
+        out.append(nig_nll_rows(yy - mu, nu, al, be).argmin(-1).cpu())
+    return torch.cat(out).numpy()
+
+
 def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
     s = RunSettings(run_dir=str(out / f"{arm}-s{seed}"), data=LoaderSettings(name=str(art), local_dir=""))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -72,6 +92,17 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
         rec["mi_by_regime"] = {str(g): [float((pick[regime == g] == e).mean()) for e in range(int(pick.max()) + 1)]
                                for g in np.unique(regime)}
         rec["router_stats"] = run.trainer.model.router_stats()
+        for stage in ("val", "test"):
+            run.table(stage)
+            pick, win = chosen_experts(run, stage), winners(run, stage)
+            reg = np.asarray(run.dataset["oracle_regime_id"])[run.idx[stage]]
+            rec[f"diag_{stage}"] = {
+                "mi_winner_regime": mutual_information(win, reg), "mi_pick_regime": mutual_information(pick, reg),
+                "agree": float((pick == win).mean()),
+                "winner_share_by_regime": {str(g): [float((win[reg == g] == e).mean()) for e in range(int(win.max()) + 1)]
+                                           for g in np.unique(reg)},
+                "pick_share_by_regime": {str(g): [float((pick[reg == g] == e).mean()) for e in range(int(pick.max()) + 1)]
+                                         for g in np.unique(reg)}}
     return rec
 
 
