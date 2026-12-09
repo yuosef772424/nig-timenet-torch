@@ -223,6 +223,14 @@ EXPERTS.register("stacked_mlp", _stacked_mlp, version=1,
                  doc="shared + routed MLP experts in stacked weights, dense einsum, residual projection")
 
 
+def _check_competitive(cfg: ModularSettings, used: dict) -> None:
+    """The competitive experts hand B * n rows to the towers: only towers that read h.moe alone can take them."""
+    bad = [n for n, s in used.items() if tuple(s.reads) != ("h.moe",)]
+    if bad or cfg.heads.decision or cfg.trunk_objective.kind != "none" or cfg.stem.tail_bars:
+        raise ValueError("competitive experts: every tower must read ('h.moe',) only (got others: "
+                         f"{bad}), and heads.decision, trunk_objective and stem.tail_bars must be off")
+
+
 def build_expert_stages(cfg: ModularSettings, n_features: int, scaler: nn.Module | None, h_width: int,
                         ports: dict) -> list[tuple]:
     """The regime, router and experts stages as (name, kind, reads, writes, module) tuples in order; ``ports`` gets the
@@ -247,8 +255,11 @@ def build_expert_stages(cfg: ModularSettings, n_features: int, scaler: nn.Module
     if bad:
         raise ValueError(f"router {r.kind!r} reads {bad}: a router may read only {ROUTER_READS}")
     in_width = width + (h_width if r.read_h else 0)
+    competitive = bool(ROUTERS.entry(r.kind).meta.get("competitive", False))
+    if competitive:
+        _check_competitive(cfg, used)
     router = ROUTERS.get(r.kind)(r, e.n_routed, in_width, regime)
-    experts = EXPERTS.get("stacked_mlp")(e, h_width)
+    experts = EXPERTS.get("competitive_mlp" if competitive else "stacked_mlp")(e, h_width)
     ports.update({"regime": (2, width), GATES: (2, e.n_routed), LOGITS: (2, e.n_routed), "h.moe": (2, h_width)})
     return [("regime", cfg.regime.kind, tuple(REGIME_INPUTS.entry(cfg.regime.kind).meta["reads"]), ("regime",), regime),
             ("router", r.kind, reads, (GATES, LOGITS), router),

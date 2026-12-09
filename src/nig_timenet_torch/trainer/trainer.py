@@ -385,9 +385,16 @@ class Trainer:
             raise RuntimeError("Trainer has no optimizer")
         self.model.train()
         self.optimizer.zero_grad(set_to_none=True)
-        with self._autocast():
-            total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
-                                                                     groups=groups)
+        begin = getattr(self.model, "begin_competition", None)   # competitive experts: the winner needs the targets
+        if begin is not None:
+            begin({t: y[c["true_key"]] for t, c in self.targets_cfg.items() if c["true_key"] in y})
+        try:
+            with self._autocast():
+                total, raw, per_target, stats = self.compute_losses(x, y, sample_weight=sample_weight, training=True,
+                                                                         groups=groups)
+        finally:
+            if begin is not None:
+                self.model.end_competition()
         self.balancer.update(per_target, self._shared)
         total.backward()
         if grad_clip_norm is not None and self.objectives is not None:   # each branch clipped on its own norm

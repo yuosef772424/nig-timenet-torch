@@ -35,6 +35,14 @@ PRESETS = {
     "moe2": {**_MOE, "experts.n_routed": 2, "router.top_k": 1},
     "moe4": {**_MOE, "experts.n_routed": 4, "router.top_k": 2},
     "moe4_dense": {**_MOE, "experts.n_routed": 4, "router.top_k": 4},
+    # winner-take-all experts (owner 2026-12-09): the lowest-loss expert trains on the row, the router learns the winner,
+    # bias_rate is the step of the handicap that spreads the rows (0 = no balancing)
+    "comp2": {**_MOE, "experts.n_routed": 2, "experts.n_shared": 0, "router.kind": "competitive",
+              "router.bias_rate": 0.01},
+    "comp2_nobal": {**_MOE, "experts.n_routed": 2, "experts.n_shared": 0, "router.kind": "competitive",
+                    "router.bias_rate": 0.0},
+    "comp4": {**_MOE, "experts.n_routed": 4, "experts.n_shared": 0, "router.kind": "competitive",
+              "router.bias_rate": 0.01},
     "fixed3": {**_MOE, "experts.n_routed": 3, "router.kind": "fixed_regime"},
     # the router reads the market window (panel runs), its recent rms first (fixed_regime bins on it)
     "market": {"regime.kind": "market_stats", "regime.vol_bars": 8},
