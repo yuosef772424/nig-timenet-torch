@@ -1,9 +1,9 @@
-# X3: a model-free crowding book; the 50 / 50 mix with E5 lowers the drawdown
+# X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
 
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round X3" (written before it ran), and its
 amendment (after it ran: information only).
-Status: DRAFT (the amendment placebo and the exact Calmar are still running).
-Failure reading: not applicable (draft: the verdict is not written yet)
+Status: FINAL.
+Failure reading: not applicable (the arm passed its rule)
 
 Owner, 2026-12-08: "crowding can be a book of its own".
 
@@ -26,7 +26,7 @@ The book, per 4 h bar:
 ## Results (per capital)
 | line | %/day [block 90 %] | folds > 0 | year | maxDD | Calmar | turnover / day |
 |---|---|---|---|---|---|---|
-| **X3** | +0.082 [+0.022, +0.138] | 6/7 | +30 % | 29.7 % | CALMAR_EXACT | 0.09 |
+| **X3** | +0.082 [+0.022, +0.138] | 6/7 | +30 % | 29.7 % | 1.0013 | 0.09 |
 | X3 taker | +0.076 [+0.017, +0.133] | 6/7 | +28 % | 30.2 % | 0.92 | 0.09 |
 | long leg (buy the least crowded) | +0.086 [+0.024, +0.153] | 7/7 | +31 % | 23.9 % | 1.31 | |
 | short leg (sell the most crowded) | -0.006 [-0.097, +0.073] | 2/7 | -2 % | 63.5 % | -0.04 | |
@@ -58,10 +58,23 @@ The day correlation of E5 and X3 is +0.368.
 - Pre-registered (TOP_LS shuffled across coins within each bar): X3 is above 100 % of 50 draws (median -0.28, p90
   -0.27).
   - This test is weak. A signal reshuffled every bar trades every bar, so fees alone sink every draw.
-- Amendment (coin names permuted once per draw, keeping persistence and turnover): PLACEBO_LINE
+- Amendment (coin names permuted once per draw, keeping persistence and turnover): X3 (1.001) is above 94 % of 50 draws.
+  - The median draw is -0.06, the p90 0.30 and the maximum 1.24.
+  - The book's form (slow, long the uncrowded) earns nothing on a random coin labelling; the signal does.
 
 ## Verdict
-VERDICT_TEXT
+**X3 passes, at the threshold.**
+- Every pre-registered rule holds:
+  - a block CI > 0 and 6/7 folds;
+  - Calmar 1.0013 >= 1.0;
+  - above 100 % of the pre-registered placebos.
+- **It joins E5 as a second book:** the 50 / 50 mix's Calmar is 2.32 against E5's 1.92 on the same days.
+- The amendment's fairer placebo (94 %) agrees.
+- The margin over the Calmar threshold is 0.001. This is a pass by the rule, not a strong book on its own. Its
+  value is as a diversifier: the mix gives up 22 % of E5's mean (+0.114 against +0.146 % a day) and cuts the
+  drawdown by a third (17.9 % against 27.8 %).
+- Before money, it is paper-traded with E5 on live data at maker fills, as judged (lag 1 bar).
+  - The one-day-lag variant (Calmar 1.21) is tracked beside it, not adopted: it was not judged.
 
 ## Reading
 - **The contrarian edge is in buying, as in E5.**
