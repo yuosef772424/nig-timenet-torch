@@ -45,7 +45,7 @@ def test_eval_gives_the_routers_hard_choice_one_row_per_input_row():
 
 def test_only_the_winner_is_trained_on_a_row():
     model, x, y = fitted("tiny", "comp2")
-    model.router.handicap.copy_(torch.tensor([0.0, 1e6]))   # expert 1 can never win
+    model.router.handicap.copy_(torch.tensor([0.0, 100.0]))   # expert 1 can never win
     model.router.rate = 0.0
     model.train()
     _begin(model, y)
@@ -91,12 +91,12 @@ def test_the_router_is_trained_on_the_winner_and_the_experts_do_not_get_that_los
 
 def test_the_handicap_penalises_the_expert_that_wins_most_rows():
     model, x, y = fitted("tiny", "comp2")
-    model.router.handicap.copy_(torch.tensor([-1e6, 0.0]))   # expert 0 wins every row
+    model.router.handicap.copy_(torch.tensor([-100.0, 0.0]))   # expert 0 wins every row
     model.train()
     _begin(model, y)
     model(x)
     h = model.router.handicap
-    assert h[0] > -1e6 and h[1] == 0.0 - model.router.rate     # share 1 -> its handicap up; share 0 -> down
+    assert h[0] > -100.0 and h[1] == 0.0 - model.router.rate     # share 1 -> its handicap up; share 0 -> down
     model.router.rate = 0.0
     before = model.router.handicap.clone()
     model(x)
