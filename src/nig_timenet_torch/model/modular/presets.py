@@ -41,6 +41,8 @@ PRESETS = {
               "router.bias_rate": 0.01},
     "comp2_nobal": {**_MOE, "experts.n_routed": 2, "experts.n_shared": 0, "router.kind": "competitive",
                     "router.bias_rate": 0.0},
+    "comp2_abs": {**_MOE, "experts.n_routed": 2, "experts.n_shared": 0, "router.kind": "competitive_abs",
+                  "router.bias_rate": 0.01},
     "comp4": {**_MOE, "experts.n_routed": 4, "experts.n_shared": 0, "router.kind": "competitive",
               "router.bias_rate": 0.01},
     "fixed3": {**_MOE, "experts.n_routed": 3, "router.kind": "fixed_regime"},

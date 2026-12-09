@@ -10,7 +10,7 @@ from nig_timenet_torch.core.seeds import seed_everything
 from nig_timenet_torch.model.architectures import ModelSettings, build_model
 from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.model.modular.assembly import build_modular
-from nig_timenet_torch.model.modular.competition import nig_nll_rows
+from nig_timenet_torch.model.modular.competition import abs_error_criterion, nig_nll_rows
 from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.trainer.tasks import evidential_task_loss
 from nig_timenet_torch.trainer.tracker import EarlyStopSettings
@@ -57,8 +57,10 @@ def test_only_the_winner_is_trained_on_a_row():
     assert model.router_stats()["win_share"] == [1.0, 0.0]
 
 
-def test_the_winner_is_the_lowest_loss_expert():
-    model, x, y = fitted("tiny", "comp2")
+@pytest.mark.parametrize("preset, score", [("comp2", lambda e, nu, a, b, y: nig_nll_rows(e, nu, a, b)),
+                                           ("comp2_abs", abs_error_criterion)])
+def test_the_winner_is_the_lowest_loss_expert(preset, score):
+    model, x, y = fitted("tiny", preset)
     model.eval()                      # no dropout in the experts and towers ...
     model.router.train()              # ... while the router assigns winners
     model.router.rate = 0.0
@@ -67,7 +69,8 @@ def test_the_winner_is_the_lowest_loss_expert():
     raw = {k: flow.get(k, "test") for st in model._output_stages for k in st.writes}
     k = head_spec("nig_regression", "close").output_keys
     mu, nu, alpha, beta = (raw[k[r]].reshape(len(x), 2) for r in ("mu", "nu", "alpha", "beta"))
-    winner = nig_nll_rows(y["y_close_reg"][:, None] - mu, nu, alpha, beta).argmin(-1)
+    yy = y["y_close_reg"][:, None]
+    winner = score(yy - mu, nu, alpha, beta, yy).argmin(-1)
     picked = model.router.select(raw, len(x), model.nig_targets)
     assert torch.equal(picked[k["mu"]], mu[torch.arange(len(x)), winner].reshape(-1, 1))
     assert torch.equal(picked[k["beta"]], beta[torch.arange(len(x)), winner].reshape(-1, 1))

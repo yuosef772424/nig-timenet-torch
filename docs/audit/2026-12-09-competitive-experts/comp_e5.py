@@ -18,7 +18,7 @@ from nig_timenet_torch.workflow import run as steps
 from nig_timenet_torch.workflow.panel_report import group_reading
 from nig_timenet_torch.workflow.settings import RunSettings
 
-ARMS = {"A0": [], "A1": ["moe2"], "C1": ["comp2"], "C2": ["comp2_nobal"], "C3": ["comp4"]}
+ARMS = {"A0": [], "A1": ["moe2"], "C1": ["comp2"], "C2": ["comp2_nobal"], "C3": ["comp4"], "C4": ["comp2_abs"]}
 BASE = ["small", "relative", "market"]
 
 
@@ -48,9 +48,8 @@ def chosen_experts(run, stage: str) -> np.ndarray:
 
 @torch.no_grad()
 def winners(run, stage: str) -> np.ndarray:
-    """The lowest-NLL expert of every row of the stage (uses the labels: a diagnostic of what the experts learned, never
-    a model output)."""
-    from nig_timenet_torch.model.modular.competition import nig_nll_rows
+    """The expert with the lowest score of the ROUTER's criterion on every row of the stage (uses the labels: a diagnostic
+    of what the experts learned, never a model output)."""
     run.table(stage)
     model, tc = run.trainer.model.eval(), run.trainer.targets_cfg
     k = head_spec("nig_regression", "close").output_keys
@@ -62,7 +61,7 @@ def winners(run, stage: str) -> np.ndarray:
         n, e = len(raw[k["mu"]]) // model.router.n_routed, model.router.n_routed
         mu, nu, al, be = (raw[k[r]].reshape(n, e) for r in ("mu", "nu", "alpha", "beta"))
         yy = y[i:i + 4096].reshape(n, 1).to(run.device)
-        out.append(nig_nll_rows(yy - mu, nu, al, be).argmin(-1).cpu())
+        out.append(model.router.criterion(yy - mu, nu, al, be, yy).argmin(-1).cpu())
     return torch.cat(out).numpy()
 
 

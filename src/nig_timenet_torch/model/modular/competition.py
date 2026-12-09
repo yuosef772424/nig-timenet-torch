@@ -7,9 +7,9 @@ TAGS: competitive experts, winner take all, router supervision, load balance han
 PITFALLS: needs the trainer to call begin_competition(true values keyed by the mean's output name) before the
     forward (Trainer.train_step does); without it the router's own argmax picks the expert, no router loss exists;
     the experts stage returns B * n rows (every expert on every row) so every tower must read only "h.moe" (build
-    error otherwise; no decision head, no trunk objective, no x.tail); the winner is argmin over the rows' NIG NLL of
-    the assign target (close, else the first target) plus a per-expert handicap, all detached; the handicap moves in
-    training only: handicap += bias_rate * sign(win share - 1 / n), bias_rate 0 = no balancing; eval uses the router's
+    error otherwise; no decision head, no trunk objective, no x.tail); the winner is argmin over the rows' criterion
+    (NIG NLL; kind competitive_abs: |y - mu| / mean |y|) of the assign target (close, else the first target) plus a
+    per-expert handicap, all detached; the handicap moves in training only: handicap += bias_rate * sign(win share - 1 / n), bias_rate 0 = no balancing; eval uses the router's
     argmax (hard top-1); the shared expert is NOT used (it would be the same for every expert).
 """
 
@@ -40,6 +40,16 @@ def nig_nll_rows(error: torch.Tensor, nu: torch.Tensor, alpha: torch.Tensor, bet
             + (alpha + 0.5) * torch.log(nu * error.square() + omega) + torch.lgamma(alpha) - torch.lgamma(alpha + 0.5))
 
 
+def nll_criterion(error, nu, alpha, beta, y):
+    """Winner score 1: the row's NIG NLL (the trained loss)."""
+    return nig_nll_rows(error, nu, alpha, beta)
+
+
+def abs_error_criterion(error, nu, alpha, beta, y):
+    """Winner score 2: |error| of the mean over the batch's mean |y| (sd-free, order 1); the sd heads play no part."""
+    return error.abs().to(torch.float32) / y.abs().mean().clamp_min(1e-12)
+
+
 class CompetitiveRouter(_Router):
     """Linear(regime [, h.detach()] -> n logits). ``forward`` gives the router's own one-hot choice; ``select``
     (called by the model after the heads) picks the winner of the batch's rows in training and returns the winner's
@@ -47,8 +57,9 @@ class CompetitiveRouter(_Router):
 
     competitive = True
 
-    def __init__(self, s: RouterSettings, n_routed: int, in_width: int):
+    def __init__(self, s: RouterSettings, n_routed: int, in_width: int, criterion=nll_criterion):
         super().__init__(n_routed)
+        self.criterion = criterion
         if n_routed < 2:
             raise ValueError(f"the competitive router needs experts.n_routed >= 2, got {n_routed}")
         self.rate = s.bias_rate
@@ -112,8 +123,8 @@ class CompetitiveRouter(_Router):
             mu, nu, alpha, beta = (view[k[r]].reshape(n, e_n) for r in ("mu", "nu", "alpha", "beta"))
             y = self._targets[k["mu"]].reshape(n, 1).to(torch.float32)
             with torch.no_grad():
-                nll = nig_nll_rows(y - mu.detach().to(torch.float32), nu.detach(), alpha.detach(), beta.detach())
-                winner = (nll + self.handicap).argmin(-1)
+                score = self.criterion(y - mu.detach().to(torch.float32), nu.detach(), alpha.detach(), beta.detach(), y)
+                winner = (score + self.handicap).argmin(-1)
                 share = torch.bincount(winner, minlength=e_n).to(torch.float32) / n
                 self._wins = share
                 self._agree = float((winner == chosen).float().mean())
@@ -146,11 +157,17 @@ def _competitive_router(s: RouterSettings, n_routed: int, in_width: int, regime:
     return CompetitiveRouter(s, n_routed, in_width)
 
 
+def _competitive_abs_router(s: RouterSettings, n_routed: int, in_width: int, regime: nn.Module) -> nn.Module:
+    return CompetitiveRouter(s, n_routed, in_width, abs_error_criterion)
+
+
 def _competitive_experts(s: ExpertsSettings, h_width: int) -> nn.Module:
     return CompetitiveExperts(s, h_width)
 
 
 ROUTERS.register("competitive", _competitive_router, version=1, reads=("regime",), competitive=True,
                  doc="winner-take-all: the lowest-loss expert trains on the row, the router learns the winner")
+ROUTERS.register("competitive_abs", _competitive_abs_router, version=1, reads=("regime",), competitive=True,
+                 doc="winner-take-all as competitive, the winner = the smallest |y - mu| of the close head (sd-free)")
 EXPERTS.register("competitive_mlp", _competitive_experts, version=1,
                  doc="every routed expert on every row, (B * n, d) rows out; used with the competitive router")

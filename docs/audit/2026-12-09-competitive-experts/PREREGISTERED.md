@@ -36,3 +36,20 @@ Known limits written in advance: E5 regime 1 failed out of sample in rounds 2-3 
 episode (about 20 regime-1 episodes in TRAIN); competition adds no episodes, so it may fail for the same cause. The winner
 is picked by the NLL, which also rewards a wide sd; a specialisation by volatility instead of by sign would show as
 MI with the regime high but regime-1 ratio unchanged.
+
+## Amendment "Round 2" (2026-12-09, before any round-2 number): H11, the winner criterion
+
+H11 (from `docs/results/competitive-experts-001.md`): the NLL criterion lets an expert win a row by memorising it or by a
+lucky sd, so the partition carries no regime. Arm C4 = C1 (`comp2`, handicap 0.01) with ONE change: the winner is the
+expert with the smallest |y - mu| of the close head divided by the batch's mean |y| (sd-free, order 1 so the handicap
+keeps its scale); router kind `competitive_abs`, preset `comp2_abs`. Same artifact, recipe, seeds 0 and 1, same commit
+for the new arm; A0 / A1 / C1 numbers are those of round 1 (runs reproduce).
+
+Measured as in round 1, plus the winner-regime MI on VAL and TEST at the best epoch and at the LAST epoch (script
+option `last`: 8 epochs, no best restore) and the train-val gap of the NLL at the last epoch.
+
+Accept rule: H11 is supported if the winner-regime MI is >= 0.15 nats on VAL and TEST on both seeds at the last epoch
+(the partition follows the regime) OR the train-val gap is < 2 nats on both seeds (less memorisation). It is refuted if
+the MI stays < 0.05 on both seeds AND the gap stays > 2 nats; anything between is read as "moved, not enough". The
+"competition reads the regimes" rule of round 1 (regime-1 ratio above A0 and A1 on both seeds and regime-0 ratio >= 0.6)
+stays the rule for the ratio. A refuted H11 gets its C7 reading before H10 / H12.
