@@ -1,5 +1,5 @@
-"""Competitive (winner-take-all) experts: the winner is the lowest-loss expert, only it is trained on the row, the router
-learns the winner, the handicap spreads the rows."""
+"""Competitive (winner-take-all) experts: the winner is the lowest-loss expert, only it is trained on the row, the
+router learns the winner, the handicap spreads the rows."""
 
 import math
 

@@ -8,9 +8,9 @@ PITFALLS: needs the trainer to call begin_competition(true values keyed by the m
     forward (Trainer.train_step does); without it the router's own argmax picks the expert, no router loss exists;
     the experts stage returns B * n rows (every expert on every row) so every tower must read only "h.moe" (build
     error otherwise; no decision head, no trunk objective, no x.tail); the winner is argmin over the rows' NIG NLL of
-    the assign target (close, else the first target) plus a per-expert handicap, all detached; the handicap moves in training only: handicap +=
-    bias_rate * sign(win share - 1 / n), bias_rate 0 = no balancing; eval uses the router's argmax (hard top-1);
-    the shared expert is NOT used (it would be the same for every expert).
+    the assign target (close, else the first target) plus a per-expert handicap, all detached; the handicap moves in
+    training only: handicap += bias_rate * sign(win share - 1 / n), bias_rate 0 = no balancing; eval uses the router's
+    argmax (hard top-1); the shared expert is NOT used (it would be the same for every expert).
 """
 
 import math
