@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-70 notes (rule C7: the failure reading is inside each).
+71 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -84,6 +84,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/no-instance-norm-001.md`: The H3 test again without the normalisation layer (owner 2026-11-18) — refuted, the same partial gain as H
 - `docs/results/panel-001.md`: panel-001: the panel study on the full artifact, flat split (exploratory, rule C5)
 - `docs/results/panel-rolling-std-001.md`: panel-rolling-std-001: the panel model with std target normalisation, walk-forward (owner task 2026-11-18)
+- `docs/results/r1-relative-decision-001.md`: R1: the decision head trained on the relative move drops its long lean but fails on drawdown; the mean centre teaches it to short against single-coin pumps
 - `docs/results/rolling-cpu-smoke-001.md`: Rolling walk-forward, CPU smoke check on E1 (ROADMAP F2, builder half)
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
@@ -97,7 +98,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/x1-arm-001.md`: X1 arm: the model learns to lean against crowded longs, but the E5 book does not improve; funding / long-short stay unused
 - `docs/results/x1-external-features-001.md`: X1: funding and the top traders' long / short ratio predict a coin's relative move, beyond the model's margin
 - `docs/results/x2-overlay-001.md`: X2: the TOP_LS overlay weakens the adopted E5 book; crowding and E5's momentum tails pull against each other
-- `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book; the 50 / 50 mix with E5 lowers the drawdown
+- `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
 
 ## Audits
 
@@ -123,7 +124,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 61 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 62 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -212,12 +213,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-125 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+127 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 111
+- entry `rolling`: 113
 - entry `staged`: 2
 
 ## One-off scripts under docs/

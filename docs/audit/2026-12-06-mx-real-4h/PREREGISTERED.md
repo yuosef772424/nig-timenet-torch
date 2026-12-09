@@ -968,3 +968,22 @@ interest, as screen_x1).
   placebo trades every bar (turnover ~ 8x X3's), so fees alone put every draw near Calmar -0.28. X3 beating it says
   little. `readers/x3_check.py` prints X3's exact Calmar (the printed 1.00 is rounded at the threshold) and a
   placebo that permutes TOP_LS's coin names once per draw over the whole sample, keeping persistence and turnover.
+
+## Round R2 (written 2026-12-09 00:35 UTC before it trained): the relative decision payoff centred on the median
+R1 failed (`docs/results/r1-relative-decision-001.md`). Its named cause: the mean-centred payoff teaches the head the
+cross-section's skew. Graded on the median-centred move, R1's E5 loses 54 % of its P&L. The owner asked
+(2026-12-08) for a relative target where some coins do not move the others.
+- **R2x4** = `modular-rolling-y365r2s8-001` (seeds 0 / 1) and `-y365r2s8b-001` (seeds 2 / 3): R1's jobs with
+  `decision_options.payoff.relative: "median"` and nothing else changed. Run by `readers/run_roundr2.sh` and read
+  by `read_night.sh r2x4` and `c1d_sides.py`.
+- **R2 passes** with R1's rule against s8x4 (four-seed E5 maker, combo, per capital):
+  - a block CI > 0 and >= 5 / 7 folds;
+  - a mean >= +0.166 % a day and a Calmar >= 1.48.
+- **If R2 passes**, it is confirmed at stride 1 on four seeds against Y365's Calmar 1.95, and `clip_mad` is tried
+  on it.
+- **If it fails**, it is read with c1d_sides against R1 and s8x4: the legs, the argmax shares, the margin IC, and the
+  gap between the mean- and median-graded P&L.
+- Printed, counted for nothing:
+  - the gap between the median-graded and mean-graded E5 (R2 removes the skew artefact if they agree within 20 %);
+  - K10 at taker;
+  - E5 at taker.
