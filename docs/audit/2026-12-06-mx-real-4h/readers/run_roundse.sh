@@ -1,0 +1,42 @@
+#!/bin/bash
+# 2026-12-10, T4. Round SE (PREREGISTERED.md "Round SE", owner: the seed ensemble first, back to window 32):
+# after Round W128's last read, train Y365d (seeds 6 / 7, window 32) and read the window-32 seed groups with
+# read_night.sh: singles, disjoint pairs, disjoint quads and all eight. A group is a local folder of symlinks to its
+# seeds' fold folders (runs.runs_and_folds globs fold_*_seed_*), so no reader changes.
+# Usage: run_roundse.sh  (in the background)
+source /content/nig_env.sh
+R=$(cd "$(dirname "$0")/../../../.." && pwd)
+export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
+A=$R/docs/audit/2026-12-06-mx-real-4h/readers
+D=/content/drive/MyDrive/crypto/nig_timenet_runs
+T=/content/drive/MyDrive/crypto_model/torch_artifacts
+L=$D/logs_roundse
+mkdir -p $L /content/cfg /content/art /content/se
+log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
+until grep -q 'round w128 full read' $D/logs_roundw128/done.txt; do sleep 120; done
+log "round se start"
+[ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
+python3 - "$R/docs/jobs/modular-rolling-y365d-001.json" /content/cfg/y365d-001.json <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))["config"]
+c["train"]["compile"] = None
+c["artifact"] = "/content/art/y365_23_path5"
+json.dump(c, open(sys.argv[2], "w"), indent=1)
+PY
+out() { case $1 in 0|1) echo $D/modular-rolling-y365-001/out;; 2|3) echo $D/modular-rolling-y365b-001/out;;
+  4|5) echo $D/modular-rolling-y365c-001/out;; 6|7) echo $D/modular-rolling-y365d-001/out;; esac; }
+group() {  # group NAME SEED...
+  local g=$1; shift; rm -rf /content/se/$g; mkdir -p /content/se/$g
+  for s in "$@"; do ln -s $(out $s)/fold_*_seed_$s /content/se/$g/; done
+  bash $A/read_night.sh se_$g /content/se/$g
+}
+cd $A
+NIG_REPO_DIR=$R python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/y365d-001.json \
+  --out $D/modular-rolling-y365d-001/out --max-minutes 1200 > $L/y365d-001_train.log 2>&1 &
+TP=$!
+for s in 0 1 2 3 4 5; do group s$s $s; done
+group p01 0 1; group p23 2 3; group p45 4 5; group q0123 0 1 2 3
+wait $TP; log "y365d-001 train exit $?"
+for s in 6 7; do group s$s $s; done
+group p67 6 7; group q4567 4 5 6 7; group e8 0 1 2 3 4 5 6 7
+log "round se all read"

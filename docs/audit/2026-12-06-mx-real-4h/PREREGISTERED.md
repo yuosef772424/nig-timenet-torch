@@ -1096,3 +1096,23 @@ labels K = 5.
   measured: the share of X values that differ by more than 1e-3 between a window-32 Y365 rebuild from the store and
   y365_23_path5.
 - Printed, counted for nothing: K10 at taker, E5 at taker, seconds per epoch.
+
+## Round SE (written 2026-12-10 22:05 UTC, before Y365d trains and before any group below is read): how many seeds the standard model needs, at window 32
+The owner (2026-12-10): the seed ensemble first, then back to window 32. The question: from how many seeds on does the
+book's verdict stop depending on which seeds were drawn (rounds 9, 17h and 19b each reversed on fresh seeds)?
+- The seeds: the Y365 recipe at window 32, stride 1, artifact y365_23_path5: Y365 (0 / 1), Y365b (2 / 3), Y365c
+  (4 / 5), and **Y365d (6 / 7, `docs/jobs/modular-rolling-y365d-001.json`, trained in this round)**. Same job
+  otherwise. The stride-8 and wide runs are not mixed in.
+- A group of N seeds is read as one model: its decision margins averaged per row (the ensemble E of 17d), by
+  `read_night.sh` on a folder of symlinks to the group's fold folders (`readers/run_roundse.sh`).
+- Groups (disjoint at each N): N = 1: each seed; N = 2: {0,1} {2,3} {4,5} {6,7}; N = 4: {0-3} {4-7}; N = 8: all.
+- Measured on each group: E5 maker, combo, per capital (as in X1 / W128): the day mean, its block 90 % CI, folds > 0,
+  maxDD, Calmar.
+- **Stable at N** if every disjoint group of size N has a block CI > 0 and >= 5 / 7 folds, and the largest Calmar
+  among them is at most 1.5 x the smallest.
+- **The standard model is the smallest stable N.** Its ensemble is the reference of the next arms (candle encoding,
+  the rank loss on ranks, coin-routed experts), and every arm is trained and judged on that many seeds.
+  - If N = 4 is not stable, the standard is the eight-seed ensemble, and before any new arm the folds where the two
+    quads disagree are read (rule C7). No further seeds are trained without a new entry here.
+- The eight-seed ensemble is also compared with the two-seed Y365x2 (E5 +0.134 %, Calmar 1.66). Printed, counted
+  for nothing: the same lines for K10 taker and M.
