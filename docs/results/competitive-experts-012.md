@@ -53,3 +53,11 @@ is not above random picks on seed 1, and is nothing at 0.08 % a side. The expert
 ## Not verified
 One fold, two seeds; the grid's rows exclude flat outcomes (a selection by the realised outcome); the day-P&L divisor P (17 / 19) is a convention; the comparison with the experts' arm is not a test of a difference (no CI on the difference was computed).
 `close_step --check` and the full test suite were not run after the last commits.
+
+## Post hoc (owner's question: "did the experts win on almost everything?")
+Not pre-registered. The daily relative P&L of the two long books at maker, same days, a common divisor P = 20, difference fx3 minus A0, mean and 5-day block bootstrap 90 % CI:
+seed 0: +0.0129 % a day [-0.0077, +0.0261] (the CI includes 0); seed 1: +0.0209 % a day [+0.0078, +0.0352] (above 0). The experts are ahead on this book on both seeds in the means, and the
+difference is separated from 0 on one seed of two. Elsewhere the two are close: close rank IC +0.003 / +0.008 (`competitive-experts-010.md`, "helps" not met), the all-rows book -0.136 / -0.150 % against -0.153 / -0.143 %,
+coverage the same, the market's share of the long book's gross the same (69-87 %), both below the public reversal rule on the relative book, both failing the same pre-registered rule.
+Cautions: the book was examined because the experts' grid looked best (the comparison starts from the favourable arm); the experts' model has more parameters (three experts plus the shared one) than the baseline; |mu| scales differ (std of mu 0.19-0.26 against 0.19), and the top 5 % by |mu| depends on that scale.
+Raw: `/content/r12/diff.py` output, not saved in the repository.
