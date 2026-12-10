@@ -86,3 +86,28 @@ skew.**
    - One change against R2: `relative: "median"` with `clip_mad: 3` and a de-mean step. The de-mean step is new code.
 3. **A rank payoff:** each coin's move replaced by its centred rank in the timestamp, which is zero-mean and bounded
    by construction. This is the strongest form of "one coin does not move the others".
+
+## Round R2r: E5 without the sign rule (pre-registered 2026-12-10 16:00 UTC, before it was computed)
+`readers/e5_rank.py` → `logs_roundr2/e5rank_{r2x4,s8x4,y365,r1x4}.txt`; ens scale, maker.
+
+| book | %/day [90 %] | folds > 0 | Calmar | gross / trade |
+|---|---|---|---|---|
+| **E5-rank on R2** | +1.067 [+0.139, +2.021] | 6/7 | 1.05 | +0.163 % |
+| rule | >= +1.378 | >= 5/7 | >= 1.39 | |
+
+**Verdict: R2r fails** (the mean and the Calmar are below the bar).
+- R2's rank short leg wins often but small: hit 0.58, gross +0.100 %, +0.273 % a day, 4/7.
+- Its long leg is the split's long leg (+0.794 %).
+- The margin's positive IC lives in the middle of the cross-section. The extremes, where a 2.5 % book trades, are
+  no better than s8x4's.
+
+Printed, counted for nothing: the rank book on the other models.
+
+| model | rank both | Calmar | rank long Calmar |
+|---|---|---|---|
+| s8x4 | +1.677 %, 5/7 | 1.22 (split 1.07) | 1.50 |
+| Y365 | +1.350 %, 7/7 | 1.49 (split 1.77) | 2.10 (as the split long) |
+| R1 | | identical to its split | |
+
+**Across every model the long leg is the edge.** At maker the short leg adds return but more drawdown, and at taker
+it loses everywhere. This repeats C1d.
