@@ -30,7 +30,7 @@ __all__ = ["SourceSettings", "CustomFeatureSettings", "MarketSettings", "Breadth
 SOURCE_KINDS = ("files", "synthetic", "store")
 FETCH_SOURCES = ("", "futures", "vision")
 HIGHER_TF_MODES = ("legacy", "closed")
-PRICE_NORM_MODES = ("window_scale", "pct_change")
+PRICE_NORM_MODES = ("window_scale", "pct_change", "logret")
 ANCHOR_PRICE_MODES = PRICE_NORM_MODES[:1]          # ScalingSettings.anchor_days scales prices: window_scale only
 SCALER_TYPES = ("robust", "minmax")
 PRICE_TARGETS = TARGET_COLUMNS
@@ -234,7 +234,9 @@ class ScalingSettings:
     scaler_type: str = "robust"               # per-window centre / scale: median / IQR (robust) or min / range (minmax)
     clip_abs: float = 5.0                     # the scaled values are clipped to +-this (0 = no clip)
     eps: float = 1e-8                         # added to the scale so a flat window does not divide by zero
-    price_norm_mode: str = "window_scale"     # price columns: scaled by the window itself, or as % change
+    # price columns: scaled by the window itself, as % change, or "logret": log(price / previous close), unscaled
+    # (the modular stem standardises every channel with TRAIN statistics: the TF "logret_std")
+    price_norm_mode: str = "window_scale"
     price_pct_clip: float = 100.0             # pct_change only: clip of the % change
     # > 0: the price-level and log-volume channels are scaled by the coin's robust statistics over the last
     # anchor_days UTC days before the row's day (updated daily) instead of by the window's own; 0 = the window's

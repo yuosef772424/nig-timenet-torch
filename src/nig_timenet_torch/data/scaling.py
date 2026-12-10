@@ -7,7 +7,7 @@ PITFALLS: a column takes the kind of its longest matching prefix and unmatched c
     the prefix table is generated from the TF pipeline; a percent feature is stored / PERCENT_SCALE (read it back
     with the same constant).
 
-Per-window normalisation of the inputs (price_norm_mode "window_scale" and "pct_change").
+Per-window normalisation of the inputs (price_norm_mode "window_scale", "pct_change" and "logret").
 
 Every feature column has a kind chosen by its name prefix (RSI is an oscillator in [0, 100], RET_ a heavy-tailed
 return, volume is log-scaled, ...); the kind decides how a window of that column is mapped to roughly [-1, 1].
@@ -20,7 +20,7 @@ from nig_timenet_torch.core.schema import OHLCV_COLUMNS
 from nig_timenet_torch.data.settings import ScalingSettings
 
 __all__ = ["classify_feature", "calc_scale_params", "window_scale_params", "process_windows", "anchor_params",
-           "standardize_params", "log_volume_input", "ANCHOR_INPUT", "ANCHORED_KINDS", "KIND_PREFIXES",
+           "standardize_params", "log_volume_input", "logret_encode", "ANCHOR_INPUT", "ANCHORED_KINDS", "KIND_PREFIXES",
            "SCALE_ABS_FLOOR", "SCALE_REL_FLOOR", "DEFAULT_KIND", "NEVER_ZEROED_KINDS"]
 
 SCALE_ABS_FLOOR = 1e-8
@@ -208,6 +208,17 @@ def _pct_change_columns(raw: np.ndarray, axis: int) -> np.ndarray:
 PERCENT_SCALE = 10.0
 
 
+def logret_encode(x: np.ndarray, ref: np.ndarray) -> np.ndarray:
+    """price_norm_mode "logret": (N, T, k) prices -> log(x_t / ref_{t-1}) with ``ref`` (N, T) the window's closes (the
+    first bar: log(x_0 / ref_0), so the close starts at 0); a non-positive or non-finite price gives 0."""
+    x = np.asarray(x, dtype="float64")
+    r = np.asarray(ref, dtype="float64")[:, :, None]
+    prev = np.concatenate([r[:, :1], r[:, :-1]], axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        out = np.log(x / prev)
+    return np.where(np.isfinite(out) & (x > 0) & (prev > 0), out, 0.0)
+
+
 def _kind_transform(kind: str, sub: np.ndarray, c: np.ndarray, s: np.ndarray, method: str, eps: float) -> np.ndarray:
     """One kind's columns, shape (N, T, k), -> normalised."""
     simple = {
@@ -251,9 +262,16 @@ def process_windows(windows: np.ndarray, columns: list[str], centers: np.ndarray
     for j, name in enumerate(columns[:n_cols]):
         by_kind.setdefault(classify_feature(name), []).append(j)
     pct_mode = s.price_norm_mode == "pct_change"
+    if s.price_norm_mode in ("pct_change", "logret"):
+        # ``x`` can be the caller's float32 array itself (written in place below): keep the raw prices first
+        raw = np.array(np.asarray(raw), dtype="float64", copy=True)
     for kind, idx in by_kind.items():
         if kind == "price_level" and pct_mode:
             x[:, :, idx] = _pct_change_columns(np.asarray(raw)[:, :, idx], axis=1)
+        elif kind == "price_level" and s.price_norm_mode == "logret":
+            r = np.asarray(raw)
+            ref = r[:, :, columns.index("close")] if "close" in columns[:n_cols] else r[:, :, idx[0]]
+            x[:, :, idx] = logret_encode(r[:, :, idx], ref)
         elif anchors is not None and kind in anchors:
             ac, asc = (np.asarray(a, dtype="float32").reshape(n, 1, 1) for a in anchors[kind])
             x[:, :, idx] = (ANCHOR_INPUT.get(kind, _same)(x[:, :, idx]) - ac) / asc
