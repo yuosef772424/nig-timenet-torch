@@ -56,8 +56,9 @@ def test_unknown_device_is_refused():
 
 
 def with_tpu(t, n=1):
-    t.tpu = SimpleNamespace(is_available=lambda: n > 0, device_count=lambda: n,
-                            get_device_name=lambda i: "TPU v5 lite", synchronize=lambda: None)
+    t.accelerator = SimpleNamespace(is_available=lambda: n > 0, device_count=lambda: n, synchronize=lambda: None,
+                                    current_accelerator=lambda: SimpleNamespace(type="tpu") if n else None)
+    t.tpu = SimpleNamespace(get_device_name=lambda i: "TPU v5 lite")
     return t
 
 

@@ -34,12 +34,21 @@ def _torch():
 
 
 def tpu_available(torch) -> bool:
-    """A ``torch_tpu`` device is visible (``torch.tpu`` exists only when that package is installed)."""
-    tpu = getattr(torch, "tpu", None)
+    """A ``torch_tpu`` device is the current accelerator (``torch.accelerator``: torch_tpu refuses outside callers of
+    ``torch.tpu.is_available``)."""
+    acc = getattr(torch, "accelerator", None)
     try:
-        return bool(tpu is not None and tpu.is_available() and tpu.device_count() > 0)
+        cur = acc.current_accelerator() if acc is not None and acc.is_available() else None
+        return bool(cur is not None and cur.type == "tpu" and acc.device_count() > 0)
     except Exception:          # noqa: BLE001 - a broken TPU runtime reports "no TPU", the assert then says so
         return False
+
+
+def tpu_name(torch) -> str:
+    try:
+        return str(torch.tpu.get_device_name(0))
+    except Exception:          # noqa: BLE001 - torch_tpu may keep the name internal
+        return "tpu"
 
 
 def synchronize(device_type: str, torch_mod=None) -> None:
@@ -48,7 +57,7 @@ def synchronize(device_type: str, torch_mod=None) -> None:
     if device_type == "cuda":
         torch.cuda.synchronize()
     elif device_type == "tpu":
-        torch.tpu.synchronize()
+        torch.accelerator.synchronize()
 
 
 def device_report(expected: str | None = None, torch_mod=None) -> dict:
@@ -65,7 +74,7 @@ def device_report(expected: str | None = None, torch_mod=None) -> dict:
         rep.update(gpu_name=torch.cuda.get_device_name(0), gpu_capability=list(torch.cuda.get_device_capability(0)),
                    gpu_memory_gb=round(props.total_memory / 2**30, 2))
     elif expected == "tpu" and tpu_available(torch):
-        rep.update(used="tpu", device_count=int(torch.tpu.device_count()), gpu_name=str(torch.tpu.get_device_name(0)))
+        rep.update(used="tpu", device_count=int(torch.accelerator.device_count()), gpu_name=tpu_name(torch))
     return rep
 
 

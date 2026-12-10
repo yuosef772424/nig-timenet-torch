@@ -15,6 +15,7 @@ from pathlib import Path
 
 import torch
 
+from nig_timenet_torch.colab.device import tpu_available
 from nig_timenet_torch.core.config import from_dict
 from nig_timenet_torch.jobs import rolling as rolling_job
 from nig_timenet_torch.trainer.groups import group_batches, row_groups
@@ -29,8 +30,8 @@ __all__ = ["main"]
 def _sync():
     if torch.cuda.is_available():
         torch.cuda.synchronize()
-    elif getattr(torch, "tpu", None) is not None and torch.tpu.is_available():
-        torch.tpu.synchronize()
+    elif tpu_available(torch):
+        torch.accelerator.synchronize()
 
 
 @contextmanager
