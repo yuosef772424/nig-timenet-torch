@@ -1025,6 +1025,21 @@ question (2026-12-08): a relative target where some coins do not move the others
   - K10 at taker;
   - E5 at taker.
 
+## Round R3t (written 2026-12-10 17:15 UTC, after R3's combo was read, before this reading ran): where R3 loses
+R3 failed (combo E5 +0.010 % a day, Calmar 0.06). Its margin ranks the coins better than any model so far (IC +0.054,
+7 / 7), while E5's short leg wins 57 % of its trades and loses on average.
+Hypothesis: the 3-MAD clip taught the head to ignore the tails, and E5 trades only the tails.
+- `readers/r3_tails.py R3x4 -- s8x4` prints three things:
+  - the centred 5-bar move and R3's own training label, per margin bucket (E5's two pools at the ends);
+  - E5 graded on both;
+  - per leg: win / loss, and the share of the loss from the moves the label clipped.
+- **The hypothesis holds** when all three of these are true:
+  - E5 graded on the robust label is > 0;
+  - E5 graded on the centred move is < 0;
+  - the short leg's loss share from clipped moves is > 0.5.
+- **Otherwise** the cause is not the clip, and the note says so.
+- Information only: no arm is adopted or dropped on it.
+
 ## Round XE (written 2026-12-10 16:50 UTC before it trained): our model with regime experts
 The owner (2026-12-10): add the experts to our model. The competitive-experts session (branch `ccr-527b328f-uhycey`,
 `competitive-experts-010.md`, `-011.md`) found that routing by the market's recent volatility keeps the model
