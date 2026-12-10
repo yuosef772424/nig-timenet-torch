@@ -129,7 +129,7 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, last: bool =
            "history": [{k: h[k] for k in h if k in ("epoch", "train_raw_loss", "val_raw_loss", "selection_metric")}
                        for h in run.result.history]}
     rec["close_nll"] = {st: close_nll(run, st) for st in ("val", "test")}
-    if ARMS[arm]:
+    if [p for p in ARMS[arm] if p != "gru"]:       # an expert arm (the GRU preset alone is not)
         pick = chosen_experts(run, "test")
         rec["expert_share_test"] = [float((pick == e).mean()) for e in range(int(pick.max()) + 1)]
         rec["mi_test_regime"] = mutual_information(pick, regime)
