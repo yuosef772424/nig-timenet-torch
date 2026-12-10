@@ -189,3 +189,10 @@ epochs (`real/fx3_g_e60.json`, `train.epochs 60`, patience 30 as the identity ca
 the 60-epoch one). The GRU A0 baselines exist at 30 and 50 epochs (`competitive-experts-004.md`, `-005.md`), not 60: the
 comparison of `fx3_g` is made against the 50-epoch A0 (0.0580 / 0.0654) and the 30-epoch one, and no 60-epoch A0 exists.
 Written before any round-10 number.
+
+## Amendment "Round 11: the GRU baseline at 60 epochs" (owner 2026-12-10: train the GRU without experts for 60 epochs, for the comparison)
+The missing comparator of round 10: `gru_a0` (preset `relative` + `gru`, no experts) continued from its 50-epoch checkpoints
+(copied to `ce1-gru_a0-e60/train`) to 60 epochs (`real/gru_a0_e60.json`, patience 30 as before; a resume restores weights,
+optimizer state and the epoch counter, so epochs 51-60 are the only ones trained). Out `ce1-gru_a0_e60/out`. The comparison to read:
+`fx3_g` (60 epochs) against this run on the close rank IC, the book and the same-bin IC (`real_bin_ic.py`) with the rule of round 10
+("holds" / "helps" relative to this A0's mean and seed spread). Written before any number.
