@@ -27,7 +27,7 @@ def _groups(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def _demean(v: torch.Tensor, inv: torch.Tensor, counts: torch.Tensor) -> torch.Tensor:
-    mean = v.new_zeros(len(counts)).index_add_(0, inv, v) / counts.clamp_min(1).to(v.dtype)
+    mean = v.new_zeros(len(counts)).index_add(0, inv, v) / counts.clamp_min(1).to(v.dtype)   # out of place: vmap
     return v - mean[inv]
 
 
@@ -38,8 +38,8 @@ def group_ranks(y: torch.Tensor, gid: torch.Tensor) -> torch.Tensor:
     order = torch.argsort(y, stable=True)
     order = order[torch.argsort(inv[order], stable=True)]              # sorted by group, then by y
     starts = torch.cumsum(counts, 0) - counts
-    pos = torch.empty_like(inv)
-    pos[order] = torch.arange(len(y), device=y.device) - starts[inv[order]]
+    # out of place (the ensemble trainer runs this under torch.func.vmap)
+    pos = torch.empty_like(inv).scatter(0, order, torch.arange(len(y), device=y.device) - starts[inv[order]])
     return (pos.to(y.dtype) + 0.5) / counts[inv].to(y.dtype) - 0.5
 
 
@@ -49,7 +49,7 @@ def group_correlation(a: torch.Tensor, b: torch.Tensor, gid: torch.Tensor) -> to
     inv, counts = _groups(gid)
     da, db = _demean(a, inv, counts), _demean(b, inv, counts)
     zeros = a.new_zeros(len(counts))
-    cov, va, vb = (zeros.clone().index_add_(0, inv, v) for v in (da * db, da * da, db * db))
+    cov, va, vb = (zeros.index_add(0, inv, v) for v in (da * db, da * da, db * db))   # out of place: vmap-safe
     ok = ((counts >= MIN_ROWS) & (vb > 0)).to(a.dtype)       # a mask, not an index: no host sync
     corr = cov / torch.sqrt(va * vb + 1e-12)
     return (corr * ok).sum() / ok.sum().clamp_min(1.0)       # 0 when no group qualifies

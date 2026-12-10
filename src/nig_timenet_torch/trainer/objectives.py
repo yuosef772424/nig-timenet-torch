@@ -272,7 +272,7 @@ def _group_median(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
 def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
     """Per row: the mean of ``v`` over the rows of its group."""
     inv, counts = group_index(groups.reshape(-1))            # no host sync
-    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add_(0, inv, v)
+    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add(0, inv, v)   # out of place: vmap-safe
     return (tot / counts.clamp_min(1).to(v.dtype))[inv]
 
 
