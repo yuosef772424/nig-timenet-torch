@@ -151,3 +151,18 @@ cross-sectional mean realised close return at the timestamp) and cross-sectional
 model's rank IC inside every group. Reading rule (from E5 round 1): the experts "specialise by regime" if the pick-regime
 MI > 0.05 nats on both seeds and the model rank IC does not fall in a group where A0's holds; `agree` near the share of
 the commonest expert means the router learned nothing about the winner. Written before any number.
+
+## Amendment "Round 9: the entry / exit book test (crowding check) on the real-data models" (owner 2026-12-10, from another study's text: apply the test with the rules of THIS model)
+The test pasted by the owner builds the model's book, builds books from simple public rules the same way, and asks whether the
+profit is something a simple rule already gives (daily mean with a block-bootstrap CI, share of winning periods, what remains
+of the model's daily profit after the rules). Our model's rules: it predicts ONE candle (4 h, horizon 1), so a trade holds one
+bar (entry = the signal bar's close, exit = the next close; `y_ret`); the entry and the side come from the CLASS output
+(`p_dir`, the close class head): long if `p_dir > 0.5`, short otherwise, strength `|p_dir - 0.5|`; per timestamp the strongest
+20 % of the coins enter (also 100 % and 5 % in the file). Simple-rule books use the same shape: side = direction x sign of a
+trailing feature (last bar return, last day return `ret_1d`, last 5 days return, last-bar asymmetry `asym`), strength = the
+feature's magnitude, the direction (momentum or reversal) chosen on VAL and applied to TEST. Costs: gross, the project's 0.08 %
+a side, and a maker-like 0.02 % a side. Per day = the sum of the day's trades; CI = 5-day block bootstrap, 90 %.
+`real_book_tests.py` on the fold-0 tables of rounds 4b / 5 / 6 (`panel_frame_*`, `battery_table_*`), seeds 0 / 1.
+Rule: the model "has a book" only if its net per trade at 0.08 % a side is above 0 with the CI excluding 0 on both seeds;
+"not crowded" additionally needs the gross model book above every rule's by more than the rule's CI and the residual
+after the rules >= 70 % of the model's daily gross (the threshold of the pasted study). Written before any number.
