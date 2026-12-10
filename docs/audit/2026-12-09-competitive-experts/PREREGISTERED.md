@@ -166,3 +166,19 @@ a side, and a maker-like 0.02 % a side. Per day = the sum of the day's trades; C
 Rule: the model "has a book" only if its net per trade at 0.08 % a side is above 0 with the CI excluding 0 on both seeds;
 "not crowded" additionally needs the gross model book above every rule's by more than the rule's CI and the residual
 after the rules >= 70 % of the model's daily gross (the threshold of the pasted study). Written before any number.
+
+## Amendment "Round 10: H12 on our model (the real panel): experts assigned by an observable market regime" (owner 2026-12-10: try H12 on our model, not on E5)
+The real panel has no planted regime, so the assignment is an observable one, known at prediction time: the existing presets
+`market` + `fixed3` (router `fixed_regime`): three experts, each row goes to the expert of the tercile of the market's recent
+volatility, with the edges fitted on the TRAIN rows only; no competition, no router loss, no balancing; the experts only see
+their regime's rows (plus the shared expert of the preset). The regime statistic is the recent rms (8 bars) of the group-mean
+(market) window of one channel, column 0 of `market_stats`: set to `regime.channels [5]` = `NATR_14` (the default first channel
+is `close`, which is not a volatility measure after scaling); this choice is mine, made before any number. Everything else as
+rounds 4b / 5 (fold 0, seeds 0 / 1, d_model 128, 4 layers, towers and experts 64, lr 5e-5, 30 epochs, patience 30, `relative`,
+`rank_ic` term, `val_rank_ic_reg`). Arms: `fx3_t` (transformer trunk) and `fx3_g` (preset `gru` added), configs
+`real/fx3_{t,g}_e30.json`; baselines: `big_a0_e30` / `gru_a0_e30` (same recipe, no experts), already run.
+Rule (round 4): "holds" = close rank IC >= the same-trunk A0's mean minus twice its seed sd on both seeds and the close net book
+not below A0's; "helps" = above by more than twice the sd on both seeds (one fold: a look). Diagnostics: close rank IC per
+regime bin (expert), share of TEST rows per bin, coverage, std of mu, train / val loss gap. H12's claim is that the
+failures of the competitive arms come from the assignment (a winner is not a market state): supported only if fx3 holds
+where C4NB did not AND its per-regime IC is above A0's pooled in at least 2 of 3 bins on both seeds. Written before any number.
