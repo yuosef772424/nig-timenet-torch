@@ -1024,3 +1024,28 @@ question (2026-12-08): a relative target where some coins do not move the others
   - E5-rank on R3 (`e5_rank.py`);
   - K10 at taker;
   - E5 at taker.
+
+## Round XE (written 2026-12-10 16:50 UTC before it trained): our model with regime experts
+The owner (2026-12-10): add the experts to our model. The competitive-experts session (branch `ccr-527b328f-uhycey`,
+`competitive-experts-010.md`, `-011.md`) found that routing by the market's recent volatility keeps the model
+calibrated where competitive routing did not. Its one-bar books did not survive cost there. Here they are placed in
+our 5-bar model and judged with our book.
+- **XEx4** = `modular-rolling-y365xes8-001` (seeds 0 / 1) and `-y365xes8b-001` (seeds 2 / 3): Y365s8 / Y365s8b
+  (absolute payoff, as s8x4) plus presets `market` and `fixed3`:
+  - three routed experts, each row assigned to the tercile of the market's recent volatility (`regime.channels [5]`
+    = NATR_14, edges fitted on TRAIN), plus the shared expert;
+  - every tower (mean, uncertainty, confidence, classification, decision) reads the experts' output `h.moe` and
+    `x.tail`;
+  - the experts belong to the trunk branch, trained by the trunk's own difficulty objective
+    (`trunk_objective.reads_h: h.moe`). The isolation rule is kept: no tower pushes the trunk or the experts.
+  - Nothing else changed.
+- Run by `readers/run_roundxe.sh` after R3 finishes. Read by `read_night.sh xex4`, `c1d_sides.py` and `e5_rank.py`.
+- **XE passes** with X1's rule against s8x4 (four-seed E5 maker, combo, per capital):
+  - a block CI > 0 and >= 5 / 7 folds;
+  - a mean >= +0.166 % a day and a Calmar >= 1.48.
+- **If XE passes**, it is confirmed at stride 1 against Y365, and the experts are tried with the payoff that wins R3.
+- **If it fails**, it is read with c1d_sides (legs, argmax shares, margin IC) and by volatility tercile.
+- Printed, counted for nothing:
+  - E5-rank;
+  - K10 at taker;
+  - E5 at taker.
