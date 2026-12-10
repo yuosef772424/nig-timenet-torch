@@ -95,6 +95,7 @@ def diagnose(run, row, ce, label: str) -> dict:
         rec["router_stats"] = row.get("router_stats")
         for st in ("val", "test"):
             pick = ce.chosen_experts(run, st)
+            np.save(Path(sys.argv[3]).parent / f"{label}_pick_{st}_s{row['seed']}.npy", pick)   # for the same-bin A0 reading
             tab = run.table(st)
             ts = pd.DatetimeIndex(tab["timestamp"]).asi8
             y = np.asarray(run.dataset[reg_label_key("close")], np.float64)[np.asarray(run.idx[st])]
