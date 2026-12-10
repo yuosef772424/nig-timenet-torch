@@ -8,7 +8,7 @@ Done and pushed: code (`model/modular/competition.py`, presets `comp2`, `comp2_n
 trainer hook), tests, pre-registrations and results notes `docs/results/competitive-experts-001.md`, `-002.md`.
 Result so far: refuted on E5 (winner-regime MI 0) and on real fold 0 at 8 epochs (close rank IC -0.019 against A0 0.051).
 
-Running (Colab T4, started 2026-12-10, runtime id changes): two processes, `ce1_big_a0_e30` and `ce1_big_c4nb_e30`
+Finished 2026-12-10 (read in `docs/results/competitive-experts-003.md`); the two processes were (Colab T4, runtime id changes), `ce1_big_a0_e30` and `ce1_big_c4nb_e30`
 (`docs/audit/2026-12-09-competitive-experts/real/big_*_e30.json`, entry `jobs.rolling`, fold 0, seeds 0 / 1, 30 epochs,
 lr 5e-5, d_model 128). Outputs: `MyDrive/crypto/nig_timenet_runs/ce1-big_*_e30/out` (`rolling_summary.md`, per-seed
 folders); logs `/content/ce1_*_e30.log`; checkpoints under the config's `run_dir` (resumable: rerun the same command).
