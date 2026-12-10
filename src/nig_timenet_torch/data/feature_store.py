@@ -1,8 +1,7 @@
 """Raw feature store
 
-PURPOSE: Compute every coin's feature frames ONCE (indicators, custom and cross-asset columns, NOT scaled, no windows,
-    no labels) for several time frames, store them as small parquet files by time frame / coin category / coin, and
-    read them back so a dataset build only cuts windows, scales and labels (source kind "store").
+PURPOSE: Every coin's unscaled feature frames, computed once per time frame, stored as small parquet files by time
+    frame / category / coin; source kind "store" builds a dataset from them (windows, scaling and labels only).
 TAGS: feature store, raw features, unscaled, parquet, categories, 1h 4h 1d, manifest, source kind store, fast build
 PITFALLS: a build from a store must use the store's feature settings (checked; exclude_from_features may differ);
     cross-asset columns (breadth, orth) see the store's universe, not the coins of the build; bars at or after the

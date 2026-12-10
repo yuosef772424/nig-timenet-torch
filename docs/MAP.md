@@ -13,7 +13,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `colab/__main__.py` | Command line of the Colab runner (``python -m nig_timenet_torch.colab``): republish a finished bundle to colab-results, and check a job.json before it is queued. | colab cli, republish, check job, bundle folder, results branch, token file |
 | `colab/bootstrap.py` | Stdlib-only git and token kit of the Colab notebook: secrets masking, a Drive-kept GitHub token, clean clones, the code-source choice (GitHub / Drive copy) and the --no-deps install that leaves Colab's torch alone. | colab bootstrap, git clone, github token, code source, drive copy, pip install, purge package, stdlib only |
 | `colab/contract.py` | The run contract between the runner and a job entry: the flags (entry_args), the one training deadline from --max-minutes, device.json (rule E1), the hashed manifest, and the runner-side validation of all of them. | run contract, job entry, max minutes, deadline, device record, manifest, output validation |
-| `colab/device.py` | The device a Colab job runs on: report it, assert it, prove a tensor lands on it, record it (rule E1); a GPU job on a CPU VM fails before the job starts. | device report, device assert, cuda cpu, smoke compute, rule e1, device json |
+| `colab/device.py` | The device a Colab job runs on: report it, assert it, prove a tensor lands on it, record it (rule E1); a GPU job on a CPU VM fails before the job starts. | device report, device assert, cuda cpu tpu, smoke compute, rule e1, device json, torch_tpu |
 | `colab/drive_sync.py` | Run folders between the VM disk and Drive for the main notebook: where a run works, push its folder (reports, checkpoints) to Drive, restore an earlier run folder from Drive. Plain file copies, no network, no git. | drive sync, run folder, push to drive, restore from drive, checkpoint copy, notebook paths, resume run |
 | `colab/env_cache.py` | A cached Python environment on Drive for the notebook: a venv (--system-site-packages, so Colab's CUDA torch stays) with the project's requirements, as ONE tar keyed by Python + torch + requirements; new key = rebuild. | env cache, venv tar, cache key, requirements hash, drive cache, restore environment, activate venv |
 | `colab/identity.py` | The ONE place a real run's RunIdentity is built: from the built Trainer (its optimizer then holds the Kendall group), the artifact manifest, the commit and the run context (split, frames, selection, staged; D-042). | run identity, identity for run, resume, optimizer check, kendall group, run context |
@@ -65,6 +65,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `data/custom_registry.py` | The registry of custom feature families and the Bars view they read; adding a family is one function plus one decorator line. | custom features, registry, bars, family order |
 | `data/derive.py` | What the five derived-artifact tools share: load and check the source, the per-coin candle cache and thread pool, writing the new artifact with its derivation json, the common command-line flags. | derived artifact, derive pipeline, candle cache, per-coin pool, derivation json, write artifact, argparse |
 | `data/external_channels.py` | Add channels not derived from the coin's candles (funding rate, top-trader long / short ratio, a mask) to every bar of a contract artifact's base-frame windows, from data.binance.vision files (round X1, 2026-12-08). | external channels, funding rate, long short ratio, top trader, derivatives data, derived artifact, no lookahead |
+| `data/feature_store.py` | Every coin's unscaled feature frames, computed once per time frame, stored as small parquet files by time frame / category / coin; source kind "store" builds a dataset from them (windows, scaling and labels only). | feature store, raw features, unscaled, parquet, categories, 1h 4h 1d, manifest, source kind store, fast build |
 | `data/fetch.py` | Download raw candles (Binance USDT-perpetual API and the public data.binance.vision archive) into the layout the old project reads. | fetch, binance, klines, csv layout, asset registry, resume |
 | `data/indicator_channels.py` | Add indicator channels (RSI 14, stochastic %K / %D 14-3-3, relative quote volume) to every bar of the base frame's windows of a contract artifact, from the coin's own base-frame candles with full warm-up history. | indicator channels, rsi, stochastic, volume, relative volume, derived artifact, binance vision, no lookahead |
 | `data/indicators.py` | Compute pandas_ta_classic indicators by name plus the custom families, and derive the feature list from what really ran. | indicators, pandas_ta_classic, feature list, synthetic frame, exclude from features |
@@ -325,7 +326,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | regime_input | `REGIME_INPUTS` | `model/modular/registry.py` | `market_stats`, `window_stats` |
 | router | `ROUTERS` | `model/modular/registry.py` | `fixed_regime`, `softmax_topk` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |
-| source | `SOURCES` | `data/sources.py` | `files`, `synthetic` |
+| source | `SOURCES` | `data/sources.py` | `files`, `store`, `synthetic` |
 | stem | `STEMS` | `model/modular/registry.py` | `linear`, `patch_linear` |
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
@@ -344,6 +345,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `data/btc_relative.py`: runnable (`python -m nig_timenet_torch.data.btc_relative`)
 - `data/cli.py`: runnable (`python -m nig_timenet_torch.data.cli`)
 - `data/external_channels.py`: runnable (`python -m nig_timenet_torch.data.external_channels`)
+- `data/feature_store.py`: runnable (`python -m nig_timenet_torch.data.feature_store`)
 - `data/indicator_channels.py`: runnable (`python -m nig_timenet_torch.data.indicator_channels`)
 - `data/lower_timeframe.py`: runnable (`python -m nig_timenet_torch.data.lower_timeframe`)
 - `data/market_channel.py`: runnable (`python -m nig_timenet_torch.data.market_channel`)
