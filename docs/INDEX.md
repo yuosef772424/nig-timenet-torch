@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-72 notes (rule C7: the failure reading is inside each).
+73 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -86,6 +86,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/panel-rolling-std-001.md`: panel-rolling-std-001: the panel model with std target normalisation, walk-forward (owner task 2026-11-18)
 - `docs/results/r1-relative-decision-001.md`: R1: the decision head trained on the relative move drops its long lean but fails on drawdown; the mean centre teaches it to short against single-coin pumps
 - `docs/results/r2-median-decision-001.md`: R2: the median-centred decision payoff ranks coins the right way for the first time (margin IC +0.032, 7/7 folds) but goes long on everything, and fails the book rule
+- `docs/results/r3-robust-decision-001.md`: R3: the robust relative payoff gives the best coin ranking yet (margin IC +0.054, 7/7) and loses the book: the clip hid the tails, and E5 trades only the tails
 - `docs/results/rolling-cpu-smoke-001.md`: Rolling walk-forward, CPU smoke check on E1 (ROADMAP F2, builder half)
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
@@ -125,7 +126,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 63 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 67 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -214,17 +215,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-127 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+131 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 113
+- entry `rolling`: 117
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-108 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+110 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -312,6 +313,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/h22.py`: H22: is M2's selective edge the risk tilt? Select the top 5 % /margin/ inside each risk tercile of the timestamp
 - `docs/audit/2026-12-06-mx-real-4h/readers/netted.py`: Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin
 - `docs/audit/2026-12-06-mx-real-4h/readers/panel_sleeve.py`: Round 17b (PREREGISTERED.md, "Round 17b"): the panel (`panel-rolling-001`) as a second book beside Y365's split.
+- `docs/audit/2026-12-06-mx-real-4h/readers/r3_tails.py`: Round R3t (PREREGISTERED.md, "Round R3t"): does R3 rank the middle and lose the tails? Information only.
 - `docs/audit/2026-12-06-mx-real-4h/readers/read_r5.py`: Round 5 reading (pre-registered, PREREGISTERED.md round 5): maker round trip 0.0004, 5-bar hold.
 - `docs/audit/2026-12-06-mx-real-4h/readers/read_r6.py`: Round 6 reading (PREREGISTERED.md round 6): the fixed book (top 5 % per timestamp by /p_long - p_short/, risk-sized,
 - `docs/audit/2026-12-06-mx-real-4h/readers/runs.py`: The (out folder, seed) runs and the folds a reader reads: every seed found in the given out folders (a folder given
@@ -321,6 +323,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/streak_r6.py`: Round 6 streak reading (a description, not pre-registered): is the book's edge in new signals or in signals that
 - `docs/audit/2026-12-06-mx-real-4h/readers/unseen_coins.py`: Round 13 (PREREGISTERED.md "Round 13", owner 2026-12-07): W2's trained fold models on coins they never saw.
 - `docs/audit/2026-12-06-mx-real-4h/readers/val_r5.py`: VAL check of the M2 decision head's selective book (VAL = Jul 2022 .. Jan 2023, a falling market; TEST was rising).
+- `docs/audit/2026-12-06-mx-real-4h/readers/vol_tercile.py`: Round XE's failure reading (PREREGISTERED.md, "Round XE"): E5 by the market's volatility tercile.
 - `docs/audit/2026-12-06-mx-real-4h/readers/w96_cfg.py`: Round 12: the 96-bar build config. The 23-coin artifact's own data_settings (as `wide_cfg.py`), with the same
 - `docs/audit/2026-12-06-mx-real-4h/readers/what_m2.py`: What did M2's decision margin learn? Spearman with known signals, inside the timestamp; coin and hour concentration
 - `docs/audit/2026-12-06-mx-real-4h/readers/wide_cfg.py`: Write the wide-universe build config: the 23-coin artifact's own data_settings, with only the coin list (and where
