@@ -265,3 +265,19 @@ the largest number of trades at one bar; 5-day block bootstrap 90 %; 200 placebo
 `battery_report.txt` grid line "LONG top5% |mu| (market exit)". The decision rule is the four conditions of Round 12 on both seeds, read for each arm; no training follows
 from this round whatever the outcome. The difference between the two arms' daily relative P&L at maker (same days, common divisor, 5-day block bootstrap 90 % CI of the mean
 difference) is computed by `real_long_book_diff.py` and reported next to the rule: it is information, not part of the decision. Nothing in the rule is changed.
+
+## Round 13: a cap on the trades per bar, on the transformer without experts (owner 2026-12-10, "yes" to the proposal of note 013)
+Written before any number of this round. Question: is the relative edge of the long book spread over bars, or is it a few market-wide bars where up to 15-20 coins
+trade at once? Primary arm: `big_a0` (`relative`, transformer, 30 epochs, out `ce1-big_a0_e30/out`, seeds 0 / 1, fold 0). Information arms (counted for nothing in the
+decision): `fx3_t`, `gru_a0` (60 epochs), `fx3_g` (60 epochs), same folders as rounds 12 / 12b / 12c.
+Procedure: the Round 12 script with one new option. Book = the Round 12 book (`p_dir > 0.5`, non-flat rows, the strongest 5 % by |mu| over the window, hold one bar); then, at
+each bar, keep only the `k` rows with the largest |mu| among the book's rows of that bar. `k` in {1, 2, 3}, all reported, nothing else tried. Everything else as in Round 12:
+relative return, maker 0.02 % and 0.08 % a side, 5-day block bootstrap 90 %, 200 placebo draws (random coins among non-flat rows of the same bars, same counts), the three rule
+books (same counts per bar), the regression, the four conditions. The divisor of a day's P&L is P = k for the decision (it changes no sign and no concentration ratio); the
+mean day P&L at the common divisor 20 is also printed so the capped and uncapped books compare.
+Honest variant (information only): the same with no `dir_true != 0` filter (the outcome-based row selection of the grid), i.e. rows with `p_dir > 0.5`, the strongest 5 % by
+|mu|, then the cap; its placebo candidates are all rows of the bar. It says how much of the book rests on the outcome filter.
+**DECISION RULE (on `big_a0` only):** a value of `k` "passes" when the four conditions of Round 12 hold on BOTH seeds for that `k`. The arm "survives" when at least two of
+the three values of `k` pass. If it survives: train folds 1-6 of `big_a0` unchanged (same config, seeds, 30 epochs) and judge pooled over the 7 folds with the cap at the passing
+`k` (>= 5 / 7 folds with the relative day P&L at maker > 0). If it does not: no training, results note with the seven C7 headings. The same four conditions are read for the
+information arms and trigger nothing. Not changed: nothing in the four conditions.

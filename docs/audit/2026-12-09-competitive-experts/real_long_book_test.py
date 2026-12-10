@@ -1,5 +1,5 @@
 """Round 12: is the fold-0 LONG top5% |mu| book skill or the market's drift? Usage:
-python real_long_book_test.py OUT_DIR OUT_JSONL     (OUT_DIR holds fold_000_seed_{0,1}/ of the run the grid came from)
+python real_long_book_test.py OUT_DIR OUT_JSONL [--cap K] [--honest]     (OUT_DIR holds fold_000_seed_{0,1}/ of the run the grid came from)
 Pre-registered in PREREGISTERED.md, "Round 12" (rule verbatim there). CPU only, reads the saved TEST / VAL tables."""
 import json
 import math
@@ -81,11 +81,24 @@ def choose_by_feature(df, counts, feat, take_high, candidates):
     return np.concatenate(out) if out else np.array([], int)
 
 
-def one(out_dir: Path, seed: int) -> dict:
+def cap_per_bar(df, idx, k):
+    """Round 13: keep at each bar the k rows of idx with the largest |mu|."""
+    t = pd.Series(df["time"].to_numpy()[idx])
+    mu = np.abs(df["mu"].to_numpy()[idx])
+    order = pd.DataFrame({"t": t.to_numpy(), "mu": -mu, "i": idx}).sort_values(["t", "mu"], kind="stable")
+    return order.groupby("t").head(k)["i"].to_numpy()
+
+
+def one(out_dir: Path, seed: int, cap=None, honest=False) -> dict:
     d = out_dir / f"fold_000_seed_{seed}"
     test, val = load(d, "test"), load(d, "val")
-    rec = {"seed": seed}
-    idx = grid_rows(test, +1.0)
+    rec = {"seed": seed, "cap": cap, "honest": honest}
+    if honest:
+        idx = top_abs(test["mu"].to_numpy(), 0.05, test["side"].to_numpy() == 1.0)
+    else:
+        idx = grid_rows(test, +1.0)
+    if cap:
+        idx = cap_per_bar(test, idx, cap)
     y, rel = test["y"].to_numpy(), test["rel"].to_numpy()
     g08 = (y[idx] - 2 * TAKER)
     rec["check0"] = {"n": int(len(idx)), "abs_net_per_trade_0.08_pct": float(g08.mean() * 100)}
@@ -95,7 +108,7 @@ def one(out_dir: Path, seed: int) -> dict:
     P = int(max(counts.values()))
     days = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(times).floor("D"))))
     rec["P_concurrent"] = P
-    nonflat = test["dir_true"].to_numpy() != 0
+    nonflat = np.ones(len(test), bool) if honest else test["dir_true"].to_numpy() != 0
     cand = {t: np.where((times == t) & nonflat)[0] for t in counts}
     # 1. the same book, relative return
     rec["relative_book"] = {"gross_per_trade_pct": float(rel[idx].mean() * 100),
@@ -105,6 +118,7 @@ def one(out_dir: Path, seed: int) -> dict:
     model_net_maker = rel[idx] - 2 * MAKER
     model_day = day_pnl(test, idx, model_net_maker, P, days)
     rec["relative_day_maker"] = day_stats(model_day.to_numpy())
+    rec["relative_day_maker_common_P20_mean_pct"] = float(day_pnl(test, idx, model_net_maker, 20, days).mean() * 100)
     rec["relative_day_0.08"] = day_stats(day_pnl(test, idx, rel[idx] - 2 * TAKER, P, days).to_numpy())
     # 2. placebos
     rng = np.random.default_rng(seed)
@@ -181,8 +195,10 @@ def one(out_dir: Path, seed: int) -> dict:
 
 def main() -> None:
     out_dir, out_jsonl = Path(sys.argv[1]), sys.argv[2]
+    cap = int(sys.argv[sys.argv.index("--cap") + 1]) if "--cap" in sys.argv else None
+    honest = "--honest" in sys.argv
     for seed in (0, 1):
-        rec = one(out_dir, seed)
+        rec = one(out_dir, seed, cap, honest)
         with open(out_jsonl, "a") as f:
             f.write(json.dumps(rec) + "\n")
         print(json.dumps(rec), flush=True)
