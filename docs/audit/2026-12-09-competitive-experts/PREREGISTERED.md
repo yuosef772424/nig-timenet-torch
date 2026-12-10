@@ -117,3 +117,14 @@ and `ffn_mult` are not read by it) is appended to each arm of round 4b. Arms: `g
 as round 4b (fold 0 only, seeds 0 / 1, 30 epochs, patience 30, lr 5e-5, rank_ic term, selection `val_rank_ic_reg`).
 Questions: (1) does `gru_c4nb` hold against `gru_a0` by the round-4 rule (the transformer's failure may be the trunk's);
 (2) does the GRU alone change `a0` against the transformer `a0` (close rank IC 0.0629 / 0.0645). Written before any number.
+
+## Amendment "Round 6: the GRU arms to 50 epochs, continued from the 30-epoch checkpoints" (owner 2026-12-10: train the GRU for 50 epochs; build on the earlier model's weights so that only 20 epochs are trained)
+Round 5's two arms (`gru_a0`, `gru_c4nb`, fold 0, seeds 0 / 1) are continued, not retrained: the run folders of round 5
+are copied to `ce1-gru_{a0,c4nb}-e50/train` and the same configs with `train.epochs 50` (`real/gru_*_e50.json`) resume
+from `checkpoint.pt` (weights, optimizer state and epoch counter; `epochs` is the one field a resume may change), so epochs
+31-50 are the only ones trained. `early_stop.patience` stays 30 (it is part of the run identity and cannot change on
+resume; the best epoch was 29-30, so the run cannot stop before 50). Same code commit as round 5 (worktree
+`/content/sha-c7a9834`), output to `ce1-gru_*_e50/out`; the 30-epoch results stay in the round-5 folders. Questions:
+(1) does GRU A0 keep rising: yes if its best epoch is > 40 and its close rank IC at 50 is above the 30-epoch one by more
+than the seed spread (0.005); (2) does C4NB close the gap or only drift (holds rule of round 4 against GRU A0 at 50).
+Written before any epoch 31-50 number.
