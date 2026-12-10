@@ -182,3 +182,10 @@ not below A0's; "helps" = above by more than twice the sd on both seeds (one fol
 regime bin (expert), share of TEST rows per bin, coverage, std of mu, train / val loss gap. H12's claim is that the
 failures of the competitive arms come from the assignment (a winner is not a market state): supported only if fx3 holds
 where C4NB did not AND its per-regime IC is above A0's pooled in at least 2 of 3 bins on both seeds. Written before any number.
+
+Amendment to round 10 (owner 2026-12-10, after the Colab runtime was replaced mid-run: "resume the training and make the GRU 60 epochs"):
+both jobs resume from their Drive checkpoints (`ce1-fx3_{t,g}-e30/train`); `fx3_t` keeps 30 epochs; `fx3_g` is continued to 60
+epochs (`real/fx3_g_e60.json`, `train.epochs 60`, patience 30 as the identity cannot change; same out folder, so its row is
+the 60-epoch one). The GRU A0 baselines exist at 30 and 50 epochs (`competitive-experts-004.md`, `-005.md`), not 60: the
+comparison of `fx3_g` is made against the 50-epoch A0 (0.0580 / 0.0654) and the 30-epoch one, and no 60-epoch A0 exists.
+Written before any round-10 number.
