@@ -98,3 +98,6 @@ arms (`real/big_a0_e30.json`, `real/big_c4nb_e30.json`), so the baseline sees th
 Drive folder `crypto/nig_timenet_runs/ce1-big_*-e30`. The first runtime died before the 8-epoch round-3 outputs reached
 Drive; their numbers are kept in `real/results_real.md`. Accept rules as in round 4; the best epoch of each run is
 reported (a best epoch far below 30 = the extra epochs only memorise).
+Scope of round 4b (decided from a timing run: one epoch of the large model is about 30 s alone, so 7 folds x 2 seeds x 30
+epochs is hours): fold 0 only, seeds 0 / 1, the two arms as parallel processes; the other six folds only if fold 0 is
+read first.
