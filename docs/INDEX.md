@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-71 notes (rule C7: the failure reading is inside each).
+72 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -85,6 +85,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/panel-001.md`: panel-001: the panel study on the full artifact, flat split (exploratory, rule C5)
 - `docs/results/panel-rolling-std-001.md`: panel-rolling-std-001: the panel model with std target normalisation, walk-forward (owner task 2026-11-18)
 - `docs/results/r1-relative-decision-001.md`: R1: the decision head trained on the relative move drops its long lean but fails on drawdown; the mean centre teaches it to short against single-coin pumps
+- `docs/results/r2-median-decision-001.md`: R2: the median-centred decision payoff ranks coins the right way for the first time (margin IC +0.032, 7/7 folds) but goes long on everything, and fails the book rule
 - `docs/results/rolling-cpu-smoke-001.md`: Rolling walk-forward, CPU smoke check on E1 (ROADMAP F2, builder half)
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
@@ -124,7 +125,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 62 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 63 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -223,7 +224,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-107 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+108 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -301,6 +302,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic.py`: Round 17l (PREREGISTERED.md, "Round 17l"): hold while the model agrees (dynamic exit) on the four-seed ensemble.
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic_coins.py`: Round 17n (PREREGISTERED.md, "Round 17n"): where DK20's profit sits (equal size against the difficulty size, per
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic_robust.py`: Round 17m (PREREGISTERED.md, "Round 17m"): robustness of DK20 on Y365 (per seed, placebo, band / cap, no5, side).
+- `docs/audit/2026-12-06-mx-real-4h/readers/e5_rank.py`: Round R2r (PREREGISTERED.md "Round R2r"): E5 with the sign rule dropped. Per timestamp, long the top 2.5 % and short
 - `docs/audit/2026-12-06-mx-real-4h/readers/edge.py`: Where is an edge net of cost? R6 TEST frames: holding k bars, top-q selection, model-level TP / SL (no training).
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_books.py`: Round 17d (PREREGISTERED.md, "Round 17d"): the four Y365 seeds as one model (margin averaged), and the panel's
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_filters.py`: Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,

@@ -987,3 +987,19 @@ cross-section's skew. Graded on the median-centred move, R1's E5 loses 54 % of i
   - the gap between the median-graded and mean-graded E5 (R2 removes the skew artefact if they agree within 20 %);
   - K10 at taker;
   - E5 at taker.
+
+## Round R2r (written 2026-12-10 16:00 UTC, after R2 was read, before this book was computed): E5 without the sign rule
+R2 failed (`docs/results/r2-median-decision-001.md`). Its margin ranks the coins the right way (IC +0.032, 7/7 folds),
+but it is positive on 98.5 % of rows, so E5's split rule (short only when m < 0) finds almost no shorts.
+`readers/e5_rank.py` computes **E5-rank** on R2's four seeds (no training): per timestamp, long the top 2.5 % and short
+the bottom 2.5 % of the margin, whatever its sign. Ens scale (the day sum of the trades), the reader of C1d.
+- **E5-rank on R2 passes** at maker if all hold:
+  - a CI > 0 and >= 5 / 7 folds;
+  - a mean >= s8x4's E5 on the same scale (+1.378 % a day);
+  - a Calmar >= 1.3 x s8x4's (1.3 x 1.07 = 1.39).
+- **If it passes**, it is the book of a stride-1, four-seed confirmation of R2. The rank rule must then also hold
+  there against Y365's E5 (Calmar 1.77 on this scale).
+- Printed, counted for nothing:
+  - the legs;
+  - taker;
+  - the same rank book on s8x4, Y365 and R1 (where the margin's IC is negative, so it is expected to lose).
