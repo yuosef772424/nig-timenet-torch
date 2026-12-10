@@ -255,3 +255,13 @@ Check 0 for this run: the script reports n and the absolute net at 0.08 % a side
 line "LONG top5% |mu| (market exit)" (the grid numbers of this run are read only for that match). The decision rule is the four conditions of Round 12 on
 both seeds; this round trains nothing whatever the outcome (the training clause of Round 12 belonged to the `fx3_g` book): the result is read next to
 `competitive-experts-011.md` to say whether the long book's behaviour belongs to the experts or to the model. Not changed: nothing in the rule.
+
+## Round 12c: the same check on the transformer models (owner 2026-12-10)
+Written before any number of these runs. The Round 12 procedure and decision rule apply unchanged, verbatim, to the transformer trunk, both arms: the model without
+experts `big_a0` (preset `relative`, 30 epochs, config `real/big_a0_e30.json`, out `MyDrive/crypto/nig_timenet_runs/ce1-big_a0_e30/out`, code commit 9a8bb05)
+and the volatility-assigned experts `fx3_t` (`relative` + `market` + `fixed3`, regime channel NATR_14, 30 epochs, config `real/fx3_t_e30.json`, out `ce1-fx3_t_e30/out`,
+code commit c7a9834), seeds 0 / 1, fold 0. Same script (`real_long_book_test.py`), same definitions (the grid's book; relative return; maker 0.02 % and 0.08 % a side; P =
+the largest number of trades at one bar; 5-day block bootstrap 90 %; 200 placebo draws). Check 0 per run: n and the absolute net at 0.08 % a side must equal that run's own
+`battery_report.txt` grid line "LONG top5% |mu| (market exit)". The decision rule is the four conditions of Round 12 on both seeds, read for each arm; no training follows
+from this round whatever the outcome. The difference between the two arms' daily relative P&L at maker (same days, common divisor, 5-day block bootstrap 90 % CI of the mean
+difference) is computed by `real_long_book_diff.py` and reported next to the rule: it is information, not part of the decision. Nothing in the rule is changed.
