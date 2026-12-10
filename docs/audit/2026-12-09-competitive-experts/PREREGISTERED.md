@@ -244,3 +244,14 @@ If any fails: no training. Write a results note with the seven C7 headings and r
 Operational reading of two phrases: "net at maker is > 0 with the day-block 90 % CI > 0" is applied to the mean day P&L (and the mean per trade
 is reported beside it); "above 90 % of placebo" = the model's mean net per trade is above the 90th percentile of the 200 placebo draws.
 Note for readers: "E5" in this file is the synthetic environment; the other session's "E5" is a trading book and is not used here.
+
+## Round 12b: the same check on the model without experts (owner 2026-12-10)
+Written before any number of this run. The Round 12 procedure and decision rule apply unchanged, verbatim, to the same-budget no-expert GRU: `gru_a0`
+(preset `relative` + `gru`, 60 epochs), config `real/gru_a0_e60.json`, out folder `MyDrive/crypto/nig_timenet_runs/ce1-gru_a0_e60/out`
+(`fold_000_seed_0`, `fold_000_seed_1`), code commit c7a9834, the baseline of round 11. Same script (`real_long_book_test.py`), same definitions (the grid's
+book: `p_dir > 0.5`, non-flat rows, the strongest 5 % by |mu| over the TEST window, a hold of one bar; relative return = the coin minus the equal-weight
+mean of the bar; maker 0.02 % and 0.08 % a side; P = the largest number of trades at one bar; 5-day block bootstrap 90 %; 200 placebo draws).
+Check 0 for this run: the script reports n and the absolute net at 0.08 % a side, to be matched against this run's own `battery_report.txt` grid
+line "LONG top5% |mu| (market exit)" (the grid numbers of this run are read only for that match). The decision rule is the four conditions of Round 12 on
+both seeds; this round trains nothing whatever the outcome (the training clause of Round 12 belonged to the `fx3_g` book): the result is read next to
+`competitive-experts-011.md` to say whether the long book's behaviour belongs to the experts or to the model. Not changed: nothing in the rule.
