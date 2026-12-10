@@ -1045,6 +1045,9 @@ our 5-bar model and judged with our book.
   - a mean >= +0.166 % a day and a Calmar >= 1.48.
 - **If XE passes**, it is confirmed at stride 1 against Y365, and the experts are tried with the payoff that wins R3.
 - **If it fails**, it is read with c1d_sides (legs, argmax shares, margin IC) and by volatility tercile.
+  - Note (2026-12-10, written before XE trained): "by volatility tercile" is `readers/vol_tercile.py XEx4 -- s8x4`.
+    It splits E5 maker per day by the market's trailing 14-day mean |1-bar return|, at the same edges for both
+    models. It is information only.
 - Printed, counted for nothing:
   - E5-rank;
   - K10 at taker;
