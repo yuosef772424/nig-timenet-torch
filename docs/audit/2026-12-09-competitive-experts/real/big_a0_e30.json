@@ -10,7 +10,7 @@
   "test_span": "180D",
   "step": "180D",
   "embargo": "2D",
-  "max_folds": 1,
+  "max_folds": 7,
   "seeds": [
    0,
    1

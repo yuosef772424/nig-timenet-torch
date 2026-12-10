@@ -101,3 +101,9 @@ reported (a best epoch far below 30 = the extra epochs only memorise).
 Scope of round 4b (decided from a timing run: one epoch of the large model is about 30 s alone, so 7 folds x 2 seeds x 30
 epochs is hours): fold 0 only, seeds 0 / 1, the two arms as parallel processes; the other six folds only if fold 0 is
 read first.
+
+## Amendment "Round 4c: all folds" (owner 2026-12-10: start from fold 0, after fold 0 was read in `competitive-experts-003.md`)
+Same configs as round 4b with `max_folds 7` and the same `run_dir` / `out`, so fold 0 resumes from its saved result and
+folds 1-6 train (seeds 0 / 1, 30 epochs each; the data allow what they allow). Accept rules of round 4: pooled over the
+folds and per fold, "holds" = close rank IC >= `big_a0`'s minus twice its seed spread on both seeds and net book not
+below; "helps" = above by more than twice the spread in >= 5 folds. Written before any fold 1-6 number.
