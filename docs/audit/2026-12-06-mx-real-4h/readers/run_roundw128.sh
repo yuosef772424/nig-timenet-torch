@@ -39,6 +39,6 @@ bash $A/read_night.sh l128 $D/modular-rolling-l128-001/out
 bash $A/read_night.sh y128 $D/modular-rolling-y128-001/out
 bash $A/read_night.sh y365x2 $D/modular-rolling-y365-001/out
 for t in l128 y128; do
-  OMP_NUM_THREADS=1 python -W ignore $A/c1d_sides.py $D/modular-rolling-$t-001/out > $L/c1d_$t.txt 2>&1
+  OMP_NUM_THREADS=1 python -W ignore $A/c1d_sides.py $D/modular-rolling-$t-001/out $D/modular-rolling-$t-001/out > $L/c1d_$t.txt 2>&1
 done
 log "round w128 all done"
