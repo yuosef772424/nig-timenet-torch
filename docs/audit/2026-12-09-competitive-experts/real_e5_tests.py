@@ -91,6 +91,17 @@ def diagnose(run, row, ce, label: str) -> dict:
                 **{f"mi_pick_{k}": ce.mutual_information(pick, v) for k, v in reg[st].items()},
                 "pick_share_by_regime": {k: {str(g): [float((pick[v == g] == e).mean()) for e in range(n_e)]
                                              for g in np.unique(v)} for k, v in reg[st].items()}}
+    elif getattr(run.trainer.model, "router", None) is not None:      # routed, not competitive (fixed_regime, H12)
+        rec["router_stats"] = row.get("router_stats")
+        for st in ("val", "test"):
+            pick = ce.chosen_experts(run, st)
+            tab = run.table(st)
+            ts = pd.DatetimeIndex(tab["timestamp"]).asi8
+            y = np.asarray(run.dataset[reg_label_key("close")], np.float64)[np.asarray(run.idx[st])]
+            mu_ = tab[head_spec("nig_regression", "close").output_keys["mu"]].to_numpy(np.float64)
+            rec[f"routed_{st}"] = {str(e): {"share": float((pick == e).mean()),
+                                            "model_rank_ic": float(metrics.rank_ic(y[pick == e], mu_[pick == e], ts[pick == e]))}
+                                   for e in range(int(pick.max()) + 1)}
     return rec
 
 
