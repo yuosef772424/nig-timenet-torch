@@ -196,3 +196,51 @@ The missing comparator of round 10: `gru_a0` (preset `relative` + `gru`, no expe
 optimizer state and the epoch counter, so epochs 51-60 are the only ones trained). Out `ce1-gru_a0_e60/out`. The comparison to read:
 `fx3_g` (60 epochs) against this run on the close rank IC, the book and the same-bin IC (`real_bin_ic.py`) with the rule of round 10
 ("holds" / "helps" relative to this A0's mean and seed spread). Written before any number.
+
+## Round 12: is the fold-0 long book skill? (owner 2026-12-10)
+Written before any number of this round. Question: is the fold-0 "LONG top5% |mu|" book of the trading grid real skill, or the market's
+drift plus a selection of high-volatility rows? Train folds 1-6 ONLY if the rule below holds; no training before the decision.
+
+**The run the grid came from** (found in `battery_report.txt`, section TRADING GRID (TEST) - market exit): the H12 GRU arm `fx3_g`
+(`relative` + `market` + `fixed3` + `gru`, regime channel NATR_14, 60 epochs), config `docs/audit/2026-12-09-competitive-experts/real/
+fx3_g_e60.json` (the run folder `ce1-fx3_g-e30/train`, resumed to 60 epochs), out folder `MyDrive/crypto/nig_timenet_runs/ce1-fx3_g_e30/out`
+(`fold_000_seed_0`, `fold_000_seed_1`), code commit c7a9834. The grid lines: seed 0 LONG top5% n 573, +0.5007 % a trade, Sharpe 0.183, PF 1.78;
+SHORT top5% -0.3762 %; ALL rows -0.1358 %. Seed 1 LONG top5% n 600, +0.4089 %, Sharpe 0.167, PF 1.64.
+**What the grid's book is** (`eval/battery.py::trade_grid`, `battery_lib.top_abs`): rows of the TEST table with `p_dir > 0.5` (the close class head
+gives the side) and a non-flat realised outcome (`dir_true != 0`: a selection made with the realised outcome, which flatters), then the
+strongest 5 % of THOSE rows by |mu| over the whole TEST window (k = int(0.05 x n)), not per timestamp; the return is `y_ret` (the next 4 h
+bar, entry at the signal bar's close), net of 0.08 % a side. **"Market exit" = exit at the close of the next bar: a hold of ONE bar (4 h)**, the
+model's horizon. The brief says "per timestamp"; the grid is global over the window, so the rows are taken as the grid takes them, and "same
+count of trades per timestamp" for placebos and rules means the count the selected book has at each timestamp. Check 0 (before anything else):
+the script must reproduce n 573 / 600 and +0.5007 % / +0.4089 % at 0.08 % a side from the tables; if not, the round stops and says so.
+
+Definitions used below. Relative return of a row = `y_ret` minus the equal-weight mean of `y_ret` over ALL rows (coins) of the same timestamp,
+same one-bar hold. Costs: 0.02 % a side (maker) and 0.08 % a side, a trade pays two sides. Day P&L = the sum of the day's (UTC date) net trade
+returns divided by P, where P = the largest number of trades entered at one bar in the TEST window (the concurrent positions; one fixed divisor
+for every book, because placebos and rules have the same counts per timestamp); days with no trade count 0. CI = moving-block bootstrap, 5-day
+blocks, 1000 resamples, 90 %. Per seed everywhere.
+1. The same book (rows chosen as the grid), relative return, at 0.02 % and 0.08 % a side, per seed.
+2. Placebos (same timestamps, same count per timestamp, relative return, maker, 200 draws each): (a) random coins, long (drawn among the non-flat
+   rows of the timestamp, as the grid's rows are); (b) the selected rows with a random side; (c) always long on the selected rows, absolute return
+   (the market's share). The statistic compared is the mean net return per trade.
+3. Rule baselines, long, same count per timestamp, relative return, maker, drawn among the non-flat rows of the timestamp: last-bar return reversal
+   (lowest last-bar return), last-bar asymmetry momentum (highest `asym`), highest trailing volatility (highest `atr`, the 14-bar mean true range of
+   the battery table, the NATR's twin). Regression of the model book's daily relative P&L on the three rule books' daily P&L (OLS, intercept): alpha
+   with its 5-day block-bootstrap 90 % CI, and R^2.
+4. Day level, relative long book at maker: day P&L, block-bootstrap 90 % CI of its mean, share of days > 0 (all days of the window), share of the
+   total from the best 10 days, the P&L without the best 5 % of days (mean day P&L of the rest, days dropped = ceil(0.05 x days)).
+5. Information, counted for nothing: the book split by trailing market volatility tercile (market volatility = the mean of `atr` over the coins of
+   the bar; edges from VAL), and the SHORT top5% (rows with `p_dir < 0.5`, non-flat, top 5 % by |mu|) on the relative return (return = minus the
+   relative return of the coin).
+
+**DECISION RULE (verbatim; it must hold on BOTH seeds):**
+- the relative LONG top5% net at maker is > 0 with the day-block 90 % CI > 0;
+- it is above 90 % of placebo (a) and of placebo (b);
+- the rule regression's alpha is > 0 with its CI > 0, and the R^2 is < 0.5 (not mostly a public rule);
+- the best 10 days hold < 50 % of the total, and the P&L without the best 5 % of days stays > 0.
+
+If all hold: train folds 1-6 with the same config and seeds, unchanged, and judge with the same rule pooled over 7 folds (>= 5 / 7 folds > 0).
+If any fails: no training. Write a results note with the seven C7 headings and report.
+Operational reading of two phrases: "net at maker is > 0 with the day-block 90 % CI > 0" is applied to the mean day P&L (and the mean per trade
+is reported beside it); "above 90 % of placebo" = the model's mean net per trade is above the 90th percentile of the 200 placebo draws.
+Note for readers: "E5" in this file is the synthetic environment; the other session's "E5" is a trading book and is not used here.
