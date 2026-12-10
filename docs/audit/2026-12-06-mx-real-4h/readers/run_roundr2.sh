@@ -4,6 +4,8 @@
 # read_night.sh r2x4 and c1d_sides.py. Usage: run_roundr2.sh  (in the background)
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
+# this checkout's code, not /content/nig-timenet-torch's (another session's branch can be checked out there)
+export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
 A=$R/docs/audit/2026-12-06-mx-real-4h/readers
 D=/content/drive/MyDrive/crypto/nig_timenet_runs
 T=/content/drive/MyDrive/crypto_model/torch_artifacts

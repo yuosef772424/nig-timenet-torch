@@ -5,6 +5,7 @@
 source /content/nig_env.sh
 export OMP_NUM_THREADS=1
 A=$(cd "$(dirname "$0")" && pwd)
+export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$(cd "$A/../../../.." && pwd)/src   # this checkout
 L=/content/drive/MyDrive/crypto/nig_timenet_runs/logs_night
 mkdir -p $L
 T=$1; shift
