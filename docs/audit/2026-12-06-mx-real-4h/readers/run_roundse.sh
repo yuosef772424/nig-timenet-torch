@@ -31,9 +31,11 @@ group() {  # group NAME SEED...
 }
 cd $A
 # the six existing seeds are read at once (CPU); Y365d trains only after Round W128's last read (one GPU job at a time)
-for s in 0 1 2 3 4 5; do group s$s $s; done
-group p01 0 1; group p23 2 3; group p45 4 5; group q0123 0 1 2 3
-log "round se six seeds read"
+if ! grep -q 'round se six seeds read' $L/done.txt; then   # a READ_ONLY run may have read them already
+  for s in 0 1 2 3 4 5; do group s$s $s; done
+  group p01 0 1; group p23 2 3; group p45 4 5; group q0123 0 1 2 3
+  log "round se six seeds read"
+fi
 [ -n "$READ_ONLY" ] && exit 0   # READ_ONLY=1: a CPU runtime reads the six seeds and stops (no training)
 until grep -q 'round w128 full read' $D/logs_roundw128/done.txt; do sleep 120; done
 NIG_REPO_DIR=$R python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/y365d-001.json \
