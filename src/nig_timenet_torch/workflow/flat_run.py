@@ -204,19 +204,22 @@ def make_trainer(settings: RunSettings, ms: ModelSettings, targets, seq_len: int
     trainer = _trainer(settings, model, targets)
     trainer.group_channel = settings.split.cross_section
     trainer.amp_dtype = amp_dtype(settings.train.amp, device)
-    if settings.train.compile and device.type == "cuda":
+    if settings.train.compile and device.type in ("cuda", "tpu"):
         # the whole forward + loss (and through AOT autograd its backward): the model alone saved nothing, most ops are
         # in the loss (docs/audit/2026-12-07-speed/PLAN.md); the model and its state_dict keys are untouched
-        trainer.compute_losses = compile_losses(trainer.compute_losses, settings.train.compile)
+        trainer.compute_losses = compile_losses(trainer.compute_losses, settings.train.compile, device.type)
     return trainer
 
 
-def compile_losses(fn, mode: str):
+def compile_losses(fn, mode: str, device_type: str = "cuda"):
     """``torch.compile`` of the forward + loss, without donated buffers: the epoch diagnostics (trainer/trace.py,
     loss_balance, branch_audit) take several gradients of one loss with retain_graph=True, which a donating compiled
-    backward refuses (Y365's first run, 2026-12-07)."""
+    backward refuses (Y365's first run, 2026-12-07). On a TPU the backend is torch_tpu's ``"tpu"`` (XLA; ``mode`` is
+    an inductor setting and is not passed)."""
     import torch._functorch.config as functorch_config
     functorch_config.donated_buffer = False
+    if device_type == "tpu":
+        return torch.compile(fn, backend="tpu", dynamic=False)
     return torch.compile(fn, mode=mode, dynamic=True)
 
 

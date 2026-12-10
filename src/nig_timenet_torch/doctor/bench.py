@@ -29,6 +29,8 @@ __all__ = ["main"]
 def _sync():
     if torch.cuda.is_available():
         torch.cuda.synchronize()
+    elif getattr(torch, "tpu", None) is not None and torch.tpu.is_available():
+        torch.tpu.synchronize()
 
 
 @contextmanager
@@ -201,6 +203,10 @@ def main(argv: list[str] | None = None) -> int:
         steps.build(run)
     if a.compile:
         run.trainer.model.compile(mode=a.compile, dynamic=True)     # in place, as TrainSettings.compile
+    if a.compile_loss == "tpu":
+        from nig_timenet_torch.workflow.flat_run import compile_losses
+        run.trainer.compute_losses = compile_losses(run.trainer.compute_losses, "", "tpu")
+        a.compile_loss = ""
     if a.compile_loss:
         tr = run.trainer
         tr.compute_losses = torch.compile(tr.compute_losses, mode=a.compile_loss, dynamic=True)

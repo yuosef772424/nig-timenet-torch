@@ -1,8 +1,10 @@
 """PURPOSE: The device a Colab job runs on: report it, assert it, prove a tensor lands on it, record it (rule E1); a
     GPU job on a CPU VM fails before the job starts.
-TAGS: device report, device assert, cuda cpu, smoke compute, rule e1, device json
+TAGS: device report, device assert, cuda cpu tpu, smoke compute, rule e1, device json, torch_tpu
 PITFALLS: nothing here installs or replaces torch (Colab ships a CUDA build): a build without CUDA is an error that
-    says so; the job's device and its config's device must be the same; ``torch_mod`` is injectable for tests.
+    says so; the job's device and its config's device must be the same; ``torch_mod`` is injectable for tests;
+    ``"tpu"`` (2026-12-10) is a Colab TPU VM's ``torch_tpu`` backend (``torch.tpu``, the PrivateUse1 device): its
+    name is recorded in ``gpu_name``, its torch build has no CUDA.
 
 The device a Colab job runs on: report it, assert it, record it (rule E1).
 
@@ -18,7 +20,7 @@ import platform
 import sys
 from datetime import UTC, datetime
 
-EXPECTED = ("cuda", "cpu")
+EXPECTED = ("cuda", "cpu", "tpu")
 
 
 class DeviceError(RuntimeError):
@@ -29,6 +31,24 @@ def _torch():
     import torch
 
     return torch
+
+
+def tpu_available(torch) -> bool:
+    """A ``torch_tpu`` device is visible (``torch.tpu`` exists only when that package is installed)."""
+    tpu = getattr(torch, "tpu", None)
+    try:
+        return bool(tpu is not None and tpu.is_available() and tpu.device_count() > 0)
+    except Exception:          # noqa: BLE001 - a broken TPU runtime reports "no TPU", the assert then says so
+        return False
+
+
+def synchronize(device_type: str, torch_mod=None) -> None:
+    """Wait for the device's queued work (timing, smoke checks); a no-op on cpu."""
+    torch = torch_mod or _torch()
+    if device_type == "cuda":
+        torch.cuda.synchronize()
+    elif device_type == "tpu":
+        torch.tpu.synchronize()
 
 
 def device_report(expected: str | None = None, torch_mod=None) -> dict:
@@ -44,6 +64,8 @@ def device_report(expected: str | None = None, torch_mod=None) -> dict:
         props = torch.cuda.get_device_properties(0)
         rep.update(gpu_name=torch.cuda.get_device_name(0), gpu_capability=list(torch.cuda.get_device_capability(0)),
                    gpu_memory_gb=round(props.total_memory / 2**30, 2))
+    elif expected == "tpu" and tpu_available(torch):
+        rep.update(used="tpu", device_count=int(torch.tpu.device_count()), gpu_name=str(torch.tpu.get_device_name(0)))
     return rep
 
 
@@ -59,6 +81,9 @@ def assert_device(expected: str, torch_mod=None) -> dict:
                               f"fresh runtime)")
         raise DeviceError("the job expects cuda but no GPU is visible: Runtime > Change runtime type > T4 GPU, "
                           "then restart the session")
+    if expected == "tpu" and rep["used"] != "tpu":
+        raise DeviceError("the job expects tpu but no torch_tpu device is visible: Runtime > Change runtime type > "
+                          "TPU (v5e), whose torch has the torch_tpu backend")
     if expected == "cpu":
         rep["used"] = "cpu"
     return rep
@@ -71,8 +96,7 @@ def smoke_compute(expected: str, torch_mod=None) -> dict:
     dev = torch.device(expected)
     x = torch.ones((64, 64), device=dev)
     y = (x @ x).sum()
-    if expected == "cuda":
-        torch.cuda.synchronize()
+    synchronize(expected, torch)
     landed = y.device.type
     if landed != expected:
         raise DeviceError(f"a tensor allocated for {expected} landed on {landed}")

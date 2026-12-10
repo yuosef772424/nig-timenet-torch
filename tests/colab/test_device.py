@@ -52,7 +52,27 @@ def test_a_cuda_job_with_a_cpu_only_torch_build_says_torch_was_replaced():
 
 def test_unknown_device_is_refused():
     with pytest.raises(device.DeviceError, match="must be one of"):
+        device.assert_device("mps", fake_torch(True))
+
+
+def with_tpu(t, n=1):
+    t.tpu = SimpleNamespace(is_available=lambda: n > 0, device_count=lambda: n,
+                            get_device_name=lambda i: "TPU v5 lite", synchronize=lambda: None)
+    return t
+
+
+def test_a_tpu_job_on_a_torch_tpu_vm_records_the_tpu_and_its_smoke_lands_there():
+    t = with_tpu(fake_torch(False, build=None))
+    rep = device.assert_device("tpu", t)
+    assert (rep["used"], rep["gpu_name"], rep["device_count"]) == ("tpu", "TPU v5 lite", 1)
+    assert device.smoke_compute("tpu", t)["device"] == "tpu"
+
+
+def test_a_tpu_job_without_torch_tpu_fails_and_says_what_to_change():
+    with pytest.raises(device.DeviceError, match="no torch_tpu device.*TPU"):
         device.assert_device("tpu", fake_torch(True))
+    with pytest.raises(device.DeviceError, match="no torch_tpu device"):
+        device.assert_device("tpu", with_tpu(fake_torch(False), n=0))
 
 
 def test_cuda_passes_on_a_gpu_vm_and_cpu_passes_everywhere():

@@ -651,14 +651,16 @@ class Trainer:
 
 
 def _on_device_if_it_fits(dev: torch.device, x_train, y_train: dict, x_val, y_val: dict):
-    """Speed only: the fit's train and validation tensors are moved to a CUDA device once when they take less than a
-    third of its free memory, so batches are gathered there instead of copied every step (B-019 keeps big data on
+    """Speed only: the fit's train and validation tensors are moved to a CUDA (or TPU) device once when they take less
+    than a third of its free memory, so batches are gathered there instead of copied every step (B-019 keeps big data on
     the CPU: that case is unchanged). The caller's tensors are not touched; the values are the same."""
-    if dev.type != "cuda":
+    if dev.type not in ("cuda", "tpu"):
         return x_train, y_train, x_val, y_val
     tensors = [x_train, x_val, *y_train.values(), *y_val.values()]
     need = sum(t.numel() * t.element_size() for t in tensors if isinstance(t, torch.Tensor))
-    if need > torch.cuda.mem_get_info(dev)[0] / 3:
+    # a TPU (torch_tpu) reports no free memory: a third of its 16 GiB (v5e) is the bound there
+    free = torch.cuda.mem_get_info(dev)[0] if dev.type == "cuda" else 16 * 2 ** 30
+    if need > free / 3:
         return x_train, y_train, x_val, y_val
     move = lambda d: {k: v.to(dev, non_blocking=True) for k, v in d.items()}  # noqa: E731
     return x_train.to(dev), move(y_train), x_val.to(dev), move(y_val)
