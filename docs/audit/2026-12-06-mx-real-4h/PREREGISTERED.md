@@ -1067,3 +1067,32 @@ our 5-bar model and judged with our book.
   - E5-rank;
   - K10 at taker;
   - E5 at taker.
+
+## Round W128 (written 2026-12-10 19:40 UTC before it trained): window 128 at stride 1, logret_std against Y365
+The owner (2026-12-10): two arms on a 128-bar window at stride 1, one scaled as "std" (the owner's answer:
+`logret_std`), one as Y365. Both artifacts are built from the new raw feature store (`data.feature_store`, source kind
+"store") by `readers/w128_cfg.py`: the 23 coins and 18 features of y365_23_path5, the 4 h window 32 -> 128, path
+labels K = 5.
+- **Y128** = `modular-rolling-y128-001` (seeds 0 / 1): Y365's job (stride 1, max_rows 100000, 8 epochs, patience 3)
+  on `w128_y365_path5` (close / volume scaled by the coin's trailing 365 days, as Y365).
+- **L128** = `modular-rolling-l128-001` (seeds 0 / 1): the same job on `w128_logret_path5`. Here price_norm_mode is
+  "logret": the close is the log return against the previous close, with no window scale. The modular stem
+  standardises every channel with TRAIN statistics (its default `input_scaler: train_std`), which is the TF
+  `logret_std`. Volume keeps the per-window log standardisation. Nothing else changes.
+- The reference is **Y365x2** = `modular-rolling-y365-001` (the same seeds 0 / 1, the same job, window 32). It is read
+  by the same `read_night.sh` in the same run.
+- A confound known before training: the store computes the cross-asset columns (MKT_BREADTH_24, MOM_ORTH_NATR) over
+  its 119 coins, not over the 23. So Y128 against Y365x2 changes the window AND these two columns. L128 against Y128
+  changes only the scaling.
+- Run by `readers/run_roundw128.sh`. Read by `read_night.sh l128 / y128 / y365x2` and `c1d_sides.py`.
+- **The scaling question (L128 against Y128)**, two-seed E5 maker, combo, per capital:
+  - the arm with the higher Calmar wins if its block CI > 0 and it has >= 5 / 7 folds;
+  - if neither holds both, neither scaling is better at 128 bars.
+- **The window question (each arm against Y365x2)**, with X1's rule:
+  - block CI > 0 and >= 5 / 7 folds;
+  - a mean >= Y365x2's and a Calmar >= 1.3 x Y365x2's.
+  - Passing means the 128-bar arm is confirmed on seeds 2 / 3 before it is adopted.
+- **If both fail**, each is read with c1d_sides (legs, argmax shares, margin IC) per fold, and the store confound is
+  measured: the share of X values that differ by more than 1e-3 between a window-32 Y365 rebuild from the store and
+  y365_23_path5.
+- Printed, counted for nothing: K10 at taker, E5 at taker, seconds per epoch.
