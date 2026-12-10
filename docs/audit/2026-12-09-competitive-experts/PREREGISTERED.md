@@ -107,3 +107,13 @@ Same configs as round 4b with `max_folds 7` and the same `run_dir` / `out`, so f
 folds 1-6 train (seeds 0 / 1, 30 epochs each; the data allow what they allow). Accept rules of round 4: pooled over the
 folds and per fold, "holds" = close rank IC >= `big_a0`'s minus twice its seed spread on both seeds and net book not
 below; "helps" = above by more than twice the spread in >= 5 folds. Written before any fold 1-6 number.
+
+## Amendment "Round 5: GRU trunk, fold 0" (owner 2026-12-10: fold 0 only; if the earlier model used a transformer, build the new experiment with a GRU)
+Round 4c is withdrawn: the two 7-fold jobs were stopped (by pid) during fold 1, no fold 1-6 number was read, fold 0 of
+rounds 4b stands. The earlier rounds used the transformer trunk (`trunk.kind` default, 4 layers, 8 heads, d_model 128), so
+round 5 changes that one thing: the preset `gru` (`trunk.kind gru`, 4 GRU layers over the tokens, d_model 128; `n_heads`
+and `ffn_mult` are not read by it) is appended to each arm of round 4b. Arms: `gru_a0` = `relative` + `gru`; `gru_c4nb` =
+`relative` + `market` + `comp4_nobal` + `gru`; configs `real/gru_a0_e30.json`, `real/gru_c4nb_e30.json`. Everything else
+as round 4b (fold 0 only, seeds 0 / 1, 30 epochs, patience 30, lr 5e-5, rank_ic term, selection `val_rank_ic_reg`).
+Questions: (1) does `gru_c4nb` hold against `gru_a0` by the round-4 rule (the transformer's failure may be the trunk's);
+(2) does the GRU alone change `a0` against the transformer `a0` (close rank IC 0.0629 / 0.0645). Written before any number.
