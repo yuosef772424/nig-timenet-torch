@@ -53,7 +53,8 @@ def test_presets_compose_and_unknown_raises():
         preset("nope")
     assert set(PRESETS) == {"small", "coupled", "gru", "difficulty", "tiny", "bayes_last", "bayes_tower",
                            "moe2", "moe4", "relative", "market",
-                           "moe4_dense", "fixed3", "comp2", "comp2_nobal", "comp2_abs", "comp4", "comp4_nobal", "branched", "tail4"}
+                           "moe4_dense", "fixed3", "comp2", "comp2_nobal", "comp2_abs", "comp4", "comp4_nobal",
+                           "branched", "tail4"}
 
 
 def test_flow_errors_name_the_stage_and_list_names():

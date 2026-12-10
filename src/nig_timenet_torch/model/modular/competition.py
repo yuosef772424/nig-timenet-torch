@@ -58,7 +58,7 @@ class CompetitiveRouter(_Router):
 
     competitive = True
 
-    def __init__(self, s: RouterSettings, n_routed: int, in_width: int, criterion=nll_criterion):
+    def __init__(self, s: RouterSettings, n_routed: int, in_width: int, criterion):
         super().__init__(n_routed)
         self.criterion = criterion
         if n_routed < 2:
@@ -155,7 +155,7 @@ class CompetitiveExperts(ExpertBlock):
 
 
 def _competitive_router(s: RouterSettings, n_routed: int, in_width: int, regime: nn.Module) -> nn.Module:
-    return CompetitiveRouter(s, n_routed, in_width)
+    return CompetitiveRouter(s, n_routed, in_width, nll_criterion)
 
 
 def _competitive_abs_router(s: RouterSettings, n_routed: int, in_width: int, regime: nn.Module) -> nn.Module:
