@@ -27,7 +27,7 @@ __all__ = ["SourceSettings", "CustomFeatureSettings", "MarketSettings", "Breadth
            "RuntimeSettings", "OutputSettings", "DataSettings", "SOURCE_KINDS", "FETCH_SOURCES", "HIGHER_TF_MODES",
            "PRICE_NORM_MODES", "SCALER_TYPES"]
 
-SOURCE_KINDS = ("files", "synthetic")
+SOURCE_KINDS = ("files", "synthetic", "store")
 FETCH_SOURCES = ("", "futures", "vision")
 HIGHER_TF_MODES = ("legacy", "closed")
 PRICE_NORM_MODES = ("window_scale", "pct_change")

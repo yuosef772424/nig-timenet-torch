@@ -46,7 +46,7 @@ from nig_timenet_torch.data.sources import make_loader, normalize_tf, resolve_co
 from nig_timenet_torch.data.windows import AssetWindows, head_names, prepare_asset
 from nig_timenet_torch.data_io.lock import HoldoutLock, is_sealed, load_lock
 
-__all__ = ["BuildContext", "feature_order", "build_dataset", "build_live", "DATASET_MODE"]
+__all__ = ["BuildContext", "feature_order", "coin_frames", "build_dataset", "build_live", "DATASET_MODE"]
 
 #: The reference pipeline stamps every dataset with this string (its feature-direction mode); kept so a dataset
 #: built here has the same keys as one built there.
@@ -72,6 +72,7 @@ class BuildContext:
     rank: dict | None = None
     orth: dict | None = None
     reference: str = ""
+    store: dict | None = None             # source kind "store": the feature store's manifest
 
 
 @dataclass
@@ -118,6 +119,11 @@ def _first_pass(names: list[str], loader, settings: DataSettings) -> dict:
 
 def _context(names: list[str], loader, settings: DataSettings, lock: HoldoutLock) -> BuildContext:
     f, w = settings.features, settings.windows
+    if settings.source.kind == "store":           # the cross-asset columns are already in the stored frames
+        from nig_timenet_torch.data.feature_store import check_compatible, read_manifest
+        man = read_manifest(settings.source.root)
+        check_compatible(settings, man)
+        return BuildContext(reference=f.market.reference_symbol, store=man)
     ctx = BuildContext(reference=f.market.reference_symbol)
     need_cross = f.breadth.enabled or f.momentum_rank.enabled or f.orth_natr.enabled
     if need_cross:
@@ -139,24 +145,46 @@ def _context(names: list[str], loader, settings: DataSettings, lock: HoldoutLock
     return ctx
 
 
-def _one_coin(name: str, loader, ctx: BuildContext, features: list[str], settings: DataSettings,
-              last_n: int | None = None) -> _Outcome:
+def coin_frames(name: str, loader, ctx: BuildContext, settings: DataSettings) -> tuple:
+    """(raw candles, {tf: frame with every feature column, not scaled, no windows}, "") of one coin, or
+    (raw or None, None, the reason it is skipped). Source kind "store": the frames are read from the feature store
+    (data.feature_store, its manifest in ``ctx.store``) instead of computed."""
     w, f = settings.windows, settings.features
     min_len = w.window_sizes[w.tf_order[0]]
     try:
         raw = _tail(loader(name), settings)
     except FileNotFoundError as e:
-        return _Outcome(name, reason=f"no candle file: {e}")
+        return None, None, f"no candle file: {e}"
     if len(raw) < min_len * 2:
-        return _Outcome(name, reason=f"too short: {len(raw)} raw rows < {min_len * 2}")
-    dfs = _frames(raw, settings)
-    dfs = add_market_context(dfs, ctx.market, norm_coin(name) == norm_coin(ctx.reference), f)
-    dfs = add_rank(dfs, (ctx.rank or {}).get(name), f)
-    dfs = add_breadth(dfs, ctx.breadth, f)
-    dfs = add_orth(dfs, (ctx.orth or {}).get(name), f)
+        return raw, None, f"too short: {len(raw)} raw rows < {min_len * 2}"
+    if settings.source.kind == "store":
+        from nig_timenet_torch.data.feature_store import read_frames
+        try:
+            dfs = read_frames(settings, name, ctx.store)
+        except FileNotFoundError as e:
+            return raw, None, f"not in the feature store: {e}"
+    else:
+        dfs = _frames(raw, settings)
+        dfs = add_market_context(dfs, ctx.market, norm_coin(name) == norm_coin(ctx.reference), f)
+        dfs = add_rank(dfs, (ctx.rank or {}).get(name), f)
+        dfs = add_breadth(dfs, ctx.breadth, f)
+        dfs = add_orth(dfs, (ctx.orth or {}).get(name), f)
     n_base = len(dfs[w.tf_order[0]])
     if n_base < 1.5 * min_len:
-        return _Outcome(name, reason=f"too short after indicators: {n_base} rows < {1.5 * min_len:g}")
+        return raw, None, f"too short after indicators: {n_base} rows < {1.5 * min_len:g}"
+    return raw, dfs, ""
+
+
+def _one_coin(name: str, loader, ctx: BuildContext, features: list[str], settings: DataSettings,
+              last_n: int | None = None) -> _Outcome:
+    w = settings.windows
+    raw, dfs, why = coin_frames(name, loader, ctx, settings)
+    if dfs is None:
+        return _Outcome(name, reason=why)
+    missing = [c for c in features if c not in dfs[w.tf_order[0]].columns]
+    if missing:
+        raise ValueError(f"[{name}] feature columns {missing} are not in its frame (feature store built with "
+                         "other settings?)")
     res = prepare_asset(dfs, features, settings, last_n=last_n)
     if res.n == 0:
         return _Outcome(name, reason="no valid window")
