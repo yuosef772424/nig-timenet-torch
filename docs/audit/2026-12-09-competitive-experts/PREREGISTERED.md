@@ -139,3 +139,15 @@ ratio of the model's rank IC to the oracle's per regime (regime 0 and 1), `mi_te
 `agree`, train-val gap. Question: do the large size and the lr change the round-1 finding (winner-regime MI 0.000,
 regime 0 lost) and is it the same with a GRU. A trunk is "specialising by regime" only if MI > 0.05 on both seeds.
 Written before any number.
+
+## Amendment "Round 8: the E5 tests on the real-data models" (owner 2026-12-10: apply the tests that E5 models go through to our earlier models)
+`real_e5_tests.py` re-opens the fold-0 checkpoints of the finished 30-epoch runs (transformer `big_a0`, `big_c4nb`, round
+4b; GRU `gru_a0`, `gru_c4nb`, round 5; seeds 0 / 1; no training, best-epoch weights) and applies what `comp_e5.py` reads on
+E5: the close NLL (own, per expert, oracle winner, val and test), the train / validation loss gap, the share predicted up,
+and for the experts the router pick against the winner (`agree`), expert shares, and the mutual information between pick
+(or winner) and a regime. The real panel has no planted regime, so the E5 oracle ratio cannot be formed; two ex-post proxy
+regimes replace it (known after the fact like the oracle id, never a model input): market direction (sign of the
+cross-sectional mean realised close return at the timestamp) and cross-sectional dispersion (tercile of its std), with the
+model's rank IC inside every group. Reading rule (from E5 round 1): the experts "specialise by regime" if the pick-regime
+MI > 0.05 nats on both seeds and the model rank IC does not fall in a group where A0's holds; `agree` near the share of
+the commonest expert means the router learned nothing about the winner. Written before any number.
