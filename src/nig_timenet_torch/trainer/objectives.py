@@ -23,6 +23,9 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
   timestamps); "median": minus the timestamp median, so a skewed tail does not shift every other coin's label (C1d).
   ``clip_mad`` k (with ``relative``): the centred r clipped to +-k x the timestamp's median |centred r|, so one coin's
   outsized move weighs at most k typical moves in the loss.
+  "robust" (R3): median centre, clip at ``clip_mad`` (default 3) x the median |centred r|, then minus the mean of the
+  clipped values: a winsorised mean centre, zero-mean in every timestamp (the median alone leaves the skew as a
+  constant the head learns as "always long", R2) and bounded per coin.
 - ``path_direction``: p_long w(k_long) + p_short w(k_short) + p_flat flat_cost, k_side = the first bar 1..K whose
   close is on the side's right side of the entry by more than ``threshold`` (default the round trip 2c), w = the
   owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
@@ -226,18 +229,22 @@ def _payoff(outputs, y, term: Term, ctx: TermContext):
     if clip is not None:
         r = r.clamp(-float(clip), float(clip))
     rel = term.options["relative"]
-    if rel not in (False, True, "mean", "median"):
-        raise ValueError(f"payoff relative must be false, true / 'mean' or 'median', got {rel!r}")
+    if rel not in (False, True, "mean", "median", "robust"):
+        raise ValueError(f"payoff relative must be false, true / 'mean', 'median' or 'robust', got {rel!r}")
     if term.options.get("clip_mad") is not None and not rel:
         raise ValueError("payoff clip_mad needs relative (it clips the centred move)")
     if rel:
         if ctx.groups is None:
             raise ValueError("payoff relative=True needs whole-timestamp batches (SplitSettings.cross_section)")
-        r = r - (_group_median(r, ctx.groups) if rel == "median" else _group_mean(r, ctx.groups))
+        r = r - (_group_median(r, ctx.groups) if rel in ("median", "robust") else _group_mean(r, ctx.groups))
         k = term.options.get("clip_mad")
+        if k is None and rel == "robust":
+            k = 3.0
         if k is not None:
             lim = float(k) * _group_median(r.abs(), ctx.groups)
             r = torch.maximum(torch.minimum(r, lim), -lim)
+        if rel == "robust":
+            r = r - _group_mean(r, ctx.groups)
     rt = 2.0 * _cost(term)
     flat = float(term.options["flat_cost"])
     side = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt)

@@ -1003,3 +1003,24 @@ the bottom 2.5 % of the margin, whatever its sign. Ens scale (the day sum of the
   - the legs;
   - taker;
   - the same rank book on s8x4, Y365 and R1 (where the margin's IC is negative, so it is expected to lose).
+
+## Round R3 (written 2026-12-10 16:20 UTC before it trained): a zero-mean, bounded relative payoff
+R2's named cause: the median-centred label is not zero-mean (crypto's right skew), so the head learned "always long"
+(98.5 %) and E5 lost its shorts. Its margin still ranked the coins the right way (IC +0.032, 7/7). The owner's
+question (2026-12-08): a relative target where some coins do not move the others.
+- **R3x4** = `modular-rolling-y365r3s8-001` (seeds 0 / 1) and `-y365r3s8b-001` (seeds 2 / 3): R2's jobs with
+  `decision_options.payoff.relative: "robust"` and nothing else changed. The payoff is:
+  - the 5-bar move minus the timestamp median;
+  - clipped at 3 x the timestamp's median |centred move|;
+  - minus the mean of the clipped values.
+  It is zero-mean in every timestamp, and no coin weighs more than 3 typical moves.
+- Run by `readers/run_roundr3.sh` and read by `read_night.sh r3x4`, `c1d_sides.py` and `e5_rank.py`.
+- **R3 passes** with R1's rule against s8x4 (four-seed E5 maker, combo, per capital):
+  - a block CI > 0 and >= 5 / 7 folds;
+  - a mean >= +0.166 % a day and a Calmar >= 1.48.
+- **If R3 passes**, it is confirmed at stride 1 on four seeds against Y365's Calmar 1.95.
+- **If it fails**, it is read with c1d_sides against R1, R2 and s8x4: the argmax shares, the margin IC, the legs.
+- Printed, counted for nothing:
+  - E5-rank on R3 (`e5_rank.py`);
+  - K10 at taker;
+  - E5 at taker.

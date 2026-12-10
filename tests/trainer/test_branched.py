@@ -254,6 +254,10 @@ def test_payoff_relative_median_and_clip_mad_bound_one_coins_pull():
     assert pay(relative="median") == pytest.approx((0.29 + 0.0 - 0.02) / 3, abs=1e-6)
     # centred by the median: +0.29, 0, -0.02; the median |.| is 0.02, so k = 2 clips the jump to +0.04
     assert pay(relative="median", clip_mad=2.0) == pytest.approx((0.04 + 0.0 - 0.02) / 3, abs=1e-6)
+    # robust: median centre (+0.29, 0, -0.02), clipped at 3 x 0.02 (+0.06, 0, -0.02), minus their mean 0.04 / 3
+    m = 0.04 / 3
+    assert pay(relative="robust") == pytest.approx(((0.06 - m) + (0.0 - m) + (-0.02 - m)) / 3, abs=1e-6)
+    assert pay(relative="robust") == pytest.approx(0.0, abs=1e-6)    # zero-mean: an always-long book earns nothing
     with pytest.raises(ValueError, match="clip_mad needs relative"):
         pay(clip_mad=2.0)
     with pytest.raises(ValueError, match="relative must be"):
