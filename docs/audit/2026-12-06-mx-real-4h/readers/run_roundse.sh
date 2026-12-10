@@ -3,7 +3,7 @@
 # read the six existing window-32 seeds now; after Round W128's last read, train Y365d (seeds 6 / 7, window 32) and read the window-32 seed groups with
 # read_night.sh: singles, disjoint pairs, disjoint quads and all eight. A group is a local folder of symlinks to its
 # seeds' fold folders (runs.runs_and_folds globs fold_*_seed_*), so no reader changes.
-# Usage: run_roundse.sh  (in the background)
+# Usage: [READ_ONLY=1] run_roundse.sh  (in the background)
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
@@ -14,7 +14,7 @@ L=$D/logs_roundse
 mkdir -p $L /content/cfg /content/art /content/se
 log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
 log "round se start"
-[ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
+[ -n "$READ_ONLY" ] || [ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
 python3 - "$R/docs/jobs/modular-rolling-y365d-001.json" /content/cfg/y365d-001.json <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))["config"]
@@ -34,6 +34,7 @@ cd $A
 for s in 0 1 2 3 4 5; do group s$s $s; done
 group p01 0 1; group p23 2 3; group p45 4 5; group q0123 0 1 2 3
 log "round se six seeds read"
+[ -n "$READ_ONLY" ] && exit 0   # READ_ONLY=1: a CPU runtime reads the six seeds and stops (no training)
 until grep -q 'round w128 full read' $D/logs_roundw128/done.txt; do sleep 120; done
 NIG_REPO_DIR=$R python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/y365d-001.json \
   --out $D/modular-rolling-y365d-001/out --max-minutes 1200 > $L/y365d-001_train.log 2>&1
