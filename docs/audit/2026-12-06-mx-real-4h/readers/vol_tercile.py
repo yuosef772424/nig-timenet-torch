@@ -4,8 +4,8 @@ Each group: four seeds' margins averaged, E5 split book (maker, centred 5-bar mo
 The market's volatility of a day: the cross-coin mean |1-bar return| over the 84 bars (14 days) before the day's first
 bar (causal; the router's NATR_14 tercile is per row, this is its day-level stand-in). The tercile edges are taken
 over all test days of the reference group, so both groups are cut at the same edges. Information only.
-Printed per tercile and group: days, P&L per day (ens scale: the day sum of the trades), folds > 0 (folds with days in the tercile), gross per trade, hit
-rate, long share, and the arm minus the reference on the shared days.
+Printed per tercile and group: days, P&L per day (ens scale: the day sum of the trades), folds > 0 (folds with days
+in the tercile), gross per trade, hit rate, long share, and the arm minus the reference on the shared days.
 """
 import sys
 
