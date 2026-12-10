@@ -17,10 +17,10 @@ coverage), then write `docs/results/competitive-experts-003.md` with the seven C
 Next: H10 (soft competition first), H12 (winners given), H13 (`fixed3` + market on real); `close_step --check` and the
 tests of the touched files still to run once more after the last commit (an interrupted run left that check open).
 
-## Running now (2026-12-10, round 4c; owner: "start with fold 0")
-Two jobs on the Colab T4 (`rolling`, 7 folds x seeds 0 / 1, 30 epochs, lr 5e-5, d_model 128), launched from the git
-worktree `/content/sha-9a8bb05` (code_sha of the fold-0 results; resume is strict on it): `big_a0_e30` and
-`big_c4nb_e30`, configs `/content/ce1_<name>.json`, logs `/content/ce1_<name>_all.log`, outputs
-`MyDrive/crypto/nig_timenet_runs/ce1-<name>/out`. Fold 0 resumes as finished. A job exits cleanly at `--max-minutes 175`:
-rerun the same command (with `NIG_REPO_DIR` and `PYTHONPATH` pointing at the worktree) to continue.
-Then read per fold and pooled against the Round 4 / 4c rules and write `docs/results/competitive-experts-004.md`.
+## Running now (2026-12-10, round 5: GRU trunk, fold 0 only)
+Owner: fold 0 only; earlier model was a transformer, so GRU now. Round 4c (7 folds) was stopped by pid, nothing read from it.
+Two jobs on the Colab T4 from the worktree `/content/sha-c7a9834`: `gru_a0_e30` and `gru_c4nb_e30` (configs
+`/content/ce1_<name>.json` = `docs/audit/2026-12-09-competitive-experts/real/gru_*_e30.json`, logs `/content/ce1_<name>.log`,
+outputs `MyDrive/crypto/nig_timenet_runs/ce1-<name>/out`). A job exits cleanly at `--max-minutes 175`: rerun the same command
+(`NIG_REPO_DIR` and `PYTHONPATH` at the worktree) to resume. Then read fold 0 (both seeds) against the Round 5 questions in
+`PREREGISTERED.md` and write `docs/results/competitive-experts-004.md` (seven C7 headings).
