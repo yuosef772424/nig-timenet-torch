@@ -89,3 +89,12 @@ Arms (run in parallel as two processes, one difference): `big_a0` = preset `rela
 decision head, the trunk objective, EMA, cosine (the competitive experts need towers that read `h.moe` only).
 Accept rules as in round 3 (per fold and pooled: the close rank IC of `big_c4nb` is >= `big_a0`'s minus twice `big_a0`'s seed
 spread on both seeds and its net book is not below; "helps" only above by more than twice the spread in >= 5 of the folds).
+
+## Amendment "Round 4b: 30 epochs" (owner 2026-12-10: continue the four-expert no-balance model to 30 epochs)
+
+Written before any round-4 number. Round 4's recipe with `train.epochs 30` and `early_stop.patience 30` (patience that
+cannot stop the run before epoch 30; the weights of the best epoch by `val_rank_ic_reg` are still restored), for both
+arms (`real/big_a0_e30.json`, `real/big_c4nb_e30.json`), so the baseline sees the same budget. Run dirs on the shared
+Drive folder `crypto/nig_timenet_runs/ce1-big_*-e30`. The first runtime died before the 8-epoch round-3 outputs reached
+Drive; their numbers are kept in `real/results_real.md`. Accept rules as in round 4; the best epoch of each run is
+reported (a best epoch far below 30 = the extra epochs only memorise).
