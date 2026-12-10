@@ -128,3 +128,14 @@ resume; the best epoch was 29-30, so the run cannot stop before 50). Same code c
 (1) does GRU A0 keep rising: yes if its best epoch is > 40 and its close rank IC at 50 is above the 30-epoch one by more
 than the seed spread (0.005); (2) does C4NB close the gap or only drift (holds rule of round 4 against GRU A0 at 50).
 Written before any epoch 31-50 number.
+
+## Amendment "Round 7: the real-data models on E5" (owner 2026-12-10: while the 50-epoch runs finish, run E5 on the models trained before)
+A real-data checkpoint cannot be scored on E5 (other features, other window), so the same recipes are trained on E5:
+`comp_e5.py` arms `TA0` (transformer, no experts), `TC4NB` (`comp4_nobal`), `GA0` (`gru`), `GC4NB` (`comp4_nobal` + `gru`)
+at the large size of rounds 4b / 5 (d_model 128, 4 layers, 8 heads, towers / experts 64), lr 5e-5, batch 512, 30 epochs,
+patience 30 (best-epoch weights restored), seeds 0 / 1, the E5 panel (seed 1) of round 1, base presets `small relative
+market` as in rounds 1-2 (the real A0 had no `market`; E5 arms are compared among themselves). Read as in round 1:
+ratio of the model's rank IC to the oracle's per regime (regime 0 and 1), `mi_test_regime` / `diag_*.mi_winner_regime`,
+`agree`, train-val gap. Question: do the large size and the lr change the round-1 finding (winner-regime MI 0.000,
+regime 0 lost) and is it the same with a GRU. A trunk is "specialising by regime" only if MI > 0.05 on both seeds.
+Written before any number.

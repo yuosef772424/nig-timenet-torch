@@ -20,6 +20,12 @@ from nig_timenet_torch.workflow.settings import RunSettings
 
 ARMS = {"A0": [], "A1": ["moe2"], "C1": ["comp2"], "C2": ["comp2_nobal"], "C3": ["comp4"], "C4": ["comp2_abs"]}
 BASE = ["small", "relative", "market"]
+# Round 7: the models of the real-data rounds 4b / 5 (large size, lr 5e-5, 30 epochs, no early stop) on E5, trunk by arm.
+BIG = {"stem.d_model": 128, "trunk.n_layers": 4, "trunk.n_heads": 8, "trunk.ffn_mult": 4, "towers.mean.width": 64,
+       "towers.uncertainty.width": 64, "towers.confidence.width": 64, "towers.classification.width": 64,
+       "heads.ordered_means": False}
+ARMS.update({"TA0": [], "TC4NB": ["comp4_nobal"], "GA0": ["gru"], "GC4NB": ["comp4_nobal", "gru"]})
+BIG_ARMS = {"TA0": BIG, "TC4NB": {**BIG, "experts.width": 64}, "GA0": BIG, "GC4NB": {**BIG, "experts.width": 64}}
 
 
 def mutual_information(a: np.ndarray, b: np.ndarray) -> float:
@@ -106,7 +112,10 @@ def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, last: bool =
                     "train.cross_section_loss": "rank_ic", "train.selection_metric": "val_rank_ic_reg",
                     "train.early_stop.patience": 99 if last else 3, "train.early_stop.restore_best_weights": not last,
                     "evaluation.battery.enabled": False,
-                    "model": ModelSettings("modular", {"preset": BASE + ARMS[arm]})})
+                    "model": ModelSettings("modular", {"preset": BASE + ARMS[arm],
+                                                       **({"overrides": BIG_ARMS[arm]} if arm in BIG_ARMS else {})})})
+    if arm in BIG_ARMS:          # as the real runs: lr 5e-5, batch 512, patience = epochs (best weights still restored)
+        s = updated(s, {"train.lr": 5e-5, "train.batch_size": 512, "train.early_stop.patience": epochs})
     t0 = time.time()
     run = steps.run_all(s, out / f"{arm}-s{seed}-out")
     tab = run.table("test")
