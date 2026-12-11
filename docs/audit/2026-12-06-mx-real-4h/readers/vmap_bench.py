@@ -3,7 +3,9 @@ cost a train step, against one model, on one device. Measures forward + backward
 model on fixed-size batches, for K = 1, 2, 4, 8:
   - "loss": the trainer's own losses (compute_losses on the vmapped outputs), if they run under vmap;
   - "surrogate": the mean of every output tensor (the model's compute only), always.
-Usage: vmap_bench.py JOB.json DEVICE [--fold -1] [--steps 20] [--ks 1,2,4,8]"""
+Usage: vmap_bench.py JOB.json DEVICE [--fold -1] [--steps 20] [--ks 1,2,4,8] [--math-sdpa] [--compile]
+--compile (2026-12-11, owner: the fastest way per device): the loss (single) and the vmapped grad (stacked) through
+torch.compile (backend "tpu" on a TPU, inductor on a GPU); the batches here have a fixed row count, so one graph."""
 import argparse
 import copy
 import json
@@ -73,6 +75,7 @@ def main() -> None:
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--ks", default="1,2,4,8")
     ap.add_argument("--math-sdpa", action="store_true", help="attention as plain matmuls (vmap on torch_tpu)")
+    ap.add_argument("--compile", action="store_true", help="torch.compile the step (fixed batch shape)")
     a = ap.parse_args()
     if a.math_sdpa:
         torch.nn.functional.scaled_dot_product_attention = math_sdpa
@@ -86,18 +89,27 @@ def main() -> None:
     model = tr.model.train()
     res = {"device": str(dev), "batch": bs, "params": sum(p.numel() for p in model.parameters())}
 
+    backend = None if not a.compile else ("tpu" if dev.type == "tpu" else "inductor")
+    loss_fn = (lambda xx, yy: tr.compute_losses(xx, yy, training=True)[0])  # noqa: E731
+    if backend:
+        loss_fn = torch.compile(loss_fn, backend=backend)
+
     def one():
         tr.optimizer.zero_grad(set_to_none=True)
-        tr.compute_losses(xb, yb, training=True)[0].backward()
+        loss_fn(xb, yb).backward()
+    t0 = time.perf_counter()
+    one()
+    sync()
+    res["single_first_s"] = round(time.perf_counter() - t0, 1)
     res["single_loss_ms"] = timed(one, a.steps)
     print("VMAP " + json.dumps(res), flush=True)
 
     for k in (int(s) for s in a.ks.split(",")):
-        res.update(stacked(tr, model, k, xb, yb, a.steps))
+        res.update(stacked(tr, model, k, xb, yb, a.steps, backend))
         print("VMAP " + json.dumps(res), flush=True)
 
 
-def stacked(tr, model, k: int, xb, yb, n: int) -> dict:
+def stacked(tr, model, k: int, xb, yb, n: int, backend: str | None = None) -> dict:
     """ms of one vmapped grad over k stacked copies of ``model`` (the surrogate, then the trainer's losses)."""
     params, buffers = stack_module_state([copy.deepcopy(model) for _ in range(k)])
     base = copy.deepcopy(model).to("meta")
@@ -113,10 +125,16 @@ def stacked(tr, model, k: int, xb, yb, n: int) -> dict:
         return tr.compute_losses(xx, yy, training=True, outputs=out)[0]
 
     res = {}
-    g_sur = vmap(grad(f_sur), in_dims=(0, 0, None), randomness="different")
-    res[f"k{k}_surrogate_ms"] = timed(lambda: g_sur(params, buffers, xb), n)
+    wrap = (lambda f: torch.compile(f, backend=backend)) if backend else (lambda f: f)  # noqa: E731
+    if not backend:
+        g_sur = vmap(grad(f_sur), in_dims=(0, 0, None), randomness="different")
+        res[f"k{k}_surrogate_ms"] = timed(lambda: g_sur(params, buffers, xb), n)
     try:
-        g_loss = vmap(grad(f_loss), in_dims=(0, 0, None, None), randomness="different")
+        g_loss = wrap(vmap(grad(f_loss), in_dims=(0, 0, None, None), randomness="different"))
+        t0 = time.perf_counter()
+        g_loss(params, buffers, xb, yb)
+        sync()
+        res[f"k{k}_first_s"] = round(time.perf_counter() - t0, 1)
         res[f"k{k}_loss_ms"] = timed(lambda: g_loss(params, buffers, xb, yb), n)
     except Exception as e:          # noqa: BLE001 (a probe: report why the losses do not vmap)
         res[f"k{k}_loss_error"] = f"{type(e).__name__}: {str(e)[:200]}"
