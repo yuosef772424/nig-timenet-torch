@@ -108,3 +108,38 @@ def test_window_scalers_need_no_fit_and_carry_the_encoder(scaler):
     assert torch.isfinite(model.stem.encoder.edges).all()
     assert torch.allclose(model.stem.input_scaler(x * 3.0), z, atol=1e-5)    # scale-free per window
     assert torch.isfinite(model(x)[MU]).all()
+
+
+@pytest.mark.parametrize("extra", [("window_std",), ("window_std", "window_rms")])
+def test_input_extra_sets_window_copies_beside_the_scaled_input(extra):
+    """owner 2026-12-11 (after Round WSTD7): add the per-window shape, keep the year-anchored state."""
+    model, x, _ = fitted("tiny", overrides={"stem.input_extra": list(extra)})
+    z = model.stem.scale(x)
+    assert z.shape == (len(x), T, F * (1 + len(extra)))
+    assert torch.allclose(z[..., :F], model.stem.input_scaler(x))           # the train-fitted channels stay first
+    w = (x - x.mean(1, keepdim=True)) / (x.std(1, unbiased=False, keepdim=True) + 1e-8)
+    assert torch.allclose(z[..., F:2 * F], w.clamp(-5, 5), atol=1e-5)       # window_std of the RAW window
+    assert model.stem.embed.weight.shape[1] == model.stem.patch_len * F * (1 + len(extra))
+    out = model(x)
+    sum(v.float().mean() for v in out.values()).backward()
+    assert model.stem.embed.weight.grad is not None
+
+
+def test_input_extra_goes_through_the_relative_cross_input_and_the_tail():
+    torch.manual_seed(0)
+    model = build_modular(T, F, preset=("tiny", "relative"), overrides={"stem.input_extra": ["window_rms"],
+                                                                        "stem.tail_bars": 2})
+    x, y = data(32)
+    groups = torch.arange(32) // 4
+    fit_scalers(model, x, y, groups=groups)
+    gx = torch.cat([x, groups.float()[:, None, None].expand(-1, T, 1)], dim=-1)
+    assert torch.isfinite(model(gx)[MU]).all()
+
+
+def test_default_stem_has_no_input_extra_and_settings_refuse_bad_names():
+    model, _, _ = fitted("tiny")
+    assert len(model.stem.extras) == 0 and not any("extras" in k for k in model.state_dict())
+    with pytest.raises(ValueError, match="input_extra"):
+        StemSettings(input_extra=("train_std",))
+    with pytest.raises(ValueError, match="input_extra"):
+        StemSettings(input_extra=("window_std", "window_std"))

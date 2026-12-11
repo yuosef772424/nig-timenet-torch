@@ -22,7 +22,8 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS"]
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS",
+           "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
@@ -42,6 +43,8 @@ def _positive(what: str, **values: float) -> None:
 
 
 ENCODINGS = ("none", "ple", "slot")
+# StemSettings.input_extra: per-window copies of the raw window, set beside the scaled input
+INPUT_EXTRAS = ("window_std", "window_rms")
 
 
 @dataclass(frozen=True)
@@ -65,9 +68,16 @@ class StemSettings:
     #                                   bin, its position inside the bin, 0 above; continuous), "slot" = the value in
     #                                   its bin's slot and 0 elsewhere (the owner's [0, value, 0]); "none" = as it is
     encode_bins: int = 12
+    input_extra: tuple[str, ...] = ()  # per-window normalised copies of the RAW window (INPUT_EXTRAS), concatenated
+    #                                   on the channel axis BESIDE the input scaler's output (owner 2026-12-11, after
+    #                                   Round WSTD7: add the window's shape, do not replace the year-anchored state)
 
     def __post_init__(self):
         INPUT_SCALERS.entry(self.input_scaler)   # an unknown name raises with the known names
+        extra = tuple(self.input_extra)
+        if any(k not in INPUT_EXTRAS for k in extra) or len(set(extra)) != len(extra):
+            raise ValueError(f"StemSettings.input_extra: distinct names of {INPUT_EXTRAS}, got {self.input_extra!r}")
+        object.__setattr__(self, "input_extra", extra)
         if self.encode not in ENCODINGS:
             raise ValueError(f"StemSettings.encode: one of {ENCODINGS}, got {self.encode!r}")
         if self.encode != "none" and self.encode_bins < 2:

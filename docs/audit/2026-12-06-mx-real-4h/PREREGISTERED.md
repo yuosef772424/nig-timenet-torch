@@ -1392,3 +1392,21 @@ open. **ENC0-SLOT** (`modular-rolling-y365e0wstdslot-001`): fold 0, seeds 0-2, w
 **The rule (a screen: one fold, three seeds):** SLOT improves window_std if its 3-seed ensemble E5 SR / day > 0.1469
 AND its E5 day mean beats none_wstd's on at least 2 of the 3 seeds (0.0124 / 0.0351 / 0.0234). If it does, SLOT on
 window_std becomes the second arm of WSTD7's 7-fold follow-up; if not, WSTD7 goes on without an encoding.
+
+## Round ADD (written 2026-12-11 20:20 UTC, before either arm trained): add the window's shape, keep the state
+The owner (20:10, after Round WSTD7): "three seeds adding std to the data and three adding std and rms". WSTD7 failed
+because per-window normalisation REPLACED the year-anchored state (`docs/results/wstd7-001.md`); this round ADDS the
+per-window copies beside it. Built: `stem.input_extra` (`model/modular/stems.py::_Stem.scale`): the train_std output,
+then a window_std (and a window_rms) copy of the RAW window, concatenated on the channel axis before the relative cross
+input (Y365's 18 channels become 36 / 54). Two arms, each Y365 + one setting, seeds 0-2, on **folds 0, 4 and 6**
+(`rolling.fold_ids`: three regimes, the lesson of WSTD7), one process on T4d (`readers/run_roundadd.sh`):
+- **ADDSTD** (`modular-rolling-y365addstd-001`): `stem.input_extra` [window_std];
+- **ADDSTDRMS** (`modular-rolling-y365addstdrms-001`): `stem.input_extra` [window_std, window_rms].
+- **Reference:** Y365 seeds 0 / 1 + Y365b seed 2 (the same settings, seeds 2 / 3) on folds 0, 4, 6 (a symlink folder).
+- **Readers:** `gru7.py` (REF against each arm: per-fold ensemble E5, pooled SR / day, folds > 0) and `read_night.sh`
+  on each arm and on the reference folder (`add_ref`), so the books are compared on the same folds and seeds.
+**The rule (a screen: 3 folds x 3 seeds; E5 maker):** an arm is **promising** if its pooled ensemble SR / day >= the
+reference's + 0.010 AND its fold 4 ensemble E5 day > 0 (the regime fold WSTD7 lost) AND its folds > 0 >= the
+reference's. A promising arm runs 7 folds x 2 seeds under Round ENC's rule before any adoption; if both are
+promising, ADDSTD (the smaller change) goes first unless ADDSTDRMS beats it by >= 0.010 SR / day. Printed, counted for
+nothing: the seed sd per fold, the Calmar of the books on the 3 folds.

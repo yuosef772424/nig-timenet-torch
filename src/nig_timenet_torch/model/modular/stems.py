@@ -20,7 +20,7 @@ from torch.nn import functional as F
 from nig_timenet_torch.model.cross_coin import CROSS_INPUTS
 from nig_timenet_torch.model.modular.registry import STEMS
 from nig_timenet_torch.model.modular.settings import StemSettings
-from nig_timenet_torch.model.scalers import INPUT_SCALERS
+from nig_timenet_torch.model.scalers import INPUT_SCALERS, WindowScaler
 
 __all__ = ["PatchLinearStem", "LinearStem", "TailInput", "BinEncoder"]
 
@@ -30,10 +30,14 @@ def _input_scaler(s: StemSettings, n_features: int) -> nn.Module | None:
     return None if factory is None else factory(n_features)
 
 
+_EXTRA_KINDS = {"window_std": "std", "window_rms": "rms"}     # StemSettings.input_extra -> WindowScaler kind
+
+
 def _width(s: StemSettings, n_features: int) -> int:
-    """Channels after the cross input (``relative`` multiplies them by its ``width_mult``)."""
+    """Channels after the input extras (one copy of the window each) and the cross input (``relative`` multiplies
+    them by its ``width_mult``)."""
     cls = CROSS_INPUTS[s.cross_input]
-    return n_features * (1 if cls is None else cls.width_mult)
+    return n_features * (1 + len(s.input_extra)) * (1 if cls is None else cls.width_mult)
 
 
 def _token_width(s: StemSettings, n_features: int) -> int:
@@ -69,8 +73,7 @@ class BinEncoder(nn.Module):
             x, g = x_train[keep.to(x_train.device)], groups[keep.to(groups.device)]
         stem, dev = self.__dict__["_stem"], self.edges.device
         x = x.to(dev)
-        if stem.input_scaler is not None:
-            x = stem.input_scaler(x)
+        x = stem.scale(x)
         if stem.cross_input is not None:
             x = stem.cross_input(x, None if g is None else g.to(dev))
         v = torch.sort(x.reshape(-1, x.shape[-1]).double().cpu(), dim=0).values
@@ -100,11 +103,13 @@ class BinEncoder(nn.Module):
 
 
 class _Stem(nn.Module):
-    """Scaler -> cross input (optional) -> tokenise -> Linear -> + learned positions -> dropout."""
+    """Scaler (+ input extras beside it) -> cross input (optional) -> encoder (optional) -> tokenise -> Linear ->
+    + learned positions -> dropout."""
 
     def __init__(self, s: StemSettings, n_features: int, n_tokens: int, token_width: int):
         super().__init__()
         self.input_scaler = _input_scaler(s, n_features)
+        self.extras = nn.ModuleList(WindowScaler(n_features, _EXTRA_KINDS[k]) for k in s.input_extra)  # no state
         cls = CROSS_INPUTS[s.cross_input]
         self.cross_input = None if cls is None else cls()
         self.encoder = None if s.encode == "none" else BinEncoder(self, _width(s, n_features), s.encode_bins, s.encode)
@@ -120,9 +125,13 @@ class _Stem(nn.Module):
     def reads_group(self) -> bool:
         return self.cross_input is not None
 
+    def scale(self, x: torch.Tensor) -> torch.Tensor:
+        """(B, T, F) -> (B, T, F * (1 + extras)): the scaler's output, then each input extra of the RAW window."""
+        z = x if self.input_scaler is None else self.input_scaler(x)
+        return torch.cat([z, *(e(x) for e in self.extras)], dim=-1) if len(self.extras) else z
+
     def forward(self, x: torch.Tensor, group: torch.Tensor | None = None) -> torch.Tensor:
-        if self.input_scaler is not None:
-            x = self.input_scaler(x)
+        x = self.scale(x)
         if self.cross_input is not None:
             x = self.cross_input(x, group)
         if self.encoder is not None:
@@ -142,8 +151,7 @@ class TailInput(nn.Module):
 
     def forward(self, x: torch.Tensor, group: torch.Tensor | None = None) -> torch.Tensor:
         stem = self.__dict__["_stem"]
-        if stem.input_scaler is not None:
-            x = stem.input_scaler(x)
+        x = stem.scale(x)
         if stem.cross_input is not None:
             x = stem.cross_input(x, group)
         return x[:, -self.bars:, :].reshape(len(x), -1)
