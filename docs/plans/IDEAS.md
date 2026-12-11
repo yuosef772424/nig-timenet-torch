@@ -20,7 +20,6 @@ collected into the open table. Rows from that harvest carry the note as their so
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
-| SZ | Size E5's trades toward the payoff (unit / sigma rank / low-confidence rank) instead of 1 / difficulty | cs-hl-001: the edge is in low-confidence, volatile trades; today's size favours calm rows | book | CPU minutes | running (Round SZ) | lead + owner 2026-12-11 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines | book | CPU minutes | open | lead 2026-12-11 |
 | PAYCONF | Train the confidence head on "was the trade paid after cost" instead of "was the direction right" | cs-hl-001: confidence predicts hits, not payoff (win / loss falls as confidence rises) | code + train | 1 fold x 3 seeds about 0.5 h T4 | open | lead 2026-12-11 |
 | VREX | V-REx: day / regime environments, penalty on the variance of the per-environment risk | the owner's "loss per day"; `docs/plans/2026-12-11-vrex-design.md` | code + train | CPU tests, then 1 fold x 3 seeds | open (designed, owner: code later) | owner + lead 2026-12-11 |
@@ -43,6 +42,7 @@ collected into the open table. Rows from that harvest carry the note as their so
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| SZ | Size E5's trades toward the payoff (unit / sigma rank / low-confidence rank) | FAIL on both eight-seed draws (mean up, drawdown up more) | `docs/results/sz-001.md` |
 | CS | Keep the confident / low-sigma / low-epistemic / low-aleatoric half of E5 | FAIL (5 measures, the seeds agree) | `docs/results/cs-hl-001.md` |
 | HLASYM | Keep E5 trades whose predicted high / low lean to the side | FAIL | `docs/results/cs-hl-001.md` |
 | FULL | Lift the 100 k row cap | PASS against e8, but not above its own control (WD) | `docs/results/fw-001.md` |
