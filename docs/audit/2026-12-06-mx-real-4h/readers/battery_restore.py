@@ -23,7 +23,6 @@ from nig_timenet_torch.workflow import run as steps
 from nig_timenet_torch.workflow.battery_run import PROFIT_JSON
 from nig_timenet_torch.workflow.rolling import rolling_folds
 
-
 #: the restore check: exact to 1e-3 on the training device; a GPU-trained study restored on a CPU differs by GPU / CPU
 #: float arithmetic (up to 1.1e-3 seen on y365s8, 2026-12-11), so 1e-2 there (PREREGISTERED.md Round BAT amendment)
 TOL, CPU_TOL = 1e-3, 1e-2

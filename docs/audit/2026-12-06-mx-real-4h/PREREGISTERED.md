@@ -1479,3 +1479,7 @@ GRU, ADDSTD, ADDSTDRMS, then the rest the inventory finds; FULL / WD once their 
 - **CS / HL on the other models (amendment, 21:40 UTC, before any of it was computed):** the owner asked that the other
   models be read too. `cs_heads.py` and `hl_heads.py` are run on every 7-fold study with saved test tables (its own
   seeds only), printed for the owner beside its E5, counted for nothing: only Y365's four seeds are judged.
+- **BAT amendment (22:00 UTC, before any battery line was read):** the battery runs on a CPU runtime (no GPU free), so
+  GPU-trained weights are restored on CPU. The restore check is 1e-3 on the training device; on CPU it is 1e-2 (GPU /
+  CPU float arithmetic: y365s8 fold 2 seed 0 differed by 1.1e-3, the others by 3e-4 to 9e-4). Each fold-seed's diff is
+  still printed in its `restore_log.txt`.
