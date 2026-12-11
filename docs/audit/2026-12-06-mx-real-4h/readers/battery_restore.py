@@ -24,11 +24,17 @@ from nig_timenet_torch.workflow.battery_run import PROFIT_JSON
 from nig_timenet_torch.workflow.rolling import rolling_folds
 
 
+#: the restore check: exact to 1e-3 on the training device; a GPU-trained study restored on a CPU differs by GPU / CPU
+#: float arithmetic (up to 1.1e-3 seen on y365s8, 2026-12-11), so 1e-2 there (PREREGISTERED.md Round BAT amendment)
+TOL, CPU_TOL = 1e-3, 1e-2
+
+
 def settings_of(config: dict, artifact: str):
     c = json.loads(json.dumps(config))
     c["artifact"], c["battery"] = artifact, True
     if c.get("device") == "cuda" and not torch.cuda.is_available():
-        c["device"] = "cpu"                                  # a CPU runtime restores a GPU-trained study
+        global TOL
+        c["device"], TOL = "cpu", CPU_TOL                    # a CPU runtime restores a GPU-trained study
     c["train"] = {**c.get("train", {}), "compile": None}     # inference only: no compile time
     cfg = from_dict(rolling_job.RollingConfig, c)
     return rolling_job.run_settings(cfg), rolling_job.rolling_settings(cfg)
@@ -68,7 +74,7 @@ def main(job: str, artifact: str, study_root: str, dest: str) -> None:
             cols = [c for c in saved.columns if c in mine.columns and pd.api.types.is_float_dtype(saved[c])]
             diff = float(np.nanmax(np.abs(mine[cols].to_numpy(float) - saved[cols].to_numpy(float))))
             print(f"{name}: check max |diff| of every float column {diff:.2e} on {len(saved)} rows", flush=True)
-            if not diff < 1e-3:
+            if not diff < TOL:
                 raise SystemExit(f"{name}: the restored model does not reproduce the saved test table (diff {diff})")
             steps.battery_step(run)
             verdict = json.loads((run.out / PROFIT_JSON).read_text(encoding="utf-8")).get("verdict", {})
