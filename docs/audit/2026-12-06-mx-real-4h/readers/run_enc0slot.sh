@@ -25,9 +25,11 @@ PY
 NIG_REPO_DIR=$R python -u -m nig_timenet_torch.jobs.rolling --config /content/cfg/$J.json \
   --out $D/$J/out --max-minutes 600 > $L/wstdslot_train.log 2>&1
 log "wstdslot train exit $?"
-rm -rf $G/slot_wstd; mkdir -p $G/slot_wstd
-for s in 0 1 2; do ln -s $D/$J/out/fold_000_seed_$s $G/slot_wstd/; done
-for n in none_wstd ple_wstd; do [ -d $G/$n ] || { echo "missing $G/$n" >> $L/enc0_slot.txt; exit 1; }; done
+# the three groups (a new machine has no /content/enc0 of run_roundenc0.sh)
+for n in none:y365e0wstd ple:y365e0wstdple slot:y365e0wstdslot; do
+  g=$G/${n%%:*}_wstd; rm -rf $g; mkdir -p $g
+  for s in 0 1 2; do ln -s $D/modular-rolling-${n##*:}-001/out/fold_000_seed_$s $g/; done
+done
 cd $A
 python -W ignore enc0.py none_wstd=$G/none_wstd ple_wstd=$G/ple_wstd slot_wstd=$G/slot_wstd > $L/enc0_slot.txt 2>&1
 log "enc0 slot read"
