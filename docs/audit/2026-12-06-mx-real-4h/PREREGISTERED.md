@@ -1476,3 +1476,6 @@ the runtime's local disk; only the text reports and `battery_profit.json` are co
 full once). No verdict: the battery reads `mu` at a 4 h hold and taker cost, not the E5 book (mx-real-4h-013), so its
 lines are printed beside E5 for the owner's review. Order: Y365c, Y365s8 / s8b, H10, H20, XE, Y365ws8, PLE, SLOT, WSTD7,
 GRU, ADDSTD, ADDSTDRMS, then the rest the inventory finds; FULL / WD once their training ends.
+- **CS / HL on the other models (amendment, 21:40 UTC, before any of it was computed):** the owner asked that the other
+  models be read too. `cs_heads.py` and `hl_heads.py` are run on every 7-fold study with saved test tables (its own
+  seeds only), printed for the owner beside its E5, counted for nothing: only Y365's four seeds are judged.
