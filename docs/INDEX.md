@@ -135,7 +135,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 96 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 97 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -234,7 +234,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-126 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+127 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -319,6 +319,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/e5_rank.py`: Round R2r (PREREGISTERED.md "Round R2r"): E5 with the sign rule dropped. Per timestamp, long the top 2.5 % and short
 - `docs/audit/2026-12-06-mx-real-4h/readers/edge.py`: Where is an edge net of cost? R6 TEST frames: holding k bars, top-q selection, model-level TP / SL (no training).
 - `docs/audit/2026-12-06-mx-real-4h/readers/enc0.py`: Round ENC0 (PREREGISTERED.md "Round ENC0"): the input encoding (PLE) under three input normalisations on fold 0,
+- `docs/audit/2026-12-06-mx-real-4h/readers/enc_edges.py`: Round ENC, next hypothesis 2 (docs/results/enc-001.md): the edge-bin occupancy per fold.
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_books.py`: Round 17d (PREREGISTERED.md, "Round 17d"): the four Y365 seeds as one model (margin averaged), and the panel's
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_filters.py`: Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_robust.py`: Round 17f (PREREGISTERED.md, "Round 17f"): robustness of the conviction filter K on the four-seed ensemble.
