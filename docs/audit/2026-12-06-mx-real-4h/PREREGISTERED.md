@@ -1430,7 +1430,7 @@ Applied to rounds read before this rule (named post hoc, measurements unchanged)
 - ADDSTD is PROMISING: SR / day 0.103 against a bar of 0.052. Fold 4's ensemble -0.0021 lies within that fold's seed gap
   (0.0202), so the fold-4 condition is undecided.
 
-## Round CS (written 2026-12-11 22:10 UTC, before any of it was computed): confidence and sigma on Y365's E5 trades, no training
+## Round CS (written 2026-12-11 21:34 UTC, before any of it was computed): confidence and sigma on Y365's E5 trades, no training
 The owner (2026-12-11): read the confidence and sigma heads of Y365, which no round reader has judged. Outputs already
 saved; CPU only (`readers/cs_heads.py`, run on the CPU runtime).
 - **Model:** Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1, `-y365b-001` seeds 2 / 3), 7 folds, TEST.
@@ -1453,7 +1453,7 @@ saved; CPU only (`readers/cs_heads.py`, run on the CPU runtime).
   sigma; the share of a fold's E5 trades each filter keeps; the opposite-side filter (keep low confidence / high sigma)
   as the check that the measure orders the trades at all.
 
-## Round HL (written 2026-12-11 22:10 UTC, before any of it was computed): are the high / low heads useful? No training
+## Round HL (written 2026-12-11 21:34 UTC, before any of it was computed): are the high / low heads useful? No training
 The owner (2026-12-11): check the highest and the lowest price, useful or not. Same model, folds, seeds and book as
 Round CS (`readers/hl_heads.py`).
 - **(a) Do they predict (printed, counted for nothing):** per fold, the mean per-timestamp rank IC of `pred_high` with
@@ -1468,7 +1468,7 @@ Round CS (`readers/hl_heads.py`).
 - Not tested here: whether training WITH the high / low targets helps the close (that needs training; the owner holds
   training).
 
-## Round BAT (written 2026-12-11 22:10 UTC): the battery on every recent model, printed for the owner, not judged
+## Round BAT (written 2026-12-11 21:34 UTC): the battery on every recent model, printed for the owner, not judged
 The owner (2026-12-11): the recent models all ran with `battery: false`; a model that is not adopted still carries
 information. `readers/battery_restore.py` (no training: the fold's best weights restored, the restore checked to 1e-3,
 then `workflow.run.battery_step`) on every study whose checkpoints are still on Drive, on the CPU runtime. Outputs go to
