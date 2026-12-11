@@ -20,6 +20,21 @@ from nig_timenet_torch.workflow import run as steps
 from nig_timenet_torch.workflow.rolling import rolling_folds
 
 
+def math_sdpa(q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, enable_gqa=False):
+    """scaled_dot_product_attention as plain matmuls (torch_tpu's fused kernel does not run under vmap:
+    "Cannot access storage of TensorWrapper")."""
+    s = q @ k.transpose(-2, -1) * (scale if scale is not None else q.shape[-1] ** -0.5)
+    if is_causal:
+        n, m = q.shape[-2], k.shape[-2]
+        s = s.masked_fill(torch.ones(n, m, dtype=torch.bool, device=q.device).triu(1), float("-inf"))
+    if attn_mask is not None:
+        s = s.masked_fill(~attn_mask, float("-inf")) if attn_mask.dtype == torch.bool else s + attn_mask
+    w = torch.softmax(s, dim=-1)
+    if dropout_p > 0:
+        w = torch.nn.functional.dropout(w, dropout_p)
+    return w @ v
+
+
 def sync() -> None:
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -57,7 +72,10 @@ def main() -> None:
     ap.add_argument("--fold", type=int, default=-1)
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--ks", default="1,2,4,8")
+    ap.add_argument("--math-sdpa", action="store_true", help="attention as plain matmuls (vmap on torch_tpu)")
     a = ap.parse_args()
+    if a.math_sdpa:
+        torch.nn.functional.scaled_dot_product_attention = math_sdpa
     run = build(a.job, a.device, a.fold)
     tr, fs = run.trainer, run.fit_settings
     dev = tr.device
@@ -72,6 +90,7 @@ def main() -> None:
         tr.optimizer.zero_grad(set_to_none=True)
         tr.compute_losses(xb, yb, training=True)[0].backward()
     res["single_loss_ms"] = timed(one, a.steps)
+    print("VMAP " + json.dumps(res), flush=True)
 
     for k in (int(s) for s in a.ks.split(",")):
         res.update(stacked(tr, model, k, xb, yb, a.steps))
