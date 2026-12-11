@@ -1367,3 +1367,18 @@ normalisation the ENC effect = SR / day (PLE) - SR / day (none)).
   year-anchored train_std scaling over per-window scaling; this re-reads that choice on fold 0 with the encoder);
 - Round ENC's 7-fold rule stays the one that decides PLE; ENC0 cannot overrule it, it qualifies it: a PLE that passes
   Round ENC but is not robust here is confirmed on 8 seeds before it is adopted, a robust one too (as Round ENC says).
+
+## Round WSTD7 (written 2026-12-11 19:25 UTC, after ENC0 was read at 19:18 and before any WSTD7 fold trained)
+ENC0 read (`logs_roundenc0/enc0.txt`, fold 0, 3 seeds, ensemble E5 SR / day): train_std none 0.0921 / PLE 0.0981;
+window_std none **0.1469** / PLE 0.1443; window_rms none 0.0662 / PLE 0.0826. ENC is NOT robust (its effect is
+-0.0026 under window_std, 2 / 3). The surprise is the normalisation: window_std without encoding beats train_std on
+every seed (E5 day 0.0124 / 0.0351 / 0.0234 against 0.0076 / 0.0174 / 0.0126), and its 3-seed ensemble CI90 is above 0
+([+0.0049, +0.0417]); its seed sd is higher (0.0114 against 0.0049). One fold is a screen, so it is tested on 7:
+- **WSTD7** (`modular-rolling-y365wstd-001`): Y365 with `stem.input_scaler` window_std, no encoding, seeds 0 / 1,
+  7 folds, solo, on a T4 (`readers/run_roundwstd7.sh`); read with `gru7.py` against Y365 on the same seeds and folds,
+  and `read_night.sh wstd7` (books).
+**The rule** is Round ENC's, unchanged (a screen: 2 seeds; E5 maker, combo per capital): promising = pooled SR / day
+>= Y365's + 0.010 (>= 0.0777) AND folds > 0 >= 6 / 7 AND Calmar >= 1.66 AND the block CI of the day mean > 0. A
+promising WSTD7 is trained at 8 seeds and judged by Round FULL / WD's rule against e8. Printed, counted for nothing:
+the seed gaps and the fold sd. A failing WSTD7 is read (C7): in which folds the per-window scale loses what the
+year-anchored scale keeps (Round 14's reason for choosing train_std).
