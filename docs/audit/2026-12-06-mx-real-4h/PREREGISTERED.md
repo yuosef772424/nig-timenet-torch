@@ -1289,3 +1289,27 @@ second arm is added:
   day mean <= 0.7 x Y365's and folds > 0 >= Y365's; not worse = pooled SR / day >= Y365's - 0.010. GRU is called
   "more stable and not worse" only when all three hold; then it is trained at 8 seeds and judged by Round FULL / WD's
   rule against e8 (two seeds are a screen, not an adoption).
+
+## Round ENC (written 2026-12-11 by the commit clock, before either arm trained): the input encoding, two seeds a fold
+The owner (2026-12-11): "prepare the next round, the input encoding, then a small experiment, two seeds per fold"
+(P2-3 of `docs/plans/2026-12-11-priorities.md`). Built: `stem.encode` (`model/modular/stems.py::BinEncoder`): after
+the input scaler and the relative cross input, each of the 72 channels becomes 8 values over bins whose edges are
+TRAIN quantiles (fitted by `fit_scalers` on whole timestamps, saved in the checkpoint); `x.tail` (the towers' raw
+last bars) is not encoded. Two arms, each Y365 + one setting, seeds 0 / 1, 7 folds, solo, on a T4:
+- **PLE** (`modular-rolling-y365ple-001`, `stem.encode` ple): the piecewise-linear encoding of Gorishniy et al. 2022
+  ("On Embeddings for Numerical Features in Tabular Deep Learning"): 1 in the bins below the value, its position inside
+  its bin, 0 above; continuous, so the stem's first Linear becomes a learned piecewise-linear function of each channel.
+- **SLOT** (`modular-rolling-y365slot-001`, `stem.encode` slot): the owner's [0, value, 0]: the value in its bin's slot.
+  It is not continuous at the edges and has no per-bin intercept; the lead expects PLE to be the better form and
+  runs SLOT beside it because the owner proposed it and the difference is the round's second answer.
+- **Reference:** Y365 (transformer, seeds 0 / 1, the same 7 folds; books `se_p01`: E5 +0.134 % a day, 7 / 7 folds,
+  maxDD 29.4 %, Calmar 1.66; pooled SR / day 0.0677 in `gru7.py`).
+- **Readers:** `gru7.py` (per-fold ensemble E5, seed gaps, pooled SR / day, folds > 0) and `read_night.sh` (books).
+
+**The rule (a screen: 2 seeds; E5 maker, combo per capital):**
+- **promising** = pooled SR / day >= Y365's + 0.010 AND folds > 0 >= 6 / 7 AND Calmar >= Y365's (1.66) AND the
+  block CI of the day mean > 0;
+- a promising arm is trained at 8 seeds and judged by Round FULL / WD's rule against e8 before it is adopted;
+- printed, counted for nothing: the seed gaps and the fold sd (the stability the owner asked about), seconds a fold;
+- an arm that is not promising is read (C7) in the results note; both arms failing ends P2-3 unless the reading names
+  a cause that a different encoding answers.

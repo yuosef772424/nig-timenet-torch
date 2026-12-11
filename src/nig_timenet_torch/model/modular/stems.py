@@ -1,12 +1,16 @@
 """Modular model stems
 
 PURPOSE: Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model); patch_linear (strided patches)
-    and linear (one token per bar), both behind an optional train-fitted InputScaler.
-TAGS: stem, patch embedding, input scaler, tokens, positional embedding, modular model
+    and linear (one token per bar), both behind an optional train-fitted InputScaler, cross input and bin encoder
+    (``stem.encode``: "ple" piecewise-linear or "slot" value-in-its-bin, bins fitted on TRAIN quantiles).
+TAGS: stem, patch embedding, input scaler, tokens, positional embedding, modular model, piecewise linear encoding,
+    numerical embeddings, bins, quantiles
 PITFALLS: the InputScaler is fitted by scalers.fit_scalers on TRAIN rows and raises on its first forward if unfitted;
     patch_linear pads the FRONT of the window with zeros (after scaling: the train mean) when the stride does not fit;
     ``cross_input`` "relative" reads the rows' timestamp group (Flow entry ``group``): the batch must hold whole
-    timestamps (split.cross_section does), a row without peers gets zeros in the relative blocks.
+    timestamps (split.cross_section does), a row without peers gets zeros in the relative blocks. The BinEncoder's
+    edges are fitted by scalers.fit_scalers (``fit_from_inputs``, after the InputScaler) on whole timestamps of the
+    TRAIN rows and raise on the first forward if unfitted; ``x.tail`` (TailInput) is NOT encoded.
 """
 
 import torch
@@ -18,7 +22,7 @@ from nig_timenet_torch.model.modular.registry import STEMS
 from nig_timenet_torch.model.modular.settings import StemSettings
 from nig_timenet_torch.model.scalers import INPUT_SCALERS
 
-__all__ = ["PatchLinearStem", "LinearStem", "TailInput"]
+__all__ = ["PatchLinearStem", "LinearStem", "TailInput", "BinEncoder"]
 
 
 def _input_scaler(s: StemSettings, n_features: int) -> nn.Module | None:
@@ -32,6 +36,69 @@ def _width(s: StemSettings, n_features: int) -> int:
     return n_features * (1 if cls is None else cls.width_mult)
 
 
+def _token_width(s: StemSettings, n_features: int) -> int:
+    """Channels the tokens are cut from: after the cross input and the bin encoder."""
+    return _width(s, n_features) * (1 if s.encode == "none" else s.encode_bins)
+
+
+class BinEncoder(nn.Module):
+    """(B, T, C) -> (B, T, C * K): each channel over K bins whose edges are TRAIN quantiles (buffer ``edges``
+    (C, K + 1), NaN until fitted). "ple": bin k holds 1 when the value is above it, (x - lo_k) / (hi_k - lo_k)
+    inside it, 0 below (the first bin extends below, the last above: continuous; Gorishniy et al. 2022, "On
+    Embeddings for Numerical Features in Tabular Deep Learning"). "slot": the value itself in its bin's slot, 0
+    elsewhere."""
+
+    def __init__(self, stem: "_Stem", channels: int, bins: int, mode: str):
+        super().__init__()
+        object.__setattr__(self, "_stem", stem)        # the owning stem (its scaler and cross input), for the fit
+        self.mode, self.bins = mode, bins
+        self.register_buffer("edges", torch.full((channels, bins + 1), float("nan")))
+        self._checked = False
+
+    @torch.no_grad()
+    def fit_from_inputs(self, x_train: torch.Tensor, groups: torch.Tensor | None = None, rows: int = 8192) -> dict:
+        """Quantile edges per channel from about ``rows`` TRAIN rows (whole timestamps when ``groups`` is given, so the
+        cross input sees each timestamp's full cross-section), after the stem's scaler and cross input."""
+        n = x_train.shape[0]
+        step = max(1, n // rows)
+        if groups is None:
+            x, g = x_train[::step], None
+        else:
+            ids = torch.unique(groups.cpu())[::step]
+            keep = torch.isin(groups.cpu(), ids)
+            x, g = x_train[keep.to(x_train.device)], groups[keep.to(groups.device)]
+        stem, dev = self.__dict__["_stem"], self.edges.device
+        x = x.to(dev)
+        if stem.input_scaler is not None:
+            x = stem.input_scaler(x)
+        if stem.cross_input is not None:
+            x = stem.cross_input(x, None if g is None else g.to(dev))
+        v = torch.sort(x.reshape(-1, x.shape[-1]).double().cpu(), dim=0).values
+        q = torch.linspace(0, 1, self.bins + 1, dtype=torch.float64)
+        edges = v[(q * (len(v) - 1)).round().long()].T.contiguous()            # (C, K + 1)
+        self.edges.copy_(edges.to(self.edges))
+        self._checked = False
+        return {"rows": int(len(x)), "bins": self.bins, "mode": self.mode,
+                "flat_bins": int((edges[:, 1:] - edges[:, :-1] <= 1e-9).sum())}
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if not self._checked and not torch.compiler.is_compiling():
+            if not bool(torch.isfinite(self.edges).all()):
+                raise RuntimeError("BinEncoder is not fitted: model.scalers.fit_scalers(model, x_train, y_train) sets "
+                                   "its edges (run.build does) or load a state_dict that holds them")
+            self._checked = True
+        lo, hi = self.edges[:, :-1], self.edges[:, 1:]
+        if self.mode == "ple":
+            u = (x[..., None] - lo) / (hi - lo).clamp_min(1e-6)
+            k = torch.arange(self.bins, device=x.device)
+            u = torch.where(k > 0, u.clamp_min(0.0), u)                # the first bin extends below
+            u = torch.where(k < self.bins - 1, u.clamp_max(1.0), u)    # the last bin extends above
+        else:
+            slot = (x[..., None] > hi[:, :-1]).sum(-1)                # 0 .. K - 1
+            u = F.one_hot(slot, self.bins).to(x.dtype) * x[..., None]
+        return u.flatten(-2)
+
+
 class _Stem(nn.Module):
     """Scaler -> cross input (optional) -> tokenise -> Linear -> + learned positions -> dropout."""
 
@@ -40,6 +107,7 @@ class _Stem(nn.Module):
         self.input_scaler = _input_scaler(s, n_features)
         cls = CROSS_INPUTS[s.cross_input]
         self.cross_input = None if cls is None else cls()
+        self.encoder = None if s.encode == "none" else BinEncoder(self, _width(s, n_features), s.encode_bins, s.encode)
         self.n_tokens = n_tokens
         self.embed = nn.Linear(token_width, s.d_model)
         self.pos = nn.Parameter(torch.randn(1, n_tokens, s.d_model) * 0.02)
@@ -57,6 +125,8 @@ class _Stem(nn.Module):
             x = self.input_scaler(x)
         if self.cross_input is not None:
             x = self.cross_input(x, group)
+        if self.encoder is not None:
+            x = self.encoder(x)
         return self.drop(self.embed(self.tokens(x)) + self.pos)
 
 
@@ -84,7 +154,7 @@ class PatchLinearStem(_Stem):
         length, stride = s.patch_len, s.patch_stride
         span = max(seq_len, length)
         pad = (length - span) % stride + (span - seq_len)   # front padding so that whole strides fit
-        super().__init__(s, n_features, (seq_len + pad - length) // stride + 1, length * _width(s, n_features))
+        super().__init__(s, n_features, (seq_len + pad - length) // stride + 1, length * _token_width(s, n_features))
         self.patch_len, self.stride, self.pad = length, stride, pad
 
     def tokens(self, x: torch.Tensor) -> torch.Tensor:
@@ -94,7 +164,7 @@ class PatchLinearStem(_Stem):
 
 class LinearStem(_Stem):
     def __init__(self, s: StemSettings, n_features: int, seq_len: int):
-        super().__init__(s, n_features, seq_len, _width(s, n_features))
+        super().__init__(s, n_features, seq_len, _token_width(s, n_features))
 
     def tokens(self, x: torch.Tensor) -> torch.Tensor:
         return x

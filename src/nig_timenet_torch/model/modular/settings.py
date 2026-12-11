@@ -22,7 +22,7 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS"]
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS"]
 
 MEAN_LAYERS = ("linear", "bayes")
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
@@ -41,6 +41,9 @@ def _positive(what: str, **values: float) -> None:
         raise ValueError(f"{what}: must be > 0, got {bad}")
 
 
+ENCODINGS = ("none", "ple", "slot")
+
+
 @dataclass(frozen=True)
 class StemSettings:
     """Raw window (B, T, F) -> tokens (B, P, d_model)."""
@@ -56,9 +59,19 @@ class StemSettings:
     tail_bars: int = 0                # > 0: a stage writes "x.tail" (B, tail_bars * channels), the last bars of the
     #                                   scaled (and cross-input) window, no parameters: a tower may read it beside h
     #                                   (H14, docs/results/mx-real-4h-002.md: towers that see only h lose what h drops)
+    encode: str = "none"              # after the scaler and the cross input, each channel becomes encode_bins values
+    #                                   over bins fitted on TRAIN quantiles (P2-3, docs/plans/2026-12-11-priorities.md):
+    #                                   "ple" = piecewise-linear encoding (Gorishniy et al. 2022: 1 below the value's
+    #                                   bin, its position inside the bin, 0 above; continuous), "slot" = the value in
+    #                                   its bin's slot and 0 elsewhere (the owner's [0, value, 0]); "none" = as it is
+    encode_bins: int = 12
 
     def __post_init__(self):
         INPUT_SCALERS.entry(self.input_scaler)   # an unknown name raises with the known names
+        if self.encode not in ENCODINGS:
+            raise ValueError(f"StemSettings.encode: one of {ENCODINGS}, got {self.encode!r}")
+        if self.encode != "none" and self.encode_bins < 2:
+            raise ValueError(f"StemSettings.encode_bins must be >= 2, got {self.encode_bins}")
         if self.cross_input not in CROSS_INPUTS:
             raise ValueError(f"StemSettings.cross_input: one of {tuple(CROSS_INPUTS)}, got {self.cross_input!r}")
         _positive("StemSettings", d_model=self.d_model, patch_len=self.patch_len, patch_stride=self.patch_stride)

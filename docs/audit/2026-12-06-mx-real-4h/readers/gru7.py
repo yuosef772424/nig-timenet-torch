@@ -2,7 +2,7 @@
 on the SAME seeds (0 / 1) and the same 7 folds (Y365, `modular-rolling-y365-001`). Per fold and seed: rank IC and the
 E5 maker split book's day mean (as gru0.py); per fold: the 2-seed ensemble's E5 day mean and the seed gap
 |seed 0 - seed 1|; pooled over the folds: the ensemble's E5 day mean, SR / day, 90 % CI, folds > 0, the fold sd.
-Usage: gru7.py REF_OUT ARM_OUT
+Usage: gru7.py REF_OUT ARM_OUT   (any arm against a reference on the same seeds and folds; Round ENC uses it too)
 """
 import sys
 

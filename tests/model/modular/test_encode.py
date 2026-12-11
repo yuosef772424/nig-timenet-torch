@@ -1,0 +1,97 @@
+"""Modular model: the stem's bin encoder (``stem.encode`` "ple" / "slot"; P2-3, docs/plans/2026-12-11-priorities.md)."""
+
+import pytest
+import torch
+
+from nig_timenet_torch.model.heads import head_spec
+from nig_timenet_torch.model.modular.assembly import build_modular
+from nig_timenet_torch.model.modular.settings import StemSettings
+from nig_timenet_torch.model.modular.stems import BinEncoder
+from nig_timenet_torch.model.scalers import fit_scalers
+from tests.model.modular.helpers import F, T, data, fitted
+
+MU = head_spec("nig_regression", "close").output_keys["mu"]
+
+
+class _Bare(torch.nn.Module):          # a stem stand-in: no scaler, no cross input
+    input_scaler = None
+    cross_input = None
+
+
+def _encoder(mode, bins=4):
+    enc = BinEncoder(_Bare(), 1, bins, mode)
+    enc.edges.copy_(torch.tensor([[0.0, 1.0, 2.0, 3.0, 4.0]]))
+    return enc
+
+
+def test_ple_is_cumulative_and_extends_beyond_the_edges():
+    enc = _encoder("ple")
+    x = torch.tensor([-1.0, 0.5, 2.25, 5.0]).reshape(4, 1, 1)
+    out = enc(x).reshape(4, 4)
+    assert torch.allclose(out, torch.tensor([[-1.0, 0, 0, 0], [0.5, 0, 0, 0], [1, 1, 0.25, 0], [1, 1, 1, 2.0]]))
+
+
+def test_ple_is_continuous_at_an_edge():
+    enc = _encoder("ple")
+    a, b = enc(torch.tensor(2.0 - 1e-6).reshape(1, 1, 1)), enc(torch.tensor(2.0 + 1e-6).reshape(1, 1, 1))
+    assert torch.allclose(a, b, atol=1e-5)
+
+
+def test_slot_puts_the_value_in_its_bin_only():
+    enc = _encoder("slot")
+    x = torch.tensor([-1.0, 0.5, 2.25, 5.0]).reshape(4, 1, 1)
+    out = enc(x).reshape(4, 4)
+    assert torch.allclose(out, torch.tensor([[-1.0, 0, 0, 0], [0.5, 0, 0, 0], [0, 0, 2.25, 0], [0, 0, 0, 5.0]]))
+
+
+def test_unfitted_encoder_raises():
+    enc = BinEncoder(_Bare(), 1, 4, "ple")
+    with pytest.raises(RuntimeError, match="not fitted"):
+        enc(torch.zeros(1, 1, 1))
+
+
+@pytest.mark.parametrize("mode", ["ple", "slot"])
+def test_fit_sets_quantile_edges_and_the_model_trains(mode):
+    model, x, y = fitted("tiny", overrides={"stem.encode": mode, "stem.encode_bins": 6})
+    edges = model.stem.encoder.edges
+    assert edges.shape == (F, 7) and bool(torch.isfinite(edges).all())
+    assert bool((edges[:, 1:] >= edges[:, :-1]).all())
+    z = model.stem.input_scaler(x).reshape(-1, F)
+    assert torch.allclose(edges[:, 0], z.min(0).values) and torch.allclose(edges[:, -1], z.max(0).values)
+    out = model(x)
+    sum(v.float().mean() for v in out.values()).backward()
+    assert model.stem.embed.weight.grad is not None
+    assert model.stem.embed.weight.shape[1] == model.stem.patch_len * F * 6
+
+
+def test_relative_then_encode_fits_on_whole_timestamps():
+    torch.manual_seed(0)
+    model = build_modular(T, F, preset=("tiny", "relative"), overrides={"stem.encode": "ple", "stem.encode_bins": 4})
+    x, y = data(64)
+    groups = torch.arange(64) // 4
+    state = fit_scalers(model, x, y, groups=groups)
+    assert model.stem.encoder.edges.shape == (4 * F, 5)
+    assert state["stem.encoder"]["rows"] == 64
+    gx = torch.cat([x, groups.float()[:, None, None].expand(-1, T, 1)], dim=-1)
+    assert torch.isfinite(model(gx)[MU]).all()
+
+
+def test_the_encoder_state_is_saved_and_loaded():
+    model, x, _ = fitted("tiny", overrides={"stem.encode": "ple"})
+    model.eval()
+    other = build_modular(T, F, preset="tiny", overrides={"stem.encode": "ple"})
+    other.load_state_dict(model.state_dict())
+    other.eval()
+    assert torch.allclose(other(x)[MU], model(x)[MU])
+
+
+def test_settings_refuse_an_unknown_encoding_and_too_few_bins():
+    with pytest.raises(ValueError, match="encode"):
+        StemSettings(encode="onehot")
+    with pytest.raises(ValueError, match="encode_bins"):
+        StemSettings(encode="ple", encode_bins=1)
+
+
+def test_default_stem_has_no_encoder():
+    model, _, _ = fitted("tiny")
+    assert model.stem.encoder is None
