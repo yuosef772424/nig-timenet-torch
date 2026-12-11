@@ -4,9 +4,11 @@ folders; the margin is the seed-ensemble mean, sizing is the model's (w = clip(m
 s = exp(mean y_close_difficulty)), hold 5 bars.
 - E5:  every split trade, cost 0.0004 a trade.
 - E5L: the split trades with side > 0, cost 2 x 0.0004 a trade (the coin's maker round trip plus the basket's).
-Both per capital: the day P&L divided by the day's sum of w over the book's trades. Printed per book: pooled day mean,
-SR / day, block CI90 of the day mean, Calmar (mean x 365 / max drawdown of the pooled cumulative series, as combo.py),
-folds > 0. Rule: E5L wins if Calmar_E5L >= Calmar_E5 AND SR_E5L >= SR_E5 - 0.005 AND CI90 low > 0.
+Both per capital: the day P&L divided by the day's gross sized exposure: sum of w for E5 (one leg a trade), 2 x sum
+of w for E5L (two legs a trade: the coin long and the basket short; lead fix 2026-12-11, before any real read).
+Printed per book: pooled day mean, SR / day, block CI90 of the day mean, Calmar (mean x 365 / max drawdown of the
+pooled cumulative series, as combo.py), folds > 0.
+Rule: E5L wins if Calmar_E5L >= Calmar_E5 AND SR_E5L >= SR_E5 - 0.005 AND CI90 low > 0.
 Printed, counted for nothing: the long share of the loss on E5's 5 % worst days.
 Usage: e5_long.py OUT [OUT ...]   (the out folders together hold one arm's seeds)"""
 import sys
@@ -24,13 +26,13 @@ from runs import runs_and_folds
 KEY = ["time", "coin"]
 
 
-def day_capital(j, side, s, ret, cost):
-    """Per-capital day P&L of one book and the per-day P&L sum (gross of the capital division)."""
+def day_capital(j, side, s, ret, cost, legs=1):
+    """Per-capital day P&L of one book (``legs`` legs a trade count in the capital) and the per-day P&L sum."""
     w = np.clip(s.mean() / s, 0.2, 5.0)
     sel = (side != 0) & np.isfinite(ret)
     days = j["time"].dt.floor("D").to_numpy()[sel]
     pnl = pd.Series(w[sel] * (side[sel] * ret[sel] - cost)).groupby(days).sum()
-    expo = pd.Series(w[sel]).groupby(days).sum()
+    expo = legs * pd.Series(w[sel]).groupby(days).sum()
     return pnl / expo, pnl, expo
 
 
@@ -65,7 +67,7 @@ def main(*outs):
         rk = centred(fwd(j, 5), ts)
         sd = sides(m, ts, "split")
         e5, e5_pnl, e5_expo = day_capital(j, sd, s, rk, RT)
-        e5l, _, _ = day_capital(j, np.where(sd > 0, sd, 0.0), s, rk, 2 * RT)
+        e5l, _, _ = day_capital(j, np.where(sd > 0, sd, 0.0), s, rk, 2 * RT, legs=2)
         _, long_sum, _ = day_capital(j, np.where(sd > 0, sd, 0.0), s, rk, RT)    # long leg under E5's cost
         cap["E5"].append(e5.sort_index())
         cap["E5L"].append(e5l.sort_index())
