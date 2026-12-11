@@ -1484,7 +1484,7 @@ GRU, ADDSTD, ADDSTDRMS, then the rest the inventory finds; FULL / WD once their 
   CPU float arithmetic: y365s8 fold 2 seed 0 differed by 1.1e-3, the others by 3e-4 to 9e-4). Each fold-seed's diff is
   still printed in its `restore_log.txt`.
 
-## Round SZ (written 2026-12-11 22:20 UTC, before any of it was computed): size E5's trades toward the payoff, not away from risk
+## Round SZ (written 2026-12-11 22:01 UTC, before any of it was computed): size E5's trades toward the payoff, not away from risk
 From `docs/results/cs-hl-001.md`: E5's edge sits in the low-confidence / volatile trades, and today's size
 w = clip(mean(s) / s, 0.2, 5) (s = exp(y_close_difficulty)) gives the calm rows more capital. Owner go 2026-12-11. Book
 change only (`readers/sizing.py`), on saved outputs.
