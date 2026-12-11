@@ -1248,3 +1248,10 @@ code and do not depend on Round WTA's answer (`docs/plans/2026-12-11-priorities.
 - Printed, counted for nothing: the seed spread of FULL against e8's (the per-seed E5 day means and maxDD), which is
   the question FULL asks; seconds a fold.
 - A winner is not stacked with another winner until each is read alone (rule C7).
+
+**Amendment (2026-12-11 15:05 UTC, before any fold of either arm finished):** the TPU VM died (the owner: its session
+time ran out) after about an hour of CPU training, no fold finished. Both arms are trained again from scratch on a T4
+with the stacked trainer (`trainer/ensemble.py`, `rolling.stack_seeds`: the 8 seeds of a fold in one vmapped step;
+they share seed 0's batch order and differ in init and dropout), in new folders (`<job>/stack/`), on the GPU. The rule
+is unchanged. Because the shared order can narrow the seed spread, the printed spread of FULL is read against e8's with
+that caveat, and an arm that passes is confirmed with solo seeds (each its own order) before it is adopted.
