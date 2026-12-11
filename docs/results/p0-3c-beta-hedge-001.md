@@ -1,7 +1,7 @@
 # P0-3c: E5 is short the market's beta (b = -0.21, t = -13); a causal beta hedge lifts SR / day 0.073 -> 0.089 and Calmar 1.95 -> 2.51 (q0123): adopted as a book option
 
-Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-3b" (02:05 UTC) and "Round P0-3c"
-(02:40 UTC, commit 60dc193, after P0-3b was read, before this ran).
+Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-3b" (00:52 UTC) and "Round P0-3c"
+(00:56 UTC, commit 60dc193, after P0-3b was read, before this ran).
 Status: FINAL. The hedge passes its rule on both reference groups.
 
 Runs (T4 runtime, CPU only, while Y365d trained):

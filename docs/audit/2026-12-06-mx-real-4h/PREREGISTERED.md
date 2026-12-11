@@ -1117,7 +1117,7 @@ book's verdict stop depending on which seeds were drawn (rounds 9, 17h and 19b e
 - The eight-seed ensemble is also compared with the two-seed Y365x2 (E5 +0.134 %, Calmar 1.66). Printed, counted
   for nothing: the same lines for K10 taker and M.
 
-## Round P0-1 (written 2026-12-11 01:20 UTC, before any of it was computed): does E5 maker survive the number of trials?
+## Round P0-1 (written 2026-12-11 00:46 UTC by the commit clock, before any of it was computed): does E5 maker survive the number of trials?
 The priority plan (`docs/plans/2026-12-11-priorities.md`, P0-1; Manus's selection-bias point). The question: after
 the many arms and books we tried, is E5 maker's Sharpe still above what the best of that many null trials would show?
 - The measure: the Deflated Sharpe Ratio (Bailey and Lopez de Prado 2014) of the pooled per-capital day series of
@@ -1132,7 +1132,7 @@ the many arms and books we tried, is E5 maker's Sharpe still above what the best
   fails, the next arms are judged against a higher bar: their own DSR at N = 100 + the arms tried since.
 - Printed, counted for nothing: the same for each SE seed alone and for K10 taker.
 
-## Round P0-3 (written 2026-12-11 01:45 UTC, before it ran): where seed 4 lost 56 % (a description, no rule)
+## Round P0-3 (written 2026-12-11 at about 00:48 UTC, before it ran; committed with its results at 00:50, b95d98b): where seed 4 lost 56 % (a description, no rule)
 The priority plan, P0-3. Seed 4's E5 maker drawdown (56.1 %) is about twice the other seeds' (28-34 %) at the same mean.
 - Read: the drawdown window of s4 (peak day, trough day), each seed's and q0123's P&L over that window, per fold and
   month; the days in it where s4 loses most and what the other seeds did those days; the day correlation of s4 with
@@ -1140,7 +1140,7 @@ The priority plan, P0-3. Seed 4's E5 maker drawdown (56.1 %) is about twice the 
 - No rule: it tells whether the drawdown is one seed's bad bets (the others are flat there: an ensemble fixes it) or a
   market period every seed loses in, with s4 more exposed (an ensemble does not fix it).
 
-## Round P0-3b (written 2026-12-11 02:05 UTC, before it ran): the shared tail days, by leg and market (a description)
+## Round P0-3b (written 2026-12-11 00:52 UTC by the commit clock, before it ran): the shared tail days, by leg and market (a description)
 P0-3's next hypothesis 1. On the four-seed ensemble (Y365 + Y365b, E5 = split, 5-bar hold, maker, the day sum of the
 trades by entry day, as c1d_sides), `readers/tail_days.py`:
 - the tail days: the worst 5 % of days of the two legs together; the share of their loss in each leg;
@@ -1151,7 +1151,7 @@ trades by entry day, as c1d_sides), `readers/tail_days.py`:
 - No rule. It names a guard only if one leg carries >= 2 / 3 of the tail loss AND a previous-day quintile has a
   tail rate >= 2 x the base rate; such a guard is then pre-registered as its own round and judged at the P0-1 bar.
 
-## Round P0-3c (written 2026-12-11 02:40 UTC after P0-3b was read, before this ran): is E5 short the market's beta?
+## Round P0-3c (written 2026-12-11 00:56 UTC by the commit clock, after P0-3b was read, before this ran): is E5 short the market's beta?
 P0-3b: E5's tail days are market rallies (85 % up, mean +3.6 %), the long leg carries 71 % of their loss, and the day
 P&L correlates -0.29 with the market's day move. Hypothesis: the dollar-neutral book is beta-negative (long low-beta,
 short high-beta coins), and its tail is that beta, not its edge. `readers/beta_hedge.py` on E5 maker per capital

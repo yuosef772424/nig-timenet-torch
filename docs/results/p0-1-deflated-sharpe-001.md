@@ -1,6 +1,6 @@
 # P0-1: E5 maker is real before selection (PSR 0.996) but does not survive the number of trials (DSR 0.33 at N = 100, 0.60-0.68 at the effective N of about 20)
 
-Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-1" (2026-12-11 01:20 UTC, commit
+Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-1" (2026-12-11 00:46 UTC, commit
 6bd9043, before any of it was computed).
 Status: FINAL. The reference fails its rule.
 
