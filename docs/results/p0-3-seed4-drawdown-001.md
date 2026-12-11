@@ -1,7 +1,7 @@
 # P0-3: seed 4's 56 % drawdown is a market period every seed lost in (Feb-Sep 2025), plus seed 4's own losses in March and June; the four-seed ensemble lost 9 % there
 
-Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-3" (2026-12-11 about 00:48 UTC, before it ran; committed with the results; before it
-ran; a description, no rule).
+Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round P0-3" (2026-12-11 about 00:48 UTC,
+before it ran, committed with the results; a description, no rule).
 Status: FINAL (description).
 
 Runs: a scratch script (not in the repo) on the T4 runtime over `logs_night/se_*_days.parquet` and the netted texts
