@@ -27,6 +27,8 @@ from nig_timenet_torch.workflow.rolling import rolling_folds
 def settings_of(config: dict, artifact: str):
     c = json.loads(json.dumps(config))
     c["artifact"], c["battery"] = artifact, True
+    if c.get("device") == "cuda" and not torch.cuda.is_available():
+        c["device"] = "cpu"                                  # a CPU runtime restores a GPU-trained study
     c["train"] = {**c.get("train", {}), "compile": None}     # inference only: no compile time
     cfg = from_dict(rolling_job.RollingConfig, c)
     return rolling_job.run_settings(cfg), rolling_job.rolling_settings(cfg)
