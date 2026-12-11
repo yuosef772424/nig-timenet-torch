@@ -1139,3 +1139,14 @@ The priority plan, P0-3. Seed 4's E5 maker drawdown (56.1 %) is about twice the 
   the others inside and outside the window. Per capital, as combo.py.
 - No rule: it tells whether the drawdown is one seed's bad bets (the others are flat there: an ensemble fixes it) or a
   market period every seed loses in, with s4 more exposed (an ensemble does not fix it).
+
+## Round P0-3b (written 2026-12-11 02:05 UTC, before it ran): the shared tail days, by leg and market (a description)
+P0-3's next hypothesis 1. On the four-seed ensemble (Y365 + Y365b, E5 = split, 5-bar hold, maker, the day sum of the
+trades by entry day, as c1d_sides), `readers/tail_days.py`:
+- the tail days: the worst 5 % of days of the two legs together; the share of their loss in each leg;
+- the market that day (the mean of the coins' 4 h returns over the day's bars, summed) and its cross-section
+  dispersion, on tail days against the rest; the day correlation of each leg with the market's move;
+- predictability, causal at day level: the tail-day rate by quintile of the PREVIOUS day's market move, |move| and
+  dispersion.
+- No rule. It names a guard only if one leg carries >= 2 / 3 of the tail loss AND a previous-day quintile has a
+  tail rate >= 2 x the base rate; such a guard is then pre-registered as its own round and judged at the P0-1 bar.
