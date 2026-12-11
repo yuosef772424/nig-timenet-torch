@@ -228,7 +228,8 @@ def _copy_model(model: torch.nn.Module) -> torch.nn.Module:
 
 def math_sdpa(q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, enable_gqa=False):
     """``scaled_dot_product_attention`` as plain matmuls: torch_tpu's fused kernel does not run under vmap ("Cannot
-    access storage of TensorWrapper"); used for the stacked step on a TPU only."""
+    access storage of TensorWrapper") and CUDA's efficient-attention backward has no vmap batching rule (a per-member
+    fallback loop, seen on a T4 2026-12-11); used for every stacked step (short windows: the score matrix is small)."""
     if enable_gqa and k.shape[-3] != q.shape[-3]:
         rep = q.shape[-3] // k.shape[-3]
         k, v = k.repeat_interleave(rep, dim=-3), v.repeat_interleave(rep, dim=-3)
@@ -272,7 +273,7 @@ class _LossModule(torch.nn.Module):
 
 def _step_fn(lt: Trainer, base: torch.nn.Module):
     """vmap over the K models of (gradient, logs) of the trainer's own losses on one batch shared by all (attention
-    as plain matmuls on a TPU)."""
+    as plain matmuls on every device, see ``math_sdpa``)."""
     module = _LossModule(lt, base)
 
     def loss(p, b, x, y, gb):
@@ -280,10 +281,8 @@ def _step_fn(lt: Trainer, base: torch.nn.Module):
         return functional_call(module, state, (x, y, gb))
 
     fn = vmap(grad_and_value(loss, has_aux=True), in_dims=(0, 0, None, None, None), randomness="different")
-    math = lt.device.type == "tpu"
-
     def step(*args):
-        with _attention(math):
+        with _attention(True):
             return fn(*args)
     return step
 

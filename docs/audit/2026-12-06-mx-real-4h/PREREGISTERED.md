@@ -1255,3 +1255,23 @@ with the stacked trainer (`trainer/ensemble.py`, `rolling.stack_seeds`: the 8 se
 they share seed 0's batch order and differ in init and dropout), in new folders (`<job>/stack/`), on the GPU. The rule
 is unchanged. Because the shared order can narrow the seed spread, the printed spread of FULL is read against e8's with
 that caveat, and an arm that passes is confirmed with solo seeds (each its own order) before it is adopted.
+
+## Round GRU0 (written 2026-12-11 by the commit clock, before the arm trained): a GRU trunk on fold 0
+The owner (2026-12-11): "retrain fold 0 with a GRU to see the difference; I think the transformer is unstable now".
+The lead's reading of the question: is the seed spread of e8 a property of the attention trunk, or of the data and
+the loss? A GRU is a smaller, smoother function class over the 32-bar window; if the spread is the trunk's, GRU narrows
+it; if not, the next lever is the data (FULL) or the noise (WD), not the trunk.
+- **Arm GRU0** (`modular-rolling-y365gru0-001`): the e8 recipe (Y365, window 32, branched, payoff decision) with
+  `trunk.kind` gru (4 layers, d_model 128, last + mean readout), fold 0 only, seeds 0-7, each seed trained SOLO with its
+  own batch order (not stacked: the stacked trainer shares one order, which would bias a stability question), on a T4.
+- **Reference:** e8's fold 0 (Round SE seeds 0-7, transformer, solo, T4).
+- **Reader:** `readers/gru0.py` (per seed: the test rank IC of the margin against the centred 5-bar move and the E5
+  maker split book's day mean; per group: their seed sd and the 8-seed ensemble E5 day mean, SR / day, 90 % CI).
+
+**The rule (a screen, one fold, counted for nothing beyond the next step):**
+- "more stable": the GRU seed sd is <= 0.7 x e8's for BOTH the rank IC and the E5 day mean;
+- "not worse": the GRU 8-seed ensemble E5 SR / day >= e8's fold-0 SR / day - 0.010;
+- both hold -> the full 7-fold GRU arm (8 seeds) is trained and judged by Round FULL / WD's rule against e8;
+- more stable but worse -> GRU is read (C7) before anything else; neither -> the trunk is not the cause of the spread
+  on this fold, and the answer goes to the owner with the numbers.
+- One fold is a screen, not a verdict on the trunk: a stable fold 0 with a weak edge is not "GRU is better".
