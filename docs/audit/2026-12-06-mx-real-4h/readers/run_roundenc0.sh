@@ -3,7 +3,9 @@
 # normalisation, to test ENC reliably): five fold-0 jobs in turn (window_std, window_std + PLE, window_rms,
 # window_rms + PLE, PLE seed 2), one rolling process at a time (WORKERS 1 on a 12 GB runtime beside other jobs), then
 # enc0.py once Round ENC's PLE fold 0 (seeds 0 / 1) exists.
-# Usage: run_roundenc0.sh  (in the background; from a checkout that has stem.input_scaler window_std / window_rms)
+# Usage: [ARMS="wstd wstdple"] [READ=0] run_roundenc0.sh  (in the background; from a checkout that has
+# stem.input_scaler window_std / window_rms). ARMS splits the grid over runtimes (each job on ONE runtime only: two
+# runtimes must never train the same job); READ=0 skips the reading (the runtime that reads waits for every job).
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
@@ -16,7 +18,7 @@ mkdir -p $L /content/cfg /content/art $G
 log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
 log "round enc0 start"
 [ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
-for a in wstd wstdple wrms wrmsple ple2; do
+for a in ${ARMS:-wstd wstdple wrms wrmsple ple2}; do
   J=modular-rolling-y365e0$a-001
   python3 - "$R/docs/jobs/$J.json" /content/cfg/$J.json <<'PY'
 import json, sys
@@ -29,7 +31,10 @@ PY
     --out $D/$J/out --max-minutes 600 > $L/${a}_train.log 2>&1
   log "$a train exit $?"
 done
-until ls $D/modular-rolling-y365ple-001/out/fold_000_seed_1/test_table.parquet >/dev/null 2>&1; do sleep 120; done
+[ "${READ:-1}" = 1 ] || exit 0
+need="$D/modular-rolling-y365ple-001/out/fold_000_seed_1 $D/modular-rolling-y365e0ple2-001/out/fold_000_seed_2"
+for a in wstd wstdple wrms wrmsple; do need="$need $D/modular-rolling-y365e0$a-001/out/fold_000_seed_2"; done
+for d in $need; do until [ -f $d/test_table.parquet ]; do sleep 120; done; done
 group() {  # group NAME DIR:SEED ...
   local g=$1; shift; rm -rf $G/$g; mkdir -p $G/$g
   for p in "$@"; do ln -s ${p%:*}/fold_000_seed_${p##*:} $G/$g/; done
