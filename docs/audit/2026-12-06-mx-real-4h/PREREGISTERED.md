@@ -1483,3 +1483,25 @@ GRU, ADDSTD, ADDSTDRMS, then the rest the inventory finds; FULL / WD once their 
   GPU-trained weights are restored on CPU. The restore check is 1e-3 on the training device; on CPU it is 1e-2 (GPU /
   CPU float arithmetic: y365s8 fold 2 seed 0 differed by 1.1e-3, the others by 3e-4 to 9e-4). Each fold-seed's diff is
   still printed in its `restore_log.txt`.
+
+## Round SZ (written 2026-12-11 22:20 UTC, before any of it was computed): size E5's trades toward the payoff, not away from risk
+From `docs/results/cs-hl-001.md`: E5's edge sits in the low-confidence / volatile trades, and today's size
+w = clip(mean(s) / s, 0.2, 5) (s = exp(y_close_difficulty)) gives the calm rows more capital. Owner go 2026-12-11. Book
+change only (`readers/sizing.py`), on saved outputs.
+- **Trades:** E5's split book of each ensemble, unchanged (the four-seed or eight-seed mean margin, top 2.5 % long /
+  2.5 % short per timestamp, hold 5, centred move). Only the size of a trade changes.
+- **Sizes (N = 3 new):**
+  - S0 (today): clip(mean(s) / s, 0.2, 5);
+  - S1 unit: w = 1;
+  - S2 sigma: w = 0.5 + the percentile rank of the ensemble's mean `sigma` among the timestamp's E5 trades (0.5-1.5);
+  - S3 low confidence: w = 0.5 + the percentile rank of minus the ensemble's mean `y_close_confidence` among the
+    timestamp's E5 trades (0.5-1.5).
+  The ranks are taken within the timestamp, so the sizes are causal and need no threshold.
+- **Per capital:** the day P&L divided by the day's sum of w (as `e5_long.py`), so every sizing uses the same capital.
+  Maker 0.0004 a trade (judged); taker 0.0016 printed.
+- **Judged on the two eight-seed draws of Y365:** e8 (Y365 / b / c / d `out`) and WD (`y365wd-001/stack/out`, a second
+  draw: `fw-001.md`). Y365's four seeds are printed.
+- **Rule, per size against S0 on the same draw:** **PASS** if on BOTH draws SR / day >= S0's + 0.010 AND Calmar >= S0's
+  AND folds > 0 >= S0's. **PROMISING** if the SR bar holds on both draws and one other condition is missed narrowly.
+  **INCONCLUSIVE** if the SR bar holds on one draw and not the other (the draws disagree). **FAIL** if the SR bar is
+  missed on both. A PASS is a book candidate; it is confirmed on the P0-2 bars before adoption.
