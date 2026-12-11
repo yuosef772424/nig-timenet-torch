@@ -1429,3 +1429,50 @@ Applied to rounds read before this rule (named post hoc, measurements unchanged)
   and both seeds lose folds 4 and 5.
 - ADDSTD is PROMISING: SR / day 0.103 against a bar of 0.052. Fold 4's ensemble -0.0021 lies within that fold's seed gap
   (0.0202), so the fold-4 condition is undecided.
+
+## Round CS (written 2026-12-11 22:10 UTC, before any of it was computed): confidence and sigma on Y365's E5 trades, no training
+The owner (2026-12-11): read the confidence and sigma heads of Y365, which no round reader has judged. Outputs already
+saved; CPU only (`readers/cs_heads.py`, run on the CPU runtime).
+- **Model:** Y365's four seeds (`modular-rolling-y365-001` seeds 0 / 1, `-y365b-001` seeds 2 / 3), 7 folds, TEST.
+- **Book:** E5 as judged since round 17 (`ens_filters.py` "E"): the four-seed mean decision margin, split book (top
+  2.5 % long / 2.5 % short per timestamp), size clip(mean(s) / s, 0.2, 5) with s = exp(y_close_difficulty), hold 5 bars
+  on the timestamp-centred move, maker 0.0004 per round trip. Also each seed's own E5 (its own margin).
+- **Measures (N = 4, each read as one filter):** `y_close_confidence` (keep high), `sigma` of `panel_frame_test` (keep
+  low), `y_close_epistemic` (keep low), `y_close_aleatoric` (keep low). On the ensemble book a measure is the four-seed
+  mean.
+- **Filter F_m:** keep an E5 trade when m is on its kept side of the median of m over the book's trades of the trailing
+  30 days (causal, >= 20 earlier trades; the `conviction` rule of `ens_filters.py` with m in place of |margin|). Kept
+  trades keep their size (no rescaling), so the judged numbers are the scale-free SR / day and Calmar.
+- **Rule, per measure:** **PASS** if the ensemble F_m book's pooled SR / day >= E5's + 0.010 AND its folds > 0 >= E5's
+  AND its Calmar >= E5's AND >= 3 of 4 seeds' own F_m beat their own E5 on SR / day. **PROMISING** if the SR bar holds
+  and one other condition is missed narrowly or is undecided. **INCONCLUSIVE** if the seeds split 2 / 2 on the SR
+  difference. **FAIL** if the SR bar is missed with >= 3 of 4 seeds agreeing. N = 4 measures were tried; a PASS here
+  is a hypothesis for a fresh walk-forward (P0-2 bars), not an adoption.
+- **Printed, counted for nothing (the C7 error map):** E5 trades by tercile of each measure within each fold (trades,
+  days, hit rate, mean net per trade, win / loss ratio, block-90 CI); rank IC of mu by decile of confidence and of
+  sigma; the share of a fold's E5 trades each filter keeps; the opposite-side filter (keep low confidence / high sigma)
+  as the check that the measure orders the trades at all.
+
+## Round HL (written 2026-12-11 22:10 UTC, before any of it was computed): are the high / low heads useful? No training
+The owner (2026-12-11): check the highest and the lowest price, useful or not. Same model, folds, seeds and book as
+Round CS (`readers/hl_heads.py`).
+- **(a) Do they predict (printed, counted for nothing):** per fold, the mean per-timestamp rank IC of `pred_high` with
+  `fut_high`, `pred_low` with `fut_low`, and of the predicted range (`pred_high - pred_low`) with the realised range
+  (`fut_high - fut_low`); the trivial baseline on the same rows is `sigma` (the close head's sd) against the realised
+  range. The heads carry information beyond volatility only if the predicted range beats sigma on >= 5 / 7 folds.
+- **(b) Do they help E5 (judged, the fifth measure of Round CS, so N = 5):** F_asym keeps an E5 trade when the predicted
+  extremes lean to its side: long when `pred_high + pred_low` (the `asym` column's sign convention, checked against the
+  code before running) is above its trailing 30-day median over the book's long trades, short when below it over the
+  short trades. Judged by Round CS's rule.
+- **(c) The battery's limit-order sections** (limit orders at the predicted high / low) are printed by Round BAT.
+- Not tested here: whether training WITH the high / low targets helps the close (that needs training; the owner holds
+  training).
+
+## Round BAT (written 2026-12-11 22:10 UTC): the battery on every recent model, printed for the owner, not judged
+The owner (2026-12-11): the recent models all ran with `battery: false`; a model that is not adopted still carries
+information. `readers/battery_restore.py` (no training: the fold's best weights restored, the restore checked to 1e-3,
+then `workflow.run.battery_step`) on every study whose checkpoints are still on Drive, on the CPU runtime. Outputs go to
+the runtime's local disk; only the text reports and `battery_profit.json` are copied to `logs_bat/` on Drive (Drive was
+full once). No verdict: the battery reads `mu` at a 4 h hold and taker cost, not the E5 book (mx-real-4h-013), so its
+lines are printed beside E5 for the owner's review. Order: Y365c, Y365s8 / s8b, H10, H20, XE, Y365ws8, PLE, SLOT, WSTD7,
+GRU, ADDSTD, ADDSTDRMS, then the rest the inventory finds; FULL / WD once their training ends.
