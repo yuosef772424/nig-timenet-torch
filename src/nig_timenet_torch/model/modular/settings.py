@@ -21,7 +21,7 @@ from nig_timenet_torch.model.cross_coin import CROSS_INPUTS
 from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
-           "RouterSettings", "ExpertsSettings", "TrunkObjectiveSettings", "BayesSettings",
+           "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
            "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS"]
 
 MEAN_LAYERS = ("linear", "bayes")
@@ -221,6 +221,19 @@ class ExpertsSettings:
 
 
 @dataclass(frozen=True)
+class WTASettings:
+    """Winner-takes-all decision experts (model/modular/wta.py). n_experts = 0: today's one decision tower and head.
+    Otherwise heads.decision is K decision experts (+ n_noise noise experts) and a gate, built from towers.decision."""
+    n_experts: int = 0
+    n_noise: int = 0
+
+    def __post_init__(self):
+        if self.n_experts < 0 or self.n_experts == 1 or self.n_noise not in (0, 1) or (self.n_noise and
+                                                                                       not self.n_experts):
+            raise ValueError(f"WTASettings: n_experts 0 or >= 2, n_noise 0 or 1 (and only with experts), got {self}")
+
+
+@dataclass(frozen=True)
 class BayesSettings:
     """The Bayesian layers (heads.mean_layer "bayes", tower kind "bayes_mlp"); prior N(0, prior_sd^2) per weight."""
     prior_sd: float = 1.0
@@ -242,8 +255,11 @@ class ModularSettings:
     experts: ExpertsSettings = field(default_factory=ExpertsSettings)
     trunk_objective: TrunkObjectiveSettings = field(default_factory=TrunkObjectiveSettings)
     bayes: BayesSettings = field(default_factory=BayesSettings)
+    wta: WTASettings = field(default_factory=WTASettings)
 
     def __post_init__(self):
+        if self.wta.n_experts and not self.heads.decision:
+            raise ValueError("wta.n_experts > 0 needs heads.decision (the experts are decision experts)")
         if self.towers.split == "per_target" and self.heads.ordered_means:
             raise ValueError("towers.split 'per_target' with heads.ordered_means: the ordering (high >= close >= low) "
                              "couples the targets' means, so no target would own its parameters; set "

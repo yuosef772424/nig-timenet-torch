@@ -12,6 +12,11 @@ val and test alike (B-098), so a strided train set could not be had without a st
   `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md` decides whether 8 becomes the recipe's sampling.
 - `RunSettings(split)`: the same field inside the section default; nothing else moves.
 
+- Winner-takes-all decision experts (2026-12-11, owner 2026-12-10; `docs/plans/2026-12-10-noise-experts.md`):
+  `ModularSettings.wta` (new, default `n_experts` 0 = today's one decision tower and head) and the payoff's `wta_*`
+  options (read only when the model has wta experts, so every existing run is unchanged). Presets `wta4` / `wtan4`.
+  The decision spec gains `extra_output_keys` (expert, gate and noise logits), which only a wta model emits.
+
 - `nig_timenet_torch.data.build.BuildContext(store)`: `<new>` -> `None`
 - `nig_timenet_torch.data.external_channels.add_external_channels(overwrite)`: `<new>` -> `False`
 - `nig_timenet_torch.data.feature_store.build_store(loader)`: `<new>` -> `None`
@@ -26,3 +31,4 @@ val and test alike (B-098), so a strided train set could not be had without a st
 - `nig_timenet_torch.workflow.flat_run.compile_losses(device_type)`: `<new>` -> `'cuda'`
 - `nig_timenet_torch.workflow.settings.RunSettings(split)`: `SplitSettings(train_end='', val_end='', train_share=0.8, val_share=0.1, embargo_hours=0.0, max_rows=None, exclude_coins=(), cross_section=False, top_coins=None, coin_channel=False, target_mode=None, entry_close_reg='abs_return', target_clip=None)` -> `SplitSettings(train_end='', val_end='', train_share=0.8, val_share=0.1, embargo_hours=0.0, max_rows=None, exclude_coins=(), cross_section=False, top_coins=None, train_stride=1, coin_channel=False, target_mode=None, entry_close_reg='abs_return', target_clip=None)`
 - `nig_timenet_torch.workflow.settings.SplitSettings(train_stride)`: `<new>` -> `1`
+- `nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.payoff`: `{'bar': 1, 'clip': None, 'clip_mad': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None, 'relative': False, 'risk_scaled': False, 'risk_target': 'close'}` -> `{'bar': 1, 'clip': None, 'clip_mad': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0004, 'logits_key': None, 'relative': False, 'risk_scaled': False, 'risk_target': 'close', 'wta_cap_max': 0.4, 'wta_cap_min': 0.1, 'wta_gate_prior': 0.5, 'wta_gate_weight': 1.0, 'wta_noise_share': 0.1}`
