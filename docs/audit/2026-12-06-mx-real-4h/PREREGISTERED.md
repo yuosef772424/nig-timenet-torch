@@ -1313,3 +1313,36 @@ last bars) is not encoded. Two arms, each Y365 + one setting, seeds 0 / 1, 7 fol
 - printed, counted for nothing: the seed gaps and the fold sd (the stability the owner asked about), seconds a fold;
 - an arm that is not promising is read (C7) in the results note; both arms failing ends P2-3 unless the reading names
   a cause that a different encoding answers.
+
+## Round E5L (written 2026-12-11 by the commit clock, before any arm below was read): E5's long leg alone, basket-hedged
+From `docs/results/c1d-sides-001.md` "Next hypotheses" 1 (C1d: the long leg had Calmar 2.10 against E5's 1.77, but in
+hindsight). Judged only on models trained AFTER C1d and not read yet: Round ENC's PLE and SLOT and Round FULL / WD's
+FULL and WD (each its own seed ensemble). No training.
+- **E5L:** the long trades of E5's split book (top 2.5 % of the ensemble margin with margin > 0, 5-bar hold, model
+  sizing) on the centred 5-bar move, which IS the coin long and the equal-weight basket short; cost = the coin's maker
+  round trip plus the basket's (2 x 0.0004 a trade).
+- **E5:** the full split book as judged today (cost 0.0004 a trade).
+- Both per capital: the day P&L divided by the day's gross sized exposure; reader `readers/e5_long.py`.
+**The rule:** E5L wins on an arm if its Calmar >= E5's AND its SR / day >= E5's - 0.005 AND its day-mean block CI90 >
+0. E5L becomes a book candidate if it wins on >= 3 of the 4 arms; a candidate is confirmed on the 8-seed ensemble of
+the next adopted model before it replaces E5. Printed, counted for nothing: the long share of the tail-day loss.
+
+## Round C2 (written 2026-12-11 by the commit clock, before it ran): a gradient-boosted-tree baseline, no network
+From `docs/results/c1-crowding-001.md` "Next hypotheses" 1. Per fold of the Y365 rolling split (the same 7 folds, the
+same TRAIN / VAL / TEST rows the network sees, built by the workflow's own fold code from `y365_23_path5`):
+- **C2:** a GBM regressor (LightGBM if installed, else scikit-learn's HistGradientBoostingRegressor), inputs = the 18
+  channels of the window's last bar plus the same 18 centred on the timestamp's mean (the network's relative input at
+  one bar), target = the network's own close label (`y_close_reg`, relative and risk-scaled), early stopping on VAL,
+  fixed hyper-parameters written in the reader before the run (no search on TEST); one model per fold, seed 0.
+- The score ranks TEST rows per timestamp; the book is E5's split book (top / bottom 2.5 %, 5-bar centred move, maker
+  0.0004), sized EQUALLY (the tree has no risk estimate); E5 (e8 ensemble margin) is printed with equal sizing too.
+**The rule:** C2 reaches the network if its pooled per-capital day mean >= 70 % of e8's E5 (equal sizing) AND its
+block CI90 > 0. If it does: the network's edge is reachable by an ordinary desk model, capacity and crowding become the
+first risk, and the next model work is judged against C2, not only against e8. If not: printed, and e8 stays the bar.
+Printed: per-fold day means of both, the day correlation of C2 and E5, folds > 0.
+
+## P0-2 freeze (2026-12-11): the post-seal bars are fetched and frozen, NOT read
+The raw 1 h candles of the 23 coins from 2026-10-01 to the fetch date are fetched with the project's own fetch path,
+stored on Drive under `crypto/sealed_final/` with a sha256 manifest, and fed through the feature store with the same
+settings. Nothing computes a model output, a metric or a statistic of returns on them until a model is adopted and a
+pre-registration names the single read.
