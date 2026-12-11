@@ -19,7 +19,7 @@ from nig_timenet_torch.workflow import flat_run, staged_report
 from nig_timenet_torch.workflow.run_restore import check_on_interrupt, copy_best_weights, handle_interrupt
 from nig_timenet_torch.workflow.run_state import Run, need
 
-__all__ = ["fit", "train", "train_stacked", "train_staged",
+__all__ = ["fit", "train", "train_stacked", "share_inputs", "train_staged",
            "weights_label", "training_finished", "batches_per_epoch", "DAY_WEIGHTS_CSV"]
 
 
@@ -57,6 +57,19 @@ def train(run: Run, *, deadline: float | None = None, on_epoch=None, on_interrup
     return run
 
 
+def share_inputs(run: Run, lead: Run) -> None:
+    """``run`` takes ``lead``'s training / validation tensors (its own copies are dropped: one copy of the fold's rows
+    for all the seeds of a stacked fit); they must be equal (seed-dependent rows raise)."""
+    for part in ("train", "val"):
+        if run.x[part] is lead.x[part]:
+            continue
+        same = torch.equal(run.x[part], lead.x[part]) and run.y[part].keys() == lead.y[part].keys() and all(
+            torch.equal(run.y[part][k], lead.y[part][k]) for k in lead.y[part])
+        if not same:
+            raise ValueError(f"train_stacked needs the same {part} rows in every run (seed-dependent data?)")
+        run.x[part], run.y[part] = lead.x[part], lead.y[part]
+
+
 def train_stacked(runs: list[Run], *, deadline: float | None = None, on_epoch=None) -> list[Run]:
     """``train`` for several runs of the SAME rows (the seeds of one fold) at once: one vmapped step for all
     (``trainer.ensemble.fit_stacked``; owner 2026-12-11). The runs must hold equal training / validation tensors (they
@@ -70,12 +83,7 @@ def train_stacked(runs: list[Run], *, deadline: float | None = None, on_epoch=No
             raise ValueError("train_stacked does not run staged training: train these runs one by one")
     lead = runs[0]
     for run in runs[1:]:
-        for part in ("train", "val"):
-            same = torch.equal(run.x[part], lead.x[part]) and run.y[part].keys() == lead.y[part].keys() and all(
-                torch.equal(run.y[part][k], lead.y[part][k]) for k in lead.y[part])
-            if not same:
-                raise ValueError(f"train_stacked needs the same {part} rows in every run (seed-dependent data?)")
-            run.x[part], run.y[part] = lead.x[part], lead.y[part]
+        share_inputs(run, lead)
     n = {k: int(len(v)) for k, v in lead.idx.items()}
     print(f"data: {n['train']} train / {n['val']} val / {n['test']} test windows, {len(runs)} stacked seeds "
           f"({[r.settings.train.seed for r in runs]}) on {lead.device}", flush=True)

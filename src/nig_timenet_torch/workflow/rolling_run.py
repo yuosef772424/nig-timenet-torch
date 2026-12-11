@@ -222,11 +222,15 @@ def _stacked(settings, rolling, art, folds, out, ckpt_root, study, on_epoch, on_
     for fold in folds:
         if deadline is not None and time.monotonic() >= deadline:
             return _cut(rows, art, study)
-        runs = [_fold_run(settings, rolling, art, fold, seed, out, ckpt_root) for seed in rolling.seeds]
-        for run in runs:
+        runs: list[steps.Run] = []
+        for seed in rolling.seeds:      # one copy of the fold's rows: each seed takes the first one's at once
+            run = _fold_run(settings, rolling, art, fold, seed, out, ckpt_root)
+            if runs:
+                steps.share_inputs(run, runs[0])
             steps.build(run)
             run.ident = _fold_identity(run.ident, fold, rolling)
             run.extra["trained_on_fold"] = fold.index
+            runs.append(run)
         steps.train_stacked(runs, deadline=deadline, on_epoch=on_epoch)
         if not all(steps.training_finished(r) for r in runs):
             return _cut(rows, art, study)
