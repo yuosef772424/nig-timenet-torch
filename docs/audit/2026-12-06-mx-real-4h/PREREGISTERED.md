@@ -1194,3 +1194,12 @@ Read (rule C7, before the book), from the TEST tables:
   reference's DSR.
 - If both arms pass, the one with the higher SR is adopted. If the gate is at chance (reading 1), the arm fails
   whatever its book does: its experts' differences cannot be used at inference.
+
+## Round P0-3d (written 2026-12-11 before it ran; commit clock in the git log): the cheap hedge, BTC + ETH only
+P0-3c's hedge trades the equal-weight basket of 23 coins. A live book would rather hedge with two liquid perpetuals.
+`readers/beta_hedge.py --proxy btceth`: the same causal hedge (90-day b, 0.0004 per unit change), with the market
+replaced by the mean of BTCUSDT's and ETHUSDT's 4 h returns, summed per day. On e8 and q0123 (E5 maker, per capital):
+- **The proxy is the live hedge** if its hedged SR / day is at least the basket-hedged SR - 0.005 on both groups, and
+  its Calmar at least 90 % of the basket's. Otherwise the basket stays the hedge, and the live cost of trading it is
+  the next question.
+- Printed: the day correlation of the proxy with the basket, and the hedged P&L on the basket's top-5 % days.

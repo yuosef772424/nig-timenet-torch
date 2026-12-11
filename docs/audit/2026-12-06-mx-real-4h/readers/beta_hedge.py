@@ -1,5 +1,6 @@
 """Round P0-3c (PREREGISTERED.md, "Round P0-3c"): E5 maker's market beta and a causal beta hedge.
-Usage: beta_hedge.py LOGS_DIR OUT_DIR TAG [TAG ...]
+Usage: beta_hedge.py [--proxy btceth] LOGS_DIR OUT_DIR TAG [TAG ...]
+  --proxy btceth (round P0-3d): the market is the mean of BTCUSDT's and ETHUSDT's 4 h returns, not all coins'.
   LOGS_DIR  read_night's logs (TAG_days.parquet, TAG_netted.txt); OUT_DIR a run's out folder (its TEST panels give
   the market's day move: the coins' mean 4 h return per bar, summed over the day)."""
 import glob
@@ -16,12 +17,14 @@ KEY, HEDGE_RT, LOOKBACK, MIN_DAYS = "E5_rel_mark_net_0.0004", 0.0004, 90, 30
 V_SD, REF_N = 0.0337, 100
 
 
-def market(out: str) -> pd.Series:
+def market(out: str, coins: tuple[str, ...] = ()) -> pd.Series:
     days = []
     for d in sorted(glob.glob(f"{out}/fold_*_seed_*")):
         if not Path(f"{d}/panel_frame_test.parquet").exists():
             continue
-        f = pd.read_parquet(f"{d}/panel_frame_test.parquet", columns=["time", "y_ret"])
+        f = pd.read_parquet(f"{d}/panel_frame_test.parquet", columns=["time", "coin", "y_ret"])
+        if coins:
+            f = f[f["coin"].isin(coins)]
         bar = f.groupby(pd.to_datetime(f["time"]))["y_ret"].mean()
         days.append(bar.groupby(bar.index.floor("D")).sum())
     m = pd.concat(days)
@@ -51,8 +54,12 @@ def line(name: str, s: pd.Series, fold: pd.Series) -> None:
           f"Calmar {cal:.2f} | DSR N{REF_N} {dsr(v, V_SD ** 2, REF_N):.3f}", flush=True)
 
 
-def main(logs: str, out: str, *tags: str) -> None:
-    mkt = market(out)
+def main(logs: str, out: str, *tags: str, proxy: tuple[str, ...] = ()) -> None:
+    mkt = market(out, proxy)
+    if proxy:
+        ew = market(out)
+        top = ew >= ew.quantile(0.95)
+        print(f"== proxy {proxy}: day corr with the equal-weight basket {mkt.corr(ew.reindex(mkt.index)):+.3f}")
     for tag in tags:
         d = pd.read_parquet(Path(logs) / f"{tag}_days.parquet")
         g = d[d["key"] == KEY]
@@ -68,7 +75,7 @@ def main(logs: str, out: str, *tags: str) -> None:
         se = np.sqrt(np.diag(np.linalg.inv(x.T @ x)) * resid.var(ddof=2))
         b = causal_beta(p, m)
         hedged = p - b * m - b.diff().abs().fillna(0.0) * HEDGE_RT
-        top = m >= m.quantile(0.95)
+        top = (ew >= ew.quantile(0.95)).reindex(p.index).fillna(False) if proxy else m >= m.quantile(0.95)
         print(f"== {tag}: {len(p)} days | full-sample a {coef[0] * 100:+.3f}%/day (t {coef[0] / se[0]:+.2f}) "
               f"b {coef[1]:+.3f} (t {coef[1] / se[1]:+.2f}) | causal b mean {b.mean():+.3f} sd {b.std():.3f} | "
               f"corr raw / mkt {p.corr(m):+.2f} hedged / mkt {hedged.corr(m):+.2f}")
@@ -79,4 +86,8 @@ def main(logs: str, out: str, *tags: str) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    args = sys.argv[1:]
+    if args[:2] == ["--proxy", "btceth"]:
+        main(*args[2:], proxy=("BTCUSDT", "ETHUSDT"))
+    else:
+        main(*args)
