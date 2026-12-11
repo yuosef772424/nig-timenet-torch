@@ -202,3 +202,17 @@ def test_an_empty_run_context_keeps_the_identity_and_a_set_one_changes_it():
         check_resume(plain, split)
     with pytest.raises(TypeError, match="run_context must be plain JSON"):
         build_run_identity(*args, **kw, run_context={"split": {"x": object()}})
+
+
+def test_checkpoint_commit_change_is_refused_unless_the_operator_allows_it(monkeypatch):
+    """A resume across commits is refused; NIG_RESUME_ALLOW_CODE_SHA=1 lets the commit alone differ (2026-12-11)."""
+    from nig_timenet_torch.trainer.fit_state import ALLOW_CODE_SHA_ENV, check_checkpoint_identity
+
+    ckpt = {"identity": json.dumps(ident().to_json(), sort_keys=True)}
+    monkeypatch.delenv(ALLOW_CODE_SHA_ENV, raising=False)
+    with pytest.raises(ResumeMismatchError, match="code_sha"):
+        check_checkpoint_identity(ckpt, ident(code_sha="e" * 40))
+    monkeypatch.setenv(ALLOW_CODE_SHA_ENV, "1")
+    check_checkpoint_identity(ckpt, ident(code_sha="e" * 40))
+    with pytest.raises(ResumeMismatchError, match="seed"):
+        check_checkpoint_identity(ckpt, ident(code_sha="e" * 40, seed=7))

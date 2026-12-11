@@ -11,6 +11,7 @@ One place for what the two fit loops did twice (hardening HB4b, audit A-07 / A-2
 """
 
 import json
+import os
 from pathlib import Path
 
 import torch
@@ -63,9 +64,16 @@ def base_state(trainer, epochs_done: int, tracker, history: list[dict], identity
     return state
 
 
+#: set to "1" to resume a checkpoint written at another commit (only when ``src`` is unchanged between the two: the
+#: operator checks ``git diff OLD NEW -- src`` first; 2026-12-11, a run moved from a T4 to the TPU VM's CPU)
+ALLOW_CODE_SHA_ENV = "NIG_RESUME_ALLOW_CODE_SHA"
+
+
 def check_checkpoint_identity(ckpt: dict, identity: RunIdentity) -> None:
-    """Refuse a resume whose checkpoint was written for another run (ResumeMismatchError)."""
-    check_resume(RunIdentity.from_json(json.loads(ckpt["identity"])), identity)
+    """Refuse a resume whose checkpoint was written for another run (ResumeMismatchError). The commit alone may differ
+    when ``ALLOW_CODE_SHA_ENV`` is "1"."""
+    allow = ("epochs", "code_sha") if os.environ.get(ALLOW_CODE_SHA_ENV) == "1" else ("epochs",)
+    check_resume(RunIdentity.from_json(json.loads(ckpt["identity"])), identity, allow_changes=allow)
 
 
 def restore_base(trainer, ckpt: dict, tracker) -> list[dict]:
