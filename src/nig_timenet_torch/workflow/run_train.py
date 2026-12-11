@@ -19,7 +19,8 @@ from nig_timenet_torch.workflow import flat_run, staged_report
 from nig_timenet_torch.workflow.run_restore import check_on_interrupt, copy_best_weights, handle_interrupt
 from nig_timenet_torch.workflow.run_state import Run, need
 
-__all__ = ["fit", "train", "train_staged", "weights_label", "training_finished", "batches_per_epoch", "DAY_WEIGHTS_CSV"]
+__all__ = ["fit", "train", "train_stacked", "train_staged",
+           "weights_label", "training_finished", "batches_per_epoch", "DAY_WEIGHTS_CSV"]
 
 
 def train(run: Run, *, deadline: float | None = None, on_epoch=None, on_interrupt: str | None = None,
@@ -54,6 +55,40 @@ def train(run: Run, *, deadline: float | None = None, on_epoch=None, on_interrup
     copy_best_weights(run)
     _write_day_table(run)
     return run
+
+
+def train_stacked(runs: list[Run], *, deadline: float | None = None, on_epoch=None) -> list[Run]:
+    """``train`` for several runs of the SAME rows (the seeds of one fold) at once: one vmapped step for all
+    (``trainer.ensemble.fit_stacked``; owner 2026-12-11). The runs must hold equal training / validation tensors (they
+    then share run 0's, which frees the copies); each run gets its own ``result`` and best-weight copy. ``on_epoch``:
+    called with each run's epoch rows (progress only)."""
+    from nig_timenet_torch.trainer.ensemble import Member, fit_stacked
+
+    for run in runs:
+        need(run, "trainer", "build")
+        if run.settings.train.staged is not None:
+            raise ValueError("train_stacked does not run staged training: train these runs one by one")
+    lead = runs[0]
+    for run in runs[1:]:
+        for part in ("train", "val"):
+            same = torch.equal(run.x[part], lead.x[part]) and run.y[part].keys() == lead.y[part].keys() and all(
+                torch.equal(run.y[part][k], lead.y[part][k]) for k in lead.y[part])
+            if not same:
+                raise ValueError(f"train_stacked needs the same {part} rows in every run (seed-dependent data?)")
+            run.x[part], run.y[part] = lead.x[part], lead.y[part]
+    n = {k: int(len(v)) for k, v in lead.idx.items()}
+    print(f"data: {n['train']} train / {n['val']} val / {n['test']} test windows, {len(runs)} stacked seeds "
+          f"({[r.settings.train.seed for r in runs]}) on {lead.device}", flush=True)
+    members = [Member(r.trainer, r.fit_settings, r.settings.run_dir, r.ident, trace_batches=(
+        flat_run.batch_set(r.dataset, r.idx["train"], r.fit_settings.batch_size, r.settings.train.seed)
+        if r.settings.train.trace_representative else None)) for r in runs]
+    show = None if on_epoch is None else (lambda i, row: on_epoch({"seed": runs[i].settings.train.seed, **row}))
+    results = fit_stacked(members, lead.x["train"], lead.y["train"], lead.x["val"], lead.y["val"],
+                          deadline=deadline, on_epoch=show)
+    for run, res in zip(runs, results, strict=True):
+        run.result = res
+        copy_best_weights(run)
+    return runs
 
 
 #: per-day table of a run with ``train.day_weights`` (rows, measured loss, weight), written next to the checkpoint

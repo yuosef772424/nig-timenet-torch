@@ -83,6 +83,11 @@ def test_worker_shares_deal_folds_round_robin_per_seed():
     assert rolling.worker_shares([0, 1], [0, 1, 2], 2) == [([0, 1], [0]), ([0, 1], [1]), ([0, 1], [2])]
 
 
+def test_worker_shares_keep_every_seed_together_when_stacked():
+    assert rolling.worker_shares([0, 1, 2, 3, 4], [0, 1], 2, stack=True) == [([0, 2, 4], [0, 1]), ([1, 3], [0, 1])]
+    assert rolling.worker_shares([0], [0, 1, 2], 3, stack=True) == [([0], [0, 1, 2])]
+
+
 def test_rolling_workers_run_the_study_as_parallel_processes(tmp_path, art, monkeypatch):  # noqa: F811
     """Speed (owner 2026-12-07): ``workers`` 2 runs the fold x seeds as two processes of this entry; the one that
     completes the set writes the summary."""

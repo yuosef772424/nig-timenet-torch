@@ -56,8 +56,14 @@ class RollingSettings:
     # label end + embargo) is cut off as the validation of epoch selection and early stopping. The test window is
     # never read by training or selection.
     val_share: float = 0.15
+    # owner 2026-12-11 (vmap on the TPU): train every seed of a fold together in ONE process, one vmapped step for all
+    # (trainer.ensemble.fit_stacked); the seeds then share the first seed's batch order (they differ in init and
+    # dropout only). Part of the study hash: a stacked study is not a solo one. Needs retrain_every_k == 1.
+    stack_seeds: bool = False
 
     def __post_init__(self):
+        if self.stack_seeds and self.retrain_every_k != 1:
+            raise ValueError("stack_seeds needs retrain_every_k == 1 (every fold trains all its seeds together)")
         if not 0.0 < self.val_share < 1.0:
             raise ValueError(f"val_share must be in (0, 1), got {self.val_share!r}")
         if self.mode not in ROLLING_MODES:

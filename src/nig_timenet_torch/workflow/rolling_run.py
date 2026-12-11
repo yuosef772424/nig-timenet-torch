@@ -171,6 +171,8 @@ def run_rolling(settings: RunSettings, rolling: RollingSettings, out, *, on_epoc
     if not folds:
         raise ValueError("the rolling settings give no fold: train_span + embargo + test_span passes the last label")
     rows: list[dict] = []
+    if rolling.stack_seeds:
+        return _stacked(settings, rolling, art, folds, out, ckpt_root, study, on_epoch, on_fold, deadline)
     last: dict[int, steps.Run] = {}
     for fold, seed in ((f, s) for f in folds for s in rolling.seeds):
         if deadline is not None and time.monotonic() >= deadline:
@@ -183,25 +185,55 @@ def run_rolling(settings: RunSettings, rolling: RollingSettings, out, *, on_epoc
                 return _cut(rows, art, study)
         else:
             _reuse(run, last[seed], fold, rolling)
-        report = steps.test_step(run)
-        steps.battery_step(run)
-        write_table(run.out / "test_table.parquet", run.extra["tables"]["test"], run.ident)
-        row = {"study_hash": study, "fold": fold.index, "seed": seed, "trained": trained,
-               "trained_on_fold": run.extra["trained_on_fold"],
-               "n_train": int(len(run.idx["train"])), "n_val": int(len(run.idx["val"])),
-               "n_test": int(len(run.idx["test"])), "train_end": str(fold.train_end),
-               "test_start": str(fold.test_start), "test_end": str(fold.test_end),
-               "best_epoch": run.result.best_epoch, "epochs_done": run.result.epochs_done,
-               "metrics": _scalars(report)}
-        if "router_stats_test" in run.extra:           # a model with routed experts: the routing of the test rows
-            row["router_stats"] = run.extra["router_stats_test"]
-        run_common.write_json(run.out / "fold_row.json", row)
-        rows.append(row)
-        if on_fold is not None:
-            on_fold(run, row)
+        rows.append(_report(run, fold, seed, trained, study, on_fold))
         if trained:
             last[seed] = run
         run.x.clear(), run.y.clear(), run.extra.pop("tables", None)    # free the tensors; the model stays
+    return _finish(rows, rolling, art, out, study)
+
+
+def _report(run: steps.Run, fold: RollingFold, seed: int, trained: bool, study: str, on_fold) -> dict:
+    """The fold x seed's test report, battery, test table and ``fold_row.json``; returns the row."""
+    report = steps.test_step(run)
+    steps.battery_step(run)
+    write_table(run.out / "test_table.parquet", run.extra["tables"]["test"], run.ident)
+    row = {"study_hash": study, "fold": fold.index, "seed": seed, "trained": trained,
+           "trained_on_fold": run.extra["trained_on_fold"],
+           "n_train": int(len(run.idx["train"])), "n_val": int(len(run.idx["val"])),
+           "n_test": int(len(run.idx["test"])), "train_end": str(fold.train_end),
+           "test_start": str(fold.test_start), "test_end": str(fold.test_end),
+           "best_epoch": run.result.best_epoch, "epochs_done": run.result.epochs_done,
+           "metrics": _scalars(report)}
+    if "router_stats_test" in run.extra:           # a model with routed experts: the routing of the test rows
+        row["router_stats"] = run.extra["router_stats_test"]
+    run_common.write_json(run.out / "fold_row.json", row)
+    if on_fold is not None:
+        on_fold(run, row)
+    return row
+
+
+def _stacked(settings, rolling, art, folds, out, ckpt_root, study, on_epoch, on_fold, deadline) -> dict:
+    """``rolling.stack_seeds``: per fold, every seed trained together (``steps.train_stacked``), then reported."""
+    rows: list[dict] = []
+    for fold in folds:
+        if deadline is not None and time.monotonic() >= deadline:
+            return _cut(rows, art, study)
+        runs = [_fold_run(settings, rolling, art, fold, seed, out, ckpt_root) for seed in rolling.seeds]
+        for run in runs:
+            steps.build(run)
+            run.ident = _fold_identity(run.ident, fold, rolling)
+            run.extra["trained_on_fold"] = fold.index
+        steps.train_stacked(runs, deadline=deadline, on_epoch=on_epoch)
+        if not all(steps.training_finished(r) for r in runs):
+            return _cut(rows, art, study)
+        for seed, run in zip(rolling.seeds, runs, strict=True):
+            rows.append(_report(run, fold, seed, True, study, on_fold))
+            run.x.clear(), run.y.clear(), run.extra.pop("tables", None)
+    return _finish(rows, rolling, art, out, study)
+
+
+def _finish(rows: list[dict], rolling: RollingSettings, art, out: Path, study: str) -> dict:
+    """The summary files (or ``complete: False`` while another process still owes fold x seeds of the study)."""
     if rolling.fold_ids is not None:     # a share of the study: the summary waits for every fold x seed
         every = rolling_folds(art.dataset, dataclasses.replace(rolling, fold_ids=None))
         rows, rolling = _rows_on_disk(out, [f.index for f in every], rolling.seeds, study), dataclasses.replace(

@@ -43,14 +43,15 @@ from nig_timenet_torch.workflow.run_train import (
     batches_per_epoch,
     fit,
     train,
+    train_stacked,
     train_staged,
     training_finished,
     weights_label,
 )
 from nig_timenet_torch.workflow.settings import RunSettings
 
-__all__ = ["Run", "prepare", "prepare_split", "build", "fit", "train", "train_staged", "training_finished",
-           "weights_label",
+__all__ = ["Run", "prepare", "prepare_split", "build", "fit", "train", "train_stacked", "train_staged",
+           "training_finished", "weights_label",
            "need", "flat_scalars", "restore", "health_step", "test_step", "battery_step", "write_summary",
            "run_all", "test_lines", "SUMMARY", "TEST_REPORT", "DAY_WEIGHTS_CSV", "stage_report", "batches_per_epoch",
            "RESTORE_WEIGHTS"]

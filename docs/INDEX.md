@@ -131,7 +131,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 83 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 84 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -230,7 +230,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-119 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+120 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -334,6 +334,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/tail_days.py`: Round P0-3b (PREREGISTERED.md, "Round P0-3b"): E5's shared tail days, by leg and by the market's move.
 - `docs/audit/2026-12-06-mx-real-4h/readers/unseen_coins.py`: Round 13 (PREREGISTERED.md "Round 13", owner 2026-12-07): W2's trained fold models on coins they never saw.
 - `docs/audit/2026-12-06-mx-real-4h/readers/val_r5.py`: VAL check of the M2 decision head's selective book (VAL = Jul 2022 .. Jan 2023, a falling market; TEST was rising).
+- `docs/audit/2026-12-06-mx-real-4h/readers/vmap_bench.py`: 2026-12-11 (owner: train several models at once with vmap on the TPU VM): what K models stacked with torch.func
 - `docs/audit/2026-12-06-mx-real-4h/readers/vol_tercile.py`: Round XE's failure reading (PREREGISTERED.md, "Round XE"): E5 by the market's volatility tercile.
 - `docs/audit/2026-12-06-mx-real-4h/readers/w128_cfg.py`: Round W128's build configs (owner 2026-12-10: window 128 at stride 1, "logret_std" and Y365). The 23-coin
 - `docs/audit/2026-12-06-mx-real-4h/readers/w96_cfg.py`: Round 12: the 96-bar build config. The 23-coin artifact's own data_settings (as `wide_cfg.py`), with the same
