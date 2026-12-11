@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-84 notes (rule C7: the failure reading is inside each).
+85 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -47,6 +47,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/dw1-001.md`: dw1-001: day-balanced, failure-weighted loss (owner 2026-11-20; exploratory, C5)
 - `docs/results/dy1-daily-001.md`: dy1-daily-001: a daily model that predicts two days ahead, read as money after costs (DY1 = N3; exploratory, C5)
 - `docs/results/e1-fixes-001.md`: E1 fixes — where the mu scale and the close signal are lost, and the switches that fix it (FX1)
+- `docs/results/e5l-001.md`: Round E5L: the long leg alone (basket-hedged) wins on 2 of 4 arms and misses the other two only on Calmar, by 0.01 and 0.02 -> PROMISING; it cuts the drawdown on every arm (by 25-42 %)
 - `docs/results/enc-001.md`: Round ENC (+ ENC0): neither input encoding is promising. PLE and SLOT raise the E5 mean (+0.160 / +0.172 % a day against +0.134 %) but double the fold spread, lose fold 4 and fail Calmar (1.02 / 1.30 against 1.66). ENC0 shows the encoding's effect is not robust to the normalisation, and that per-window std normalisation is the stronger lever (Round WSTD7)
 - `docs/results/fw-001.md`: Round FULL / WD: both arms PASS the letter of the rule against e8, but WD's weight decay changed nothing (WD is a second eight-seed draw of Y365), so the round measures the spread between two eight-seed ensembles (SR / day 0.069 against 0.093) and FULL does not beat its true control
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
