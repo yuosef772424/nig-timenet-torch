@@ -1150,3 +1150,19 @@ trades by entry day, as c1d_sides), `readers/tail_days.py`:
   dispersion.
 - No rule. It names a guard only if one leg carries >= 2 / 3 of the tail loss AND a previous-day quintile has a
   tail rate >= 2 x the base rate; such a guard is then pre-registered as its own round and judged at the P0-1 bar.
+
+## Round P0-3c (written 2026-12-11 02:40 UTC after P0-3b was read, before this ran): is E5 short the market's beta?
+P0-3b: E5's tail days are market rallies (85 % up, mean +3.6 %), the long leg carries 71 % of their loss, and the day
+P&L correlates -0.29 with the market's day move. Hypothesis: the dollar-neutral book is beta-negative (long low-beta,
+short high-beta coins), and its tail is that beta, not its edge. `readers/beta_hedge.py` on E5 maker per capital
+(the netted day files of `logs_night`) and the market's day move (the equal-weight mean of the coins' 4 h returns,
+summed over the day, from the run's TEST panels):
+- the full-sample regression P&L = a + b mkt: a, b and their t (printed, not used for the hedge: it sees the future);
+- **the causal hedge**: each day's b from the previous 90 days only (OLS, >= 30 days, else 0), hedged P&L = P&L - b mkt
+  - |b_t - b_{t-1}| x 0.0004 (the hedge basket's maker round trip on the change);
+- per series (raw, hedged): day mean, block 90 % CI, folds > 0, SR / day, maxDD, Calmar, DSR at N = 100 with
+  P0-1's V (0.0337 sd).
+- **The hedge is adopted as a book option** if, on the four-seed q0123 AND on Y365x2, the hedged series has a higher
+  SR / day, a block CI > 0, >= 5 / 7 folds, and a higher Calmar. Then every later arm is judged hedged, and the trial
+  count is N = 101.
+- Printed, counted for nothing: the same on each SE seed; the hedged day P&L on the market's top-5 % days.
