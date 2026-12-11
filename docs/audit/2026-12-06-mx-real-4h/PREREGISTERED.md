@@ -1167,7 +1167,7 @@ summed over the day, from the run's TEST panels):
   count is N = 101.
 - Printed, counted for nothing: the same on each SE seed; the hedged day P&L on the market's top-5 % days.
 
-## Round WTA (written 2026-12-11 01:25 UTC by the commit clock, before either arm trained; the smoke of wtan4 runs, counted for nothing): winner-takes-all decision experts
+## Round WTA (written 2026-12-11 01:13 UTC by the commit clock, before either arm trained; the smoke of wtan4 runs, counted for nothing): winner-takes-all decision experts
 The owner's design (2026-12-10; `docs/plans/2026-12-10-noise-experts.md`, built as `model/modular/wta.py`, commit
 4b66cb7). Differences from the plan, decided by the lead:
 - The experts are the decision towers themselves, each with its own head. The plan had one shared tower over expert
