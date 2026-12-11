@@ -26,8 +26,9 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-86 notes (rule C7: the failure reading is inside each).
+87 notes (rule C7: the failure reading is inside each).
 
+- `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/baseline-001.md`: T5r — reading the baseline (`baseline-002-s0`, seed 0)

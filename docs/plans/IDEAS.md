@@ -29,6 +29,8 @@ collected into the open table. Rows from that harvest carry the note as their so
 | BAR2 | Judge arms against BOTH eight-seed draws (e8, WD), or their mean, instead of e8 alone | fw-001: the draw-to-draw gap (0.024) is larger than the +0.010 bar | rule | none | open (proposed to the owner) | lead 2026-12-11 |
 | E5L2 | E5L (the long leg, basket-hedged) on the next adopted model, judged on SR and maxDD; with the basket leg at taker | e5l-001: PROMISING; maxDD down 25-42 % on every arm | book | CPU minutes | open | lead 2026-12-11 |
 | ADD7 | ADDSTD (window std as an extra input) on 7 folds x 3 seeds | add round: PROMISING on 3 folds (SR 0.103 against 0.042); fold 4 undecided | train | about 3 h T4 | open | owner + lead 2026-12-11 |
+| ADDRMS-STAB | ADDSTDRMS on 7 folds: does rms's seed agreement (gap 0.0067 against 0.026) hold? Judge on the seed spread | add-001 | train | about 3 h T4 | open | lead 2026-12-11 |
+| ADD-F4 | Fold 4 of ADDSTD / ADDSTDRMS by sample: the coins and days of the loss against the reference's small win | add-001 | book | CPU minutes | open | lead 2026-12-11 |
 | HLBASE | High / low heads against a fair baseline (the coin's trailing realised range) | cs-hl-001: the sigma baseline was in risk-scaled units | book | CPU minutes | open | lead 2026-12-11 |
 | HLTRAIN | Does training WITH the high / low targets help the close? An arm without them | cs-hl-001 / Round HL: not testable without training | train | 1 fold x 3 seeds | open | owner 2026-12-11 |
 | SELMET | Choose the best epoch by VAL E5 profit instead of VAL rank IC | R3 had the best IC and lost the book; the selection metric differs from the judged one | code + train | 1 fold x 3 seeds | open | lead 2026-12-11 |
@@ -46,5 +48,7 @@ collected into the open table. Rows from that harvest carry the note as their so
 | FULL | Lift the 100 k row cap | PASS against e8, but not above its own control (WD) | `docs/results/fw-001.md` |
 | WD | Weight decay 1e-2 | PASS by the letter, but the decay was inert | `docs/results/fw-001.md` |
 | E5L | The long leg alone, basket-hedged | PROMISING | `docs/results/e5l-001.md` |
+| ADDSTD | Window std as an extra input (3 folds x 3 seeds) | PROMISING (fold 4 undecided) | `docs/results/add-001.md` |
+| ADDSTDRMS | Window std + rms as extra inputs (3 folds x 3 seeds) | PROMISING by the letter (all 3 seeds lose fold 4) | `docs/results/add-001.md` |
 | WSTD7 | Per-window std normalisation, 7 folds | FAIL | `docs/results/wstd7-001.md` |
 | S8 | Train on every 8th timestamp | did not hold on fresh seeds (Calmar 2.08 -> 0.63) | `docs/results/mx-real-4h-019.md` |
