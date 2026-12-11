@@ -3,18 +3,22 @@
 # stem.input_extra [window_std] then [window_std, window_rms], seeds 0-2 on folds 0, 4, 6 (rolling.fold_ids), one
 # rolling process at a time (WORKERS 1 on a 12 GB runtime beside other jobs); then each arm is read against Y365
 # seeds 0 / 1 + Y365b seed 2 on the same folds (gru7.py, read_night.sh).
-# Usage: [ARMS="addstd addstdrms"] run_roundadd.sh  (in the background; from a checkout that has stem.input_extra)
+# Usage: [ARMS="addstd addstdrms"] [LOGS=dir] [READ_REF=1] [WAIT_PID=pid] run_roundadd.sh  (in the background; from a
+# checkout that has stem.input_extra). Split over two runtimes (2026-12-11 20:30): each runs its own ARMS with its own
+# LOGS folder (two runtimes must not append to one Drive file), READ_REF=1 on one of them only; WAIT_PID waits for a
+# training process left running by an earlier runner of the same arm (its finished folds are then re-read).
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
 A=$R/docs/audit/2026-12-06-mx-real-4h/readers
 D=/content/drive/MyDrive/crypto/nig_timenet_runs
 T=/content/drive/MyDrive/crypto_model/torch_artifacts
-L=$D/logs_roundadd
+L=${LOGS:-$D/logs_roundadd}
 G=/content/add_ref
 mkdir -p $L /content/cfg /content/art
 log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
 log "round add start"
+if [ -n "$WAIT_PID" ]; then while kill -0 "$WAIT_PID" 2>/dev/null; do sleep 60; done; log "pid $WAIT_PID done"; fi
 [ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
 ARMS=${ARMS:-addstd addstdrms}
 for a in $ARMS; do
@@ -35,7 +39,7 @@ for f in 000 004 006; do
   for s in 0 1; do ln -s $D/modular-rolling-y365-001/out/fold_${f}_seed_$s $G/; done
   ln -s $D/modular-rolling-y365b-001/out/fold_${f}_seed_2 $G/
 done
-bash $A/read_night.sh add_ref $G
+[ "${READ_REF:-1}" = 1 ] && bash $A/read_night.sh add_ref $G
 cd $A
 for a in $ARMS; do
   python -W ignore gru7.py $G $D/modular-rolling-y365$a-001/out > $L/${a}_vs_ref.txt 2>&1
