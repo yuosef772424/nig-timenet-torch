@@ -95,3 +95,16 @@ def test_settings_refuse_an_unknown_encoding_and_too_few_bins():
 def test_default_stem_has_no_encoder():
     model, _, _ = fitted("tiny")
     assert model.stem.encoder is None
+
+
+@pytest.mark.parametrize("scaler", ["window_std", "window_rms"])
+def test_window_scalers_need_no_fit_and_carry_the_encoder(scaler):
+    model, x, _ = fitted("tiny", overrides={"stem.input_scaler": scaler, "stem.encode": "ple", "stem.encode_bins": 4})
+    z = model.stem.input_scaler(x)
+    if scaler == "window_std":
+        assert torch.allclose(z.mean(1), torch.zeros(len(x), F), atol=1e-5)
+    else:
+        assert torch.allclose(z.square().mean(1), torch.ones(len(x), F), atol=1e-3)   # no bar reaches the clip here
+    assert torch.isfinite(model.stem.encoder.edges).all()
+    assert torch.allclose(model.stem.input_scaler(x * 3.0), z, atol=1e-5)    # scale-free per window
+    assert torch.isfinite(model(x)[MU]).all()

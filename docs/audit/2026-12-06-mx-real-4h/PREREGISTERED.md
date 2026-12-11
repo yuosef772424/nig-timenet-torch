@@ -1346,3 +1346,24 @@ The raw 1 h candles of the 23 coins from 2026-10-01 to the fetch date are fetche
 stored on Drive under `crypto/sealed_final/` with a sha256 manifest, and fed through the feature store with the same
 settings. Nothing computes a model output, a metric or a statistic of returns on them until a model is adopted and a
 pre-registration names the single read.
+
+## Round ENC0 (written 2026-12-11 by the commit clock, before any arm below trained): PLE under three normalisations
+The owner (2026-12-11): "add three seeds on fold 0 with the inputs changed, e.g. per-window std and RMS normalisation,
+so that ENC is tested reliably". The question: does the encoding's effect hold whatever the input normalisation, or is
+it an artefact of one scale? Built: `stem.input_scaler` "window_std" ((x - mean) / sd over the window's own bars, per
+channel) and "window_rms" (x / rms over the window, no centring), no fitted state, clipped at +-5 like train_std; the
+PLE edges are fitted after them. Fold 0 only, seeds 0-2, solo, on a T4; a 3 x 2 grid:
+| normalisation | no encoding | PLE (8 bins) |
+|---|---|---|
+| train_std (Y365) | Y365 seeds 0 / 1 + Y365b seed 2 (exist) | Round ENC's PLE seeds 0 / 1 + `y365e0ple2` (seed 2) |
+| window_std | `y365e0wstd` | `y365e0wstdple` |
+| window_rms | `y365e0wrms` | `y365e0wrmsple` |
+Reader `readers/enc0.py` (per arm: per-seed rank IC and E5 day mean, the 3-seed ensemble's E5 SR / day and CI90; per
+normalisation the ENC effect = SR / day (PLE) - SR / day (none)).
+
+**The rule (a screen: one fold, three seeds; it informs, it adopts nothing):**
+- "ENC robust to the normalisation" = the effect > 0 under all three normalisations;
+- printed: the best normalisation, and whether a per-window normalisation beats train_std (Round 14 chose the
+  year-anchored train_std scaling over per-window scaling; this re-reads that choice on fold 0 with the encoder);
+- Round ENC's 7-fold rule stays the one that decides PLE; ENC0 cannot overrule it, it qualifies it: a PLE that passes
+  Round ENC but is not robust here is confirmed on 8 seeds before it is adopted, a robust one too (as Round ENC says).
