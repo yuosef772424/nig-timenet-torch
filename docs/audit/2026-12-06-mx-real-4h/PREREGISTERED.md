@@ -1218,3 +1218,14 @@ relative basket leg included. The P0-3c hedge leg pays the basket's mean rate. O
   "hedged + funding RT 0.0008" keeps a CI > 0 and >= 5 / 7 folds; otherwise the live test must measure fills first.
 - Printed, counted for nothing: the funding of each leg, the funding per year, its share of the net P&L.
 - This is a reading of the cost model, not a new trial: N is unchanged.
+
+## Amendment (written 2026-12-11 01:52 UTC by the commit clock, before Round WTA or P0-4 was read): the owner's answers
+- **Paper trading:** not started. The owner and the lead agree that no model is proven ready yet.
+- **The DSR is printed, not a gate** (owner: "do not be strict on DSR"). Round WTA's adoption no longer needs a DSR
+  above the reference's. The gates stay: block CI > 0, >= 5 / 7 folds, the SR step, Calmar, and the 8-seed
+  ensemble. The lead's caveat, on record: many trials can make one book look consistent by chance, which is what the
+  DSR measures. So a book that passes the gates with a weak DSR is confirmed on untouched data before money.
+- **Hedged books, partly:** the hedged E5 is judged beside the raw one; both are printed, and a book that wins only
+  hedged is named as such.
+- **Funding is not added to the judgement** (owner: marginal, no effect; seed 7 reading: +0.0008 % a day against a
+  net of 0.125 %). P0-4 still prints it. Its execution stress stays a gate for "robust to execution".
