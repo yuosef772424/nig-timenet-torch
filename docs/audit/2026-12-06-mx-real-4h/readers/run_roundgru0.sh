@@ -2,7 +2,9 @@
 # 2026-12-11, T4. Round GRU0 (PREREGISTERED.md "Round GRU0", owner: "retrain fold 0 with a GRU, I think the
 # transformer is unstable"): the e8 recipe with trunk.kind gru on fold 0, 8 seeds trained solo (each its own batch
 # order), then gru0.py against e8's fold 0 (Round SE's seeds 0-7, transformer).
-# Usage: [WORKERS=2] run_roundgru0.sh  (in the background; from a checkout that has gru0.py)
+# Usage: [WORKERS=1] run_roundgru0.sh  (in the background; from a checkout that has gru0.py)
+# WORKERS stays 1 on a 12 GB runtime: jobs.rolling gives every seed at least one process (worker_shares), so any
+# WORKERS > 1 with 8 seeds starts 8 processes of about 1.9 GB (2026-12-11: that killed Round WTA's training by OOM).
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 export PYTHONPATH=/content/nig_venv/lib/python3.13/site-packages:$R/src
@@ -15,7 +17,7 @@ mkdir -p $L /content/cfg /content/art /content/gru0
 log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
 log "round gru0 start"
 [ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
-python3 - "$R/docs/jobs/$J.json" /content/cfg/$J.json "${WORKERS:-2}" <<'PY'
+python3 - "$R/docs/jobs/$J.json" /content/cfg/$J.json "${WORKERS:-1}" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1]))["config"]
 c["train"]["compile"] = None
