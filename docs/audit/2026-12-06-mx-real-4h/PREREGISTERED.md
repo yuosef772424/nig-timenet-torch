@@ -1203,3 +1203,18 @@ replaced by the mean of BTCUSDT's and ETHUSDT's 4 h returns, summed per day. On 
   its Calmar at least 90 % of the basket's. Otherwise the basket stays the hedge, and the live cost of trading it is
   the next question.
 - Printed: the day correlation of the proxy with the basket, and the hedged P&L on the basket's top-5 % days.
+
+## Round P0-4 (written 2026-12-11 01:39 UTC by the commit clock, before it ran): funding and execution stress
+No book read so far pays perpetual funding (`independent-review-001.md` item 6; the Manus report of 2026-12-11,
+`docs/plans/2026-12-11-manus-review.md`). `readers/funding_book.py`: the E5_rel book held in units (netted.py's
+positions, checked by its gross against `E5_rel_mark_gross`), charged each Binance settlement (fetch_vision's
+`funding_<COIN>.parquet`) held over the bar that ends at it: long pays a positive rate, short receives it, the
+relative basket leg included. The P0-3c hedge leg pays the basket's mean rate. On e8 and q0123, per capital:
+- **Funding becomes part of every later book's judgement** (it is a real cash flow). The E5 maker book stays a
+  candidate if "hedged + funding" keeps a block CI > 0 and >= 5 / 7 folds. If it does not, the book is not
+  tradable as is, and the next arm is a funding-aware book (funding as a cost in the payoff), not a model change.
+- **Execution stress** (Albers et al. 2025: maker fills on Binance perpetuals are adversely selected): the same at a
+  round trip of 0.0008 (maker plus 2 bps a side) and 0.0016 (taker). The book is called robust to execution if
+  "hedged + funding RT 0.0008" keeps a CI > 0 and >= 5 / 7 folds; otherwise the live test must measure fills first.
+- Printed, counted for nothing: the funding of each leg, the funding per year, its share of the net P&L.
+- This is a reading of the cost model, not a new trial: N is unchanged.

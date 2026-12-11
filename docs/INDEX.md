@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-77 notes (rule C7: the failure reading is inside each).
+78 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -93,6 +93,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/rolling-cpu-smoke-001.md`: Rolling walk-forward, CPU smoke check on E1 (ROADMAP F2, builder half)
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
+- `docs/results/se-seed-ensemble-001.md`: Round SE: no ensemble size below 8 is stable (the two quads differ, Calmar 1.95 against 1.08); the standard model is the eight-seed ensemble (E5 +0.143 %, Calmar 1.61; hedged SR 0.084, Calmar 2.21)
 - `docs/results/short-side-001.md`: short-side-001: why the "top short" rows lose in every run (exploratory, rule C5)
 - `docs/results/snapshot-panel-001.md`: Snapshot panel model ("100 x 3") against today's panel model: walk-forward on the full artifact (2026-11-18)
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
@@ -130,7 +131,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 77 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 79 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -219,17 +220,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-134 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+136 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 120
+- entry `rolling`: 122
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-117 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+118 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -315,6 +316,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_filters.py`: Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_robust.py`: Round 17f (PREREGISTERED.md, "Round 17f"): robustness of the conviction filter K on the four-seed ensemble.
 - `docs/audit/2026-12-06-mx-real-4h/readers/forest_merges.py`: Round 17 (PREREGISTERED.md, "Round 17"): five merges from the forest, read free on Y365's four seeds.
+- `docs/audit/2026-12-06-mx-real-4h/readers/funding_book.py`: Round P0-4 (PREREGISTERED.md, "Round P0-4"): the perpetual funding paid and received by the E5 maker book.
 - `docs/audit/2026-12-06-mx-real-4h/readers/gradscale.py`: How large is each joined term's gradient on the trunk, against the difficulty's? (fixture data, tiny model, CPU)
 - `docs/audit/2026-12-06-mx-real-4h/readers/h22.py`: H22: is M2's selective edge the risk tilt? Select the top 5 % /margin/ inside each risk tercile of the timestamp
 - `docs/audit/2026-12-06-mx-real-4h/readers/netted.py`: Round 17i (PREREGISTERED.md, "Round 17i", v2 after its amendment): E and K (17e) held in units, netted per coin

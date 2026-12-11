@@ -35,6 +35,23 @@ def dsr(v: np.ndarray, var: float, n: int) -> float:
     return float(stats.norm.cdf((sr - sr0(var, n)) * np.sqrt(t - 1) / den))
 
 
+def effective_n(files) -> tuple[int, float, float]:
+    """The effective number of independent net books: exp(entropy) of the correlation matrix's eigenvalues, and the
+    participation ratio (sum l)^2 / sum l^2 (the Manus report, 2026-12-11). Both are printed; neither is chosen."""
+    cols = {}
+    for f in files:
+        d = pd.read_parquet(f)
+        for k in d["key"].unique():
+            if "_net_" in k:
+                g = d[d["key"] == k].groupby(["day", "fold"])["pnl"].sum().reset_index().drop_duplicates("day")
+                cols[f"{f.stem}:{k}"] = g.set_index("day")["pnl"]
+    c = pd.DataFrame(cols).corr(min_periods=200).fillna(0.0).to_numpy().copy()
+    np.fill_diagonal(c, 1.0)
+    lam = np.clip(np.linalg.eigvalsh(c), 0.0, None)
+    q = lam[lam > 0] / lam.sum()
+    return len(c), float(np.exp(-(q * np.log(q)).sum())), float(lam.sum() ** 2 / (lam ** 2).sum())
+
+
 def main(logs: str, *tags: str) -> None:
     files = sorted(Path(logs).glob("*_days.parquet"))
     srs = []
@@ -46,6 +63,8 @@ def main(logs: str, *tags: str) -> None:
     print(f"== trials for V: {len(files)} day files, {len(srs)} books | SR/day mean {srs.mean():+.4f} "
           f"sd {np.sqrt(var):.4f} max {srs.max():+.4f}")
     print("   SR0 (per day) at N " + " ".join(f"{n}:{sr0(var, n):.4f}" for n in NS))
+    nb, ent, pr = effective_n(files)
+    print(f"   effective N of {nb} net books: eigen-entropy {ent:.1f}, participation ratio {pr:.1f}")
     for tag in tags:
         d = pd.read_parquet(Path(logs) / f"{tag}_days.parquet")
         for key in ("E5_rel_mark_net_0.0004", "K10_rel_mark_net_0.0016"):
