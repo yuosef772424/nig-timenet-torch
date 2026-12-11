@@ -27,7 +27,12 @@ PY
     --max-minutes 1200 > $L/$1_train.log 2>&1
   log "$1 train exit $?"
 }
-train wta & train wtan & wait
+if [ -n "$WAIT_TRAINED" ]; then   # the training runs elsewhere (per-seed jobs): wait for all 2 x 8 x 7 test tables
+  until [ "$(ls $D/modular-rolling-y365{wta,wtan}-001/out/fold_*_seed_*/test_table.parquet 2>/dev/null | wc -l)" \
+    -ge 112 ]; do sleep 120; done
+else
+  train wta & train wtan & wait
+fi
 cd $A
 for a in wta wtan; do
   bash $A/read_night.sh $a $D/modular-rolling-y365$a-001/out
