@@ -3,7 +3,8 @@ three seeds each: train_std (the Y365 default), window_std and window_rms. Per a
 day mean; the seed ensemble's E5 day mean, SR / day, CI90) and, per normalisation, the ENC effect = SR / day (PLE) -
 SR / day (no encoding).
 Usage: enc0.py NAME=DIR [NAME=DIR ...]   (names: none_train, ple_train, none_wstd, ple_wstd, none_wrms, ple_wrms; each
-DIR a folder of fold_000_seed_* folders)
+DIR a folder of fold_000_seed_* folders). Amendment ENC0-SLOT: a name slot_<norm> is read too; its effect against
+none_<norm> is printed beside PLE's, and the VERDICT line stays PLE's (the pre-registered rule).
 """
 import sys
 
@@ -31,6 +32,12 @@ def main(pairs):
         d = a["sr"] - b["sr"]
         helps.append(d > 0)
         print(f"{n}: none {b['sr']:.4f}  ple {a['sr']:.4f}  effect {d:+.4f}")
+    for n in NORMS:
+        a, b = ens.get(f"slot_{n}"), ens.get(f"none_{n}")
+        if a is not None and b is not None:
+            p = ens.get(f"ple_{n}")
+            vs = f"  slot - ple {a['sr'] - p['sr']:+.4f}" if p is not None else ""
+            print(f"{n}: none {b['sr']:.4f}  slot {a['sr']:.4f}  SLOT effect {a['sr'] - b['sr']:+.4f}{vs}")
     print(f"VERDICT ENC helps under every normalisation read: {bool(helps) and all(helps)} ({sum(helps)}/{len(helps)})")
 
 

@@ -1382,3 +1382,13 @@ every seed (E5 day 0.0124 / 0.0351 / 0.0234 against 0.0076 / 0.0174 / 0.0126), a
 promising WSTD7 is trained at 8 seeds and judged by Round FULL / WD's rule against e8. Printed, counted for nothing:
 the seed gaps and the fold sd. A failing WSTD7 is read (C7): in which folds the per-window scale loses what the
 year-anchored scale keeps (Round 14's reason for choosing train_std).
+
+### Round ENC0, amendment ENC0-SLOT (written 2026-12-11 19:55 UTC, before the arm trained)
+The owner (19:50): "train SLOT on window_std, three seeds, to see whether it improves". ENC0 tested only PLE under
+the window normalisations, while Round ENC found SLOT the better encoding (Calmar 1.30 against 1.02), so this cell is
+open. **ENC0-SLOT** (`modular-rolling-y365e0wstdslot-001`): fold 0, seeds 0-2, window_std + `stem.encode` slot
+(8 bins), one process on T4c (`readers/run_enc0slot.sh`), read with `enc0.py` beside none_wstd (0.1469) and ple_wstd
+(0.1443).
+**The rule (a screen: one fold, three seeds):** SLOT improves window_std if its 3-seed ensemble E5 SR / day > 0.1469
+AND its E5 day mean beats none_wstd's on at least 2 of the 3 seeds (0.0124 / 0.0351 / 0.0234). If it does, SLOT on
+window_std becomes the second arm of WSTD7's 7-fold follow-up; if not, WSTD7 goes on without an encoding.
