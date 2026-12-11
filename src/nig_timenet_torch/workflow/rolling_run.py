@@ -48,6 +48,9 @@ _SKIP = ("per_coin", "deciles", "shuffled", "baseline", "n_rows")
 SPLIT_FIELDS_REPLACED = ("train_end", "val_end", "train_share", "val_share", "embargo_hours")
 #: RollingSettings fields that only say which share of the study a process runs: not part of the study hash
 _SHARE_FIELDS = ("fold_ids", "seeds")
+#: RollingSettings fields added after studies were written: left out of the study hash at their default, so a
+#: study written before them keeps its hash (its rows resume)
+_NEW_AT_DEFAULT = {"stack_seeds": False}
 #: RollingSettings fields that shape a fold's train / validation rows (the rest only choose which folds exist)
 _FOLD_FIELDS = ("mode", "train_span", "embargo", "val_share")
 
@@ -73,7 +76,8 @@ def study_hash(settings: RunSettings, rolling: RollingSettings, data_fingerprint
     run = {"split": a(settings.split), "input_timeframes": list(settings.data.input_timeframes),
            "model": a(settings.model), "train": {k: v for k, v in a(settings.train).items() if k not in skip},
            "evaluation": a(settings.evaluation)}
-    geometry = {k: v for k, v in _plain(a(rolling)).items() if k not in _SHARE_FIELDS}
+    geometry = {k: v for k, v in _plain(a(rolling)).items()
+                if k not in _SHARE_FIELDS and not (k in _NEW_AT_DEFAULT and v == _NEW_AT_DEFAULT[k])}
     return settings_hash({"rolling": geometry, "run": run, "data": data_fingerprint})
 
 

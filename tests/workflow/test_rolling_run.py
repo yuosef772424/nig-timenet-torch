@@ -278,6 +278,21 @@ def test_stack_seeds_refuses_a_model_that_updates_buffers_in_training(art, tmp_p
         run_rolling(s, rolling(max_folds=1, seeds=(0, 1), stack_seeds=True), tmp_path / "stack")
 
 
+def test_stack_seeds_at_its_default_leaves_the_study_hash_of_older_studies():
+    import dataclasses as dc
+
+    from nig_timenet_torch.workflow import rolling_run
+    s = RunSettings(run_dir="x")
+    old = {k: v for k, v in rolling_run._plain(dc.asdict(rolling())).items()
+           if k not in rolling_run._SHARE_FIELDS and k != "stack_seeds"}
+    from nig_timenet_torch.trainer.identity import settings_hash
+    run = {"split": dc.asdict(s.split), "input_timeframes": list(s.data.input_timeframes), "model": dc.asdict(s.model),
+           "train": {k: v for k, v in dc.asdict(s.train).items() if k not in rolling_run.STUDY_HASH_SKIP_FIELDS},
+           "evaluation": dc.asdict(s.evaluation)}
+    assert study_hash(s, rolling(), "fp") == settings_hash({"rolling": old, "run": run, "data": "fp"})
+    assert study_hash(s, rolling(stack_seeds=True), "fp") != study_hash(s, rolling(), "fp")
+
+
 def test_stack_seeds_needs_retrain_every_k_one():
     with pytest.raises(ValueError, match="stack_seeds needs retrain_every_k == 1"):
         rolling(stack_seeds=True, retrain_every_k=2)
