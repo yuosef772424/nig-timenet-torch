@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-80 notes (rule C7: the failure reading is inside each).
+81 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
@@ -40,6 +40,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/c1-crowding-001.md`: C1: the adopted E5 book is not a plain public rule; five simple rules built the same way lose at maker
 - `docs/results/c1b-concentration-001.md`: C1b / C1c: E5's profit sits in a few coins and a few days, the coins change from fold to fold, and the model's other signals do not pay
 - `docs/results/c1d-sides-001.md`: C1d: E5's profit is its long leg; the short leg adds risk and loses at taker
+- `docs/results/c2-gbm-001.md`: Round C2: a gradient-boosted tree on the last bar does NOT reach the network (C2 +0.064 % a day, CI90 [-0.004, +0.171], 41 % of e8's equal-sized E5); e8 stays the bar, and its difficulty head is part of its edge
 - `docs/results/chicks-port-001.md`: chicks-port-001: the TF project's chicks report in this project (W1; owner 2026-11-23; a parity port, no model result)
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
 - `docs/results/dominance-look-001.md`: dominance-look-001: USDT.D / BTC.D, and BTC + ETH instead of the cross-section as the panel's reference
@@ -133,7 +134,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 90 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 95 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -222,17 +223,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-140 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+147 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 126
+- entry `rolling`: 133
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-123 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+126 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -304,6 +305,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1b_concentration.py`: Round C1b (PREREGISTERED.md, "Round C1b", owner 2026-12-08): how concentrated is E5's profit, by coin and by day?
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1c_per_coin.py`: Round C1c (owner 2026-12-08, a description, no rule): each coin's profit when EVERY signal of the model is
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1d_sides.py`: Round C1d (PREREGISTERED.md, "Round C1d", owner 2026-12-08): E5's long leg and short leg, apart.
+- `docs/audit/2026-12-06-mx-real-4h/readers/c2_gbm.py`: Round C2 (PREREGISTERED.md "Round C2"): a gradient-boosted-tree baseline, no network. Per fold of the Y365
 - `docs/audit/2026-12-06-mx-real-4h/readers/c_placebo.py`: Is R7's decision book a high-volatility (beta) bet in a bull market? Compare it with long books that pick the same
 - `docs/audit/2026-12-06-mx-real-4h/readers/combo.py`: Round 17k (PREREGISTERED.md, "Round 17k"): drawdown control on capital: a mix of E5 maker and K10 taker, and a
 - `docs/audit/2026-12-06-mx-real-4h/readers/conc_r6.py`: Round 6 concentration reading (a description, not pre-registered): where does the book's profit sit by coin, and
@@ -312,8 +314,10 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic.py`: Round 17l (PREREGISTERED.md, "Round 17l"): hold while the model agrees (dynamic exit) on the four-seed ensemble.
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic_coins.py`: Round 17n (PREREGISTERED.md, "Round 17n"): where DK20's profit sits (equal size against the difficulty size, per
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic_robust.py`: Round 17m (PREREGISTERED.md, "Round 17m"): robustness of DK20 on Y365 (per seed, placebo, band / cap, no5, side).
+- `docs/audit/2026-12-06-mx-real-4h/readers/e5_long.py`: Round E5L (PREREGISTERED.md "Round E5L"): E5's long leg alone, basket-hedged (the centred 5-bar move IS the coin long
 - `docs/audit/2026-12-06-mx-real-4h/readers/e5_rank.py`: Round R2r (PREREGISTERED.md "Round R2r"): E5 with the sign rule dropped. Per timestamp, long the top 2.5 % and short
 - `docs/audit/2026-12-06-mx-real-4h/readers/edge.py`: Where is an edge net of cost? R6 TEST frames: holding k bars, top-q selection, model-level TP / SL (no training).
+- `docs/audit/2026-12-06-mx-real-4h/readers/enc0.py`: Round ENC0 (PREREGISTERED.md "Round ENC0"): the input encoding (PLE) under three input normalisations on fold 0,
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_books.py`: Round 17d (PREREGISTERED.md, "Round 17d"): the four Y365 seeds as one model (margin averaged), and the panel's
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_filters.py`: Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_robust.py`: Round 17f (PREREGISTERED.md, "Round 17f"): robustness of the conviction filter K on the four-seed ensemble.
