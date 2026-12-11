@@ -58,6 +58,13 @@ The folder holds:
 
 ## 2. Priorities
 
+**Done 2026-12-11 (read before the table):**
+- P0-1 failed: DSR 0.33 at N = 100. Small arms cannot be proven; the target is SR, not the mean.
+  (`docs/results/p0-1-deflated-sharpe-001.md`)
+- P0-3 / P0-3b / P0-3c: the tail is the book's beta, and the causal beta hedge is adopted. DSR at N = 101 is 0.556.
+  (`docs/results/p0-3-seed4-drawdown-001.md`, `docs/results/p0-3c-beta-hedge-001.md`)
+- Every arm from now on is judged hedged, on SR / Calmar / DSR as well as the mean.
+
 P0 needs no GPU and changes how every later result is judged. P1 is GPU work that fixes the reference. P2 is the model
 arms, each judged at Round SE's seed count against the ensemble reference. P3 is useful work that waits.
 
@@ -66,6 +73,7 @@ arms, each judged at Round SE's seed count against the ensemble reference. P3 is
 | P0-1 | Trial registry + Deflated Sharpe of the adopted E5 maker book | no | Does E5 survive the dozens of trials it was picked from? If not, everything below is judged against a mirage. |
 | P0-2 | The final test: the bars after the seal (2026-10-01 onward), fetched and frozen, read once per adopted model | no | The only data nothing was tuned on. |
 | P0-3 | Seed 4's drawdown: the periods where it lost and the others did not | no | Free; names what averaging removes (Round SE). |
+| **P1-0 (new, 2026-12-11)** | **Beta-residual payoff: centre each coin's move by b_coin x market (trailing 30 days, causal) in training, judged against the hedged E5** | yes, after a data column | P0-3c: E5 is short beta (b -0.21, t -13); the hedge alone lifted SR 0.073 -> 0.089. The model should learn the residual, not the beta. |
 | P1-1 | Round SE: Y365d (seeds 6 / 7), then the 8-seed groups | yes, about 1.5 h | Fixes the seed count N for every arm below. |
 | P1-2 | FULL: the same recipe with `max_rows` lifted (all rows), N seeds | yes | Config only. If the thin sample is a cause of the seed spread, it beats every model change below. |
 | P2-1 | XV: experts by the coin's own volatility (fixed terciles) | yes | Config only; fixes XE's named cause. |
