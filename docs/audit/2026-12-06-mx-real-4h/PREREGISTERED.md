@@ -1131,3 +1131,11 @@ the many arms and books we tried, is E5 maker's Sharpe still above what the best
 - **Survives selection** if DSR >= 0.95 at N = 100 for the reference group (the four-seed q0123, and Y365x2). If it
   fails, the next arms are judged against a higher bar: their own DSR at N = 100 + the arms tried since.
 - Printed, counted for nothing: the same for each SE seed alone and for K10 taker.
+
+## Round P0-3 (written 2026-12-11 01:45 UTC, before it ran): where seed 4 lost 56 % (a description, no rule)
+The priority plan, P0-3. Seed 4's E5 maker drawdown (56.1 %) is about twice the other seeds' (28-34 %) at the same mean.
+- Read: the drawdown window of s4 (peak day, trough day), each seed's and q0123's P&L over that window, per fold and
+  month; the days in it where s4 loses most and what the other seeds did those days; the day correlation of s4 with
+  the others inside and outside the window. Per capital, as combo.py.
+- No rule: it tells whether the drawdown is one seed's bad bets (the others are flat there: an ensemble fixes it) or a
+  market period every seed loses in, with s4 more exposed (an ensemble does not fix it).
