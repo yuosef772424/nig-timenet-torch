@@ -1116,3 +1116,18 @@ book's verdict stop depending on which seeds were drawn (rounds 9, 17h and 19b e
     quads disagree are read (rule C7). No further seeds are trained without a new entry here.
 - The eight-seed ensemble is also compared with the two-seed Y365x2 (E5 +0.134 %, Calmar 1.66). Printed, counted
   for nothing: the same lines for K10 taker and M.
+
+## Round P0-1 (written 2026-12-11 01:20 UTC, before any of it was computed): does E5 maker survive the number of trials?
+The priority plan (`docs/plans/2026-12-11-priorities.md`, P0-1; Manus's selection-bias point). The question: after
+the many arms and books we tried, is E5 maker's Sharpe still above what the best of that many null trials would show?
+- The measure: the Deflated Sharpe Ratio (Bailey and Lopez de Prado 2014) of the pooled per-capital day series of
+  E5 maker (`E5_rel_mark_net_0.0004`, all seven folds), on the day files in `logs_night` (`readers/dsr.py`).
+  - SR is per day, not annualised; skew and (non-excess) kurtosis of the same series; T = its day count.
+  - The variance of SR across trials, V, is taken from every day file in `logs_night` and every book in it (E / K,
+    5 / 10 / 20, rel / abs, mark / trade, gross / maker / taker): the broad set, so V is not understated.
+  - SR0 = sqrt(V) x ((1 - g) PhiInv(1 - 1/N) + g PhiInv(1 - 1/(N e))), g = 0.5772.
+- **N, the trial count, fixed now:** N = 100 (about 45 trained arms and rounds before SE, each reading a few books that
+  are strongly correlated). Printed, counted for nothing: N = 10, 30, 300, 1000.
+- **Survives selection** if DSR >= 0.95 at N = 100 for the reference group (the four-seed q0123, and Y365x2). If it
+  fails, the next arms are judged against a higher bar: their own DSR at N = 100 + the arms tried since.
+- Printed, counted for nothing: the same for each SE seed alone and for K10 taker.
