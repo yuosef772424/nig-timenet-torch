@@ -1410,3 +1410,22 @@ reference's + 0.010 AND its fold 4 ensemble E5 day > 0 (the regime fold WSTD7 lo
 reference's. A promising arm runs 7 folds x 2 seeds under Round ENC's rule before any adoption; if both are
 promising, ADDSTD (the smaller change) goes first unless ADDSTDRMS beats it by >= 0.010 SR / day. Printed, counted for
 nothing: the seed sd per fold, the Calmar of the books on the 3 folds.
+
+## Verdicts, from 2026-12-11 21:00 UTC (owner + lead; applies to every round read after it)
+The owner (after Round ADD's first arm): a good result that misses a condition is not a failure but "failed the test,
+promising", to be reviewed and improved; and no verdict rests on a difference smaller than the seeds' own spread.
+Four verdicts replace pass / fail:
+- **PASS:** every pre-registered condition holds.
+- **PROMISING:** the main metric (pooled SR / day) clears its bar, and a failed condition is either undecided (below)
+  or missed narrowly. The arm is read (C7), and the next round is a NEW pre-registration that targets the failed
+  condition. It is never adopted without that round.
+- **INCONCLUSIVE:** the outcome would change within the seeds' spread. A condition on a fold's ensemble E5 day is
+  undecided when that value lies within +-(the arm's seed gap on that fold) of its bar. More seeds come before any
+  verdict.
+- **FAIL:** the main metric misses its bar, or a failed condition is decided (outside the seed spread, the seeds
+  agreeing).
+Applied to rounds read before this rule (named post hoc, measurements unchanged):
+- WSTD7 stays FAIL: SR / day 0.020 against a bar of 0.078. Its seed gap equals the reference's (0.0073 against 0.0075),
+  and both seeds lose folds 4 and 5.
+- ADDSTD is PROMISING: SR / day 0.103 against a bar of 0.052. Fold 4's ensemble -0.0021 lies within that fold's seed gap
+  (0.0202), so the fold-4 condition is undecided.
