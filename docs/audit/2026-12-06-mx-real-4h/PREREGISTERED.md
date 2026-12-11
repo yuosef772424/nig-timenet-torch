@@ -1166,3 +1166,31 @@ summed over the day, from the run's TEST panels):
   SR / day, a block CI > 0, >= 5 / 7 folds, and a higher Calmar. Then every later arm is judged hedged, and the trial
   count is N = 101.
 - Printed, counted for nothing: the same on each SE seed; the hedged day P&L on the market's top-5 % days.
+
+## Round WTA (written 2026-12-11 01:25 UTC by the commit clock, before either arm trained; the smoke of wtan4 runs, counted for nothing): winner-takes-all decision experts
+The owner's design (2026-12-10; `docs/plans/2026-12-10-noise-experts.md`, built as `model/modular/wta.py`, commit
+4b66cb7). Differences from the plan, decided by the lead:
+- The experts are the decision towers themselves, each with its own head. The plan had one shared tower over expert
+  states; branched training lets only one objective own a group, so only the decision payoff trains them.
+- The assignment adds the gate's log-probability (weight 0.5) to the standardised payoff (hard EM). Without it, the
+  toy test shows the experts split the rows by their outcome, which no gate can route.
+- The noise share is a fixed 10 % of each batch (the rows whose best standardised payoff is lowest), not a running
+  quantile.
+
+Arms (the Y365 recipe at window 32, `docs/jobs/modular-rolling-y365d-001.json`, plus one preset):
+- **WTA:** + `wta4` (4 experts, band 10-40 %).
+- **WTAN:** + `wtan4` (the same and a noise expert, 10 % of the rows, never in the book).
+- Seeds: the standard N of Round SE (seeds 0 .. N-1). The reference is the plain Y365 ensemble on the same seeds.
+
+Read (rule C7, before the book), from the TEST tables:
+1. the gate's accuracy against the assignment rebuilt on TEST, against the largest share (chance);
+2. the shares per expert and fold, and the noise share;
+3. what each expert took: the coin, the row's volatility tercile, the sign of the move.
+
+**The rule (E5 maker, combo per capital, hedged as P0-3c, N-seed ensemble), each arm against the plain ensemble:**
+- block CI > 0 and >= 5 / 7 folds;
+- SR / day >= the reference's + 0.010 (a step the DSR can see), and a Calmar >= the reference's.
+- The DSR at the then trial count (N = 103 with both arms) is printed. Adoption also needs it to exceed the
+  reference's DSR.
+- If both arms pass, the one with the higher SR is adopted. If the gate is at chance (reading 1), the arm fails
+  whatever its book does: its experts' differences cannot be used at inference.
