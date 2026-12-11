@@ -1229,3 +1229,22 @@ relative basket leg included. The P0-3c hedge leg pays the basket's mean rate. O
   hedged is named as such.
 - **Funding is not added to the judgement** (owner: marginal, no effect; seed 7 reading: +0.0008 % a day against a
   net of 0.125 %). P0-4 still prints it. Its execution stress stays a gate for "robust to execution".
+
+## Round FULL / WD (written 2026-12-11 by the commit clock, before either arm trained): two config arms beside Round WTA
+The owner (2026-12-11): a second TPU VM; train more hypotheses before the first round ends. Two arms that need no
+code and do not depend on Round WTA's answer (`docs/plans/2026-12-11-priorities.md` P1-2 and P2-5):
+- **FULL** (`modular-rolling-y365full-001`): Y365 at window 32 with `max_rows` lifted (every TRAIN row). The cap keeps
+  100k evenly strided rows, so the later folds see a thin sample; if the thin sample is a cause of the seed spread,
+  FULL narrows it.
+- **WD** (`modular-rolling-y365wd-001`): Y365 at window 32 with weight decay 1e-2 (the default 1e-4 barely shrinks
+  the weights at lr 1e-4). The noise argument.
+- Seeds 0-7, trained on the VM's CPU (one thread a worker; the reference e8 trained on T4 GPUs: a numerical, not a
+  design, difference). Reference: **e8** (Round SE), raw and hedged.
+
+**The rule (E5 maker, combo per capital), each arm against e8, raw and hedged both printed:**
+- block CI > 0 and >= 5 / 7 folds;
+- SR / day >= e8's + 0.010 and a Calmar >= e8's, hedged (the P0-3c hedge);
+- the DSR is printed, not a gate (the 2026-12-11 amendment).
+- Printed, counted for nothing: the seed spread of FULL against e8's (the per-seed E5 day means and maxDD), which is
+  the question FULL asks; seconds a fold.
+- A winner is not stacked with another winner until each is read alone (rule C7).
