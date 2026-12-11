@@ -16,28 +16,33 @@ from read_r5 import load
 from runs import runs_and_folds
 
 
-def read(out):
-    runs, folds = runs_and_folds(out)
-    assert folds and folds[0] == "fold_000", f"{out}: no finished fold_000"
+def read_fold(runs, fold):
+    """Per seed (rank IC, E5 day mean, E5 SR) and the ensemble's (mean margin) E5 day P&L of one fold."""
     key = ["time", "coin"]
-    tabs = [load(f"{o}/fold_000_seed_{s}") for o, s in runs]
+    tabs = [load(f"{o}/{fold}_seed_{s}") for o, s in runs]
     rows = []
     for (_, s), j in zip(runs, tabs, strict=True):
         ts = j["time"].to_numpy()
         rel = centred(fwd(j, 5), ts)
         m, sc = margin(j), np.exp(j["y_close_difficulty"].to_numpy())
         d = day_pnl(j, sides(m, ts, "split"), sc, rel)
-        rows.append({"seed": s, "rank_ic": rank_ic(j, m, rel), "e5_day": d.mean(), "e5_sr": d.mean() / d.std()})
-    per = pd.DataFrame(rows)
+        rows.append({"fold": fold, "seed": s, "rank_ic": rank_ic(j, m, rel), "e5_day": d.mean(),
+                     "e5_sr": d.mean() / d.std()})
     j = tabs[0]
     idx = pd.MultiIndex.from_frame(j[key])
     m = np.mean([t[key].assign(m=margin(t)).set_index(key)["m"].reindex(idx).to_numpy() for t in tabs], axis=0)
     sc = np.exp(np.mean([t.set_index(key)["y_close_difficulty"].reindex(idx).to_numpy() for t in tabs], axis=0))
     ts = j["time"].to_numpy()
     rel = centred(fwd(j, 5), ts)
-    d = day_pnl(j, sides(m, ts, "split"), sc, rel).to_numpy()
-    ens = {"n": len(tabs), "day": d.mean(), "sr": d.mean() / d.std(), "ci": boot_ci(d), "ic": rank_ic(j, m, rel)}
-    return per, ens
+    return pd.DataFrame(rows), day_pnl(j, sides(m, ts, "split"), sc, rel), rank_ic(j, m, rel)
+
+
+def read(out):
+    runs, folds = runs_and_folds(out)
+    assert folds and folds[0] == "fold_000", f"{out}: no finished fold_000"
+    per, days, ic = read_fold(runs, "fold_000")
+    d = days.to_numpy()
+    return per, {"n": len(runs), "day": d.mean(), "sr": d.mean() / d.std(), "ci": boot_ci(d), "ic": ic}
 
 
 def main(ref, arm):

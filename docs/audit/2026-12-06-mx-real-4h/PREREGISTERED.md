@@ -1275,3 +1275,17 @@ it; if not, the next lever is the data (FULL) or the noise (WD), not the trunk.
 - more stable but worse -> GRU is read (C7) before anything else; neither -> the trunk is not the cause of the spread
   on this fold, and the answer goes to the owner with the numbers.
 - One fold is a screen, not a verdict on the trunk: a stable fold 0 with a weak edge is not "GRU is better".
+
+**Amendment (2026-12-11 15:50 UTC, owner, before any GRU fold was read):** "the transformer was trained on 2 seeds x 7
+folds; a GRU on 2 seeds x 7 folds is the fair comparison". The lead agrees in part: the fold-0 screen already compares
+like with like on seeds (8 GRU seeds against e8's 8 transformer seeds on the same fold), but one fold cannot say
+whether the transformer is unstable ACROSS folds, which is the other reading of "unstable". So GRU0 runs on, and a
+second arm is added:
+- **GRU7** (`modular-rolling-y365gru-001`): Y365 (`modular-rolling-y365-001`) with `trunk.kind` gru, seeds 0 / 1, the
+  7 folds, solo, one process on the T4. Reference: Y365 itself (transformer, the same seeds 0 / 1 and folds).
+- **Reader:** `readers/gru7.py` (per fold: the 2-seed ensemble's E5 day mean and the seed gap |s0 - s1| of rank IC and
+  E5 day mean; pooled: SR / day, 90 % CI, folds > 0, fold sd) and `read_night.sh gru7` (the usual books).
+- **The rule:** seed-stable = the mean seed gaps <= 0.7 x Y365's (both); fold-stable = the fold sd of the ensemble E5
+  day mean <= 0.7 x Y365's and folds > 0 >= Y365's; not worse = pooled SR / day >= Y365's - 0.010. GRU is called
+  "more stable and not worse" only when all three hold; then it is trained at 8 seeds and judged by Round FULL / WD's
+  rule against e8 (two seeds are a screen, not an adoption).
