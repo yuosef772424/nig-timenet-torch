@@ -1541,7 +1541,7 @@ has read: **2026-06-18 .. 2026-09-26** (every study's last test window ended 202
   `readers/live_read.py` (the verdict above) and `readers/live_parity.py` (the bot's live chain against the saved
   test tables; printed, a check, not a verdict: the bot is not used if the live margins do not match the saved ones).
 
-## Round BB (2026-12-12, written 11:25 UTC, before any of it is computed)
+## Round BB (2026-12-12, written 11:19 UTC, before any of it is computed)
 
 Live-001 (WD draw): E5's single top / bottom coin lost on fold 7 while the margin's rank IC stayed positive (+0.019).
 Hypothesis: a broader book of the same margin is steadier. Book only, no training.
