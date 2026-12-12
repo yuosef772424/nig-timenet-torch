@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-99 notes (rule C7: the failure reading is inside each).
+100 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -38,6 +38,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/batch-by-wf-002.md`: H1 / H2 of the batch_by study on 60 coins (owner 2026-11-18): H1 refuted, H2 supported — a look, not a result
 - `docs/results/bb-001.md`: Round BB: a broader book of the same margin does NOT beat E5. B3 and B5 fail on both 8-seed draws: they halve the drawdown but lose more than half the SR, and they die at taker cost
 - `docs/results/br1-001.md`: br1-001: BTC-relative inputs AND a BTC-relative close label, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
+- `docs/results/breakdesc-001.md`: BREAKDESC: the market of August-December 2026 looks ordinary on six simple states; none separates the break, and E5 lost in almost every tercile of each
 - `docs/results/btc-hedge-long-001.md`: btc-hedge-long-001: the long book minus BTC (owner 2026-11-19, the free test; exploratory, rule C5)
 - `docs/results/btc-hedged-book-001.md`: btc-hedged-book-001: long the top coins against BTC, versus the market-neutral book (owner 2026-11-19)
 - `docs/results/btc-relative-001.md`: btc-relative-001: BTC-relative inputs, GRU, 2 seeds (owner 2026-11-19; exploratory, rule C5)
@@ -152,7 +153,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 122 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 124 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -160,7 +161,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Handoffs
 
-15 handoffs (each carries a `Status:` line: open or closed with a pointer).
+16 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
 - `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
@@ -177,6 +178,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-11-23-reports-charts-pipeline.md`: Status: open (plan written 2026-11-23 before the work starts; the owner is asleep, the lead runs it alone)
 - `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
 - `docs/handoff/2026-12-06-n11-modular.md`: Status: open
+- `docs/handoff/2026-12-12-slot1k.md`: Status: MISSING
 
 ## Decisions
 
@@ -241,17 +243,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-151 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+152 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 137
+- entry `rolling`: 138
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-142 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+143 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -322,6 +324,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/beta_hedge.py`: Round P0-3c (PREREGISTERED.md, "Round P0-3c"): E5 maker's market beta and a causal beta hedge.
 - `docs/audit/2026-12-06-mx-real-4h/readers/books_r11.py`: Round 11 (PREREGISTERED.md, "Round 11"): book choices on W2's four seeds, no training.
 - `docs/audit/2026-12-06-mx-real-4h/readers/books_side.py`: Round 15 (PREREGISTERED.md, "Round 15"): does each side of W2's decision margin earn on its own? No training.
+- `docs/audit/2026-12-06-mx-real-4h/readers/breakdesc.py`: Round BREAKDESC (PREREGISTERED.md): what changed in the market in August 2026 (a description).
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1_crowding.py`: Round C1 (PREREGISTERED.md, "Round C1"): does the adopted book (E5 split, the four Y365 seeds averaged) earn
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1b_concentration.py`: Round C1b (PREREGISTERED.md, "Round C1b", owner 2026-12-08): how concentrated is E5's profit, by coin and by day?
 - `docs/audit/2026-12-06-mx-real-4h/readers/c1c_per_coin.py`: Round C1c (owner 2026-12-08, a description, no rule): each coin's profit when EVERY signal of the model is
