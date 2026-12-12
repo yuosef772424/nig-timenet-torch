@@ -49,6 +49,24 @@ def book_days(pred, d, h, k):
     return (coh / h).groupby(coh.index.floor("D")).sum()
 
 
+def profile(pred, d, h, k):
+    """The book's trades: each leg's P&L, the share of longs in the top momentum decile (m6 inside the timestamp),
+    and the top-5 coins' share of the summed P&L (as Round ALPHAATTR, unsized)."""
+    df = pd.DataFrame({"t": d["time"].to_numpy(), "coin": d["coin"].to_numpy(), "p": pred,
+                       "y": d[f"fwd{h}"].to_numpy(), "m6": d["m6_cs"].to_numpy()}).dropna()
+    df["yc"] = df["y"] - df.groupby("t")["y"].transform("mean")
+    df["r"] = df.groupby("t")["p"].rank(method="first")
+    n = df.groupby("t")["p"].transform("count")
+    df["side"] = np.where(df["r"] > n - k, 1, np.where(df["r"] <= k, -1, 0))
+    tr = df[df["side"] != 0].assign(pnl=lambda x: x["side"] * x["yc"] - COST)
+    lg, sh = tr[tr["side"] > 0], tr[tr["side"] < 0]
+    by = tr.groupby("coin")["pnl"].sum().sort_values(ascending=False)
+    return (f"long {lg['pnl'].mean() * 100:+.3f} % (top-decile momentum {np.mean(lg['m6'] > 0.9):.2f}) short "
+            f"{sh['pnl'].mean() * 100:+.3f} % (bottom-decile {np.mean(sh['m6'] <= 0.1):.2f}) | long share of sum "
+            f"{lg['pnl'].sum() / tr['pnl'].sum():+.2f} | top-5 coins {by.head(5).sum() / by.sum():+.2f} "
+            f"({', '.join(c.replace('USDT', '') for c in by.head(5).index)})")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="ridge", choices=sorted(MODELS))
@@ -61,6 +79,7 @@ def main():
     ap.add_argument("--param", nargs="*", default=[])
     ap.add_argument("--note", default="")
     ap.add_argument("--holdout", action="store_true")
+    ap.add_argument("--profile", action="store_true", help="print the trades' profile over folds 0-6")
     a = ap.parse_args()
     kw = {}
     for p in a.param:
@@ -77,7 +96,7 @@ def main():
     d = build()
     cols = feature_columns(d, a.feats)
     d = d.assign(y=target(d, a.target, a.h))
-    days, ics = [], []
+    days, ics, preds = [], [], []
     for i, (lo, hi) in enumerate(windows(a.holdout)):
         tr = d[(d["time"] + a.h * pd.Timedelta(hours=4) < lo - EMBARGO) & d["y"].notna()]
         te = d[(d["time"] >= lo) & (d["time"] < hi) & d[f"fwd{a.h}"].notna()]
@@ -96,6 +115,7 @@ def main():
         print(f"  {tag:<16s} train {len(tr):6d} test {len(te):5d} | rank IC {ic:+.4f} | "
               f"book day {bd.mean() * 100:+.3f} % SR/day {bd.mean() / bd.std():+.3f}", flush=True)
         if i < 7:
+            preds.append((p, te))
             days.append(bd)
             ics.append(ic)
     s = pd.concat(days)
@@ -103,6 +123,9 @@ def main():
     pos = sum(x.mean() > 0 for x in days)
     print(f"== folds 0-6: rank IC {np.mean(ics):+.4f} | book day {s.mean() * 100:+.3f} % SR/day {sr:+.4f} "
           f"folds>0 {pos}/7 | {len(s)} days | {_time.time() - t0:.0f} s")
+    if a.profile:
+        pp, dd = np.concatenate([x for x, _ in preds]), pd.concat([y for _, y in preds])
+        print("   profile: " + profile(pp, dd, a.h, a.k))
     row = {"when": pd.Timestamp.now("UTC").strftime("%Y-%m-%d %H:%M"), "model": a.model, "target": a.target,
            "h": a.h, "feats": a.feats, "loss": kw.get("loss", a.loss if a.model == "mlp" else ""), "k": a.k,
            "halflife": a.halflife, "params": " ".join(a.param), "ic": round(np.mean(ics), 5),
