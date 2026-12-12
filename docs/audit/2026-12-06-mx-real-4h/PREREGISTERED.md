@@ -1724,3 +1724,37 @@ Fold 7 and the sealed period both failed; PBO says whether that was predictable 
 - **What it decides:** NOISE on ARM means the arm-to-arm differences we read for 80 rounds were mostly noise: the next
   step changes the field (horizon, universe or target), not the arm. INFORMATIVE on ARM keeps model work on this
   field, with selection discounted by the DSR bar.
+
+## Rounds FACTATTR and EDGEDECAY (2026-12-12, written before either is computed): what the shared edge is, and how it left
+Round PBO: no arm loses out-of-sample inside folds 0-6, yet every arm lost on fold 7 and the sealed rows. Two book-only
+readings name the shared edge. One reader, `readers/factattr.py`, one series of rows:
+- **Rows:** folds 0-6 of the WD draw (`-y365wd-001/stack/out`, seed-mean margin and difficulty, as `trio.py`), fold 7
+  of `-y365live7wd-001/out`, and the sealed rows (`sealed_rows.parquet` of Round SEAL, the prod model). Where two
+  sources share a day, the later source wins (fold 7 over folds 0-6, sealed over fold 7); the overlaps are printed.
+- **Books** (per capital, `day_capital`, the 5-bar hold, the timestamp-centred move `rk`, as `trio.py` / `seal.py`):
+  - **E5:** split on the margin, size exp(difficulty), maker 0.0004. The dependent series.
+  - **MOM:** split on the timestamp-centred `ret_1d`, size 1, cost 0 (the factor's own return).
+  - **ACT:** split on the timestamp-centred |ret_1d| (long the coin that moved most in 24 h, short the least), size
+    1, cost 0.
+  - REV = -MOM is not a separate regressor.
+
+**FACTATTR.** OLS of E5's day P&L on MOM and ACT day P&L (with a constant), on folds 0-6 pooled, each fold, fold 7 and
+the sealed rows. Printed: the betas, Newey-West t (5 lags), R2, the alpha's day mean and its share of E5's day mean,
+and the decomposition E5 mean = alpha + sum(beta x factor mean) per period.
+- **Verdict on folds 0-6 pooled:** OWN EDGE if the alpha is >= 50 % of E5's day mean AND its Newey-West t >= 2;
+  FACTOR if the alpha is < 50 % of E5's day mean, or its t < 1; MIXED otherwise.
+- **On the fresh periods (printed, the reading that matters):** with the folds 0-6 betas held fixed, the share of E5's
+  fresh-period loss that beta x the factors' fresh return explains.
+- What it decides: FACTOR means the model mostly rode a known, model-free factor; the next work measures that factor's
+  regimes, not new arms. OWN EDGE means the model holds something beyond the factors, and its fresh loss is its own.
+
+**EDGEDECAY.** The E5 maker day series over all rows, in time order.
+- The trend: OLS of the E5 day P&L on time (years) over folds 0-6, with Newey-West t (5 lags).
+- The fresh mean: the mean over fold 7 + sealed days, against the distribution of every rolling window of the same
+  length inside folds 0-6 (the share of windows at or below it).
+- **Verdict:** FADE if the folds 0-6 trend has t <= -2; BREAK if t > -2 AND the fresh mean is at or below the 5th
+  percentile of the windows; NEITHER otherwise (a bad stretch the history has seen before, like fold 4).
+- Printed: the rolling 90-day SR / day of E5, MOM and REV, sampled monthly, and the same verdict for MOM.
+- What it decides: FADE points to a decaying anomaly (more data on the same field will not bring it back); BREAK to a
+  regime switch (REGIME's forward test, or a field whose edge does not depend on that regime); NEITHER keeps the
+  family alive, waiting for fresh days (paper journal).
