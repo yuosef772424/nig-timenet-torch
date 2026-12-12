@@ -1,4 +1,4 @@
-# BREAKDESC: the market of August-December 2026 looks ordinary on six simple states; none separates the break, and E5 lost in almost every tercile of each
+# BREAKDESC: the market of August-December 2026 looks ordinary on six simple states; none separates the break, and E5 lost in 13 of 17 tercile cells
 
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round BREAKDESC" (commit e3cb048, before it was
 computed). A description; its rule decides only whether a gate is pre-registered next.
@@ -30,8 +30,9 @@ lower; BTC and the market drift slightly down. No state is outside the history's
 Printed only, E5 maker day mean by tercile (cut on folds 0-6):
 - In folds 0-6 E5 earns in every tercile of every variable. It earns least at high correlation (+0.136 % against
   +0.29 %) and at low funding (+0.059 % against +0.40 % at high funding).
-- In BREAK it loses in 15 of the 17 non-empty cells. The two exceptions are small: low DISP (+0.10 %, 31 days) and
-  high BTCVOL (+0.31 %, 10 days), plus mid MKT (+0.30 %, 27 days). No tercile holds the loss.
+- In BREAK it loses in 13 of the 17 non-empty cells. The four exceptions are small or short: low DISP (+0.10 %,
+  31 days), low BTCVOL (+0.08 %, 50 days), high BTCVOL (+0.31 %, 10 days) and mid MKT (+0.30 %, 27 days). No tercile
+  holds the loss.
 
 ## The samples it failed on
 BREAK's days fall mostly in the low-correlation tercile (91 of 128) and the middle funding tercile (120 of 128). In

@@ -38,7 +38,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/batch-by-wf-002.md`: H1 / H2 of the batch_by study on 60 coins (owner 2026-11-18): H1 refuted, H2 supported — a look, not a result
 - `docs/results/bb-001.md`: Round BB: a broader book of the same margin does NOT beat E5. B3 and B5 fail on both 8-seed draws: they halve the drawdown but lose more than half the SR, and they die at taker cost
 - `docs/results/br1-001.md`: br1-001: BTC-relative inputs AND a BTC-relative close label, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
-- `docs/results/breakdesc-001.md`: BREAKDESC: the market of August-December 2026 looks ordinary on six simple states; none separates the break, and E5 lost in almost every tercile of each
+- `docs/results/breakdesc-001.md`: BREAKDESC: the market of August-December 2026 looks ordinary on six simple states; none separates the break, and E5 lost in 13 of 17 tercile cells
 - `docs/results/btc-hedge-long-001.md`: btc-hedge-long-001: the long book minus BTC (owner 2026-11-19, the free test; exploratory, rule C5)
 - `docs/results/btc-hedged-book-001.md`: btc-hedged-book-001: long the top coins against BTC, versus the market-neutral book (owner 2026-11-19)
 - `docs/results/btc-relative-001.md`: btc-relative-001: BTC-relative inputs, GRU, 2 seeds (owner 2026-11-19; exploratory, rule C5)
