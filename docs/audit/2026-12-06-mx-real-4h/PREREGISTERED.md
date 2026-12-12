@@ -1535,3 +1535,8 @@ has read: **2026-06-18 .. 2026-09-26** (every study's last test window ended 202
   - INCONCLUSIVE / FAIL: the bot is built and shipped in paper mode only, and the lead recommends no money.
 - **The bot's book is the E5 book** with 1 long + 1 short a bar on 23 coins (2.5 % of 23 rounds to the top coin),
   netted per coin across the 5 open cohorts, maker (post-only) orders.
+- **Amendment (11:05, logistics only, nothing read):** three processes did not fit the L4 (data on the device; FULL
+  OOM at its first step) and the 3-day production stub had 0 test windows. FULL runs after live7wd; the production
+  fold is 2445D + a 10-day stub (train to 2026-09-14), job `modular-rolling-y365prod-001`. Readers fixed now:
+  `readers/live_read.py` (the verdict above) and `readers/live_parity.py` (the bot's live chain against the saved
+  test tables; printed, a check, not a verdict: the bot is not used if the live margins do not match the saved ones).
