@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-90 notes (rule C7: the failure reading is inside each).
+91 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
@@ -34,6 +34,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/baseline-001.md`: T5r — reading the baseline (`baseline-002-s0`, seed 0)
 - `docs/results/batch-by-wf-001.md`: batch_by walk-forward on a 20-coin real sample (owner 2026-11-17) — a look, not a result
 - `docs/results/batch-by-wf-002.md`: H1 / H2 of the batch_by study on 60 coins (owner 2026-11-18): H1 refuted, H2 supported — a look, not a result
+- `docs/results/bb-001.md`: Round BB: a broader book of the same margin does NOT beat E5. B3 and B5 fail on both 8-seed draws: they halve the drawdown but lose more than half the SR, and they die at taker cost
 - `docs/results/br1-001.md`: br1-001: BTC-relative inputs AND a BTC-relative close label, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
 - `docs/results/btc-hedge-long-001.md`: btc-hedge-long-001: the long book minus BTC (owner 2026-11-19, the free test; exploratory, rule C5)
 - `docs/results/btc-hedged-book-001.md`: btc-hedged-book-001: long the top coins against BTC, versus the market-neutral book (owner 2026-11-19)
@@ -143,7 +144,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 112 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 113 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -242,7 +243,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-132 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+133 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -307,6 +308,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
 - `docs/audit/2026-12-06-mx-real-4h/readers/account.py`: Round 17j (PREREGISTERED.md, "Round 17j"): the account curve of each line saved by netted.py: moving-block
 - `docs/audit/2026-12-06-mx-real-4h/readers/battery_restore.py`: The battery on a rolling study that ran without it (`battery: false`, the fast path), owner 2026-12-07 (Y365).
+- `docs/audit/2026-12-06-mx-real-4h/readers/bb.py`: Round BB (PREREGISTERED.md "Round BB"): broader books of the same seed-mean margin. E5 (top / bottom 1 of 23), B3
 - `docs/audit/2026-12-06-mx-real-4h/readers/beta_hedge.py`: Round P0-3c (PREREGISTERED.md, "Round P0-3c"): E5 maker's market beta and a causal beta hedge.
 - `docs/audit/2026-12-06-mx-real-4h/readers/books_r11.py`: Round 11 (PREREGISTERED.md, "Round 11"): book choices on W2's four seeds, no training.
 - `docs/audit/2026-12-06-mx-real-4h/readers/books_side.py`: Round 15 (PREREGISTERED.md, "Round 15"): does each side of W2's decision margin earn on its own? No training.

@@ -183,6 +183,7 @@ until a review checks it (32 such rows).
 | FULL | Lift the 100 k row cap | PASS against e8, but not above its own control (WD) | `docs/results/fw-001.md` |
 | WD | Weight decay 1e-2 | PASS by the letter, but the decay was inert | `docs/results/fw-001.md` |
 | E5L | The long leg alone, basket-hedged | PROMISING | `docs/results/e5l-001.md` |
+| BB | A broader book of the same margin: top / bottom 3 (B3) or 5 (B5) of 23 instead of 1 | FAIL on both draws (SR -40 to -80 %, dies at taker; B3 led on the seen fold 7 only) | `docs/results/bb-001.md` |
 | SZ | Size E5's trades toward the payoff (unit / sigma rank / low-confidence rank) | FAIL on both eight-seed draws (mean up, drawdown up more) | `docs/results/sz-001.md` |
 | ADDSTD | Window std as an extra input (3 folds x 3 seeds) | PROMISING (fold 4 undecided) | `docs/results/add-001.md` |
 | ADDSTDRMS | Window std + rms as extra inputs (3 folds x 3 seeds) | PROMISING by the letter (all 3 seeds lose fold 4) | `docs/results/add-001.md` |
