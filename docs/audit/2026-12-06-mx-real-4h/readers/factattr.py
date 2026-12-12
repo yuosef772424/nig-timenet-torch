@@ -51,7 +51,7 @@ def roll_share(x, length, fresh):
 
 
 def trend(day_index, y):
-    t = np.asarray((day_index - day_index[0]).days / 365.25, float)
+    t = np.asarray((pd.DatetimeIndex(day_index) - pd.Timestamp(day_index.iloc[0])).days / 365.25, float)
     b, tt, _ = ols_nw(np.asarray(y, float), t[:, None])
     return float(b[1]), float(tt[1])
 
