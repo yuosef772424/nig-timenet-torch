@@ -114,6 +114,15 @@ def ensemble_rows(ens: Ensemble, dataset: dict, device: str = "cpu") -> pd.DataF
     return allp.groupby(["time", "coin"], as_index=False)[["margin", "difficulty"]].mean()
 
 
+def complete_bars(frame: pd.DataFrame, raw_tf: str, base_tf: str) -> pd.DataFrame:
+    """``frame`` (closed ``raw_tf`` candles indexed by open time) without the candles of a ``base_tf`` bar that is
+    not complete yet: at 11:35 the 1 h candles 08:00-10:00 would make a 3-hour 4 h bar the model never saw."""
+    if frame.empty:
+        return frame
+    end = frame.index.max() + pd.Timedelta(normalize_tf(raw_tf))
+    return frame[frame.index < end.floor(normalize_tf(base_tf))]
+
+
 def predict(ens: Ensemble, frames: dict[str, pd.DataFrame], last_n: int = 180, device: str = "cpu") -> dict:
     """{"rows": the ensemble rows of the last ``last_n`` base bars, "time": the newest bar, "latest": its rows
     indexed by coin, "skipped": {coin: why}}. Raises when a training coin is missing or not fresh."""
@@ -121,6 +130,7 @@ def predict(ens: Ensemble, frames: dict[str, pd.DataFrame], last_n: int = 180, d
     missing = [c for c in ens.coins if c not in frames]
     if missing:
         raise RuntimeError(f"no candles for training coins {missing}: every coin's inputs would change, no signal")
+    frames = {c: complete_bars(f, s.source.interval, s.windows.tf_order[0]) for c, f in frames.items()}
     ds = build_live(s, frames_loader(frames, s.source), ens.coins, last_n=last_n)
     if ds["skipped_assets"]:
         raise RuntimeError(f"coins without a valid newest window: {ds['skipped_assets']}")

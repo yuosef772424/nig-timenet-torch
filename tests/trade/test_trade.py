@@ -205,3 +205,12 @@ def test_client_raises_binance_errors_with_their_code():
     with pytest.raises(BinanceError) as e:
         api.market("AUSDT", "BUY", 1.0)
     assert e.value.code == -2019
+
+
+def test_complete_bars_drops_a_4h_bar_that_has_not_closed():
+    from nig_timenet_torch.trade.signals import complete_bars
+    idx = pd.date_range("2026-12-12 00:00", "2026-12-12 10:00", freq="1h", tz="UTC")      # newest closed: 10:00-11:00
+    f = pd.DataFrame({"close": range(len(idx))}, index=idx)
+    assert complete_bars(f, "1h", "4h").index.max() == pd.Timestamp("2026-12-12 07:00", tz="UTC")
+    g = pd.DataFrame({"close": range(12)}, index=pd.date_range("2026-12-12 00:00", periods=12, freq="1h", tz="UTC"))
+    assert len(complete_bars(g, "1h", "4h")) == 12                                     # 11:00-12:00 closed: all kept
