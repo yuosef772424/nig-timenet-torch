@@ -8,7 +8,8 @@ Code: `src/nig_timenet_torch/trade/`.
 - `binance.py`: the REST client.
 - `export.py`: the model folder.
 
-Evidence for the model: `docs/results/live-001.md` (Round LIVE).
+Evidence for the model: `docs/results/live-001.md` (Round LIVE: FAIL) and `docs/results/seal-001.md` (Round SEAL:
+FAIL, -0.35 % a day on 2026-10-01 .. 12-11). **The lead recommends no money: paper mode only.**
 
 ## What the bot does, once per closed 4 h bar (00, 04, 08, 12, 16, 20 UTC)
 
@@ -142,5 +143,4 @@ Settings can be given in a JSON file (`--config bot.json`) or one at a time (`--
   signal for that bar (by design).
 - **Model age.** The model is frozen at its training end (2026-09-14). The backtest folds were each used for the
   180 days after their training end. Retrain at least every 6 months (the production job with a later window).
-- **The sealed period.** 2026-10-01 onward is a holdout, sealed by the project's lock. The model has never seen it,
-  and neither has any evaluation.
+- **The sealed period** (2026-10-01 onward) was read once in Round SEAL. The model lost there.

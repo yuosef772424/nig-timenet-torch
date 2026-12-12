@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-91 notes (rule C7: the failure reading is inside each).
+93 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
@@ -105,12 +105,14 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
 - `docs/results/se-seed-ensemble-001.md`: Round SE: no ensemble size below 8 is stable (the two quads differ, Calmar 1.95 against 1.08); the standard model is the eight-seed ensemble (E5 +0.143 %, Calmar 1.61; hedged SR 0.084, Calmar 2.21)
+- `docs/results/seal-001.md`: Round SEAL: FAIL. On the sealed period (2026-10-01 .. 2026-12-11) the frozen production E5 book lost 0.35 % a day (CI90 entirely below zero, every month negative). Its long leg bought the coin that had just risen most, and those coins reversed
 - `docs/results/short-side-001.md`: short-side-001: why the "top short" rows lose in every run (exploratory, rule C5)
 - `docs/results/snapshot-panel-001.md`: Snapshot panel model ("100 x 3") against today's panel model: walk-forward on the full artifact (2026-11-18)
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
 - `docs/results/tf1-reference-chicks-001.md`: TF-1: the reference TF project's chicks report — a rising curve, no proven skill
 - `docs/results/train-val-gap-reading-001.md`: train-val-gap-reading-001: why does training improve while validation does not?
+- `docs/results/trio-001.md`: Round TRIO: sizing by the predicted range adds nothing over E5's own size; the model beats the model-free baselines on folds 0-6; funding costs about 3 % of the profit
 - `docs/results/two-frames-001.md`: two-frames-001: the panel model with a 1h window beside the 4h window, walk-forward (owner 2026-11-18)
 - `docs/results/v1rep-i2-001.md`: v1rep-i2-001: V1 on two new seeds, and M3 without its residual indicator channels (owner 2026-11-20; exploratory, C5)
 - `docs/results/wstd7-001.md`: Round WSTD7: per-window std normalisation FAILS on 7 folds (E5 SR / day 0.020 against Y365's 0.068, 3 / 7 folds, Calmar 0.27); its fold-0 lead in ENC0 did not carry. Y365's year-anchored scaling stays, as Round 14 chose
@@ -144,7 +146,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 113 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 116 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -243,7 +245,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-133 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+136 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -322,6 +324,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/conc_r6.py`: Round 6 concentration reading (a description, not pre-registered): where does the book's profit sit by coin, and
 - `docs/audit/2026-12-06-mx-real-4h/readers/crop_window.py`: H25s (round 8): the same contract artifact with only the last K bars of its window, as if it had been built with a
 - `docs/audit/2026-12-06-mx-real-4h/readers/cs_heads.py`: Round CS (PREREGISTERED.md, "Round CS"): confidence, sigma, epistemic and aleatoric of the close head as causal
+- `docs/audit/2026-12-06-mx-real-4h/readers/diag_regime.py`: Round SEAL reading (diagnostic, printed only): the cross-sectional rank IC per month of the trailing 24 h return
 - `docs/audit/2026-12-06-mx-real-4h/readers/dsr.py`: Round P0-1 (PREREGISTERED.md, "Round P0-1"): the Deflated Sharpe Ratio of E5 maker against the number of trials.
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic.py`: Round 17l (PREREGISTERED.md, "Round 17l"): hold while the model agrees (dynamic exit) on the four-seed ensemble.
 - `docs/audit/2026-12-06-mx-real-4h/readers/dynamic_coins.py`: Round 17n (PREREGISTERED.md, "Round 17n"): where DK20's profit sits (equal size against the difficulty size, per
@@ -349,6 +352,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/read_r5.py`: Round 5 reading (pre-registered, PREREGISTERED.md round 5): maker round trip 0.0004, 5-bar hold.
 - `docs/audit/2026-12-06-mx-real-4h/readers/read_r6.py`: Round 6 reading (PREREGISTERED.md round 6): the fixed book (top 5 % per timestamp by /p_long - p_short/, risk-sized,
 - `docs/audit/2026-12-06-mx-real-4h/readers/runs.py`: The (out folder, seed) runs and the folds a reader reads: every seed found in the given out folders (a folder given
+- `docs/audit/2026-12-06-mx-real-4h/readers/seal.py`: Round SEAL (PREREGISTERED.md "Round SEAL"): the one read of the sealed period (2026-10-01 onward) by the frozen
 - `docs/audit/2026-12-06-mx-real-4h/readers/seeds4.py`: Round 9 follow-up (PREREGISTERED.md, "Round 9 follow-up"): W2 judged on its four seeds (0 / 1 from round 6, 2 / 3
 - `docs/audit/2026-12-06-mx-real-4h/readers/sel_r5.py`: Does the M2 decision head gain per trade when only its most confident trades are kept? (maker, 5-bar, relative,
 - `docs/audit/2026-12-06-mx-real-4h/readers/sizing.py`: Round SZ (PREREGISTERED.md, "Round SZ"): E5's split-book trades of one ensemble, sized four ways, per capital (the
@@ -358,6 +362,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/store_confound.py`: Round W128's store confound (PREREGISTERED.md "Round W128"): the share of X values that differ by more than 1e-3
 - `docs/audit/2026-12-06-mx-real-4h/readers/streak_r6.py`: Round 6 streak reading (a description, not pre-registered): is the book's edge in new signals or in signals that
 - `docs/audit/2026-12-06-mx-real-4h/readers/tail_days.py`: Round P0-3b (PREREGISTERED.md, "Round P0-3b"): E5's shared tail days, by leg and by the market's move.
+- `docs/audit/2026-12-06-mx-real-4h/readers/trio.py`: Round TRIO (PREREGISTERED.md "Round TRIO"): A. E5 sized by the predicted range (SZR); B. model-free baselines MOM1 /
 - `docs/audit/2026-12-06-mx-real-4h/readers/unseen_coins.py`: Round 13 (PREREGISTERED.md "Round 13", owner 2026-12-07): W2's trained fold models on coins they never saw.
 - `docs/audit/2026-12-06-mx-real-4h/readers/val_r5.py`: VAL check of the M2 decision head's selective book (VAL = Jul 2022 .. Jan 2023, a falling market; TEST was rising).
 - `docs/audit/2026-12-06-mx-real-4h/readers/vmap_bench.py`: 2026-12-11 (owner: train several models at once with vmap on the TPU VM): what K models stacked with torch.func
