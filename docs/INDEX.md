@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-103 notes (rule C7: the failure reading is inside each).
+104 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -121,6 +121,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
 - `docs/results/tf1-reference-chicks-001.md`: TF-1: the reference TF project's chicks report — a rising curve, no proven skill
 - `docs/results/toklm-001.md`: TOKLM: the DeepSeek-V3 / R1 architecture as a language model on 1000 return tokens learns volatility, not direction; MTP adds nothing; the model DeepSeek's own scaling law sizes for our data (80 k parameters) learns best but its rank IC does not become a book
+- `docs/results/toknorm-001.md`: TOKNORM: per-coin logret_std tokens leave the 80 k DeepSeek model where it was; its small, steady rank IC (in every normalisation) is the low-volatility effect, which a one-line rule ranks better
 - `docs/results/train-val-gap-reading-001.md`: train-val-gap-reading-001: why does training improve while validation does not?
 - `docs/results/trio-001.md`: Round TRIO: sizing by the predicted range adds nothing over E5's own size; the model beats the model-free baselines on folds 0-6; funding costs about 3 % of the profit
 - `docs/results/two-frames-001.md`: two-frames-001: the panel model with a 1h window beside the 4h window, walk-forward (owner 2026-11-18)

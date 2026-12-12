@@ -30,7 +30,8 @@ MTP's 2-step book (counted for nothing): V3 -0.038, V3-SCALE +0.000.
   +0.06 to +0.41 (mostly +0.25 to +0.40): a big move follows a big move. The loss falls below the uniform 6.908 nats
   through this alone (v1 validation 6.80-6.88; V3 test 6.67-6.88; V3-SCALE test 6.65-6.81).
 - **No direction in the large arms.** IC5 within +-0.04 in every fold of the four large arms.
-- **A small, steady direction in the small arm.** V3-SCALE's IC5 is positive in all 7 folds (+0.062, +0.008, +0.083,
+- **A small, steady rank IC in the small arm** (later reading, toknorm-001: it is mostly the low-volatility effect,
+  the score's rank correlation with vol42 is -0.49). V3-SCALE's IC5 is positive in all 7 folds (+0.062, +0.008, +0.083,
   +0.023, +0.008, +0.029, +0.045), from return tokens alone (LightGBM on 40 features: 0.080).
 - **Memorising when data repeats.** TOKLM v1's best validation loss was at step 250 of 1250 in every fold; by step
   1250 the training loss was 3.4-5.8 and the validation loss 7.4-8.6. One pass without repeats (V3) removed it.
