@@ -41,7 +41,8 @@ def _settings(config: dict, artifact: str, device: str):
 
 def export_fold(job_json, artifact: str, study_root, fold_index: int, dest, device: str = "cpu") -> dict:
     """Write ``dest/seed_<k>/`` for every seed of fold ``fold_index`` and ``dest/ensemble.json``; returns the json."""
-    config = json.loads(Path(job_json).read_text(encoding="utf-8"))["config"]
+    raw = json.loads(Path(job_json).read_text(encoding="utf-8"))
+    config = raw.get("config", raw)               # a job file, or the bare config the runner wrote
     s, rolling = _settings(config, artifact, device)
     art = run_common.load_data(s)
     fold = next(f for f in rolling_folds(art.dataset, rolling) if f.index == fold_index)
