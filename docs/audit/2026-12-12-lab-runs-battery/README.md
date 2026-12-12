@@ -37,6 +37,7 @@ to other folds' models: this is a pooled read, not a per-fold walk-forward.
   `figures/` (equity, drawdown, calibration, lag, best / worst coins), `latest_report.md`, `latest_selection.csv`,
   `latest_table.csv` and the latest-sample charts, plus `check_report.txt`. The two battery tables
   (`battery_table_val.parquet`, `battery_table_test.parquet`, 9 MB a run) are NOT committed; rebuild them with `--tables`.
+- `run_on_colab.sh`: writes the same raw files into each `lab_runs/<run>/` folder on Drive (run it on Colab).
 - `maker/<run>/battery_report.txt`, `hold5/<run>/battery_report.txt`: the six runs with the steadiest IC.
 
 Rerun: `python -m nig_timenet_torch.workflow.lab_battery --runs <lab_runs> --raw <raw_1h/Large_Caps> --out <dir> --check
