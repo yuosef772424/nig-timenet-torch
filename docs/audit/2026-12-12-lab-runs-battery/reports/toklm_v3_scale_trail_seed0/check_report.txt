@@ -1,0 +1,15 @@
+# check report: toklm_v3_scale_trail_seed0  kind=return  rows=173880  folds=[0, 1, 2, 3, 4, 5, 6]
+# uniform cross entropy 6.9078 nats (1000 tokens); IC = mean over timestamps of the within-timestamp rank correlation of mu with the realised return
+# fold  rows      IC     [95% day-block CI]   shuffled  reversal  cov68  cov95   ECE   Brier   CE    spread~|y|
+    0    24840 +0.0451 [+0.0311, +0.0615]   +0.0078   +0.0503  0.795  0.944  0.0097 0.2501 6.8924   +0.275
+    1    24840 +0.0094 [-0.0102, +0.0270]   +0.0009   +0.0279  0.785  0.943  0.0084 0.2500 6.8875   +0.340
+    2    24840 +0.0350 [+0.0192, +0.0509]   -0.0012   +0.0386  0.806  0.954  0.0033 0.2500 6.8861   +0.296
+    3    24840 +0.0152 [+0.0012, +0.0295]   -0.0152   +0.0409  0.767  0.943  0.0125 0.2500 6.8831   +0.298
+    4    24840 -0.0141 [-0.0288, +0.0004]   +0.0095   +0.0054  0.806  0.951  0.0081 0.2500 6.8811   +0.213
+    5    24840 +0.0388 [+0.0179, +0.0636]   +0.0073   +0.0315  0.787  0.947  0.0013 0.2500 6.8756   +0.218
+    6    24840 -0.0066 [-0.0221, +0.0077]   -0.0088   +0.0451  0.776  0.947  0.0192 0.2500 6.8579   +0.290
+  all   173880 +0.0175 [+0.0107, +0.0247]   +0.0004   +0.0342  0.789  0.947  0.0059 0.2500 6.8805   +0.300
+folds with IC > 0: 5 / 7; folds whose CI is above 0: 4 / 7
+cross entropy 6.8805 against uniform 6.9078: below (a model that knows nothing scores uniform)
+trust: informative (IC CI above 0): yes | 68% band covers 78.9% (want 60%-76%): NO | ECE 0.0059 (< 0.03): yes
+reading: a shuffled mu must score ~0 (the leakage canary); the reversal column is what a rule with no model scores; compare the IC with both before calling it skill
