@@ -118,3 +118,6 @@ coin's next move against the others, the market residual of FOREST_MAP F2), the 
 - **The lead's expectation, written before:** the relative target removes the market and most of the volatility from
   what is predicted, so the low-volatility correlation falls toward 0; PANEL-ALL above PANEL-Z in IC5 (the panel's
   inputs held its IC) but below the panel's 0.086 (one coin's sentence, a 4 h label, no rank term); no candidate.
+- **Added before it ran (owner, 2026-12-12): D12W64** (`--width 64 --layers 12`, about 0.6 M active), the same
+  recipe and rule; read against D12 (width 16) and V3-SCALE. The lead's expectation: within +-0.01 IC5 of D12 (the
+  data, not the size, limits a single coin's return tokens).
