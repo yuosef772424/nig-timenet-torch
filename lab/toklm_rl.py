@@ -84,7 +84,9 @@ def gather(toks, idx, ctx):
 
 
 def last_logits(net, x):
-    return net.lm(inputs_embeds=net.embed(x[..., None])).logits[:, -1, :]
+    # logits_to_keep=1: only the last position's logits (the policy acts there); all 128 x 1000 per context ran the
+    # L4 out of memory at batch 512 with the reference model beside it (2026-12-12)
+    return net.lm(inputs_embeds=net.embed(x[..., None]), logits_to_keep=1).logits[:, -1, :]
 
 
 def rl(net, toks, idx, ys, a, dev):
@@ -236,6 +238,9 @@ def main():
             days.append(bd)
             ics5.append(ic5)
             adays.append(ab)
+        del net, ck
+        if dev == "cuda":
+            torch.cuda.empty_cache()
     s5 = pd.concat(days)
     sr, pos = s5.mean() / s5.std(), sum(x.mean() > 0 for x in days)
     traded = [x for x in adays if len(x) > 1]
