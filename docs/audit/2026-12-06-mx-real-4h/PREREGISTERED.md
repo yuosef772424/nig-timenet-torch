@@ -1758,3 +1758,36 @@ and the decomposition E5 mean = alpha + sum(beta x factor mean) per period.
 - What it decides: FADE points to a decaying anomaly (more data on the same field will not bring it back); BREAK to a
   regime switch (REGIME's forward test, or a field whose edge does not depend on that regime); NEITHER keeps the
   family alive, waiting for fresh days (paper journal).
+
+## Round AGEDECAY (2026-12-12, written before it is computed): does the model know the market only for a while after its newest training day?
+The owner's idea (2026-12-12): the market changes, but a model may know it for a limited time; so validate and test on a
+month or less, then retrain with the previous validation month and open a new test month. A fact that bears on it:
+in the rolling runs the validation is the last 15 % of the 1095-day train window (`val_share` 0.15, about 164 days),
+which the model never trains on. So on a fold's first test day the newest TRAINED day is about 5.5 months old, and on
+its last test day about 11.5 months.
+- **The reading** (book only; the WD draw, folds 0-6, rows and books as Round FACTATTR, `readers/agedecay.py`): every
+  test day gets its month of the test window, m = 1..6 (30-day steps from the fold's first test day).
+  - Per m, pooled over the 7 folds: E5 maker day mean and SR / day, the folds with a positive mean, and the mean rank
+    IC of the margin against `rk` per timestamp.
+  - The slope of the per-fold-month rank IC on m (42 points, fold fixed effects), with a fold-cluster bootstrap CI90
+    (2000 resamples of whole folds).
+- **Verdict:** AGES if the slope's CI90 is below 0 AND m = 1 has a higher mean rank IC than m = 4..6 in >= 5 of 7
+  folds; FLAT otherwise.
+- **Printed, counted for nothing:** fold 7 and the sealed rows by month after their own train end; and, from the run
+  folders, the newest TRAINED day (the validation cut `cut_v`) of fold 7 and of the prod model, so the age of the
+  model on the fresh periods is known.
+- **What it decides:** AGES makes Round FRESH (below) the next training arm. FLAT means staleness between about 5 and
+  12 months does not matter; FRESH is then still the only test of a model under 1 month old, but its priority drops
+  below the field change.
+
+## Round FRESH (2026-12-12, pre-registered now, trained only if the owner gives a GPU runtime)
+One change to the WD recipe: `rolling.val_share` 0.15 -> 0.03 (about 33 days of validation, so the model trains up
+to about one month before each test window). Same folds (7 x 180 days), 4 seeds (0-3), same artifact.
+- **Judged:** E5 maker per capital, four-seed ensemble, folds 0-6, against WD's seeds 0-3 on the same days.
+  - PASS if the day mean is above WD's with the fold-paired difference above 0 in >= 5 / 7 folds, AND the month-1
+    mean rank IC (as AGEDECAY) is above WD's in >= 5 / 7 folds.
+  - FAIL otherwise.
+- **Printed:** fold 7 retrained the same way, if the runtime allows (the fresh data the idea must survive); the best
+  epoch per fold (a 33-day validation may select worse epochs).
+- **What it decides:** PASS opens the monthly cadence (test_span 30D, step 30D): its cost (about 40 folds) is
+  pre-registered then. FAIL closes the recency question on this field.
