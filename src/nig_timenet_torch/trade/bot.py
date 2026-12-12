@@ -145,7 +145,7 @@ def run_cycle(cfg: BotConfig, signal_fn, venue, state: dict, log=print) -> dict:
         if state.setdefault("leverage", {}).get(sym) != d["leverage"]:
             venue.set_leverage(sym, d["leverage"])
             state["leverage"][sym] = d["leverage"]
-    orders, skipped = plan_orders(d["targets"], venue.positions(), prices, rules)
+    orders, skipped = plan_orders(d["targets"], venue.positions(), prices, rules, cfg.max_leg)
     fills = venue.execute(orders, rules)
     state["cohorts"] = [c.to_json() for c in d["cohorts"]]
     state["last_bar"] = str(bar_time)

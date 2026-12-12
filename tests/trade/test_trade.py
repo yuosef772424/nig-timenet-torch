@@ -68,9 +68,22 @@ def test_plan_opens_closes_and_flips():
 
 
 def test_plan_skips_openings_below_min_notional_but_always_reduces():
-    orders, skipped = plan_orders({"BTCUSDT": 10.0, "AUSDT": 1.0}, {"AUSDT": 3.0}, PRICES, RULES)
-    assert "BTCUSDT" in skipped
+    orders, skipped = plan_orders({"BTCUSDT": 10.0, "AUSDT": 1.0}, {"AUSDT": 3.0}, PRICES, RULES, max_open=30.0)
+    assert "BTCUSDT" in skipped                                         # its smallest order is 100 USDT > 30
     assert orders == [Order("AUSDT", "SELL", 2.5, True)]                # 1 USDT target: reduce 3.0 -> 0.5
+
+
+def test_plan_rounds_an_opening_up_to_the_minimum_when_the_step_is_coarse():
+    rules = {"UNIUSDT": SymbolRules("UNIUSDT", 0.001, 1.0, 1.0, 5.0, True)}   # testnet 2026-12-12: step 1 UNI
+    orders, skipped = plan_orders({"UNIUSDT": -6.0}, {}, {"UNIUSDT": 3.8083}, rules, max_open=30.0)
+    assert orders == [Order("UNIUSDT", "SELL", 2.0, False)] and skipped == {}  # 1 UNI = 3.81 < 5: 2 UNI
+    orders, skipped = plan_orders({"UNIUSDT": -6.0}, {}, {"UNIUSDT": 3.8083}, rules, max_open=7.0)
+    assert orders == [] and "above 7.0" in skipped["UNIUSDT"]
+
+
+def test_round_step_up():
+    assert round_step(1.2301, 0.01, up=True) == 1.24
+    assert round_step(1.31, 1.0, up=True) == 2.0
 
 
 def test_needed_leverage():

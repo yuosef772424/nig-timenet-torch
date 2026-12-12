@@ -14,7 +14,7 @@ import hmac
 import os
 import time
 from dataclasses import dataclass
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from urllib.parse import urlencode
 
 __all__ = ["LIVE_URL", "TESTNET_URL", "BinanceError", "SymbolRules", "round_step", "sign", "Binance"]
@@ -42,11 +42,13 @@ class SymbolRules:
     trading: bool         # status == TRADING
 
 
-def round_step(x: float, step: float) -> float:
-    """``x`` rounded DOWN to a multiple of ``step`` (decimal arithmetic, so 0.1 steps give clean numbers)."""
+def round_step(x: float, step: float, up: bool = False) -> float:
+    """``x`` rounded DOWN (``up``: UP) to a multiple of ``step``, in decimal arithmetic so 0.1 steps give clean
+    numbers."""
     if step <= 0:
         return float(x)
-    q = (Decimal(str(abs(x))) / Decimal(str(step))).to_integral_value(rounding=ROUND_DOWN) * Decimal(str(step))
+    mode = ROUND_UP if up else ROUND_DOWN
+    q = (Decimal(str(abs(x))) / Decimal(str(step))).to_integral_value(rounding=mode) * Decimal(str(step))
     return float(q) * (1 if x >= 0 else -1)
 
 

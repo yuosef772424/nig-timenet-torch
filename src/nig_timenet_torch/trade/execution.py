@@ -44,9 +44,11 @@ class Fill:
 
 
 def plan_orders(targets: dict[str, float], positions: dict[str, float], prices: dict[str, float],
-                rules: dict[str, SymbolRules]) -> tuple[list[Order], dict[str, str]]:
+                rules: dict[str, SymbolRules], max_open: float = math.inf) -> tuple[list[Order], dict[str, str]]:
     """(orders, {symbol: why skipped}) that move ``positions`` (signed base units) to ``targets`` (signed USDT at
-    ``prices``). Closing and reducing orders come first in the list (they free margin)."""
+    ``prices``). Closing and reducing orders come first in the list (they free margin). An opening that the step
+    size rounds below the exchange minimum is rounded UP to the smallest allowed quantity if that is at most
+    ``max_open`` USDT; otherwise it is skipped."""
     closes, opens, skipped = [], [], {}
     for sym in sorted(set(targets) | set(positions)):
         cur, px, r = positions.get(sym, 0.0), prices.get(sym), rules.get(sym)
@@ -73,8 +75,14 @@ def plan_orders(targets: dict[str, float], positions: dict[str, float], prices: 
             continue
         q = round_step(abs(delta), r.step)
         if q < r.min_qty or q * px < r.min_notional:
-            skipped[sym] = f"opening {q * px:.2f} USDT is below the minimum ({r.min_notional} USDT / {r.min_qty})"
-            continue
+            up = round_step(max(r.min_qty, r.min_notional / px), r.step, up=True)
+            if up * px < r.min_notional:          # the mark moved under the rounding: one more step
+                up = round_step(up + r.step, r.step)
+            if up * px > max_open:
+                skipped[sym] = (f"opening {q * px:.2f} USDT is below the minimum ({r.min_notional} USDT / "
+                                f"{r.min_qty}) and the smallest allowed {up * px:.2f} USDT is above {max_open}")
+                continue
+            q = up
         opens.append(Order(sym, side, q, False))
     return closes + opens, skipped
 
