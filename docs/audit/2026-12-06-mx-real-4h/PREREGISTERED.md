@@ -1840,3 +1840,20 @@ lr 1e-4 run was stopped; its two fold-seeds stay in `modular-rolling-y365slot1k-
 - The rule, the reference (Y365 seeds 0 / 1), the printed lines and the readers are those of Round SLOT1K. The best
   epoch per fold is printed; if most folds pick epoch 11 or 12, the budget was too short and the note says so.
 - It differs from SLOT-8 in three things (bins, lr, epochs), so the comparison with SLOT-8 stays printed only.
+
+## Round ALPHAATTR (2026-12-12, written before it is computed): which coins and which trades carried E5's alpha, and which broke
+Round BREAKDESC: the break is in the learned cross-sectional relation, not the market's state. Book only, WD folds 0-6,
+fold 7 and the sealed rows (loaders as `factattr.py`), `readers/alphaattr.py`.
+- **A trade:** an E5 leg (split on the seed-mean margin), its unsized P&L = side x the timestamp-centred 5-bar move
+  `rk` - 0.0004 (as `diag_regime.py`). Periods: GOOD (folds 0-6), FOLD7, SEALED.
+- **Per coin and leg:** trades, mean P&L, sum of P&L, per period. The top 5 coins by GOOD sum.
+- **Verdict:** CONCENTRATED if the top 5 coins hold >= 60 % of GOOD's summed P&L AND >= 60 % of the summed loss of
+  FOLD7 + SEALED; DIFFUSE otherwise.
+- **Printed, counted for nothing:**
+  - Trades by the traded coin's momentum decile inside the timestamp (`ret_1d` centred): count and mean P&L per decile
+    and leg, per period. The share of trades on the momentum side.
+  - By the size tercile (exp(difficulty), terciles fitted on GOOD): mean P&L per period.
+  - By hour of the decision close (00 .. 20 UTC): mean P&L per period.
+  - Long and short legs: mean P&L per period, and the share of GOOD's summed P&L each leg holds.
+- **What it decides:** CONCENTRATED names a group whose behaviour changed (the next reading is that group's market);
+  DIFFUSE means the relation broke across the board.
