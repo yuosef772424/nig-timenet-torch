@@ -121,3 +121,16 @@ coin's next move against the others, the market residual of FOREST_MAP F2), the 
 - **Added before it ran (owner, 2026-12-12): D12W64** (`--width 64 --layers 12`, about 0.6 M active), the same
   recipe and rule; read against D12 (width 16) and V3-SCALE. The lead's expectation: within +-0.01 IC5 of D12 (the
   data, not the size, limits a single coin's return tokens).
+
+## TOKH5 (written before it ran, 2026-12-12): PANEL-Z with the book's horizon as the target
+The owner approved the lead's order (TOKH5, then reinforcement learning from the stronger base). tokdepth-panel-001
+named the cause: the model predicts 1 bar, the book holds 5, and the bottom tail reverses inside the hold.
+`toklm_h5.py`: PANEL-Z's inputs (one z token a bar) and recipe (width 32, V3, one pass, 120 coins, seed 0, folds 0-6);
+the ONE difference is the target: at every position t the token of Z5_t = (next-5-bar return - the timestamp's mean
+of it) / its cross-sectional sd, in its own 1000 TRAIN-quantile bins (a label whose bars end after the fold's train
+end is ignored). Score: the expected Z5 at the last bar.
+- **Candidate rule** as TOKLM (SR / day >= 0.087, folds > 0 >= 5 / 7, not the momentum bet). Read against PANEL-Z
+  (IC1 +0.030, IC5 +0.039, SR -0.039, shorts -0.114 % a trade).
+- **The lead's expectation, written before:** IC5 up (+0.05 to +0.07), IC1 down, the short leg's loss smaller; the
+  SR near 0 to +0.05, below the bar. The reinforcement-learning step starts from whichever of PANEL-Z / TOKH5 has the
+  higher IC5.
