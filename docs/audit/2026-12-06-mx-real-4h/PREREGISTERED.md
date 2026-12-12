@@ -1625,3 +1625,28 @@ The one read of the sealed period, after Round TRIO and before any other look at
   - WEAK / FAIL: no money. The E5 line is closed as deployed, and the next work is the literature scan's
     overfitting audit (DSR / PBO of the research history) and the ideas register.
   - SZR (if read): replaces the bot's size only if it PASSES on the sealed rows too.
+
+## Round HLB (2026-12-12, written before any of it is computed; diagnostic, no money decision)
+
+Owner question (2026-12-12): is the range head's ranking (IC 0.58-0.70, cs-hl-002) worth more than a plain trailing
+range? Data: the panel frames of folds 0-7 (WD draw `-y365wd-001/stack/out` and e8 `-y365{,b,c,d}-001/out`, seed
+mean; fold 7 `-y365live7wd-001/out`).
+- **Definitions:**
+  - Predicted range R_hat = |pred_high| + |pred_low|.
+  - Realised range R = |fut_high| + |fut_low|.
+  - B1 = R of the same coin's row 5 bars earlier, i.e. the realised range of the previous hold (causal).
+  - B2 = the coin's mean R over the trailing 30 days of rows whose hold ended before t (causal).
+- **Measures:**
+  - The mean per-timestamp cross-sectional rank IC of R_hat, B1 and B2 with R.
+  - The partial rank IC of R_hat given the better baseline.
+  - Per coin over time, the rank IC of R_hat / B2 with R / B2: does it forecast changes in volatility?
+- **Verdict on folds 0-6, both draws:**
+  - MODEL ADDS if IC(R_hat) >= max(IC(B1), IC(B2)) + 0.03 AND the partial IC >= 0.03.
+  - BASELINE BETTER if max(IC(B1), IC(B2)) >= IC(R_hat) + 0.03.
+  - SAME otherwise.
+- **Printed:**
+  - Fold 7.
+  - Calibration: mean R / mean R_hat per decile of R_hat, and the same for pred_high vs fut_high and pred_low vs
+    fut_low.
+  - If the test table's y_high / y_low map exactly to the panel's pred_high / pred_low, also the sealed rows
+    (prod model, realised high / low from the futures candles).
