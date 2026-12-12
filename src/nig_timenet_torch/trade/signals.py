@@ -22,6 +22,7 @@ from nig_timenet_torch.data.fetch import FUTURES_KLINES, Http, recent_klines
 from nig_timenet_torch.data.settings import DataSettings
 from nig_timenet_torch.data.sources import frames_loader, normalize_tf
 from nig_timenet_torch.data_io.asset_index import asset_ids
+from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.trainer.groups import row_groups
 from nig_timenet_torch.workflow import flat_run
 from nig_timenet_torch.workflow.live_model import LiveModel, load_live_model
@@ -30,8 +31,8 @@ from nig_timenet_torch.workflow.prediction_table import predict_table, table_met
 __all__ = ["ENSEMBLE_JSON", "Ensemble", "CandleCache", "seed_rows", "ensemble_rows", "predict"]
 
 ENSEMBLE_JSON = "ensemble.json"
-LOGITS = [f"y_close_decision_logits_{i}" for i in range(3)]
-DIFFICULTY = "y_close_difficulty"
+LOGITS = [f"{head_spec('decision', 'close').output_keys['logits']}_{i}" for i in range(3)]   # long, short, flat
+DIFFICULTY = head_spec("difficulty", "close").output_keys["pred"]
 
 
 @dataclass

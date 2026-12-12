@@ -196,7 +196,9 @@ def _probe(t: Trainer, x, y, batch_size: int) -> list[str]:
     saved = {k: v.detach().clone() for k, v in bufs.items()}
     t.model.train()
     t.optimizer.zero_grad(set_to_none=True)
-    t.compute_losses(x[ix].to(dev), {k: v[ix].to(dev) for k, v in y.items()}, training=True, groups=gb)[0].backward()
+    with torch.backends.cudnn.flags(enabled=False):       # the #23 class (guard test); one probe step
+        loss = t.compute_losses(x[ix].to(dev), {k: v[ix].to(dev) for k, v in y.items()}, training=True, groups=gb)[0]
+        loss.backward()
     names = [n for n, p in t.model.named_parameters() if p.grad is not None]
     t.optimizer.zero_grad(set_to_none=True)
     changed = [k for k, v in bufs.items() if not torch.equal(v, saved[k])]

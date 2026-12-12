@@ -156,7 +156,6 @@ until a review checks it (32 such rows).
 | CKPTSYNC | On resume, stop if the checkpoint records a best epoch but `best.pt` is missing; check Drive for `best.pt.tmp` in xes8 fold_001_seed_0 / xes8b fold_005_seed_2 | cs-hl-002: the battery failed there; `best.pt` is written before `checkpoint.pt`, so a lost Drive sync is the likely cause | code | minutes | open | lead 2026-12-12 |
 | SEALREAD | Read the sealed period (2026-10-01 .. today) ONCE as the final test of the frozen live candidate (E5, the production ensemble), pre-registered | Round LIVE: fold 7 is the only unsealed unread period (100 days); the seal is the purest test before money | owner decision (O-6 / F4) + book | CPU minutes | open (owner) | lead 2026-12-12 |
 | FUNDCOST | Charge the funding payments (2-3 per 20 h hold) in the E5 backtest from the data.binance.vision funding files | Round LIVE runbook gap: funding is not in any backtest | book | CPU minutes | open | lead 2026-12-12 |
-| PROD16 | Production ensemble of 16 seeds (WD + FULL configs) if both fold-7 draws hold | Round LIVE: two 8-seed draws differ by more than the bar on folds 0-6 (fw-001) | train | about 40 min L4 | open | lead 2026-12-12 |
 | PAPERFWD | Run the bot in paper mode forward for some weeks and compare its journal with the backtest's E5 per day | a live chain can differ from the backtest in fills, timing, missing coins | ops | days | open | lead 2026-12-12 |
 | RETRAIN6M | Retrain the production fit at least every 6 months (each fold's model was tested 180 days after its train end) | Round LIVE runbook | train | 40 min L4 | open | lead 2026-12-12 |
 | P02 | P0-2: read the sealed bars (2026-10-01 onward, frozen on Drive) once per adopted model, as a collapse check | priorities P0-2; PREREGISTERED "P0-2 freeze": fetched and frozen, NOT read. `docs/plans/2026-12-11-priorities.md` | book | CPU minutes | open (waits for an adopted model) | lead 2026-12-11 |
@@ -183,6 +182,8 @@ until a review checks it (32 such rows).
 | FULL | Lift the 100 k row cap | PASS against e8, but not above its own control (WD) | `docs/results/fw-001.md` |
 | WD | Weight decay 1e-2 | PASS by the letter, but the decay was inert | `docs/results/fw-001.md` |
 | E5L | The long leg alone, basket-hedged | PROMISING | `docs/results/e5l-001.md` |
+| PROD16 | Production ensemble of 16 seeds (WD + FULL) if both fold-7 draws hold | DROPPED: its condition failed (Round LIVE FAIL on both draws) | `docs/results/live-001.md` |
+| LIVE | The frozen deploy candidate (Y365/WD, E5) on the unread unsealed fold 7 | FAIL on both draws (maker -0.20 % / -0.07 % a day) | `docs/results/live-001.md` |
 | BB | A broader book of the same margin: top / bottom 3 (B3) or 5 (B5) of 23 instead of 1 | FAIL on both draws (SR -40 to -80 %, dies at taker; B3 led on the seen fold 7 only) | `docs/results/bb-001.md` |
 | SZ | Size E5's trades toward the payoff (unit / sigma rank / low-confidence rank) | FAIL on both eight-seed draws (mean up, drawdown up more) | `docs/results/sz-001.md` |
 | ADDSTD | Window std as an extra input (3 folds x 3 seeds) | PROMISING (fold 4 undecided) | `docs/results/add-001.md` |
