@@ -2,7 +2,7 @@
 
 Pre-registration: `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`, "Round CS", "Round HL" and the amendment after
 them (21:34-21:40 UTC, before any of it was computed); four verdicts.
-Status: FINAL for Y365. The printed lines for the other models and Round BAT (the battery) follow in their own notes.
+Status: FINAL for Y365. The printed lines for the other models and Round BAT (partial): `docs/results/cs-hl-002.md`.
 
 Run:
 - `readers/cs_heads.py` and `hl_heads.py` (written by a Sonnet helper and reviewed by the lead) were run by
