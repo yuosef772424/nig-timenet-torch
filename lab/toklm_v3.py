@@ -26,6 +26,7 @@ Usage: python lab/toklm_v3.py [--no-mtp] [--width 256|scaling] [--seed 0] [--not
 import argparse
 import csv
 import glob
+import json
 import math
 import os
 import sys
@@ -44,6 +45,7 @@ from toklm import BAR, Balance, V, phase_returns, series, tokenise  # noqa: E402
 
 ALL_RAW = os.path.dirname(RAW)                     # the feature store's raw_1h: all eight category folders
 PHASES_ALL = "/content/lab_cache/phases_all.parquet"
+RUNS = "/content/drive/MyDrive/crypto/nig_timenet_runs/lab_runs"   # weights, predictions, curves of every fold
 TOK_TOTAL = 14.8e12                                 # V3's pre-training tokens: the schedule is in fractions of it
 F_CONST, F_COSINE, F_TAIL1 = 10e12 / TOK_TOTAL, 14.3e12 / TOK_TOTAL, (14.3e12 + 333e9) / TOK_TOTAL
 F_BATCH = 469e9 / TOK_TOTAL
@@ -280,6 +282,7 @@ def main():
     ap.add_argument("--note", default="")
     ap.add_argument("--holdout", action="store_true")
     ap.add_argument("--max-folds", type=int, default=99)
+    ap.add_argument("--out", default=None, help="run folder (default: RUNS/toklm_v3[_nomtp][_scale]_seed<seed>)")
     ap.add_argument("--phases", type=int, default=1, help="hour phases used for training (1 = deduplicated)")
     ap.add_argument("--raw-glob", default=f"{ALL_RAW}/*", help="category folders of 1 h candles (training data)")
     a = ap.parse_args()
@@ -290,12 +293,18 @@ def main():
     ph = pd.concat(parts, ignore_index=True).drop_duplicates(["time", "coin", "off"])
     ph = ph[ph["off"] < a.phases]
     print(f"training coins {ph['coin'].nunique()} (book: the panel's {d['coin'].nunique()})", flush=True)
+    name = f"toklm_v3{'_nomtp' if a.no_mtp else ''}{'_scale' if a.width == 'scaling' else ''}_seed{a.seed}"
+    out = a.out or os.path.join(RUNS, name)
+    os.makedirs(out, exist_ok=True)
+    print(f"run folder {out}", flush=True)
     days, ics, ics5, preds, extra = [], [], [], [], []
     for i, (lo, hi) in enumerate(windows(a.holdout)[:a.max_folds]):
         train_end = lo - EMBARGO - BAR
         edges, centres = tokenise(ph, train_end)
         ser = series(ph, edges)
+        t_fold = _time.time()
         net, info, curve, load = fit(ser, a.ctx, train_end, a, dev)
+        secs = _time.time() - t_fold
         te = d[(d["time"] >= lo) & (d["time"] < hi) & d["fwd5"].notna()]
         s = score(net, ser, centres, te, a.ctx, dev)
         p = s["mu"].to_numpy()
@@ -315,7 +324,17 @@ def main():
         print(f"  {tag:<16s} {info}\n     test CE {ce:.4f} (uniform {math.log(V):.3f}) | spread~|r1| {vcorr:+.3f}"
               f" | IC1 {ic1:+.4f} IC5 {ic5:+.4f} | book5 SR/day {bd.mean() / bd.std():+.3f}{two}"
               f" | load {load}", flush=True)
-        print(f"     curve (step, main CE, MTP CE) {curve}", flush=True)
+        print(f"     curve (step, main CE, MTP CE) {curve} | fit {secs:.0f} s", flush=True)
+        fd = os.path.join(out, f"fold_{i}")
+        os.makedirs(fd, exist_ok=True)
+        torch.save({"state_dict": net.state_dict(), "config": net.lm.config.to_dict(), "mtp": net.mtp is not None,
+                    "edges": edges, "centres": centres, "args": vars(a)}, os.path.join(fd, "model.pt"))
+        s.assign(time=te["time"], coin=te["coin"]).to_parquet(os.path.join(fd, "preds.parquet"))
+        with open(os.path.join(fd, "report.json"), "w") as fh:
+            json.dump({"info": info, "curve": curve, "load": load, "fit_seconds": round(secs, 1),
+                       "test_ce": float(ce), "ic1": ic1, "ic5": ic5, "spread_corr": float(vcorr),
+                       "book5_sr_day": float(bd.mean() / bd.std()), "train_end": str(train_end),
+                       "test": [str(lo), str(hi)]}, fh, indent=1)
         if i < 7:
             preds.append((p, te))
             days.append(bd)
@@ -329,7 +348,12 @@ def main():
         tail = f" | 2-step book SR/day {e.mean() / e.std():+.4f}"
     print(f"== folds 0-6: IC1 {np.mean(ics):+.4f} IC5 {np.mean(ics5):+.4f} | book5 day {s5.mean() * 100:+.3f} % "
           f"SR/day {sr:+.4f} folds>0 {pos}/{len(days)}{tail} | {_time.time() - t0:.0f} s")
-    print("   profile: " + profile(np.concatenate([x for x, _ in preds]), pd.concat([y for _, y in preds]), 5, 1))
+    prof = profile(np.concatenate([x for x, _ in preds]), pd.concat([y for _, y in preds]), 5, 1)
+    print("   profile: " + prof)
+    with open(os.path.join(out, "summary.json"), "w") as fh:
+        json.dump({"ic1": float(np.mean(ics)), "ic5": float(np.mean(ics5)), "book5_day_pct": float(s5.mean() * 100),
+                   "sr_day": float(sr), "folds_pos": int(pos), "profile": prof, "seconds": round(_time.time() - t0)},
+                  fh, indent=1)
     row = {"when": pd.Timestamp.now("UTC").strftime("%Y-%m-%d %H:%M"),
            "model": "toklm-v3" + ("" if not a.no_mtp else "-nomtp"), "target": "next-token", "h": 5,
            "feats": "r1 tokens 120 coins", "loss": "ce+mtp", "k": 1, "halflife": 0.0,
