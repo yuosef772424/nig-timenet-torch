@@ -1650,3 +1650,39 @@ mean; fold 7 `-y365live7wd-001/out`).
     fut_low.
   - If the test table's y_high / y_low map exactly to the panel's pred_high / pred_low, also the sealed rows
     (prod model, realised high / low from the futures candles).
+
+## Round BAND (2026-12-12, written before any of it is computed; lead's idea, owner approved "try it on history")
+
+Hypothesis: the range head's predicted extremes can be traded without a direction call by fading them with maker
+limit orders; a touch of the predicted high or low reverts toward the entry price more often than it breaks out.
+Book only, no training. Predictions: the panel frames, seed mean, of the WD draw (`-y365wd-001/stack/out`) and the
+e8 draw (`-y365{,b,c,d}-001/out`). Prices: Binance USD-M 1 h candles (the futures klines API, or a raw copy on Drive
+if one exists) over the test windows.
+- **H:** the label horizon of the high / low heads (fut_high / fut_low). The reader establishes it and prints it,
+  by comparing fut_high with the realised maximum of the next 1 and 5 bars from the 1 h candles.
+- **The trade of each row** (coin, decision close t, price P0 = the close at t):
+  - At t, post a limit SELL at hi = P0 (1 + |pred_high|) and a limit BUY at lo = P0 (1 - |pred_low|).
+  - A side fills at the first 1 h candle whose high >= hi x 1.0005 (sell), or whose low <= lo x 0.9995 (buy). The
+    0.05 % is a queue margin.
+  - If both are crossed in the same candle, the trade is skipped and counted.
+  - After a fill the other side is cancelled, and a take-profit limit at P0 is posted. It fills at the first LATER
+    1 h candle that crosses P0 by the same 0.05 % margin.
+  - Otherwise the position is closed at the close of t + H at market.
+  - Costs: entry maker 0.02 %, take-profit maker 0.02 %, time exit taker 0.05 %.
+  - Each row is an independent trade at equal notional.
+  - Per-capital day P&L = the mean net return of the trades filled that day, as E5's per capital with w = 1.
+- **Baseline BANDB:** the same rules with hi / lo from the coin's previous hold, i.e. the fut_high / fut_low of the
+  row H earlier (causal). This tests whether the model's range adds anything over the trailing range.
+- **Judged arm:** BAND at the full predicted extremes, folds 0-6, both draws.
+  - PASS if on both draws the net mean per filled trade > 0, the day mean > 0 with SR / day >= 0.05, AND BAND's
+    SR / day >= BANDB's.
+  - PROMISING if the net mean per trade > 0 on both draws but the SR or the baseline condition is missed.
+  - FAIL if the net mean per trade <= 0 on either draw.
+- **Printed:**
+  - Fold 7.
+  - BAND at half the extremes (k = 0.5).
+  - The fill rate, the take-profit rate, the both-crossed rate, the hit rate and win / loss.
+  - Long and short fills separately.
+  - Per year.
+- **What it decides:** PASS makes BAND a candidate for a forward paper test (pre-registered then); nothing is
+  deployed on history alone. No sealed read: there are no panel frames for the sealed rows.
