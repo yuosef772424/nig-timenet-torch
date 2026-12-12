@@ -1,6 +1,5 @@
-"""PURPOSE: Export one fold of a rolling study (every seed) as the bot's model folder: per seed a
-    ``workflow.live_model`` folder (``live_model.json`` + ``best.pt``) and ``ensemble.json``; each seed is checked:
-    the rebuilt run against the saved test table, the exported folder against the run's model.
+"""PURPOSE: Export one fold of a rolling study (every seed) as the bot's model folder (live_model folders +
+    ensemble.json), each seed checked against the saved test table and the run's model.
 TAGS: export ensemble, live model, rolling fold, seeds, bot model folder, restore check, best weights
 PITFALLS: runs where the study's artifact and checkpoints are (Colab); the fold run is rebuilt from the job config as
     in training (scalers fitted on the fold's train rows, saved inside the weights); the check tolerance is 1e-2 when

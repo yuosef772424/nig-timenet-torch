@@ -1,8 +1,7 @@
 """Modular model stems
 
-PURPOSE: Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model); patch_linear (strided patches)
-    and linear (one token per bar), both behind an optional train-fitted InputScaler, cross input and bin encoder
-    (``stem.encode``: "ple" piecewise-linear or "slot" value-in-its-bin, bins fitted on TRAIN quantiles).
+PURPOSE: Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model): patch_linear or linear, an optional
+    train-fitted InputScaler, cross input and a bin encoder (ple / slot).
 TAGS: stem, patch embedding, input scaler, tokens, positional embedding, modular model, piecewise linear encoding,
     numerical embeddings, bins, quantiles
 PITFALLS: the InputScaler is fitted by scalers.fit_scalers on TRAIN rows and raises on its first forward if unfitted;

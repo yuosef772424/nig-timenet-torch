@@ -1,6 +1,5 @@
-"""PURPOSE: The seed ensemble's live signal: keep the 23 coins' closed 1 h candles in a local cache, build the model
-    windows with the training data code (``data.build.build_live``), run every seed and return per coin and bar the
-    seed-mean decision margin p_long - p_short and difficulty, the inputs of the E5 book.
+"""PURPOSE: The seed ensemble's live signal: cached closed 1 h candles -> training data code (build_live) -> every seed
+    -> seed-mean decision margin and difficulty per coin and bar.
 TAGS: live signal, seed ensemble, decision margin, difficulty, candle cache, build live, binance klines, e5
 PITFALLS: the features read the WHOLE training universe (breadth / market correlation columns), so a missing coin
     changes every coin's inputs: ``predict`` refuses to give a signal when any training coin lacks a fresh newest

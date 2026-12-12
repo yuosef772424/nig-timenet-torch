@@ -1,6 +1,5 @@
-"""PURPOSE: Train the K seeds of one run in lockstep on one device with torch.func: one vmapped forward / backward
-    over K stacked copies of the model per step, one optimizer step, one per-model clip and one EMA update over the
-    stacked tensors (owner 2026-12-11: several models at once on the TPU; bench: 8 models cost 1.6 x one step).
+"""PURPOSE: Train the K seeds of one run in lockstep with torch.func: one vmapped forward / backward over K stacked
+    model copies a step, one optimizer step, per-model clip and EMA.
 TAGS: vmap, stacked models, seeds in lockstep, ensemble fit, torch.func, functional_call, tpu throughput
 PITFALLS: the K models see the SAME batches in the same order (the order the FIRST member's seed gives a solo run):
     the seeds differ in their init and their dropout masks, not in their data order (a solo run of another seed
