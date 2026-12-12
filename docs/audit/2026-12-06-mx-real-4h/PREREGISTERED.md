@@ -1540,3 +1540,22 @@ has read: **2026-06-18 .. 2026-09-26** (every study's last test window ended 202
   fold is 2445D + a 10-day stub (train to 2026-09-14), job `modular-rolling-y365prod-001`. Readers fixed now:
   `readers/live_read.py` (the verdict above) and `readers/live_parity.py` (the bot's live chain against the saved
   test tables; printed, a check, not a verdict: the bot is not used if the live margins do not match the saved ones).
+
+## Round BB (2026-12-12, written 11:25 UTC, before any of it is computed)
+
+Live-001 (WD draw): E5's single top / bottom coin lost on fold 7 while the margin's rank IC stayed positive (+0.019).
+Hypothesis: a broader book of the same margin is steadier. Book only, no training.
+- **Books (same seed-mean margin, size, hold 5, per capital, maker 0.0004):**
+  - E5: top / bottom 1 of 23.
+  - B3: top / bottom 3 (percent rank > 1 - 3/23, with the margin's sign).
+  - B5: top / bottom 5 (percent rank > 1 - 5/23, with the margin's sign).
+- **Judged on folds 0-6** of both 8-seed draws: e8 (`modular-rolling-y365{,b,c,d}-001/out`) and WD
+  (`-y365wd-001/stack/out`).
+- **Rule, per book against E5:**
+  - PASS if on BOTH draws SR / day >= E5's AND Calmar >= E5's AND folds > 0 >= E5's.
+  - PROMISING if the SR bar holds on both draws and one other condition is missed.
+  - INCONCLUSIVE if the draws disagree on the SR bar.
+  - FAIL otherwise.
+- **Printed, counted for nothing:** fold 7 (live7wd; seen, so not a test) and the taker cost line.
+- **What it decides:** a PASS book becomes the second candidate for the sealed-period read (SEALREAD, owner decision),
+  beside the frozen E5. It is not deployed on this round alone.
