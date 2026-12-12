@@ -1506,7 +1506,7 @@ change only (`readers/sizing.py`), on saved outputs.
   **INCONCLUSIVE** if the SR bar holds on one draw and not the other (the draws disagree). **FAIL** if the SR bar is
   missed on both. A PASS is a book candidate; it is confirmed on the P0-2 bars before adoption.
 
-## Round LIVE (2026-12-12, written 11:15 UTC, before any of it is trained or read)
+## Round LIVE (2026-12-12, written 11:00 UTC, before any of it is trained or read)
 
 The owner asked (2026-12-12) to make the best version ready for real trading on Binance (10 USD test). The data seal
 (`data_io.artifact.TIME_SEAL` = 2026-10-01, from the TF project's holdout lock) caps every artifact at 2026-09-30;
