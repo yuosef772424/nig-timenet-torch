@@ -3,7 +3,7 @@
 # bins, seeds 0-2, 7 folds, one process (about 19.5 GB of the L4 at batch 512, so no second process). Read: gru7.py
 # against Y365 and against SLOT-8 on seeds 0 / 1 (a symlink view), read_night.sh on seeds 0 / 1 (the rule) and on
 # all three seeds (printed).
-# Usage: run_slot1k.sh [JOB_ID TAG]  (in the background; default the 1000-bin arm; Round SLOT1K amendment: modular-rolling-y365slot1klr-001 slot1klr)
+# Usage: [WORKERS=3] run_slot1k.sh [JOB_ID TAG]  (in the background; default the 1000-bin arm; Round SLOT1K amendment: modular-rolling-y365slot1klr-001 slot1klr)
 source /content/nig_env.sh
 R=$(cd "$(dirname "$0")/../../../.." && pwd)
 A=$R/docs/audit/2026-12-06-mx-real-4h/readers
@@ -16,9 +16,9 @@ log() { echo "$* $(date -u +%H:%M)" >> $L/done.txt; }
 log "$TAG start"
 [ -f /content/art/y365_23_path5/manifest.json ] || cp -r $T/y365_23_path5 /content/art/
 python3 - "$R/docs/jobs/$J.json" /content/cfg/$J.json <<'PY'
-import json, sys
+import json, os, sys
 c = json.load(open(sys.argv[1]))["config"]
-c["train"]["compile"], c["device"], c["workers"] = None, "cuda", 1
+c["train"]["compile"], c["device"], c["workers"] = None, "cuda", int(os.environ.get("WORKERS", 1))
 c["artifact"] = "/content/art/y365_23_path5"
 json.dump(c, open(sys.argv[2], "w"), indent=1)
 PY
