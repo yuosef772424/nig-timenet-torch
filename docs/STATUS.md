@@ -12,7 +12,7 @@ PRs since last R-REVIEW: 0 (sixth review 2026-12-08 in MT, `docs/reviews.md`, co
 | Step | Title | State | PR / job | Note |
 |---|---|---|---|---|
 | N11-plan | Plan: modular model (towers with own losses, routed experts, Bayesian layer) | in progress |  | branch `claude/multi-expert-model-improvement-h9lfiy` |
-| RD | Front-page README for presenting the project | in progress |  | branch `claude/charming-goldberg-kfafam` |
+| RD | Front-page README for presenting the project | PR open | [#84](https://github.com/yuosef772424/nig-timenet-torch/pull/84) | branch `claude/charming-goldberg-kfafam` |
 | H7 | Register and review tooling (fourth R-REVIEW) | todo | | counter derived, CSV columns, check-job vs colab-results, rmtree ratchet; fifth review adds 12 suggestions (RunIdentity with split settings, PR-section CI check, merged-row archive) |
 | TR1 | Trainer switches (clip, wd groups, EMA, init, timing, train gap) | todo | | B-018, B-007, HF-37 |
 | G3r | Gates on the baseline configuration | todo | | 3 seeds |
