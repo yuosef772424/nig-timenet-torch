@@ -96,12 +96,13 @@ class BinEncoder(nn.Module):
             u = torch.where(k > 0, u.clamp_min(0.0), u)                # the first bin extends below
             u = torch.where(k < self.bins - 1, u.clamp_max(1.0), u)    # the last bin extends above
         else:
-            # 0 .. K - 1 = the inner edges strictly below x, as a scatter: no (..., C, K) int / bool temporaries,
-            # so K in the thousands fits (owner 2026-12-12, SLOT1K)
-            flat = x.reshape(-1, x.shape[-1]).T.contiguous()                         # (C, N)
-            slot = torch.searchsorted(hi[:, :-1].contiguous(), flat).T.reshape(x.shape)
-            u = x.new_zeros(*x.shape, self.bins).scatter_(-1, slot[..., None], x[..., None])
+            u = x.new_zeros(*x.shape, self.bins).scatter_(-1, self.slot_index(x)[..., None], x[..., None])
         return u.flatten(-2)
+
+    def slot_index(self, x: torch.Tensor) -> torch.Tensor:
+        """(..., C) -> (..., C) long: the slot of each value, 0 .. K - 1 = the inner edges strictly below it."""
+        flat = x.reshape(-1, x.shape[-1]).T.contiguous()                         # (C, N)
+        return torch.searchsorted(self.edges[:, 1:-1].contiguous(), flat).T.reshape(x.shape)
 
 
 class _Stem(nn.Module):
@@ -136,9 +137,32 @@ class _Stem(nn.Module):
         x = self.scale(x)
         if self.cross_input is not None:
             x = self.cross_input(x, group)
+        if self.encoder is not None and self.encoder.mode == "slot":
+            return self.drop(self._slot_embed(x) + self.pos)
         if self.encoder is not None:
             x = self.encoder(x)
         return self.drop(self.embed(self.tokens(x)) + self.pos)
+
+    def _slot_embed(self, x: torch.Tensor) -> torch.Tensor:
+        """``embed(tokens(encoder(x)))`` for the slot encoder without the dense (B, T, C * K) tensor: each value
+        selects one column of ``embed.weight`` (its channel, slot and place in the patch) and scales it, a weighted
+        embedding-bag sum. The same function of the same parameters (owner 2026-12-12: 1000 bins on the L4)."""
+        enc, k = self.encoder, self.encoder.bins
+        if not enc._checked and not torch.compiler.is_compiling():
+            enc(x[:1, :1])                                                       # the fitted-edges check
+        slot = enc.slot_index(x)
+        length, stride, pad = getattr(self, "patch_len", 1), getattr(self, "stride", 1), getattr(self, "pad", 0)
+        if pad:
+            x, slot = F.pad(x, (0, 0, pad, 0)), F.pad(slot, (0, 0, pad, 0))
+        xv = x.unfold(1, length, stride)                                         # (B, P, C, L)
+        sv = slot.unfold(1, length, stride)
+        c = torch.arange(x.shape[-1], device=x.device)[:, None]
+        j = torch.arange(length, device=x.device)
+        idx = (c * k + sv) * length + j                                          # the column of each value
+        b, p = xv.shape[:2]
+        out = F.embedding_bag(idx.reshape(b * p, -1), self.embed.weight.t(), mode="sum",
+                              per_sample_weights=xv.reshape(b * p, -1).to(self.embed.weight.dtype))
+        return (out + self.embed.bias).reshape(b, p, -1)
 
 
 class TailInput(nn.Module):

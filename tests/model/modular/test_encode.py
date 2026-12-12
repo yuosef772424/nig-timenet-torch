@@ -54,6 +54,22 @@ def test_slot_scatter_equals_the_one_hot_form_on_many_bins():
     assert torch.equal(enc(x), ref)
 
 
+@pytest.mark.parametrize("kind", ["patch_linear", "linear"])
+def test_slot_embedding_bag_equals_the_dense_stem(kind):
+    model, x, _ = fitted("tiny", overrides={"stem.encode": "slot", "stem.encode_bins": 50, "stem.kind": kind})
+    stem = model.stem
+    stem.eval()
+    fast = stem(x)
+    z = stem.scale(x)
+    if stem.cross_input is not None:
+        z = stem.cross_input(z, None)
+    dense = stem.drop(stem.embed(stem.tokens(stem.encoder(z))) + stem.pos)
+    assert torch.allclose(fast, dense, atol=1e-5)
+    g1 = torch.autograd.grad(fast.square().sum(), stem.embed.weight)[0]
+    g2 = torch.autograd.grad(dense.square().sum(), stem.embed.weight)[0]
+    assert torch.allclose(g1, g2, atol=1e-4)
+
+
 def test_unfitted_encoder_raises():
     enc = BinEncoder(_Bare(), 1, 4, "ple")
     with pytest.raises(RuntimeError, match="not fitted"):
