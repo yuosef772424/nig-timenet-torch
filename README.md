@@ -41,19 +41,22 @@ TensorFlow reference. It then grew into a research platform with:
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph data["Data (src/nig_timenet_torch/data, data_io)"]
+        direction LR
         A[Exchange candles] --> B[Feature pipeline<br/>indicators, market & BTC-relative channels]
         B --> C[Contract artifact<br/>manifest, sealed coins, time seal]
         C --> D[Purged + embargoed splits<br/>walk-forward folds]
     end
     subgraph model["Model (src/nig_timenet_torch/model)"]
+        direction LR
         E[Stem] --> F[Trunk<br/>transformer / GRU / TCN / iTransformer]
         F --> G[Routed experts<br/>shared + top-k, regime router]
         G --> H[Towers per target]
         H --> I[NIG heads: mu, nu, alpha, beta<br/>+ confidence, class, decision]
     end
     subgraph eval["Evaluation (src/nig_timenet_torch/eval, stats)"]
+        direction LR
         J[Prediction table] --> K[Battery: skill, calibration,<br/>trivial baselines, block-bootstrap CI]
         J --> L[Capital account: fees, CAGR,<br/>Sharpe, drawdown vs placebo]
     end
