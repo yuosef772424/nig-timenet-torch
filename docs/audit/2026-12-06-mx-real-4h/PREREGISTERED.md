@@ -1686,3 +1686,17 @@ if one exists) over the test windows.
   - Per year.
 - **What it decides:** PASS makes BAND a candidate for a forward paper test (pre-registered then); nothing is
   deployed on history alone. No sealed read: there are no panel frames for the sealed rows.
+
+## Round HLB2 (2026-12-12, written before any of it is computed; amends Round HLB's baselines)
+
+Round BAND established that the high / low heads predict the next 4 h bar (H = 1 bar), not the 20 h hold. HLB's B1
+(the range 5 bars earlier) is therefore stale, and B2 (the 30-day mean) misses recent volatility clustering. The
+owner asked whether the forecast beats NATR. New causal baselines, from the 1 h futures candles of the Drive feature
+store aggregated to the 4 h bars that end at the decision close t:
+- **B3:** the range of the bar just closed, (high - low) / P0.
+- **B4:** NATR_14: the mean true range of the last 14 bars / P0. This is the model's own NATR_14 input, recomputed.
+- **B5:** the EWMA (half-life 6 bars) of past bar ranges / P0.
+
+The measures and verdict are those of Round HLB, against max(IC of B2, B3, B4, B5), with the partial IC given the
+best of them. Also printed: the per-coin time-series IC for each of the 23 coins (R_hat / B4 against R / B4), and
+fold 7.
