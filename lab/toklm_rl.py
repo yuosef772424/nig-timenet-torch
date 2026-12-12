@@ -107,6 +107,8 @@ def rl(net, toks, idx, ys, a, dev):
         x = torch.from_numpy(gather(toks, idx[b], a.ctx)).to(dev)
         y = torch.from_numpy(ys[b]).float().to(dev)
         rew = y[:, None] * act_val[None, :] - COST * act_val.abs()[None, :]          # (B, 3): short, flat, long
+        net.routed = []          # the Net's router hooks append every training forward (the balance loss's input,
+        # unused here): without this reset they held 400 steps of graphs and ran the L4 out of memory (2026-12-12)
         with torch.autocast(**amp):
             lg = last_logits(net, x).float()
             with torch.no_grad():
