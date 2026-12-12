@@ -27,3 +27,23 @@ targets (rank, ret, vol, sign) and losses (mse, ic, listnet, bce, lambdarank), p
 (half-life 180 days, the owner's recency idea). Reference from the main model: E5 maker on the WD draw, SR / day about
 +0.07 (a different book: it trades only when the margin's sign agrees). A sweep line that clearly beats MOM and the
 E5 level on folds 0-6 is a candidate; its fold-7 check is pre-registered before `--holdout` runs.
+
+## TOKLM (written before it ran, 2026-12-12): the DeepSeek-V3 / R1 architecture as a language model on our bars
+The owner's idea: take the R1 model's code as it is, change only its settings (6 layers, 5 experts), turn our data into
+tokens by cutting it into 1000 parts, and train it here as if it read words. `toklm.py`: transformers'
+`DeepseekV3ForCausalLM` (code untouched; config: 6 layers, hidden 256, MLA attention, 5 routed experts + 1 shared,
+top-2, first layer dense as in R1), random weights; token = a coin's 4 h log return in one of 1000 TRAIN-quantile bins;
+sentences of 128 bars from the 23 coins at four hour phases; next-token cross entropy; DeepSeek-V3's loss-free balance
+bias update in the training loop (the paper's recipe; transformers never updates that buffer); AdamW 3e-4, up to 4000
+steps of 128 sentences, best of the validation loss on the last 90 days before each fold's embargo.
+- **Arms (one difference):** TOKLM (the experts) and TOKLM-DENSE (every layer dense, config only), seed 0, folds 0-6.
+- **Score:** the expected next return under the predicted distribution (bin medians); the lab's book at h = 5, k = 1.
+- **Candidate** (the First sweep's rule): SR / day above the E5 level (0.07) and LightGBM rank (0.087) with folds > 0
+  >= 5 / 7, AND the profile is not the momentum bet (top-decile momentum share of longs below MOM's). Fold 7 only by a
+  later pre-registered check.
+- **What it learned, printed:** the validation loss against the uniform 6.908 nats (the bins are quantiles, so a model
+  that knows nothing scores 6.908); the rank correlation of its predicted spread with the realised |next return| (the
+  lead's expectation: it learns volatility clustering first, a positive correlation, while the mean's IC stays near 0);
+  the experts' load (busiest / idlest share per MoE layer).
+- **The lead's expectation, written before:** the loss falls below uniform through the spread, not the mean; the book
+  near 0. The experts arm equal to the dense arm within noise.
