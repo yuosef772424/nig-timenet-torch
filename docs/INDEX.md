@@ -61,7 +61,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/i1-001.md`: i1-001: the indicator channels trained like R (hypothesis I1 of arm-i-001; owner 2026-11-20; exploratory, C5)
 - `docs/results/independent-review-001.md`: independent-review-001: an outside audit of the "skill but no profit after cost" reading (owner 2026-11-21; exploratory, C5)
 - `docs/results/ir-001.md`: ir-001: arm IR of rolling-ind-001 (indicators + rank term + time blocks, lr 1e-5), the pre-registered candidate (exploratory, C5)
-- `docs/results/live-001.md`: Round LIVE: on the one unread unsealed period (2026-06-24 .. 2026-09-25) the deploy candidate's E5 book has no edge (size-weighted net per trade +0.001 %, per-capital day mean -0.20 %). The verdict is pending the second draw (FULL); the bot is built and checked, and ships in paper mode
+- `docs/results/live-001.md`: Round LIVE: FAIL. On the one unread unsealed period (2026-06-24 .. 2026-09-25) the deploy candidate's E5 book loses on both 8-seed draws (maker day mean -0.20 % WD, -0.07 % FULL). The bot is built, its live chain reproduces the training predictions exactly, and it ships in paper mode only; the lead recommends no money
 - `docs/results/lr1-cosine-001.md`: lr1-cosine-001: a cosine learning-rate decay in the walk-forward (exploratory, rule C5)
 - `docs/results/ls1-side-heads-001.md`: ls1-side-heads-001: a loss per trade side (exploratory, rule C5)
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
