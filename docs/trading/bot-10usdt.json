@@ -1,0 +1,14 @@
+{
+  "mode": "paper",
+  "model_dir": "live_model/prod",
+  "state_file": "bot_state.json",
+  "journal": "bot_journal.jsonl",
+  "cache_dir": "bot_candles",
+  "use_model_size": false,
+  "base_notional": 5.5,
+  "max_leg": 22.0,
+  "max_leverage": 20,
+  "margin_use": 0.5,
+  "kill_frac": 0.5,
+  "taker_fallback": true
+}

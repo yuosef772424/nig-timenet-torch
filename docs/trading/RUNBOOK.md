@@ -12,7 +12,8 @@ Evidence for the model: `docs/results/live-001.md` (Round LIVE).
 
 ## What the bot does, once per closed 4 h bar (00, 04, 08, 12, 16, 20 UTC)
 
-1. **Candles.** It updates the 23 training coins' closed 1 h candles (a local cache of 400 days).
+1. **Candles.** It updates the 23 training coins' closed 1 h candles (a local cache of 400 days). The candles of a
+   4 h bar that has not closed are not used: at 11:35 the newest bar is 04:00-08:00.
 2. **Features.** It builds the model inputs with the training data code (`data.build.build_live`).
 3. **Signal.** It runs the 8 seeds and averages the decision margin p_long − p_short and the difficulty.
 4. **This bar's trades (the E5 book).**
@@ -23,7 +24,7 @@ Evidence for the model: `docs/results/live-001.md` (Round LIVE).
 5. **Netting.** Each bar's trades are a cohort, held 5 bars (20 h). The open cohorts are netted into one target
    position per coin.
 6. **Leverage.** It sets the lowest leverage at which the gross target needs at most 50 % of the equity as margin
-   (cross margin, cap `max_leverage`).
+   (cross margin, capped by `max_leverage` and by each coin's own maximum).
 7. **Orders.**
    - Reducing orders go first, then opening ones.
    - Each is a post-only limit at the best bid / ask, re-quoted every 45 s.
@@ -33,15 +34,28 @@ Evidence for the model: `docs/results/live-001.md` (Round LIVE).
 9. **Kill switch.** If the equity falls below 50 % of the start equity, it closes every position and stops
    (`halted` in the state file).
 
-## Why not maximum leverage
+## Leverage and exposure (corrected 2026-12-12)
 
-- In both margin modes, the profit or loss of a position depends on its notional, not on the leverage. Leverage only
-  sets how much margin is locked and how far away the liquidation price is.
-- At maximum leverage (50-75x on these coins), a move of 1-2 % against a leg liquidates it.
-- The book holds each trade 20 h. Over 20 h these coins move 3-5 % routinely, so most legs would be liquidated before
-  the model's edge (about +0.1 to +0.3 % a trade before cost in the backtest) could show.
-- The bot therefore uses the lowest leverage that fits (about 5-12x for 10 USDT).
-- `--set max_leverage=N` raises the cap. Bigger trades come from `base_notional` / `max_leg`, not from leverage.
+- **Margin mode.** The bot uses cross margin. There, the account is liquidated as a whole when its margin balance
+  falls below the total maintenance margin. That is a fraction of the notional set by each coin's first leverage
+  bracket, and it does not depend on the leverage setting. The setting only fixes the initial margin, so it caps how
+  much the bot can open.
+- **A correction.** An earlier version of this section said that maximum leverage liquidates a leg after a 1-2 %
+  move. That holds for isolated margin only; the bot uses cross margin.
+- **Maximum leverage is allowed.** `--set max_leverage=125` is clamped to each coin's maximum. The bot still sets
+  the lowest leverage that fits the gross, and setting the cap high adds no liquidation risk in cross margin.
+- **What carries the risk** is the gross exposure over the equity, and with 10 USDT the exchange minimums force it:
+  - Each leg is at least about 5.25 USDT.
+  - Five overlapping cohorts of two legs give 50-60 USDT of gross at the minimum size, 5-6 times the equity.
+  - With model sizes (w up to 5, a leg up to `max_leg`) the gross reaches about 10 times the equity. The bot does
+    not add a cohort beyond `margin_use` × `max_leverage` × equity.
+- **What that means for 10 USDT.**
+  - Per unit of capital, the backtest's worst drawdown was 25-33 % on folds 0-6, and fold 7 lost 25 % in September.
+  - At 5-6 times the equity that is more than the account, so the kill switch (50 % of the start equity) would have
+    fired.
+  - The 10-USDT run is therefore an execution test, not an investment.
+- **The lowest exposure.** `docs/trading/bot-10usdt.json` turns model sizes off and puts every leg at the minimum
+  (`base_notional` 5.5). `max_leg` 22 keeps ETH (minimum 20 USDT) and drops BTC (minimum about 100 USDT).
 
 ## Server setup (Linux, Python 3.13)
 
@@ -88,7 +102,7 @@ export BINANCE_API_SECRET=...
 3. **Live with 10 USDT.** Both switches are needed:
 
    ```bash
-   NIG_TRADE_LIVE=yes python -m nig_timenet_torch.trade.bot --mode live --loop
+   NIG_TRADE_LIVE=yes python -m nig_timenet_torch.trade.bot --config docs/trading/bot-10usdt.json --mode live --loop
    ```
 
 ### Cron instead of `--loop`
@@ -116,6 +130,10 @@ Settings can be given in a JSON file (`--config bot.json`) or one at a time (`--
 
 - **Backtest scope.** The edge is small and was measured at maker cost. Funding payments (two or three per 20 h hold)
   are not in the backtest.
+- **Checked on 2026-12-12 (Colab, paper mode, the production model).** One cycle runs end to end in about 20 s on
+  real futures candles: 23 coins, 8 seeds, the decision, two paper fills, and the "already traded" skip. The testnet
+  answers the public calls and its symbol rules parse. The live API answers HTTP 451 from some locations (this
+  project's cloud container was refused; Colab was served).
 - **Fills.** The paper venue fills every order at the mark price. Real post-only orders can miss, and the taker
   fallback then costs 0.05 % a side.
 - **Market exposure.** With 10 USDT the legs are near the exchange minimum. Model sizes below 1 are floored at the

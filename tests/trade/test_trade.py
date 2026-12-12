@@ -175,6 +175,17 @@ def test_live_venue_requotes_an_expired_post_only_and_fills_as_maker():
     assert f.qty == 6.0 and f.maker_qty == 6.0 and f.price == 1.0 and len(api.calls) == 2
 
 
+def test_live_venue_clamps_leverage_to_the_symbol_maximum_in_cross_margin():
+    api = FakeApi()
+    api.max_leverage = lambda symbol: 50
+    api.set_margin_type = lambda symbol, kind: api.calls.append(("margin", kind))
+    api.set_leverage = lambda symbol, lev: api.calls.append(("lev", lev))
+    v = LiveVenue(api, wait_s=0, deadline_s=10, sleep=lambda *_: None)
+    v.set_leverage("AUSDT", 125)
+    v.set_leverage("AUSDT", 7)
+    assert api.calls == [("margin", "CROSSED"), ("lev", 50), ("margin", "CROSSED"), ("lev", 7)]
+
+
 class FakeSession:
     def __init__(self, status, body):
         self.status, self.body, self.urls = status, body, []

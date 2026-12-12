@@ -117,8 +117,13 @@ class LiveVenue:
         return self.api.equity()
 
     def set_leverage(self, symbol: str, leverage: int) -> None:
+        """Cross margin, and ``leverage`` clamped to the symbol's own maximum (its first leverage bracket)."""
+        cap = getattr(self, "_max_lev", {})
+        if symbol not in cap:
+            cap[symbol] = self.api.max_leverage(symbol)
+            self._max_lev = cap
         self.api.set_margin_type(symbol, "CROSSED")
-        self.api.set_leverage(symbol, leverage)
+        self.api.set_leverage(symbol, min(int(leverage), cap[symbol]))
 
     def _fill_one(self, o: Order, rules: dict[str, SymbolRules]) -> Fill:
         r, f = rules[o.symbol], Fill(o)
