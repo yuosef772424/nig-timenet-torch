@@ -32,7 +32,11 @@ to other folds' models: this is a pooled read, not a per-fold walk-forward.
 - `SUMMARY_hold1_taker.md`: the main table (hold 1 bar, cost 0.08 % per side, the battery's default).
 - `SUMMARY_hold1_maker.md`: the same at the lab's own maker cost 0.04 % per side.
 - `SUMMARY_hold5_taker.md`: the lab's 5-bar hold read from the 1-bar score (mu x 5, sd x sqrt 5: an iid reading, not a forecast).
-- `reports/<run>/battery_report.txt` (all 24 sections), `battery_profit.json`, `check_report.txt`: hold 1, taker, all 13 runs.
+- `reports/<run>/` (hold 1, taker, all 13 runs): the raw files a finished run folder holds, as the pipeline writes them:
+  `battery_report.txt` (all 24 sections), `battery_profit.json`, `legacy_report.md` / `.json` / `legacy_samples.csv` and
+  `figures/` (equity, drawdown, calibration, lag, best / worst coins), `latest_report.md`, `latest_selection.csv`,
+  `latest_table.csv` and the latest-sample charts, plus `check_report.txt`. The two battery tables
+  (`battery_table_val.parquet`, `battery_table_test.parquet`, 9 MB a run) are NOT committed; rebuild them with `--tables`.
 - `maker/<run>/battery_report.txt`, `hold5/<run>/battery_report.txt`: the six runs with the steadiest IC.
 
 Rerun: `python -m nig_timenet_torch.workflow.lab_battery --runs <lab_runs> --raw <raw_1h/Large_Caps> --out <dir> --check
