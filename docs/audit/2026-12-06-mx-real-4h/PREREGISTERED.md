@@ -1505,3 +1505,33 @@ change only (`readers/sizing.py`), on saved outputs.
   AND folds > 0 >= S0's. **PROMISING** if the SR bar holds on both draws and one other condition is missed narrowly.
   **INCONCLUSIVE** if the SR bar holds on one draw and not the other (the draws disagree). **FAIL** if the SR bar is
   missed on both. A PASS is a book candidate; it is confirmed on the P0-2 bars before adoption.
+
+## Round LIVE (2026-12-12, written 11:15 UTC, before any of it is trained or read)
+
+The owner asked (2026-12-12) to make the best version ready for real trading on Binance (10 USD test). The data seal
+(`data_io.artifact.TIME_SEAL` = 2026-10-01, from the TF project's holdout lock) caps every artifact at 2026-09-30;
+2026-10-01 onward stays sealed (reading it needs the owner's decision, O-6 / F4). The one unsealed period no study
+has read: **2026-06-18 .. 2026-09-26** (every study's last test window ended 2026-06-18).
+
+- **The candidate (frozen now):** the Y365 recipe at window 32 trained with 8 stacked seeds (job config of WD:
+  `modular-rolling-y365wd-001`, weight decay inert), book E5 (split, top 2.5 % long / short per timestamp by the
+  seed-mean margin p_long - p_short, size w = clip(mean s / s, 0.2, 5) with s = exp(seed-mean y_close_difficulty),
+  hold 5 bars, timestamp-centred move, per capital as `e5_long.py`).
+- **Second draw:** the FULL config (every train row), the same fold, 8 stacked seeds.
+- **Fold 7:** train to 2026-06-16, test 2026-06-18 .. 2026-09-26 (100 days), `readers/run_live.sh`.
+- **Costs:** maker 0.0004 a round trip (Binance USD-M VIP 0 maker 0.02 % a side), taker 0.0010 (0.05 % a side).
+  Funding is not modelled (named as a gap).
+- **Verdict (per draw, then together):**
+  - PASS: on both draws the maker mean day P&L > 0, the taker mean > 0, and SR / day (maker) >= 0.05.
+  - PROMISING: on both draws the maker mean > 0, but a taker mean or an SR misses.
+  - INCONCLUSIVE: the draws disagree in the sign of the maker mean.
+  - FAIL: the maker mean <= 0 on both draws.
+  - 100 days are short: no CI bar (the 90 % CI of SR / day on 100 days is about +-0.16); the CI is printed.
+- **Printed, counted for nothing:** the 16-model ensemble (both draws), per month P&L, the long and short legs,
+  hit rate, win / loss, trades per day, the share of days with an open position on each leg.
+- **What the verdict decides:**
+  - PASS / PROMISING: the production fit (`modular-rolling-y365prodwd-001`, the same recipe, train window to
+    2026-09-24) is exported for the trading bot.
+  - INCONCLUSIVE / FAIL: the bot is built and shipped in paper mode only, and the lead recommends no money.
+- **The bot's book is the E5 book** with 1 long + 1 short a bar on 23 coins (2.5 % of 23 rounds to the top coin),
+  netted per coin across the 5 open cohorts, maker (post-only) orders.
