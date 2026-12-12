@@ -1857,3 +1857,6 @@ fold 7 and the sealed rows (loaders as `factattr.py`), `readers/alphaattr.py`.
   - Long and short legs: mean P&L per period, and the share of GOOD's summed P&L each leg holds.
 - **What it decides:** CONCENTRATED names a group whose behaviour changed (the next reading is that group's market);
   DIFFUSE means the relation broke across the board.
+- Amendment 2 (18:22 UTC, implementation only): the slot stem now runs as a weighted embedding bag (the same function
+  of the same parameters, tested against the dense path; e7c447d). On the L4: about 25 s an epoch and 5.9 GB, against
+  80 s and 20 GB, so the three seeds train in parallel (WORKERS=3). The run restarts from fold 0; the rule is unchanged.
