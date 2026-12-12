@@ -190,6 +190,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| TOKH5 | PANEL-Z with the 5-bar relative move as the target (the book's horizon) | REFUTED: IC5 +0.031 against +0.039; noisier, overlapping labels | `docs/results/tokh5-001.md` |
 | TOKDEPTH | 12 vs 6 layers and width 16 / 32 / 64 of the small DeepSeek LM (owner) | NEUTRAL / HARMFUL: depth and width add nothing; 578 k loses in every fold | `docs/results/tokdepth-panel-001.md` |
 | TOKPANEL | The old panel model's relative + dispersion features as tokens, target the next relative move (owner) | NO CANDIDATE: IC1 +0.030 (from +0.020), extra inputs add nothing, the short leg loses | `docs/results/tokdepth-panel-001.md` |
 | TOKNORM | The 80 k DeepSeek model on logret_std tokens (per-coin train std; trailing 180-bar std) (owner) | NO CANDIDATE: equal to V3-SCALE; the small arms' rank IC is the low-volatility effect | `docs/results/toknorm-001.md` |

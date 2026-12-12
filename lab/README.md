@@ -134,3 +134,19 @@ end is ignored). Score: the expected Z5 at the last bar.
 - **The lead's expectation, written before:** IC5 up (+0.05 to +0.07), IC1 down, the short leg's loss smaller; the
   SR near 0 to +0.05, below the bar. The reinforcement-learning step starts from whichever of PANEL-Z / TOKH5 has the
   higher IC5.
+
+## TOKRL (written before it ran, 2026-12-12): reinforcement learning on the DeepSeek LM, R1's way
+The owner asked whether RL applies to our model and approved the lead's proposal (TOKH5 first, then RL from the
+stronger base): TOKH5 is refuted (tokh5-001), so the base is PANEL-Z (`lab_runs/tokpanel_z_w32_seed0`, each fold's
+saved weights). `toklm_rl.py`: the policy IS the LM (no new head): P(long / flat / short) = its token mass in the
+top / middle / bottom third of the next-z tokens; reward = a x the next-5-bar move against the timestamp's mean -
+0.0004 x |a| (flat: 0); AdamW lr 1e-4, batch 512 contexts of the 120 training coins, 400 steps, KL to the base
+(beta 0.04), the experts' balance frozen.
+- **Arms (one difference):** RL-GRPO (R1's method: 8 sampled actions a context, group-normalised advantage) and
+  RL-EXACT (the same expected reward computed exactly: the noise-free control, our main model's payoff loss).
+- **Score and rule:** score = P(long) - P(short) in the h = 5, k = 1 book; candidate as TOKLM (SR / day >= 0.087,
+  folds > 0 >= 5 / 7, not the momentum bet). Read against the base policy on the same folds (printed per fold).
+  Printed, counted for nothing: the abstain book (trade only the coins whose most likely action is not flat).
+- **The lead's expectation, written before:** both arms move the ranking little (IC5 within +-0.01 of the base) with a
+  noisy reward of about 1 bp a context and 400 steps; GRPO no better than EXACT; the abstain book trades little; no
+  candidate. A gain would show first in the short leg (learning to stay flat where the bottom tail reverses).
