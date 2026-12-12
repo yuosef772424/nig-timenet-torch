@@ -1830,3 +1830,13 @@ returns), over the WD folds 0-6 rows, fold 7 and the sealed rows (`readers/break
   folds 0-6 and in BREAK.
 - **What it decides:** a separating variable becomes a pre-registered gate ("trade only inside GOOD's range"), judged
   forward only (paper journal). None separating means the break is not visible in these simple states.
+
+### Amendment to Round SLOT1K (2026-12-12 ~18:05 UTC, after fold 0 seeds 0 / 1 trained, before any TEST number was read)
+Both finished fold-seeds of the 1000-bin arm at lr 1e-4 picked epoch 1 (VAL rank IC 0.071 / 0.069) and stopped at
+epoch 4: the tables learn the TRAIN rows within one pass. The owner (2026-12-12): lower the learning rate tenfold. The
+lr 1e-4 run was stopped; its two fold-seeds stay in `modular-rolling-y365slot1k-001/out`, unread.
+- **The judged arm is now SLOT1K-LR** (`modular-rolling-y365slot1klr-001`): the 1000-bin arm with lr 1e-5 and
+  `epochs` 12 (a tenfold smaller step needs more passes; early stop patience 3 unchanged), seeds 0-2, 7 folds.
+- The rule, the reference (Y365 seeds 0 / 1), the printed lines and the readers are those of Round SLOT1K. The best
+  epoch per fold is printed; if most folds pick epoch 11 or 12, the budget was too short and the note says so.
+- It differs from SLOT-8 in three things (bins, lr, epochs), so the comparison with SLOT-8 stays printed only.
