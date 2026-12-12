@@ -1797,3 +1797,36 @@ AGEDECAY's premise was wrong: `val_share` applies to the expanding train window,
 WD folds 0-6 (346 in fold 7, 359 in the prod model), not about 164 days. AGEDECAY's rule and verdict are unchanged
 (FLAT). FRESH: `val_share` 0.03 gives about 31-64 days of validation in folds 0-6 (about 69 in fold 7), not 33; the
 arm, its rule and what it decides are otherwise unchanged. Its priority is lowered per AGEDECAY's rule.
+
+## Round SLOT1K (2026-12-12, written before it trained): the owner's slot encoding at 1000 bins
+The owner (2026-12-12): train SLOT with the inputs cut into 1000 parts, so the step between slots is about 0.1 %. Read
+as 1000 TRAIN-quantile bins per channel (each holds 0.1 % of the TRAIN values), the only change to Round ENC's SLOT arm
+(`modular-rolling-y365slot1k-001`: Y365 + `stem.encode` slot, `stem.encode_bins` 1000), seeds 0 / 1 / 2, 7 folds, on
+an L4. The slot encoder now scatters instead of building a one-hot (identical output, tested), so 1000 bins fit.
+- **The lead's expectation, written before:** worse than SLOT-8. With 1000 bins each channel becomes a 1000-entry lookup
+  table whose entries see about 0.1 % of the rows each, on a target whose signal is small (Round FACTATTR); SLOT-8
+  already doubled the fold spread. The arm runs because the owner proposed it and its answer bounds how fine an input
+  encoding can be.
+- **The rule (Round ENC's, seeds 0 / 1, E5 maker, combo per capital, against Y365 seeds 0 / 1):** promising = pooled
+  SR / day >= 0.0777 AND folds > 0 >= 6 / 7 AND Calmar >= 1.66 AND the block CI of the day mean > 0.
+- **Printed, counted for nothing:** the same against SLOT-8 (SR / day 0.0880, Calmar 1.30); the three-seed ensemble;
+  the seed gaps and fold sd; `flat_bins` from the encoder fit; the best epoch per fold; seconds a fold.
+- **Readers:** `gru7.py` (against Y365 and against SLOT-8) and `read_night.sh slot1k`.
+
+## Round BREAKDESC (2026-12-12, written before it is computed): what changed in the market in August 2026 (a description)
+Round FACTATTR / EDGEDECAY: E5's alpha broke in August-September 2026, momentum in October. Per day, causal (the
+trailing 30 days ending the day before), from the 23 coins' `ret_1d` sampled every 6 bars (non-overlapping daily
+returns), over the WD folds 0-6 rows, fold 7 and the sealed rows (`readers/breakdesc.py`):
+- **DISP:** the cross-sectional sd of the daily returns, averaged over the 30 days.
+- **CORR:** the mean pairwise correlation of the coins' daily returns over the 30 days.
+- **BTCVOL / BTCRET:** BTC's daily return sd and its summed return over the 30 days.
+- **MKT:** the equal-weight market's summed return over the 30 days.
+- **FUND:** the mean funding rate over the coins and the 30 days (funding files to 2026-11-30, API after).
+- **Periods:** GOOD (folds 0-6 without 2025-03-01 .. 2025-05-31), DIP (2025-03-01 .. 2025-05-31, fold 4's loss), BREAK
+  (2026-08-01 .. 2026-12-11).
+- **A variable separates** if BREAK's mean is outside the 5-95 % range of GOOD's daily values AND DIP's mean is on the
+  same side of GOOD's median. Printed per variable: the three means and GOOD's 5 / 50 / 95 %.
+- **Printed, counted for nothing:** E5 maker's day mean by tercile of each variable (terciles fitted on folds 0-6), in
+  folds 0-6 and in BREAK.
+- **What it decides:** a separating variable becomes a pre-registered gate ("trade only inside GOOD's range"), judged
+  forward only (paper journal). None separating means the break is not visible in these simple states.
