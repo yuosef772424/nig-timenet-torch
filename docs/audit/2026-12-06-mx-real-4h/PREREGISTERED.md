@@ -1860,3 +1860,20 @@ fold 7 and the sealed rows (loaders as `factattr.py`), `readers/alphaattr.py`.
 - Amendment 2 (18:22 UTC, implementation only): the slot stem now runs as a weighted embedding bag (the same function
   of the same parameters, tested against the dense path; e7c447d). On the L4: about 25 s an epoch and 5.9 GB, against
   80 s and 20 GB, so the three seeds train in parallel (WORKERS=3). The run restarts from fold 0; the rule is unchanged.
+
+## Round LABF7 (2026-12-12, written before fold 7 is read): the lab's first candidates on the held-out fold 7
+The lab's first sweep (`lab/README.md`, 21 trials counted in `lab/trials.csv`) put two lines above the E5 level on
+folds 0-6, and their profile (`run.py --profile`) is not the momentum bet E5 was: longs in the top momentum decile
+0.13-0.16 of the time (MOM 1.00), both legs positive, top-5 coins 0.49-0.76 of the sum (MOM 2.95).
+- **Candidates, fixed now:** C1 = `--model mlp --target sign` (h 5, all features; folds 0-6 SR / day 0.140, 7 / 7);
+  C2 = `--model lgbm --target rank` (h 5; SR / day 0.087, 5 / 7, rank IC 0.080). No other line is opened on fold 7.
+- **Seed check, before fold 7 counts (C1 only, the MLP is seed-dependent):** C1 at seeds 1, 2, 3 on folds 0-6; C1
+  passes if all three have SR / day >= 0.07 (the E5 level) and folds > 0 >= 5 / 7.
+- **The fold-7 rule (a refutation check: 94 days give an SR / day standard error near 0.10, so fold 7 can break a
+  candidate, not confirm one):** a candidate is REFUTED if its fold-7 book day mean <= 0 (E5 lost there); it SURVIVES
+  if the day mean > 0, and is called promising only if fold-7 SR / day >= 0.05 as well.
+- **Printed, counted for nothing:** the deflated Sharpe of the folds-0-6 SR with N = the trials in `trials.csv` at the
+  time; the fold-7 profile. The sealed period (2026-10-01 on) is not in the lab panel (its candles end 2026-10-01);
+  a survivor needs the feature store refreshed and that period read next.
+- **The lead's expectation:** C2 survives fold 7 with a small mean, C1's seed spread is wide (an MLP at one seed won 7 / 7
+  of 21 tries, the classic selection winner).
