@@ -51,7 +51,7 @@ def export_fold(job_json, artifact: str, study_root, fold_index: int, dest, devi
     tol = 1e-2 if device == "cpu" else 1e-3
     seeds, checks = [], {}
     for seed in rolling.seeds:
-        name = rolling_run.fold_dir("", fold.index, seed)
+        name = str(rolling_run.fold_dir("", fold.index, seed))
         ckpt = rolling_run.fold_dir(root / "train", fold.index, seed) / "ckpt"
         out = dest / f"seed_{seed}"
         out.mkdir(exist_ok=True)
