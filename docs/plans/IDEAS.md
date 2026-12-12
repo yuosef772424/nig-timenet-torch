@@ -186,7 +186,7 @@ until a review checks it (32 such rows).
 | PROD16 | Production ensemble of 16 seeds (WD + FULL) if both fold-7 draws hold | DROPPED: its condition failed (Round LIVE FAIL on both draws) | `docs/results/live-001.md` |
 | LIVE | The frozen deploy candidate (Y365/WD, E5) on the unread unsealed fold 7 | FAIL on both draws (maker -0.20 % / -0.07 % a day) | `docs/results/live-001.md` |
 | BAND | Fade the predicted 4 h high / low with maker limits | FAIL: -0.18 %/trade both draws (hit 0.56, win/loss 0.49); trailing-range bands -0.20 % | `docs/results/band-001.md` |
-| HLBASE | High / low heads against a fair baseline (trailing realised range) | MODEL ADDS: IC 0.69 vs 0.65 (30-day mean), partial 0.38, time-series 0.47; range under-predicted by ~14 % | `docs/results/hlb-001.md` |
+| HLBASE | High / low heads against a fair baseline (trailing realised range) | SAME (hlb2): IC 0.69 vs EWMA of recent ranges 0.71, NATR_14 0.69; partial 0.16. HLB's MODEL ADDS used stale baselines | `docs/results/hlb2-001.md` |
 | SZRANGE | Size E5 by the predicted range | FAIL by the letter: ties E5's SR on both draws (no increment over exp(difficulty)) | `docs/results/trio-001.md` |
 | BASE | E5 against model-free MOM1 / REV1 baselines in its geometry | MODEL ADDS on folds 0-6 (SR 0.064 / 0.096 vs 0.032); corr with MOM1 +0.43 / +0.52 | `docs/results/trio-001.md` |
 | FUNDCOST | Charge funding in the E5 backtest | FUND-OK: -0.004 %/day, about 3 % of the profit | `docs/results/trio-001.md` |
