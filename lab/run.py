@@ -4,7 +4,8 @@ folds > 0, and appends one row to lab/trials.csv (every trial is counted: the DS
 The book: at every 4 h decision close, long the top-k and short the bottom-k coins by prediction, held h bars, P&L the
 timestamp-centred forward return of each leg - 0.0004 round trip (maker); each cohort uses 1 / h of the capital.
 Fold 7 (2026-06-24 .. 2026-09-25) is HELD OUT: --holdout prints it, and is for a pre-registered check only.
-Usage: python lab/run.py --model ridge --target rank --h 5 [--feats all|raw|cs] [--loss mse] [--k 1] [--halflife D]
+Usage: python lab/run.py --model ridge|lgbm|mlp|rule --target rank --h 5 [--feats all|raw|cs] [--loss mse] [--k 1]
+       [--halflife D] (rule: --param name=m6 sign=1)
        [--param key=value ...] [--note text] [--holdout]"""
 import argparse
 import csv
@@ -84,7 +85,10 @@ def main():
         if a.halflife > 0:
             age = (lo - tr["time"]).dt.total_seconds().to_numpy() / 86400
             w = 0.5 ** (age / a.halflife)
-        m = MODELS[a.model](**kw).fit(tr[cols].to_numpy(np.float64), tr["y"].to_numpy(), tr["time"].to_numpy(), w)
+        m = MODELS[a.model](**kw)
+        if a.model == "rule":
+            m.col = cols.index(m.name)
+        m = m.fit(tr[cols].to_numpy(np.float64), tr["y"].to_numpy(), tr["time"].to_numpy(), w)
         p = m.predict(te[cols].to_numpy(np.float64))
         ic = rank_ic(p, te["y"].to_numpy(), te["time"].to_numpy())
         bd = book_days(p, te, a.h, a.k)

@@ -20,3 +20,10 @@ Two rules, both from today's readings, and the only ones here:
 
 Run on Colab (CPU is enough for ridge / LightGBM; the MLP takes `--param device=cuda` if a GPU is free):
 `. /content/nig_env.sh && python lab/run.py --model lgbm --target rank --h 5`
+
+## First sweep (written before it ran, 2026-12-12): what the lab can find on folds 0-6
+h = 5, k = 1, all features, one seed. Baselines: `rule` MOM (m6) and REV (-r1). Then ridge / LightGBM / MLP over the
+targets (rank, ret, vol, sign) and losses (mse, ic, listnet, bce, lambdarank), plus h 1 / 20 and recency weights
+(half-life 180 days, the owner's recency idea). Reference from the main model: E5 maker on the WD draw, SR / day about
++0.07 (a different book: it trades only when the margin's sign agrees). A sweep line that clearly beats MOM and the
+E5 level on folds 0-6 is a candidate; its fold-7 check is pre-registered before `--holdout` runs.

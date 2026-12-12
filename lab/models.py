@@ -132,4 +132,18 @@ class MLP:
         return self.net(torch.tensor(xs, device=self.device)).squeeze(-1).cpu().numpy()
 
 
-MODELS = {"ridge": Ridge, "lgbm": LGBM, "mlp": MLP}
+class Rule:
+    """A model-free baseline: the prediction is sign x one input column (``col`` is its index in the feature list,
+    set by run.py from ``name``)."""
+
+    def __init__(self, name="m6", sign=1, **_):
+        self.name, self.sign = name, sign
+
+    def fit(self, x, y, t, w=None):
+        return self
+
+    def predict(self, x):
+        return self.sign * x[:, self.col]
+
+
+MODELS = {"ridge": Ridge, "lgbm": LGBM, "mlp": MLP, "rule": Rule}
