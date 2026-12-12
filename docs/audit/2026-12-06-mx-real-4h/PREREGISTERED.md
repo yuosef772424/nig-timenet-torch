@@ -1700,3 +1700,27 @@ store aggregated to the 4 h bars that end at the decision close t:
 The measures and verdict are those of Round HLB, against max(IC of B2, B3, B4, B5), with the partial IC given the
 best of them. Also printed: the per-coin time-series IC for each of the 23 coins (R_hat / B4 against R / B4), and
 fold 7.
+
+## Round PBO (2026-12-12, written before any of it is computed): was our selection informative at all?
+IDEAS DSRPBO. P0-1 already gave the Deflated Sharpe (E5 maker DSR 0.33 at N = 100: it fails the trial count). This
+round adds what P0-1 could not say: whether picking the best book in-sample tends to pick a book that is above the
+median out-of-sample (the probability of backtest overfitting, Bailey, Borwein, Lopez de Prado and Zhu 2017, CSCV).
+Fold 7 and the sealed period both failed; PBO says whether that was predictable from folds 0-6 alone.
+- **The matrix:** every day file `$D/logs_night/*_days.parquet`, every net book in it (key holds `_net_`), as a
+  per-capital day series indexed by (fold, day), folds 0-6 (`readers/pbo.py`, the day sum as `dsr.py`'s `pooled`).
+  A column is kept only if it covers the modal (fold, day) set fully; the dropped files are printed with their
+  coverage. Two universes:
+  - **ALL:** every kept net book (arms x book designs x costs): selection of arm and book together.
+  - **ARM:** one column per day file, its `E5_rel_mark_net_0.0004` book: selection of the arm (model) alone.
+- **CSCV:** the rows in S = 16 contiguous blocks in time order; all C(16, 8) = 12870 splits into in-sample (8 blocks)
+  and out-of-sample (the other 8). Per split: n* = the column with the best in-sample SR / day; w = its relative rank
+  of OOS SR among all columns, in (0, 1); lambda = log(w / (1 - w)). PBO = the share of splits with lambda <= 0.
+- **Verdict per universe:** INFORMATIVE if PBO < 0.25; WEAK if 0.25 <= PBO < 0.5; NOISE if PBO >= 0.5 (choosing
+  the in-sample best is no better than choosing at random).
+- **Printed, counted for nothing:** S = 10 and S = 20 (ARM only, if fast); the mean OOS SR of n* and the share of
+  splits where it is < 0 (probability of loss); the slope of OOS SR on IS SR of n* across splits (degradation); the
+  median OOS rank of E5 of the q0123 file itself; the DSR of P0-1's reference groups recomputed with V from the current
+  set of day files at N = 100 and at N = 150 (trials since P0-1 added), and the effective N by eigen-entropy.
+- **What it decides:** NOISE on ARM means the arm-to-arm differences we read for 80 rounds were mostly noise: the next
+  step changes the field (horizon, universe or target), not the arm. INFORMATIVE on ARM keeps model work on this
+  field, with selection discounted by the DSR bar.
