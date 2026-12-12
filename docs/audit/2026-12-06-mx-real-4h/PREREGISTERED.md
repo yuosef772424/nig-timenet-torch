@@ -1559,3 +1559,69 @@ Hypothesis: a broader book of the same margin is steadier. Book only, no trainin
 - **Printed, counted for nothing:** fold 7 (live7wd; seen, so not a test) and the taker cost line.
 - **What it decides:** a PASS book becomes the second candidate for the sealed-period read (SEALREAD, owner decision),
   beside the frozen E5. It is not deployed on this round alone.
+
+## Round TRIO (2026-12-12, written 12:02 UTC, before any of it is computed)
+
+The owner approved (2026-12-12) three cheap ideas before money and then one read of the sealed period. Book only,
+no training. Judged on folds 0-6 of both 8-seed draws: e8 (`modular-rolling-y365{,b,c,d}-001/out`) and WD
+(`-y365wd-001/stack/out`). Fold 7 (`-y365live7wd-001/out`, seen) is printed only, as is the taker line. Base line:
+E5 as `bb.py` (split book, size w = clip(mean s / s, 0.2, 5), hold 5, per capital, maker 0.0004).
+- **A. SZR: size by the predicted range.**
+  - Sides as E5. Size w = clip(mean r / r, 0.2, 5) with r = seed-mean (|pred_high| + |pred_low|) of the panel
+    frames; the mean is over the fold, as E5's s.
+  - PASS if on BOTH draws SR / day >= E5's AND Calmar >= E5's AND folds > 0 >= E5's.
+  - PROMISING if the SR bar holds on both draws and one other condition is missed.
+  - INCONCLUSIVE if the draws disagree on the SR bar.
+  - FAIL otherwise.
+- **B. BASE: model-free baselines** in E5's geometry (1 long + 1 short a bar, hold 5, per capital, equal size
+  w = 1).
+  - MOM1: long the highest trailing 24 h return (`ret_1d`), short the lowest.
+  - REV1: the opposite.
+  - The model at equal size, E5eq (E5's sides, w = 1), is the comparison, so only the sides differ.
+  - MODEL ADDS if on both draws E5eq SR / day > max(MOM1, REV1) SR / day + 0.02.
+  - BASELINE >= MODEL if on either draw max(MOM1, REV1) SR / day >= E5eq's.
+  - UNCLEAR otherwise.
+  - Printed: the correlation of E5's day P&L with MOM1's and REV1's.
+- **C. FUND: E5 with the funding paid and received.**
+  - Funding files: `MyDrive/crypto/ext_vision_23.tar`, `ext/funding_<COIN>.parquet`.
+  - Each trade of row tau (decided at the close tau + 4 h, the parity-checked meaning of the row time) holds over
+    (tau + 4 h, tau + 24 h]. It pays -side x w x the sum of the rates settled in that interval: a long pays a
+    positive rate.
+  - FUND-OK if on both draws the maker + funding mean > 0 and the funding drag is < half the maker mean.
+  - FUND-HURTS if the mean stays > 0 on both draws but the drag is >= half.
+  - FUND-KILLS if the maker + funding mean <= 0 on either draw.
+- **What it decides:** for the sealed read below, SZR's size is used ONLY if A passes; the funding line is part of
+  the sealed verdict whatever C says.
+
+## Round SEAL (2026-12-12, written 12:02 UTC; owner decision 2026-12-12: "read the sealed period", O-6 / F4)
+
+The one read of the sealed period, after Round TRIO and before any other look at data from 2026-10-01 onward.
+- **Model:** the frozen production ensemble that the bot loads, `live_model/prod`. It has 8 WD seeds, train to
+  2026-09-14, exported 11:19 UTC; nothing is retrained.
+- **Period:** rows with tau >= 2026-10-01 00:00 UTC up to the last row with its full 5-bar future (about
+  2026-12-11).
+- **Data:** Binance USD-M 1 h candles from the futures klines API, the bot's own source (`trade.signals.CandleCache`).
+  - Inputs come from `data.build.build_live`, exactly the bot's chain.
+  - The realised move is the 5-bar close-to-close return after the decision close, centred per timestamp.
+- **Checks, printed BEFORE any sealed number.** The reader stops without printing sealed numbers if either fails.
+  1. The forward return as computed here equals `edge.fwd` of fold 7's panel frames on the overlap 2026-09-01 ..
+     09-25 (max |diff| < 1e-6).
+  2. The prod model's margins from the API candles equal its saved stub test table (2026-09-22 .. 25) within 1e-4.
+     This checks that the API candles are the training candles.
+- **Books on the sealed rows:**
+  - E5, frozen: the judged book.
+  - SZR, only if Round TRIO's A passed.
+  - MOM1 and REV1: printed.
+  - Every line at maker and taker, without and with funding (funding files fetched to date from
+    data.binance.vision, or the funding-rate API when the files stop earlier).
+- **Verdict on E5, maker + funding, per capital:**
+  - PASS if the day mean > 0 and SR / day >= 0.05.
+  - WEAK if the mean > 0 and SR / day < 0.05.
+  - FAIL if the mean <= 0.
+  - About 70 days: the SR standard error is about 0.12, so even PASS is weak evidence. The block CI90 is printed.
+- **What it decides:**
+  - PASS: a 10-USDT live execution test is justified (owner's choice), with paper mode running beside it, and the
+    sealed period becomes ordinary test data.
+  - WEAK / FAIL: no money. The E5 line is closed as deployed, and the next work is the literature scan's
+    overfitting audit (DSR / PBO of the research history) and the ideas register.
+  - SZR (if read): replaces the bot's size only if it PASSES on the sealed rows too.
