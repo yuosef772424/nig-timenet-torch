@@ -44,6 +44,16 @@ def test_slot_puts_the_value_in_its_bin_only():
     assert torch.allclose(out, torch.tensor([[-1.0, 0, 0, 0], [0.5, 0, 0, 0], [0, 0, 2.25, 0], [0, 0, 0, 5.0]]))
 
 
+def test_slot_scatter_equals_the_one_hot_form_on_many_bins():
+    torch.manual_seed(0)
+    enc = BinEncoder(_Bare(), 3, 1000, "slot")
+    enc.edges.copy_(torch.sort(torch.randn(3, 1001), dim=1).values)
+    x = torch.randn(5, 7, 3) * 2
+    slot = (x[..., None] > enc.edges[:, 1:-1]).sum(-1)
+    ref = (torch.nn.functional.one_hot(slot, 1000).to(x.dtype) * x[..., None]).flatten(-2)
+    assert torch.equal(enc(x), ref)
+
+
 def test_unfitted_encoder_raises():
     enc = BinEncoder(_Bare(), 1, 4, "ple")
     with pytest.raises(RuntimeError, match="not fitted"):

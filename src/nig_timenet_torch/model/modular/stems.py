@@ -96,8 +96,11 @@ class BinEncoder(nn.Module):
             u = torch.where(k > 0, u.clamp_min(0.0), u)                # the first bin extends below
             u = torch.where(k < self.bins - 1, u.clamp_max(1.0), u)    # the last bin extends above
         else:
-            slot = (x[..., None] > hi[:, :-1]).sum(-1)                # 0 .. K - 1
-            u = F.one_hot(slot, self.bins).to(x.dtype) * x[..., None]
+            # 0 .. K - 1 = the inner edges strictly below x, as a scatter: no (..., C, K) int / bool temporaries,
+            # so K in the thousands fits (owner 2026-12-12, SLOT1K)
+            flat = x.reshape(-1, x.shape[-1]).T.contiguous()                         # (C, N)
+            slot = torch.searchsorted(hi[:, :-1].contiguous(), flat).T.reshape(x.shape)
+            u = x.new_zeros(*x.shape, self.bins).scatter_(-1, slot[..., None], x[..., None])
         return u.flatten(-2)
 
 
