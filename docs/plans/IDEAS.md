@@ -32,7 +32,6 @@ until a review checks it (32 such rows).
 | ADD7 | ADDSTD (window std as an extra input) on 7 folds x 3 seeds | add round: PROMISING on 3 folds (SR 0.103 against 0.042); fold 4 undecided | train | about 3 h T4 | open | owner + lead 2026-12-11; also wstd7-001 item 2 (add the per-window channels beside the year-anchored ones) |
 | ADDRMS-STAB | ADDSTDRMS on 7 folds: does rms's seed agreement (gap 0.0067 against 0.026) hold? Judge on the seed spread | add-001 | train | about 3 h T4 | open | lead 2026-12-11 |
 | ADD-F4 | Fold 4 of ADDSTD / ADDSTDRMS by sample: the coins and days of the loss against the reference's small win | add-001 | book | CPU minutes | open | lead 2026-12-11 |
-| HLBASE | High / low heads against a fair baseline (the coin's trailing realised range) | cs-hl-001: the sigma baseline was in risk-scaled units | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 4 |
 | HLTRAIN | Does training WITH the high / low targets help the close? An arm without them | cs-hl-001 / Round HL: not testable without training | train | 1 fold x 3 seeds | open | owner 2026-12-11 |
 | SELMET | Choose the best epoch by VAL E5 profit instead of VAL rank IC | R3 had the best IC and lost the book; the selection metric differs from the judged one | code + train | 1 fold x 3 seeds | open | lead 2026-12-11; also x1-arm-001 item 3 (the decision head's own epoch selection); mx-real-4h-001 H11 |
 | DAYLOSS | A loss on the day / portfolio level (differentiable top-k book P&L, or a drawdown penalty) | every loss so far is per row; the instability is across days, folds and seeds | code + train | CPU tests, then 1 fold | open | lead 2026-12-11; also cs-hl-001 item 3, vrex-design |
@@ -186,6 +185,7 @@ until a review checks it (32 such rows).
 | E5L | The long leg alone, basket-hedged | PROMISING | `docs/results/e5l-001.md` |
 | PROD16 | Production ensemble of 16 seeds (WD + FULL) if both fold-7 draws hold | DROPPED: its condition failed (Round LIVE FAIL on both draws) | `docs/results/live-001.md` |
 | LIVE | The frozen deploy candidate (Y365/WD, E5) on the unread unsealed fold 7 | FAIL on both draws (maker -0.20 % / -0.07 % a day) | `docs/results/live-001.md` |
+| HLBASE | High / low heads against a fair baseline (trailing realised range) | MODEL ADDS: IC 0.69 vs 0.65 (30-day mean), partial 0.38, time-series 0.47; range under-predicted by ~14 % | `docs/results/hlb-001.md` |
 | SZRANGE | Size E5 by the predicted range | FAIL by the letter: ties E5's SR on both draws (no increment over exp(difficulty)) | `docs/results/trio-001.md` |
 | BASE | E5 against model-free MOM1 / REV1 baselines in its geometry | MODEL ADDS on folds 0-6 (SR 0.064 / 0.096 vs 0.032); corr with MOM1 +0.43 / +0.52 | `docs/results/trio-001.md` |
 | FUNDCOST | Charge funding in the E5 backtest | FUND-OK: -0.004 %/day, about 3 % of the profit | `docs/results/trio-001.md` |
