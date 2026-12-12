@@ -1,5 +1,5 @@
 {
- "fingerprint": "7ca18d466d8d1dc5",
+ "fingerprint": "9364a9ca81308063",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -898,6 +898,9 @@
   "nig_timenet_torch.eval.strategy_diagnosis.payoff(n_worst)": "5",
   "nig_timenet_torch.eval.target_report.target_report(n_bins)": "10",
   "nig_timenet_torch.eval.target_report.target_report(seed)": "0",
+  "nig_timenet_torch.eval.token_lm_adapter.price_panel(coins)": "None",
+  "nig_timenet_torch.eval.token_lm_adapter.run_battery_table(hold)": "1",
+  "nig_timenet_torch.eval.token_lm_adapter.split_folds(n_val)": "3",
   "nig_timenet_torch.eval.trade_selection.select_trades(cost)": "0.0008",
   "nig_timenet_torch.eval.trade_selection.select_trades(k)": "1.0",
   "nig_timenet_torch.eval.trade_selection.select_trades(min_after_cost)": "None",
@@ -1757,6 +1760,10 @@
   "nig_timenet_torch.workflow.gate_run.run_gates(g)": "None",
   "nig_timenet_torch.workflow.health_report.HealthRun(probe_max_rows)": "2000",
   "nig_timenet_torch.workflow.health_report.HealthRun(probe_points)": "None",
+  "nig_timenet_torch.workflow.lab_battery.run_one(check)": "False",
+  "nig_timenet_torch.workflow.lab_battery.run_one(cost)": "0.0008",
+  "nig_timenet_torch.workflow.lab_battery.run_one(hold)": "1",
+  "nig_timenet_torch.workflow.lab_battery.run_one(tables)": "False",
   "nig_timenet_torch.workflow.latest_report.latest_from_folder(out_dir)": "None",
   "nig_timenet_torch.workflow.latest_report.latest_from_folder(stage)": "'val'",
   "nig_timenet_torch.workflow.latest_report.latest_report(candles)": "None",
