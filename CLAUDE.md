@@ -40,6 +40,9 @@ ROADMAP allows).
 - Subagents take the work that is mostly reading or mechanical (a past session's transcript, Drive run folders, many
   report files, a repetitive edit with a test), on a cheaper model (Sonnet), in their own `git worktree`, without
   pushing; the lead checks their output before using it. No subagent decides what to try or judges a result (rule A4).
+  Owner 2026-12-12: one agent at a time for simple work. Give it the next task by message (SendMessage)
+  instead of starting a new agent: a new agent writes its whole context to the cache again, and a cache write costs
+  far more than a read.
 - Commit and push after every finished unit; a session that leaves a job running pushes a handoff note first
   (`docs/handoff/`, rule A6). Colab steps: `docs/COLAB_OPS.md`; never write the bridge token or tunnel URL to a file.
 - Tests: `pytest -q` (fast suite). Run the tests of what you touched; CI runs everything. Lint: `ruff check src tests tools docs/audit/2026-12-06-mx-real-4h/readers` (the round readers of the N11 audit; older audit scripts are not linted).
