@@ -26,10 +26,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-100 notes (rule C7: the failure reading is inside each).
+101 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
+- `docs/results/alphaattr-001.md`: ALPHAATTR: E5's "own edge" was mostly its long leg buying the top-momentum coin, with a few alt rallies (ICP, XLM, XRP, INJ, DOGE) carrying 73 % of the history; the break is spread over many coins (DIFFUSE)
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/band-001.md`: Round BAND: fading the predicted 4 h high / low loses 0.18 % a trade. A touch of the predicted extreme reverts to the entry price only 43 % of the time, and a breakout costs twice what a reversion earns. The trailing-range bands lose a little more
@@ -153,7 +154,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 124 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 125 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -243,17 +244,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-152 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+153 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 138
+- entry `rolling`: 139
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-143 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+144 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -318,6 +319,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
 - `docs/audit/2026-12-06-mx-real-4h/readers/account.py`: Round 17j (PREREGISTERED.md, "Round 17j"): the account curve of each line saved by netted.py: moving-block
 - `docs/audit/2026-12-06-mx-real-4h/readers/agedecay.py`: Round AGEDECAY (PREREGISTERED.md): does E5 know the market only for a while after its newest training day?
+- `docs/audit/2026-12-06-mx-real-4h/readers/alphaattr.py`: Round ALPHAATTR (PREREGISTERED.md): which coins and trades carried E5's alpha, and which broke. Book only.
 - `docs/audit/2026-12-06-mx-real-4h/readers/band.py`: Round BAND (PREREGISTERED.md "Round BAND"): fade the predicted high / low of the range heads with maker limit orders,
 - `docs/audit/2026-12-06-mx-real-4h/readers/battery_restore.py`: The battery on a rolling study that ran without it (`battery: false`, the fast path), owner 2026-12-07 (Y365).
 - `docs/audit/2026-12-06-mx-real-4h/readers/bb.py`: Round BB (PREREGISTERED.md "Round BB"): broader books of the same seed-mean margin. E5 (top / bottom 1 of 23), B3
