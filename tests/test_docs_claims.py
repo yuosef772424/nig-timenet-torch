@@ -19,7 +19,7 @@ from tests.scan import ROOT
 HISTORICAL_DIRS = ("docs/results/", "docs/audit/", "docs/handoff/", "docs/hardening/audit-", "docs/decisions/",
                    "docs/BUILD_PLAN.md", "docs/reviews.md", "docs/hardening/AUDIT-2026-11.md",
                    "docs/hardening/PLAN.md", "docs/hardening/BRANCH_AR_STREAM.md")
-EXTRA_DOCS = ("CLAUDE.md", "NOTES.md", "notebooks/README.md")
+EXTRA_DOCS = ("CLAUDE.md", "NOTES.md", "notebooks/README.md", "README.md")
 
 
 def _live_docs() -> tuple[str, ...]:
@@ -76,6 +76,17 @@ def _quoted_paths(text: str) -> set[str]:
 def test_notes_does_not_claim_there_is_no_pytorch_code():
     assert "no pytorch code yet" not in _read("NOTES.md").lower()
     assert (ROOT / "src" / "nig_timenet_torch" / "model" / "builder.py").is_file(), "the claim's opposite must be true"
+
+
+def test_readme_test_count_is_a_true_lower_bound():
+    """README.md (the front page) claims "N+ tests": N must not exceed the number of test functions (parametrised
+    cases are not counted, so the bound is conservative; rule B6)."""
+    claim = re.search(r"([\d,]+)\+ tests", _read("README.md"))
+    assert claim, "README.md no longer states a test count: remove this test"
+    claimed = int(claim.group(1).replace(",", ""))
+    found = sum(len(re.findall(r"^\s*(?:async )?def test_", p.read_text(encoding="utf-8"), re.M))
+                for p in (ROOT / "tests").rglob("test_*.py"))
+    assert found >= claimed, f"README.md claims {claimed}+ tests, tests/ holds {found} test functions"
 
 
 def test_status_is_short():
