@@ -47,3 +47,23 @@ steps of 128 sentences, best of the validation loss on the last 90 days before e
   the experts' load (busiest / idlest share per MoE layer).
 - **The lead's expectation, written before:** the loss falls below uniform through the spread, not the mean; the book
   near 0. The experts arm equal to the dense arm within noise.
+
+## TOKLM-V3 (written before it ran, 2026-12-12): MTP and DeepSeek-V3's own training recipe
+The owner: add MTP to the DeepSeek model and make the training as close as possible to the original's. `toklm_v3.py`
+(the module docstring lists every element and every difference): MTP depth 1 built from the model's own decoder layer
+and norms, lambda 0.3 -> 0.1; loss-free balance (gamma 0.001 -> 0) plus the sequence-wise balance loss (alpha 1e-4);
+AdamW (0.9, 0.95), wd 0.1, clip 1.0, init std 0.006; ONE pass over deduplicated data (phase 0 only), no early stopping;
+batch ramp and the V3 learning-rate shape in fractions of the tokens; peak lr and batch from DeepSeek's scaling laws;
+the 120 coins of the feature store as training text (the book stays the panel's 23 coins).
+- **Arms (one difference each, seed 0, folds 0-6, in parallel):** V3 (owner's shape, width 256, MTP); V3-NOMTP (the
+  same, lambda 0: the answer to "does MTP add anything"); V3-SCALE (the same as V3 at the width DeepSeek's
+  compute-optimal allocation picks for the fold's token count: the answer to "is the model too big for the data").
+- **Score and candidate rule:** as TOKLM (the main head's expected next return, the h = 5, k = 1 book; candidate =
+  SR / day above 0.087 with folds > 0 >= 5 / 7 and a profile that is not the momentum bet). The MTP 2-step book is
+  printed and counts for nothing.
+- **What it learned, printed:** the out-of-sample next-token cross entropy on the test bars against the uniform 6.908,
+  the spread's correlation with |next return|, the experts' load, the training curve.
+- **The lead's expectation, written before:** a fold holds about 0.3-1.3 M training tokens, so one pass is about 50-200
+  steps at the scaling law's peak lr (about 5e-3, extrapolated far below the laws' fitted range): V3 and V3-NOMTP end
+  near the uniform loss (little learned, no memorising), V3-SCALE (a model of tens of thousands of parameters) learns
+  the volatility like TOKLM's best checkpoint; no arm reaches the candidate bar. MTP's effect is within noise.
