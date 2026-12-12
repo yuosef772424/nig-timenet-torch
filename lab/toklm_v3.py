@@ -22,7 +22,7 @@ The recipe (DeepSeek-V3 technical report, sections 2.1-2.2 and 4.2; DeepSeek LLM
   (M_opt = 0.1715 C^0.5243 with D = 5.8316 C^0.4757), the six layers and five experts kept.
 What differs and why: the size (6 layers, owner), the data (120 coins' 4 h returns, 1000 tokens, about 1e6 tokens a
 fold against 14.8e12), FP8 and the parallelism (engineering of the large scale), the long-context and RL stages (text).
-Usage: python lab/toklm_v3.py [--no-mtp] [--width 256|scaling] [--seed 0] [--note text]"""
+Usage: python lab/toklm_v3.py [--no-mtp] [--width 256|scaling] [--norm none|coin|trail] [--seed 0] [--note text]"""
 import argparse
 import csv
 import glob
@@ -49,6 +49,33 @@ RUNS = "/content/drive/MyDrive/crypto/nig_timenet_runs/lab_runs"   # weights, pr
 TOK_TOTAL = 14.8e12                                 # V3's pre-training tokens: the schedule is in fractions of it
 F_CONST, F_COSINE, F_TAIL1 = 10e12 / TOK_TOTAL, 14.3e12 / TOK_TOTAL, (14.3e12 + 333e9) / TOK_TOTAL
 F_BATCH = 469e9 / TOK_TOTAL
+
+
+def normalise(ph: pd.DataFrame, mode: str, train_end) -> pd.DataFrame:
+    """The owner's logret_std for tokens (2026-12-12). Pooled train standardisation leaves quantile tokens unchanged
+    (a monotone map), so it is applied per coin: ``coin`` = (r - mean_c) / std_c with each coin's TRAIN statistics
+    (bars up to ``train_end``; a coin with fewer than 500 train returns uses the pooled ones); ``trail`` = r / the
+    coin's std over its previous 180 bars (causal, time-varying). Adds ``scale`` / ``shift`` to map a z back."""
+    out = ph.copy()
+    if mode == "none":
+        out["scale"], out["shift"] = 1.0, 0.0
+        return out
+    if mode == "coin":
+        tr = out[(out["time"] <= train_end) & out["r"].notna()]
+        pooled = (tr["r"].mean(), tr["r"].std())
+        st = tr.groupby("coin")["r"].agg(["mean", "std", "count"])
+        st.loc[st["count"] < 500, ["mean", "std"]] = pooled
+        out["shift"] = out["coin"].map(st["mean"]).fillna(pooled[0])
+        out["scale"] = out["coin"].map(st["std"]).fillna(pooled[1])
+    elif mode == "trail":
+        out = out.sort_values(["coin", "off", "time"])
+        out["shift"] = 0.0
+        out["scale"] = out.groupby(["coin", "off"])["r"].transform(
+            lambda s: s.shift(1).rolling(180, min_periods=60).std())
+    else:
+        raise ValueError(mode)
+    out["r"] = (out["r"] - out["shift"]) / out["scale"]
+    return out
 
 
 def config(width: int):
@@ -283,6 +310,8 @@ def main():
     ap.add_argument("--holdout", action="store_true")
     ap.add_argument("--max-folds", type=int, default=99)
     ap.add_argument("--out", default=None, help="run folder (default: RUNS/toklm_v3[_nomtp][_scale]_seed<seed>)")
+    ap.add_argument("--norm", default="none", choices=["none", "coin", "trail"],
+                    help="logret_std of the tokens: none, per-coin train std, or trailing 180-bar std")
     ap.add_argument("--phases", type=int, default=1, help="hour phases used for training (1 = deduplicated)")
     ap.add_argument("--raw-glob", default=f"{ALL_RAW}/*", help="category folders of 1 h candles (training data)")
     a = ap.parse_args()
@@ -293,20 +322,34 @@ def main():
     ph = pd.concat(parts, ignore_index=True).drop_duplicates(["time", "coin", "off"])
     ph = ph[ph["off"] < a.phases]
     print(f"training coins {ph['coin'].nunique()} (book: the panel's {d['coin'].nunique()})", flush=True)
-    name = f"toklm_v3{'_nomtp' if a.no_mtp else ''}{'_scale' if a.width == 'scaling' else ''}_seed{a.seed}"
+    name = (f"toklm_v3{'_nomtp' if a.no_mtp else ''}{'_scale' if a.width == 'scaling' else ''}"
+            f"{'' if a.norm == 'none' else '_' + a.norm}_seed{a.seed}")
     out = a.out or os.path.join(RUNS, name)
     os.makedirs(out, exist_ok=True)
     print(f"run folder {out}", flush=True)
     days, ics, ics5, preds, extra = [], [], [], [], []
     for i, (lo, hi) in enumerate(windows(a.holdout)[:a.max_folds]):
         train_end = lo - EMBARGO - BAR
-        edges, centres = tokenise(ph, train_end)
-        ser = series(ph, edges)
+        phn = normalise(ph, a.norm, train_end)
+        edges, centres = tokenise(phn, train_end)
+        ser = series(phn, edges)
+        sc = phn[phn["off"] == 0].set_index(["time", "coin"])[["scale", "shift"]]
         t_fold = _time.time()
         net, info, curve, load = fit(ser, a.ctx, train_end, a, dev)
         secs = _time.time() - t_fold
         te = d[(d["time"] >= lo) & (d["time"] < hi) & d["fwd5"].notna()]
         s = score(net, ser, centres, te, a.ctx, dev)
+        if a.norm != "none":
+            # z units -> return units by the row's scale only: the score is the model's expected deviation from the
+            # coin's train mean (adding that mean back would make the book a fixed bet on the coins that rose most in
+            # training, not a forecast); the full expected return (shift added) and the z itself are printed only
+            m = sc.reindex(pd.MultiIndex.from_arrays([te["time"], te["coin"]])).to_numpy()
+            s["mu_z"] = s["mu"]
+            s["mu_full"] = s["mu"] * m[:, 0] + m[:, 1]
+            for k in ("mu", "mu2"):
+                if k in s:
+                    s[k] = s[k] * m[:, 0]
+            s["sd"] = s["sd"] * m[:, 0]
         p = s["mu"].to_numpy()
         ic1 = rank_ic(p, te["fwd1"].to_numpy(), te["time"].to_numpy())
         ic5 = rank_ic(p, te["fwd5"].to_numpy(), te["time"].to_numpy())
@@ -320,6 +363,11 @@ def main():
             ic2 = rank_ic(p2, te["fwd5"].to_numpy(), te["time"].to_numpy())
             two = f" | 2-step IC5 {ic2:+.4f} SR {b2.mean() / b2.std():+.3f}"
             extra.append(b2)
+        if "mu_z" in s:            # printed, counted for nothing: the ranking by the z itself and by the full return
+            tt, y5 = te["time"].to_numpy(), te["fwd5"].to_numpy()
+            bz, bf = book_days(s["mu_z"].to_numpy(), te, 5, 1), book_days(s["mu_full"].to_numpy(), te, 5, 1)
+            two += (f" | z IC5 {rank_ic(s['mu_z'].to_numpy(), y5, tt):+.4f} SR {bz.mean() / bz.std():+.3f}"
+                    f" | full IC5 {rank_ic(s['mu_full'].to_numpy(), y5, tt):+.4f} SR {bf.mean() / bf.std():+.3f}")
         tag = "fold 7 (HOLDOUT)" if i == 7 else f"fold {i}"
         print(f"  {tag:<16s} {info}\n     test CE {ce:.4f} (uniform {math.log(V):.3f}) | spread~|r1| {vcorr:+.3f}"
               f" | IC1 {ic1:+.4f} IC5 {ic5:+.4f} | book5 SR/day {bd.mean() / bd.std():+.3f}{two}"
@@ -357,7 +405,7 @@ def main():
     row = {"when": pd.Timestamp.now("UTC").strftime("%Y-%m-%d %H:%M"),
            "model": "toklm-v3" + ("" if not a.no_mtp else "-nomtp"), "target": "next-token", "h": 5,
            "feats": "r1 tokens 120 coins", "loss": "ce+mtp", "k": 1, "halflife": 0.0,
-           "params": f"seed={a.seed} width={a.width} ctx={a.ctx}", "ic": round(np.mean(ics5), 5),
+           "params": f"seed={a.seed} width={a.width} ctx={a.ctx} norm={a.norm}", "ic": round(np.mean(ics5), 5),
            "day_pct": round(s5.mean() * 100, 4), "sr_day": round(sr, 4), "folds_pos": pos, "holdout": a.holdout,
            "note": a.note}
     new = not os.path.exists(TRIALS)

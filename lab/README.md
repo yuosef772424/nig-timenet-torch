@@ -67,3 +67,23 @@ the 120 coins of the feature store as training text (the book stays the panel's 
   steps at the scaling law's peak lr (about 5e-3, extrapolated far below the laws' fitted range): V3 and V3-NOMTP end
   near the uniform loss (little learned, no memorising), V3-SCALE (a model of tens of thousands of parameters) learns
   the volatility like TOKLM's best checkpoint; no arm reaches the candidate bar. MTP's effect is within noise.
+
+## TOKNORM (written before it ran, 2026-12-12): the 80 k DeepSeek model on logret_std tokens
+The owner: run the 80 k DeepSeek model (V3-SCALE) with the logret_std normalisation. Our logret_std is the log return
+standardised with TRAIN statistics; pooled over coins it is a monotone map and leaves the quantile tokens EXACTLY as
+they were, so it is applied per coin (`toklm_v3.py --norm`):
+- **TOKNORM-COIN** (`--norm coin`, the owner's): z = (r - mean_c) / std_c with each coin's TRAIN mean and std (a coin
+  with < 500 train returns: the pooled ones), then the 1000 quantile tokens of z.
+- **TOKNORM-TRAIL** (`--norm trail`, the lead's): z = r / the coin's std over its previous 180 bars (causal, follows the
+  volatility regime, no mean removed).
+Everything else is V3-SCALE (width from DeepSeek's law, MTP, the V3 recipe, 120 coins, seed 0, folds 0-6), so each
+arm differs from V3-SCALE in the token normalisation only.
+- **Score:** the expected z times the row's scale (the model's expected deviation from the coin's mean, in return
+  units; adding the coin's train mean back would make the book a fixed bet on the coins that rose most in training).
+  Printed, counted for nothing: the ranking by z itself and by the full expected return (mean added).
+- **Candidate rule:** as TOKLM (SR / day >= 0.087, folds > 0 >= 5 / 7, profile not the momentum bet). Reference:
+  V3-SCALE SR -0.002, IC5 +0.037 (7 / 7 folds > 0).
+- **The lead's expectation, written before:** COIN changes little (a coin's train std is one number for years: the
+  tokens of a calm year and a wild year of the same coin still differ by the regime); TRAIL removes the volatility the
+  models learned so far, so its loss falls less below uniform and its spread correlation drops toward 0, and any IC
+  left is direction; neither reaches the bar.
