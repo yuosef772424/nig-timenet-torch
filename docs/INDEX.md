@@ -26,9 +26,10 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-97 notes (rule C7: the failure reading is inside each).
+99 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
+- `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/band-001.md`: Round BAND: fading the predicted 4 h high / low loses 0.18 % a trade. A touch of the predicted extreme reverts to the entry price only 43 % of the time, and a breakout costs twice what a reversion earns. The trailing-range bands lose a little more
@@ -54,6 +55,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/e1-fixes-001.md`: E1 fixes — where the mu scale and the close signal are lost, and the switches that fix it (FX1)
 - `docs/results/e5l-001.md`: Round E5L: the long leg alone (basket-hedged) wins on 2 of 4 arms and misses the other two only on Calmar, by 0.01 and 0.02 -> PROMISING; it cuts the drawdown on every arm (by 25-42 %)
 - `docs/results/enc-001.md`: Round ENC (+ ENC0): neither input encoding is promising. PLE and SLOT raise the E5 mean (+0.160 / +0.172 % a day against +0.134 %) but double the fold spread, lose fold 4 and fail Calmar (1.02 / 1.30 against 1.66). ENC0 shows the encoding's effect is not robust to the normalisation, and that per-window std normalisation is the stronger lever (Round WSTD7)
+- `docs/results/factattr-001.md`: FACTATTR + EDGEDECAY: E5 had its own edge (alpha 67 % of its mean, t 3.0) with no fading through mid 2026; it broke at once in August-September 2026, first in its own alpha, then momentum broke too
 - `docs/results/fw-001.md`: Round FULL / WD: both arms PASS the letter of the rule against e8, but WD's weight decay changed nothing (WD is a second eight-seed draw of Y365), so the round measures the spread between two eight-seed ensembles (SR / day 0.069 against 0.093) and FULL does not beat its true control
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
@@ -150,7 +152,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
 - `docs/audit/2026-11-22-n8-account/`: , 10 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
-- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 120 files
+- `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 122 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
@@ -249,7 +251,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-140 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+142 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -313,6 +315,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-22-n8-account/scan.py`: N8 account scan: the ACCOUNT section (eval/account.py) of every run folder on Drive that holds battery tables.
 - `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
 - `docs/audit/2026-12-06-mx-real-4h/readers/account.py`: Round 17j (PREREGISTERED.md, "Round 17j"): the account curve of each line saved by netted.py: moving-block
+- `docs/audit/2026-12-06-mx-real-4h/readers/agedecay.py`: Round AGEDECAY (PREREGISTERED.md): does E5 know the market only for a while after its newest training day?
 - `docs/audit/2026-12-06-mx-real-4h/readers/band.py`: Round BAND (PREREGISTERED.md "Round BAND"): fade the predicted high / low of the range heads with maker limit orders,
 - `docs/audit/2026-12-06-mx-real-4h/readers/battery_restore.py`: The battery on a rolling study that ran without it (`battery: false`, the fast path), owner 2026-12-07 (Y365).
 - `docs/audit/2026-12-06-mx-real-4h/readers/bb.py`: Round BB (PREREGISTERED.md "Round BB"): broader books of the same seed-mean margin. E5 (top / bottom 1 of 23), B3
@@ -342,6 +345,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_books.py`: Round 17d (PREREGISTERED.md, "Round 17d"): the four Y365 seeds as one model (margin averaged), and the panel's
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_filters.py`: Round 17e (PREREGISTERED.md, "Round 17e"): consensus and conviction filters on the four-seed ensemble's split book,
 - `docs/audit/2026-12-06-mx-real-4h/readers/ens_robust.py`: Round 17f (PREREGISTERED.md, "Round 17f"): robustness of the conviction filter K on the four-seed ensemble.
+- `docs/audit/2026-12-06-mx-real-4h/readers/factattr.py`: Rounds FACTATTR and EDGEDECAY (PREREGISTERED.md): what the shared edge is, and how it left.
 - `docs/audit/2026-12-06-mx-real-4h/readers/forest_merges.py`: Round 17 (PREREGISTERED.md, "Round 17"): five merges from the forest, read free on Y365's four seeds.
 - `docs/audit/2026-12-06-mx-real-4h/readers/funding_book.py`: Round P0-4 (PREREGISTERED.md, "Round P0-4"): the perpetual funding paid and received by the E5 maker book.
 - `docs/audit/2026-12-06-mx-real-4h/readers/gradscale.py`: How large is each joined term's gradient on the trunk, against the difficulty's? (fixture data, tiny model, CPU)

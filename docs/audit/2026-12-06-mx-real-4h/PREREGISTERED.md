@@ -1791,3 +1791,9 @@ to about one month before each test window). Same folds (7 x 180 days), 4 seeds 
   epoch per fold (a 33-day validation may select worse epochs).
 - **What it decides:** PASS opens the monthly cadence (test_span 30D, step 30D): its cost (about 40 folds) is
   pre-registered then. FAIL closes the recency question on this field.
+
+### Amendment to Rounds AGEDECAY / FRESH (2026-12-12, after AGEDECAY ran, before FRESH trains)
+AGEDECAY's premise was wrong: `val_share` applies to the expanding train window, so validation spans 156-318 days in
+WD folds 0-6 (346 in fold 7, 359 in the prod model), not about 164 days. AGEDECAY's rule and verdict are unchanged
+(FLAT). FRESH: `val_share` 0.03 gives about 31-64 days of validation in folds 0-6 (about 69 in fold 7), not 33; the
+arm, its rule and what it decides are otherwise unchanged. Its priority is lowered per AGEDECAY's rule.
