@@ -111,11 +111,13 @@ class MTP(nn.Module):
         self.layer = DeepseekV3DecoderLayer(cfg, layer_idx=cfg.num_hidden_layers)
         self.norm = DeepseekV3RMSNorm(d, cfg.rms_norm_eps)
 
-    def forward(self, lm, h0, nxt):
-        """h0 (B, T, d): the main model's hidden states; nxt (B, T): the token after each of those positions. Returns
-        the logits of the token two steps after each position."""
+    def forward(self, lm, h0, nxt=None, e=None):
+        """h0 (B, T, d): the main model's hidden states; nxt (B, T): the token after each of those positions (or ``e``,
+        its input embedding, for inputs of several tokens a bar). Returns the logits of the token two steps after
+        each position."""
         from transformers.masking_utils import create_causal_mask
-        e = lm.model.embed_tokens(nxt)
+        if e is None:
+            e = lm.model.embed_tokens(nxt)
         h = self.eh_proj(torch.cat([self.enorm(e), self.hnorm(h0)], -1))
         pos = torch.arange(h.shape[1], device=h.device)[None]
         mask = create_causal_mask(config=lm.config, inputs_embeds=h, attention_mask=None, cache=None,

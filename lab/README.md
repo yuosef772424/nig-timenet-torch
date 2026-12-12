@@ -102,3 +102,19 @@ seed 0, folds 0-6), read against V3-SCALE (width 32, 6 layers, 82.3 k, toklm-001
 - **The lead's expectation, written before:** depth adds nothing at this data size (one pass of about 0.5-1.2 M tokens
   gives 280-500 steps; a deeper stack of 16-wide layers trains slower per step and learns the same volatility); the
   three arms within +-0.01 of IC5 and all near 0 SR.
+
+## TOKPANEL (written before it ran, 2026-12-12): the old panel model's features in the DeepSeek LM
+The owner: find the panel model's features in the old runs (it measured dispersion and others) and add them; then make
+the model our own for crypto, from the models built before. The panel runs (FOREST_MAP F1: rank IC 0.086-0.107 on
+every fold and seed) fed `cross_coin.RelativeInputs`: [own, own - market mean, (own - mean) / cross-sectional sd,
+market mean] (the modular model already has it: preset `relative`). `toklm_panel.py`: a bar = five tokens summed
+into the input (z = (r - mkt) / disp, r, dev = r - mkt, mkt, disp; each in its own 1000 TRAIN-quantile bins; z in
+the model's own embed_tokens, the four others beside it: R1's code unchanged), the TARGET is the next bar's z (the
+coin's next move against the others, the market residual of FOREST_MAP F2), the V3 recipe at width 32 (V3-SCALE).
+- **Arms:** PANEL-ALL (the five tokens) and PANEL-Z (the z token alone: the control for the four extra inputs).
+  PANEL-Z against V3-SCALE (toklm-001) is the relative target alone.
+- **Score:** the expected next z. **Candidate rule** as TOKLM (SR / day >= 0.087, folds > 0 >= 5 / 7, not the
+  momentum bet). Printed: the score's rank correlation with vol42 (the low-volatility effect of toknorm-001).
+- **The lead's expectation, written before:** the relative target removes the market and most of the volatility from
+  what is predicted, so the low-volatility correlation falls toward 0; PANEL-ALL above PANEL-Z in IC5 (the panel's
+  inputs held its IC) but below the panel's 0.086 (one coin's sentence, a 4 h label, no rank term); no candidate.
