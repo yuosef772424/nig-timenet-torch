@@ -78,19 +78,19 @@ def normalise(ph: pd.DataFrame, mode: str, train_end) -> pd.DataFrame:
     return out
 
 
-def config(width: int):
+def config(width: int, layers: int = 6):
     """Owner's shape (6 layers, 5 routed + 1 shared experts, top 2, first layer dense) at hidden ``width``; the MLA
     sizes scale with it (256 gives TOKLM's sizes). Every size is a multiple of 16 (8 for the rope part): a q_lora_rank
     of 12 at width 24 made a CUDA kernel fault with a misaligned address (Xid 13) and took the GPU's other processes
     down with it (2026-12-12)."""
     from transformers import DeepseekV3Config
-    w = max(32, int(width) // 16 * 16)
+    w = max(16, int(width) // 16 * 16)
 
     def r16(v):
         return max(16, int(v) // 16 * 16)
     heads = max(1, w // 32)
     return DeepseekV3Config(
-        vocab_size=V, hidden_size=w, intermediate_size=2 * w, moe_intermediate_size=w, num_hidden_layers=6,
+        vocab_size=V, hidden_size=w, intermediate_size=2 * w, moe_intermediate_size=w, num_hidden_layers=int(layers),
         first_k_dense_replace=1, n_routed_experts=5, n_shared_experts=1, num_experts_per_tok=2, n_group=1,
         topk_group=1, num_attention_heads=heads, num_key_value_heads=heads, q_lora_rank=r16(w // 2),
         kv_lora_rank=r16(w // 4), qk_rope_head_dim=max(8, w // 32 * 2), qk_nope_head_dim=max(8, w // 32 * 2),
@@ -224,7 +224,7 @@ def fit(ser, ctx, train_end, a, dev):
     data = chunks(ser, ctx, train_end, rng)
     d_tokens = float(data.size)
     width = scaling_width(d_tokens, ctx, not a.no_mtp) if a.width == "scaling" else int(a.width)
-    cfg = config(width)
+    cfg = config(width, a.layers)
     net = Net(cfg, not a.no_mtp).to(dev)
     bal = Balance(net)
     n_act = activated_nonembed(net, cfg)
@@ -304,6 +304,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-mtp", action="store_true")
     ap.add_argument("--width", default="256", help="hidden size, or 'scaling' (DeepSeek's compute-optimal size)")
+    ap.add_argument("--layers", type=int, default=6, help="decoder layers of the main model (owner: 6; 12: depth)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--ctx", type=int, default=128)
     ap.add_argument("--note", default="")
@@ -322,7 +323,8 @@ def main():
     ph = pd.concat(parts, ignore_index=True).drop_duplicates(["time", "coin", "off"])
     ph = ph[ph["off"] < a.phases]
     print(f"training coins {ph['coin'].nunique()} (book: the panel's {d['coin'].nunique()})", flush=True)
-    name = (f"toklm_v3{'_nomtp' if a.no_mtp else ''}{'_scale' if a.width == 'scaling' else ''}"
+    size = "_scale" if a.width == "scaling" else ("" if a.width == "256" else f"_w{a.width}")
+    name = (f"toklm_v3{'_nomtp' if a.no_mtp else ''}{size}{'' if a.layers == 6 else f'_L{a.layers}'}"
             f"{'' if a.norm == 'none' else '_' + a.norm}_seed{a.seed}")
     out = a.out or os.path.join(RUNS, name)
     os.makedirs(out, exist_ok=True)
@@ -405,7 +407,8 @@ def main():
     row = {"when": pd.Timestamp.now("UTC").strftime("%Y-%m-%d %H:%M"),
            "model": "toklm-v3" + ("" if not a.no_mtp else "-nomtp"), "target": "next-token", "h": 5,
            "feats": "r1 tokens 120 coins", "loss": "ce+mtp", "k": 1, "halflife": 0.0,
-           "params": f"seed={a.seed} width={a.width} ctx={a.ctx} norm={a.norm}", "ic": round(np.mean(ics5), 5),
+           "params": f"seed={a.seed} width={a.width} layers={a.layers} ctx={a.ctx} "
+                     f"norm={a.norm}", "ic": round(np.mean(ics5), 5),
            "day_pct": round(s5.mean() * 100, 4), "sr_day": round(sr, 4), "folds_pos": pos, "holdout": a.holdout,
            "note": a.note}
     new = not os.path.exists(TRIALS)

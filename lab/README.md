@@ -87,3 +87,18 @@ arm differs from V3-SCALE in the token normalisation only.
   tokens of a calm year and a wild year of the same coin still differ by the regime); TRAIL removes the volatility the
   models learned so far, so its loss falls less below uniform and its spread correlation drops toward 0, and any IC
   left is direction; neither reaches the bar.
+
+## TOKDEPTH (written before it ran, 2026-12-12): the owner's 12-layer small model against the 6-layer one
+The owner: try an 8 k model with 12 layers to measure the difference. In R1's structure 8 k active parameters at 12
+layers is out of reach: each layer has a fixed cost (MLA projections, 5 + 1 experts, router), so the smallest width
+the GPU kernels accept (16; width 8 would break the head sizes and the alignment that faulted at 12) gives 51.5 k at
+12 layers and 27.6 k at 6. Arms (`toklm_v3.py --width 16 --layers 12|6`, MTP, V3 recipe, no normalisation, 120 coins,
+seed 0, folds 0-6), read against V3-SCALE (width 32, 6 layers, 82.3 k, toklm-001):
+- **D12 (width 16, 12 layers, 51.5 k)** - the owner's; **D6 (width 16, 6 layers, 27.6 k)** - the depth control: D12
+  against D6 is the depth alone (same width); D6 against V3-SCALE is the width alone (same depth).
+- **Candidate rule** as TOKLM (SR / day >= 0.087, folds > 0 >= 5 / 7, not the momentum bet). Printed: test CE,
+  spread correlation, IC5, and the score's rank correlation with vol42 (`read_volcheck.py`), since toknorm-001 found
+  the small arms' IC to be the low-volatility effect.
+- **The lead's expectation, written before:** depth adds nothing at this data size (one pass of about 0.5-1.2 M tokens
+  gives 280-500 steps; a deeper stack of 16-wide layers trains slower per step and learns the same volatility); the
+  three arms within +-0.01 of IC5 and all near 0 SR.
