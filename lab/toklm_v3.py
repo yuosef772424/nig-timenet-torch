@@ -51,16 +51,21 @@ F_BATCH = 469e9 / TOK_TOTAL
 
 def config(width: int):
     """Owner's shape (6 layers, 5 routed + 1 shared experts, top 2, first layer dense) at hidden ``width``; the MLA
-    sizes scale with it (256 gives TOKLM's sizes)."""
+    sizes scale with it (256 gives TOKLM's sizes). Every size is a multiple of 16 (8 for the rope part): a q_lora_rank
+    of 12 at width 24 made a CUDA kernel fault with a misaligned address (Xid 13) and took the GPU's other processes
+    down with it (2026-12-12)."""
     from transformers import DeepseekV3Config
-    w = int(width)
+    w = max(32, int(width) // 16 * 16)
+
+    def r16(v):
+        return max(16, int(v) // 16 * 16)
     heads = max(1, w // 32)
     return DeepseekV3Config(
         vocab_size=V, hidden_size=w, intermediate_size=2 * w, moe_intermediate_size=w, num_hidden_layers=6,
         first_k_dense_replace=1, n_routed_experts=5, n_shared_experts=1, num_experts_per_tok=2, n_group=1,
-        topk_group=1, num_attention_heads=heads, num_key_value_heads=heads, q_lora_rank=max(8, w // 2),
-        kv_lora_rank=max(8, w // 4), qk_rope_head_dim=max(4, w // 32 * 2), qk_nope_head_dim=max(4, w // 32 * 2),
-        v_head_dim=max(8, w // 8), max_position_embeddings=512, initializer_range=0.006,
+        topk_group=1, num_attention_heads=heads, num_key_value_heads=heads, q_lora_rank=r16(w // 2),
+        kv_lora_rank=r16(w // 4), qk_rope_head_dim=max(8, w // 32 * 2), qk_nope_head_dim=max(8, w // 32 * 2),
+        v_head_dim=r16(w // 8), max_position_embeddings=512, initializer_range=0.006,
         pad_token_id=None, bos_token_id=None, eos_token_id=None)
 
 
@@ -158,7 +163,7 @@ def scaling_width(d_tokens: float, ctx: int, mtp: bool) -> int:
     c = (d_tokens / 5.8316) ** (1 / 0.4757)
     m_opt = 0.1715 * c ** 0.5243
     best = None
-    for w in range(16, 513, 8):
+    for w in range(32, 513, 16):
         cfg = config(w)
         net = Net(cfg, mtp)
         m = 6 * activated_nonembed(net, cfg) + 12 * cfg.num_hidden_layers * w * ctx
