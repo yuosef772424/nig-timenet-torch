@@ -21,4 +21,5 @@ run --model lgbm --target rank --h 1
 run --model lgbm --target rank --h 20
 run --model lgbm --target rank --halflife 180 --note recency
 run --model ridge --target rank --feats cs
+run --model ridge --target vol --note "rerun after the inf fix"
 echo "sweep1 done $(date -u +%H:%M)" >> $L/sweep1.txt

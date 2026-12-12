@@ -93,7 +93,7 @@ def target(d: pd.DataFrame, kind: str, h: int) -> pd.Series:
     if kind == "rank":
         return yc.groupby(d["time"]).rank(pct=True) - 0.5
     if kind == "vol":
-        return yc / (d["natr14"] * np.sqrt(h))
+        return (yc / (d["natr14"] * np.sqrt(h))).replace([np.inf, -np.inf], np.nan)
     if kind == "sign":
         return (yc > 0).astype(float).where(yc.notna())
     raise ValueError(kind)
