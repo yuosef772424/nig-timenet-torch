@@ -18,6 +18,7 @@ nig-add-indicators = "nig_timenet_torch.data.indicator_channels:main"
 nig-btc-relative = "nig_timenet_torch.data.btc_relative:main"
 nig-market-residual = "nig_timenet_torch.data.market_residual:main"
 nig-path-labels = "nig_timenet_torch.data.path_labels:main"
+nig-external-channels = "nig_timenet_torch.data.external_channels:main"
 nig-backtest = "nig_backtest.__main__:main"
 
 [project.optional-dependencies]

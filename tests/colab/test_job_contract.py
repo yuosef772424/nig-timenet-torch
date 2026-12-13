@@ -22,7 +22,7 @@ def test_a_valid_job_parses_and_defaults_rerun():
 
 
 @pytest.mark.parametrize("change,match", [
-    ({"device": "tpu"}, "device must be one of"),
+    ({"device": "mps"}, "device must be one of"),
     ({"device": None}, "device must be one of"),
     ({"repo_ref": "main"}, "40-hex"),
     ({"repo_ref": "A" * 40}, "40-hex"),

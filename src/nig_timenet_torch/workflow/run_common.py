@@ -40,9 +40,9 @@ from nig_timenet_torch.workflow.settings import RunSettings, SplitSettings
 from nig_timenet_torch.workflow.settings_roles import RESUMABLE_TRAIN_FIELDS
 
 __all__ = ["load_data", "price_targets", "codec_state", "decode_anchors", "check_decode", "retarget_art", "input_key",
-           "split_bounds", "make_plan", "stride_rows", "select_rows", "pick_device", "code_sha", "run_identity",
-           "identity_context", "IDENTITY_SELECTION", "IDENTITY_CONFIGURATION", "RESUMABLE_TRAIN_FIELDS", "json_default",
-           "write_json"]
+           "split_bounds", "make_plan", "stride_rows", "time_stride_rows", "select_rows", "pick_device", "code_sha",
+           "run_identity", "identity_context", "IDENTITY_SELECTION", "IDENTITY_CONFIGURATION", "RESUMABLE_TRAIN_FIELDS",
+           "json_default", "write_json"]
 
 
 def load_data(settings: RunSettings) -> LoadedData:
@@ -203,13 +203,25 @@ def make_plan(dataset: dict, split: SplitSettings) -> tuple[tuple[np.ndarray, np
 
 def select_rows(dataset: dict, split: SplitSettings, parts: tuple) -> tuple:
     """The (train, val, test) rows a run uses out of the time split ``parts``: ``exclude_coins`` (after the time split,
-    the cut dates do not move), ``top_coins`` (ranked on the TRAIN rows), then the smoke stride / cross-section order.
-    A rolling fold (workflow/rolling_run.py) goes through the same function."""
+    the cut dates do not move), ``top_coins`` (ranked on the TRAIN rows), ``train_stride`` (TRAIN only), then the smoke
+    stride / cross-section order. A rolling fold (workflow/rolling_run.py) goes through the same function."""
     drop = excluded_ids(dataset, split.exclude_coins)
     parts = top_coin_rows(dataset, tuple(i[~np.isin(asset_ids(dataset, i), drop)] for i in parts), split.top_coins)
+    parts = (time_stride_rows(dataset, parts[0], split.train_stride), *parts[1:])
     pick = (lambda i: cross_section_rows(dataset, i, split.max_rows)) if split.cross_section else (
         lambda i: stride_rows(i, split.max_rows))
     return tuple(pick(i) for i in parts)
+
+
+def time_stride_rows(dataset: dict, idx: np.ndarray, stride: int) -> np.ndarray:
+    """The rows of ``idx`` whose timestamp is every ``stride``-th distinct timestamp of ``idx`` (from its first), all
+    coins of a kept timestamp together; ``stride`` 1 = ``idx`` unchanged. The row order is kept."""
+    idx = np.asarray(idx)
+    if stride == 1 or len(idx) == 0:
+        return idx
+    times = np.asarray(dataset["last_candles"])[idx, TS_COL].astype(np.int64)
+    uniq = np.unique(times)
+    return idx[np.isin(times, uniq[::stride])]
 
 
 def top_coin_rows(dataset: dict, parts: tuple, top: int | None) -> tuple:

@@ -166,6 +166,24 @@ def test_exclude_coins_refuses_unknown_names_and_removing_everything(art, tmp_pa
         updated(RunSettings(run_dir="x"), {"split.exclude_coins": [""]})
 
 
+def test_train_stride_keeps_every_kth_train_timestamp_and_every_val_test_row(art, tmp_path):  # noqa: F811
+    """owner 2026-12-08: train on every 16th timestamp (all coins of it together), judge on every row."""
+    from nig_timenet_torch.core.schema import TS_COL
+    base = steps.prepare(settings(art, tmp_path))
+    r = steps.prepare(settings(art, tmp_path, **{"split.train_stride": 3}))
+    ts = np.asarray(base.dataset["last_candles"])[:, TS_COL].astype(np.int64)
+    uniq = np.unique(ts[base.idx["train"]])
+    assert np.array_equal(r.idx["train"], base.idx["train"][np.isin(ts[base.idx["train"]], uniq[::3])])
+    assert set(np.unique(ts[r.idx["train"]])) == set(uniq[::3])          # whole timestamps, every coin of each
+    for stage in ("val", "test"):
+        assert np.array_equal(r.idx[stage], base.idx[stage])
+    assert r.bounds == base.bounds
+    assert np.array_equal(run_common.time_stride_rows(base.dataset, base.idx["train"], 1), base.idx["train"])
+    for bad in (0, 1.5, True):
+        with pytest.raises(ValueError, match="train_stride"):
+            updated(RunSettings(run_dir="x"), {"split.train_stride": bad})
+
+
 def test_cross_section_run_holds_whole_timestamps_and_trains_the_cross_coin_model(art, tmp_path):  # noqa: F811
     import numpy as np
 

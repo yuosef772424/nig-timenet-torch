@@ -41,7 +41,9 @@ def test_defaults_match_pin_and_decisions():
 
 
 #: numbers that exist on an unmerged branch and must not be reused here (a gap is allowed only for these)
-RESERVED_NUMBERS = {6: "D-006-ar-stream-defaults.md on feat/ar-stream (PR #25), not merged"}
+RESERVED_NUMBERS = {
+    6: "D-006-ar-stream-defaults.md on feat/ar-stream (PR #25), not merged",
+}
 
 
 def test_decision_files_are_well_formed():

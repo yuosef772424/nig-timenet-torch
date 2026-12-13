@@ -25,6 +25,7 @@ from torch import nn
 from nig_timenet_torch.model.cross_coin import split_group
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
 from nig_timenet_torch.model.modular import (  # noqa: F401  (they register their components)
+    competition,
     experts,
     objectives,
     regime,
@@ -39,6 +40,7 @@ from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TR
 from nig_timenet_torch.model.modular.settings import ModularSettings
 from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.modular.towers import build_tower
+from nig_timenet_torch.model.modular.wta import WTADecision
 
 __all__ = ["ModularModel", "build_modular", "Stage"]
 
@@ -106,6 +108,11 @@ def _decision_stages(cfg: ModularSettings, ports: dict) -> list[Stage]:
     3-logit head; built after the objective so every other module is initialised exactly as without it."""
     if not cfg.heads.decision:
         return []
+    if cfg.wta.n_experts:      # winner-takes-all decision experts (wta.py): one stage, the towers inside it
+        s = cfg.towers.decision
+        shapes = _widths("heads.decision", s.reads, ports)
+        module = WTADecision(s, sum(w for _, w in shapes), cfg.bayes, cfg.wta.n_experts, cfg.wta.n_noise)
+        return [Stage("heads.decision", "wta", tuple(s.reads), module.output_keys(), module)]
     tower = _tower_stage("decision", cfg.towers.decision, ports, cfg.bayes)
     head = DecisionHead(ports["z.decision"][1])
     keys = tuple(head_spec("decision", "close").output_keys.values())
@@ -157,6 +164,7 @@ class ModularModel(nn.Module):
         self.regime, self.router, self.experts = (by_name[n].module if n in by_name else None
                                                   for n in ("regime", "router", "experts"))
         self._plan = plan
+        self._competitive = bool(getattr(self.router, "competitive", False))
         self._reads_group = any("group" in st.reads for st in plan)
         self.trunk_objective = by_name["trunk_objective"].module if "trunk_objective" in by_name else None
         self._output_stages = ([by_name["heads"]] + ([by_name["heads.decision"]] if self.decision_head else [])
@@ -177,7 +185,17 @@ class ModularModel(nn.Module):
 
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
         flow = self.forward_flow(x)
-        return {k: flow.get(k, "output") for st in self._output_stages for k in st.writes}
+        out = {k: flow.get(k, "output") for st in self._output_stages for k in st.writes}
+        return self.router.select(out, x.shape[0], self.nig_targets) if self._competitive else out
+
+    def begin_competition(self, targets: dict[str, torch.Tensor]) -> None:
+        """Competitive experts: the batch's true values per target for the next training forward (no-op otherwise)."""
+        if self._competitive:
+            self.router.begin(targets)
+
+    def end_competition(self) -> None:
+        if self._competitive:
+            self.router.end()
 
     @property
     def aux_kinds(self) -> dict[str, list[str]]:

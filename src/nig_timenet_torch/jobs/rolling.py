@@ -103,9 +103,13 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def worker_shares(folds: list[int], seeds: list[int], workers: int) -> list[tuple[list[int], list[int]]]:
+def worker_shares(folds: list[int], seeds: list[int], workers: int, stack: bool = False
+                  ) -> list[tuple[list[int], list[int]]]:
     """(fold ids, seeds) of every worker: each seed gets workers // len(seeds) workers (at least one), and a seed's
-    folds are dealt round robin so that every worker holds early (small) and late (large) training windows."""
+    folds are dealt round robin so that every worker holds early (small) and late (large) training windows.
+    ``stack`` (rolling.stack_seeds): every worker holds ALL seeds of its folds (they train together)."""
+    if stack:
+        return [(folds[k::workers], list(seeds)) for k in range(workers) if folds[k::workers]]
     per_seed = max(1, workers // len(seeds))
     shares = []
     for seed in seeds:
@@ -137,7 +141,7 @@ def launch_workers(config: dict, out, max_minutes: int, cfg: RollingConfig) -> i
     art = run_common.load_data(run_settings(cfg))
     folds = [f.index for f in rolling_folds(art.dataset, rolling)]
     del art
-    shares = worker_shares(folds, list(rolling.seeds), cfg.workers)
+    shares = worker_shares(folds, list(rolling.seeds), cfg.workers, rolling.stack_seeds)
     wdir = Path(out) / "workers"
     wdir.mkdir(parents=True, exist_ok=True)
     procs = []

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nig_timenet_torch.data.fetch import vision_klines
+from nig_timenet_torch.data.fetch import VISION_LIST, vision_klines
 from nig_timenet_torch.eval import sample_charts as sc
 
 DAY = pd.Timestamp("2026-04-18", tz="UTC")
@@ -36,6 +36,11 @@ class FakeHttp:
         coin, interval = url.split("/klines/")[1].split("/")[:2]
         if coin not in self.coins or "/monthly/" not in url:
             return None
+        if url.startswith(VISION_LIST):   # the archive listing: every month the fake has rows for
+            months = sorted({pd.Timestamp(r[0], unit="ms").strftime("%Y-%m") for r in _klines(int(interval[:-1]))})
+            keys = "".join(f"<Contents><Key>x/{coin}-{interval}-{m}.zip</Key></Contents>" for m in months)
+            return (f'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+                    f"<IsTruncated>false</IsTruncated>{keys}</ListBucketResult>").encode()
         month = url.rsplit("-", 2)[-2] + "-" + url.rsplit("-", 1)[-1][:2]
         rows = [r for r in _klines(int(interval[:-1])) if pd.Timestamp(r[0], unit="ms").strftime("%Y-%m") == month]
         buf = io.BytesIO()
