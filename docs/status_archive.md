@@ -57,3 +57,4 @@ GPU results (branch `colab-results`): `baseline-002-s0` (2026-11-08, @8451a62, e
 | TG1 | Full verification, target modes with decode, settings listing (owner 2026-11-23) | merged | [#81](https://github.com/yuosef772424/nig-timenet-torch/pull/81) | branch `claude/torch-retarget-splits-modes-w04pae` |
 | MG5 | Merge DY1 (#79), chicks port, modular experiments, collected registers; light hardening | merged | [#82](https://github.com/yuosef772424/nig-timenet-torch/pull/82) | branch `ccr-9e3fa384-742qcs` |
 | MT | Modular trainer: one loss per branch, branch audit, decision head, path labels | merged | [#83](https://github.com/yuosef772424/nig-timenet-torch/pull/83) | branch `claude/multi-expert-model-improvement-h9lfiy`; plan `docs/plans/2026-12-06-modular-trainer.md` |
+| RD | Front-page README for presenting the project | merged | [#84](https://github.com/yuosef772424/nig-timenet-torch/pull/84) | branch `claude/charming-goldberg-kfafam` |
