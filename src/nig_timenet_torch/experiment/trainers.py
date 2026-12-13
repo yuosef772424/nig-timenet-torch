@@ -24,6 +24,7 @@ from nig_timenet_torch.experiment.contracts import (
     validate_components,
     validate_training_result,
 )
+from nig_timenet_torch.trainer.channel_batches import fit_inputs
 from nig_timenet_torch.trainer.schedules import PerStepLrSettings
 
 __all__ = ["TRAINERS", "TorchTrainerBackend", "DryRunBackend", "TORCH_OPTION_KEYS"]
@@ -93,7 +94,7 @@ def _fit_trainer_state(trainer, bundle: DatasetBundle, run) -> dict[str, Any]:
     if tn_state is not None:
         extra["target_norm"] = tn_state
     fit_label_scale(trainer.model, bundle.train.y)
-    x_fit = bundle.train.x[..., :-1] if run.split.cross_section else bundle.train.x
+    x_fit = fit_inputs(bundle.train.x, run.split.cross_section)
     extra["fitted_scalers"] = fit_scalers(trainer.model, x_fit, bundle.train.y)
     return extra
 

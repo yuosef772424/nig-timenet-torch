@@ -25,6 +25,7 @@ from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.model.target_norm import fit_target_norm
 from nig_timenet_torch.stats.metrics import spearman
+from nig_timenet_torch.trainer.channel_batches import fit_inputs
 from nig_timenet_torch.workflow import flat_run, run
 from nig_timenet_torch.workflow.settings import RunSettings, SplitSettings, TrainSettings, model_for
 
@@ -203,7 +204,7 @@ def fresh_trainer(ctx: DoctorContext, seed: int | None = None, *, train: dict | 
     seed_everything(ctx.seed if seed is None else seed)
     trainer = flat_run.make_trainer(s, ms, r.targets, r.x["train"].shape[1], r.x["train"].shape[2], r.device)
     fit_target_norm(trainer.model, r.y["train"])   # no-op unless the model has a target normalisation
-    fit_scalers(trainer.model, r.x["train"], r.y["train"])
+    fit_scalers(trainer.model, fit_inputs(r.x["train"]), r.y["train"])
     return trainer
 
 

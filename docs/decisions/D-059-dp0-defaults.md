@@ -1,0 +1,160 @@
+# D-059 — Data pipeline v2 plan (bar store, sample index, batches on the device)
+
+Date: 2026-12-05
+Owner decision: the owner's messages of 2026-12-05 (the data pipeline v2 plan, `docs/plans/2026-12-05-data-pipeline-v2.md`, rounds 1-8; "start with the download, then stage P1").
+Why: stage P1 adds the data-channel contract, the self-registering components and the TensorChannel; the 15m download needed a downloader that lists the archive and reports per coin (plan F3-F5: the old vision walk asked for every month since 1970 with a 30-request daily fallback per missing month, and one failing coin stopped the whole download). Nothing here changes a result of an existing run.
+
+## What changes behaviour
+- Every key below is NEW (`<new>`): a class or function that did not exist before. Code that never calls them behaves as before. `fetch_all(report=None)` prints one line per coin and a summary (the old call printed nothing; its return value is unchanged except that a failing coin now maps to -1 instead of raising).
+- Other behaviour changes of the downloader (no default involved): the vision source requests only the monthly zips the archive lists, and daily zips only for the current UTC month and the one before it; a coin that raises no longer stops the others; a new file is written to `<file>.tmp` and replaced into place. Restore: none needed (no run depends on the old request pattern).
+- `archive_symbols(quote="USDT")` (owner 2026-12-05: "all coins, their whole history"): the USDT perpetuals of the archive listing; dated contracts are always left out (they expire), `quote=""` keeps every quote. Sealed coins are still dropped by `fetch` (rule D1).
+
+- Stage P2 (`data/store/`, spec `docs/plans/2026-12-05-p2-store-spec.md`): every `StoreSettings`, source and QC params default is new. `StaleParams(min_run_hours=168.0)` is the owner-approved threshold of the TF project (its D-010); `CsvFilesParams` defaults are the downloader's layout (`candles/{name}.csv.gz`); `StoreSettings(qc=())` means every catalog check; `keep_parts=True` keeps the per-coin parts so a rebuild resumes. The archive pads delisted coins with flat zero-volume months (OMGUSDT 2026-10: 2,976 bars): they are kept in the store and marked by `stale`.
+
+- Stage P3 (C1, spec `docs/plans/2026-12-05-p3-p6-spec.md`): the column engine (`ensure(workers=1, report=print)`) and `IndicatorParams(name='rsi', value=14)` are new; a column file's fingerprint holds the store source and its coin layout, so adding a coin recomputes the columns (rows shift). Verified on the two-coin real store: 4 columns x 442,724 rows in 0.2 s, cached on the second call.
+- Stage P4 (D1, D2a): `IndexSettings` defaults (frame 4h, epoch grid, embargo None = max(window, stats_bars) + horizon, qc_skip of the dead / bad bars, gap_free) and `build_samples` are new. Verified on the two-coin real store (4h, window 32, stats_bars 64, horizon 2): train 4,736 / val 504 / test 1,062 samples; the delisted LINAUSDT is absent from test (its bars after 2025-03-27 are stale); the last test anchor is 2026-09-30 16:00 (target ends at the seal); val and test start one embargo (11 days) after the previous role.
+- Stages P5 and P6 (C3, D2b): the normalisers (`window_scale` robust / clip 5 / eps 1e-8 as `data/scaling.py`; `pct_change`, `logret_std`, `none`) and `ChannelSettings` / `StoreChannel` / `save_batches` are new. Kinds `flag`, `time`, `target` pass unchanged (the old binary_flag became x*2-1); `price_level` columns use their own window statistics (`price_ref=-1`). Lead decisions: a column fingerprint also holds the store's build time (a rebuilt store never reuses old columns); `build_samples` drops an anchor whose window holds a non-finite input value. Verified on the two real coins: `store-batches` (4h, window 32, 7 inputs, 3 labels) writes train (4736, 32, 7) / val (504, 32, 7) / test (1062, 32, 7) in 2 s, no NaN, values within +-5.
+- C2 (column families) and P8a: 23 per-coin and 8 panel column components wrap the old family / context code (parity <= 3.8e-6 per coin, <= 5.7e-8 panel, float32 storage); their params defaults are the old settings' first values. `channel_rows` / `fit_on_channel` are new: the trainer reads a role's x lazily from a channel (`trainer.py` unchanged); tensor path and channel path give bit-equal losses on one seed (3 epochs, CPU).
+- C4: `mean_reversion`, `vol_estimators`, `jump`, `orth_natr` are native numpy (parity <= 5e-15; orth_natr <= 5.7e-8); new kind `unit` ((x - 0.5) * 2) for the 0..1 outputs (POS_, WICK_, DIR_CONSISTENCY_, JUMP_RATIO_, MKT_BREADTH_, MOM_RANK_). Real two-coin store, 15m: every column together ~1.6 s per 100k rows (`python -m tools.time_columns`); mean_reversion was > 4.5 min for the two coins before.
+- P8b: a run can be prepared from a channel (`workflow/channel_run.prepare_from_channel`, `store_label_map`); `Run.inputs_of` / `times_of` default to the old flat_inputs / time_ids (old runs unchanged); scalers on a ChannelX are fitted on at most 100,000 strided rows (`fit_inputs(limit=100_000)`; a tensor is used whole, as before). A TensorChannel run gives a bit-equal history, weights, test report and val metrics on the tiny artifact; a StoreChannel run trains and evaluates (finite). Open items: the handoff `docs/handoff/2026-12-05-data-pipeline-v2.md`.
+- `nig_timenet_torch.core.components.ComponentRegistry(required)`: `<new>` -> `()`
+- `nig_timenet_torch.core.components.fingerprint(inputs)`: `<new>` -> `None`
+- `nig_timenet_torch.core.data_channel.Batch(extra)`: `<new>` -> `{}`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(extra)`: `<new>` -> `()`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(normalizer)`: `<new>` -> `''`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(store_fingerprint)`: `<new>` -> `''`
+- `nig_timenet_torch.core.data_channel.ChannelSpec(timeframes)`: `<new>` -> `()`
+- `nig_timenet_torch.core.data_channel.SampleIndex(roles)`: `<new>` -> `{}`
+- `nig_timenet_torch.core.data_channel.check_channel(n_rows)`: `<new>` -> `8`
+- `nig_timenet_torch.core.data_channel.check_channel(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.data.fetch.archive_symbols(quote)`: `<new>` -> `'USDT'`
+- `nig_timenet_torch.data.fetch.fetch_all(report)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.build.build_store(reporter)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(fit_samples)`: `<new>` -> `4096`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(index)`: `<new>` -> `{}`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(inputs)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(normalizer)`: `<new>` -> `{'name': 'window_scale'}`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(store)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.channel.ChannelSettings(targets)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.channel.StoreChannel(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.channel.save_batches(batch_size)`: `<new>` -> `4096`
+- `nig_timenet_torch.data.store.column_engine.ensure(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.column_engine.ensure(workers)`: `<new>` -> `1`
+- `nig_timenet_torch.data.store.columns.Bars(resolver)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.columns.breadth.BreadthParams(horizon)`: `<new>` -> `24`
+- `nig_timenet_torch.data.store.columns.crash_rebound_regime.CrashReboundRegimeParams(drawdown_threshold)`: `<new>` -> `-0.3`
+- `nig_timenet_torch.data.store.columns.crash_rebound_regime.CrashReboundRegimeParams(high_lookback)`: `<new>` -> `60`
+- `nig_timenet_torch.data.store.columns.crash_rebound_regime.CrashReboundRegimeParams(recent_window)`: `<new>` -> `30`
+- `nig_timenet_torch.data.store.columns.direction_consistency.DirectionConsistencyParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.fisher.FisherParams(window)`: `<new>` -> `9`
+- `nig_timenet_torch.data.store.columns.fractal.FractalParams(window)`: `<new>` -> `5`
+- `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(name)`: `<new>` -> `'rsi'`
+- `nig_timenet_torch.data.store.columns.indicator.IndicatorParams(value)`: `<new>` -> `14`
+- `nig_timenet_torch.data.store.columns.jump.JumpParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.market_beta.MarketBetaParams(reference)`: `<new>` -> `'BTCUSDT'`
+- `nig_timenet_torch.data.store.columns.market_beta.MarketBetaParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.market_correlation.MarketCorrelationParams(reference)`: `<new>` -> `'BTCUSDT'`
+- `nig_timenet_torch.data.store.columns.market_correlation.MarketCorrelationParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.market_crash_rebound.MarketCrashReboundParams(drawdown_threshold)`: `<new>` -> `-0.3`
+- `nig_timenet_torch.data.store.columns.market_crash_rebound.MarketCrashReboundParams(high_lookback)`: `<new>` -> `60`
+- `nig_timenet_torch.data.store.columns.market_crash_rebound.MarketCrashReboundParams(recent_window)`: `<new>` -> `30`
+- `nig_timenet_torch.data.store.columns.market_crash_rebound.MarketCrashReboundParams(reference)`: `<new>` -> `'BTCUSDT'`
+- `nig_timenet_torch.data.store.columns.market_lag_return.MarketLagReturnParams(lag)`: `<new>` -> `1`
+- `nig_timenet_torch.data.store.columns.market_lag_return.MarketLagReturnParams(reference)`: `<new>` -> `'BTCUSDT'`
+- `nig_timenet_torch.data.store.columns.market_return.MarketReturnParams(period)`: `<new>` -> `1`
+- `nig_timenet_torch.data.store.columns.market_return.MarketReturnParams(reference)`: `<new>` -> `'BTCUSDT'`
+- `nig_timenet_torch.data.store.columns.mean_reversion.MeanReversionParams(window)`: `<new>` -> `60`
+- `nig_timenet_torch.data.store.columns.momentum_rank.MomentumRankParams(horizon)`: `<new>` -> `24`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(horizons)`: `<new>` -> `(1, 3, 6, 12, 24)`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(min_assets)`: `<new>` -> `5`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(natr_length)`: `<new>` -> `14`
+- `nig_timenet_torch.data.store.columns.orth_natr.OrthNatrParams(norm_window)`: `<new>` -> `32`
+- `nig_timenet_torch.data.store.columns.position_in_range.PositionInRangeParams(window)`: `<new>` -> `50`
+- `nig_timenet_torch.data.store.columns.returns.ReturnsParams(h)`: `<new>` -> `1`
+- `nig_timenet_torch.data.store.columns.risk_adj_momentum.RiskAdjMomentumParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.rsi_divergence.RsiDivergenceParams(length)`: `<new>` -> `14`
+- `nig_timenet_torch.data.store.columns.rvi.RviParams(window)`: `<new>` -> `14`
+- `nig_timenet_torch.data.store.columns.supertrend.SupertrendParams(window)`: `<new>` -> `10`
+- `nig_timenet_torch.data.store.columns.time_features.TimeFeaturesParams(hour)`: `<new>` -> `True`
+- `nig_timenet_torch.data.store.columns.trend_age.TrendAgeParams(window)`: `<new>` -> `5`
+- `nig_timenet_torch.data.store.columns.vol_asymmetry.VolAsymmetryParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.vol_estimators.VolEstimatorsParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.vol_ratio.VolRatioParams(long)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.columns.vol_ratio.VolRatioParams(short)`: `<new>` -> `5`
+- `nig_timenet_torch.data.store.columns.vol_term_structure.VolTermStructureParams(long)`: `<new>` -> `30`
+- `nig_timenet_torch.data.store.columns.vol_term_structure.VolTermStructureParams(short)`: `<new>` -> `3`
+- `nig_timenet_torch.data.store.columns.volume_z.VolumeZParams(window)`: `<new>` -> `20`
+- `nig_timenet_torch.data.store.frame_view.FrameView(frame)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.IndexSettings(coins)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.index.IndexSettings(embargo)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.IndexSettings(filters)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.index.IndexSettings(frame)`: `<new>` -> `'4h'`
+- `nig_timenet_torch.data.store.index.IndexSettings(gap_free)`: `<new>` -> `True`
+- `nig_timenet_torch.data.store.index.IndexSettings(grid_anchor)`: `<new>` -> `'1970-01-01'`
+- `nig_timenet_torch.data.store.index.IndexSettings(qc_skip)`: `<new>` -> `('stale', 'bad_ohlc', 'bad_volume', 'off_grid')`
+- `nig_timenet_torch.data.store.index.IndexSettings(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.index.build_index(filters)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.index.build_index(warmup)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalize.apply_normalizer(state)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.logret_std.LogretStdParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.none.NoneParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(price_pct_clip)`: `<new>` -> `100.0`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.pct_change.PctChangeParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(clip)`: `<new>` -> `5.0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(eps)`: `<new>` -> `1e-08`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(price_ref)`: `<new>` -> `-1`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(scaler)`: `<new>` -> `'robust'`
+- `nig_timenet_torch.data.store.normalizers.window_scale.WindowScaleParams(stats_bars)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.normalizers.window_scale.scale(limits)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.qc.stale.StaleParams(min_run_hours)`: `<new>` -> `168.0`
+- `nig_timenet_torch.data.store.sample_set.build_samples(inputs)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.sample_set.build_samples(report)`: `<new>` -> `<callable builtins.print>`
+- `nig_timenet_torch.data.store.sample_set.build_samples(targets)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.sample_set.build_samples(view)`: `<new>` -> `None`
+- `nig_timenet_torch.data.store.sample_set.build_samples(workers)`: `<new>` -> `1`
+- `nig_timenet_torch.data.store.settings.StoreSettings(base_frame)`: `<new>` -> `'15m'`
+- `nig_timenet_torch.data.store.settings.StoreSettings(coins)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.settings.StoreSettings(coins_file)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.settings.StoreSettings(keep_parts)`: `<new>` -> `True`
+- `nig_timenet_torch.data.store.settings.StoreSettings(qc)`: `<new>` -> `()`
+- `nig_timenet_torch.data.store.settings.StoreSettings(ram_cap_mb)`: `<new>` -> `0`
+- `nig_timenet_torch.data.store.settings.StoreSettings(source)`: `<new>` -> `{'name': 'csv_files'}`
+- `nig_timenet_torch.data.store.settings.StoreSettings(time_seal)`: `<new>` -> `''`
+- `nig_timenet_torch.data.store.settings.StoreSettings(workers)`: `<new>` -> `4`
+- `nig_timenet_torch.data.store.sources.csv_files.CsvFilesParams(pattern)`: `<new>` -> `'{name}.csv.gz'`
+- `nig_timenet_torch.data.store.sources.csv_files.CsvFilesParams(raw_dir)`: `<new>` -> `'candles'`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(days)`: `<new>` -> `30`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(freq)`: `<new>` -> `'15m'`
+- `nig_timenet_torch.data.store.sources.synthetic.SyntheticParams(seed)`: `<new>` -> `0`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(coin_channel)`: `<new>` -> `False`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.trainer.channel_batches.ChannelX(time_channel)`: `<new>` -> `False`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(chunk)`: `<new>` -> `4096`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(coin_channel)`: `<new>` -> `False`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(device)`: `<new>` -> `'cpu'`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.trainer.channel_batches.channel_rows(time_channel)`: `<new>` -> `False`
+- `nig_timenet_torch.trainer.channel_batches.fit_inputs(limit)`: `<new>` -> `100000`
+- `nig_timenet_torch.trainer.channel_batches.fit_inputs(strip_last)`: `<new>` -> `False`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(train_role)`: `<new>` -> `'train'`
+- `nig_timenet_torch.workflow.channel_fit.fit_on_channel(val_role)`: `<new>` -> `'val'`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(art)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(label_map)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.prepare_from_channel(targets)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.channel_run.store_label_map(targets)`: `<new>` -> `('high', 'low', 'close')`
+- `nig_timenet_torch.workflow.run_state.Run(inputs_of)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.run_state.Run(times_of)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.tensor_channel.TensorChannel(timeframes)`: `<new>` -> `()`

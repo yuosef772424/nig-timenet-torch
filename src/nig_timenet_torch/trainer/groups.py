@@ -24,7 +24,11 @@ __all__ = ["row_groups", "group_batches", "group_chunks", "row_batches", "block_
 
 
 def row_groups(x: torch.Tensor) -> torch.Tensor:
-    """The group id (int64) of every row of ``x`` (n, T, F + 1): its last channel at the last bar."""
+    """The group id (int64) of every row of ``x`` (n, T, F + 1): its last channel at the last bar. An x that answers
+    ``row_groups()`` itself (trainer.channel_batches.ChannelX: no gather needed) is asked."""
+    own = getattr(x, "row_groups", None)
+    if own is not None:
+        return own()
     return x[:, -1, -1].round().to(torch.int64)
 
 
