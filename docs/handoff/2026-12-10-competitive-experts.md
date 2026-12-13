@@ -1,5 +1,7 @@
 # Handoff 2026-12-10: competitive experts (owner request 2026-12-09, branch `ccr-527b328f-uhycey`)
 
+Status: open
+
 Asked: experts trained by competition (winner = lowest loss trains; router trained to name the winner; a handicap on the
 over-winning expert); then H11 (winner by |y - mu|); then the real 4 h data with four experts and no balancing at lr 5e-5;
 then (2026-12-10) the same model at the earlier model size, continued to 30 epochs.

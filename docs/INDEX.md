@@ -202,8 +202,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
 - `docs/handoff/2026-12-05-data-pipeline-v2.md`: Status: open (P1-P6 and P8a/P8b built, tested, pushed; no PR yet)
 - `docs/handoff/2026-12-06-n11-modular.md`: Status: open
-- `docs/handoff/2026-12-10-competitive-experts.md`: Status: MISSING
-- `docs/handoff/2026-12-12-slot1k.md`: Status: MISSING
+- `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
+- `docs/handoff/2026-12-12-slot1k.md`: Status: open
 
 ## Decisions
 
