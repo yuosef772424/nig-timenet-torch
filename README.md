@@ -16,9 +16,10 @@ TensorFlow reference. It then grew into a research platform with:
 - walk-forward evaluation, with costs, in a capital account;
 - a backtest package that has no dependency on the model.
 
-> **What this project is not.** It is not a trading bot and it does not claim to make money. All results are
-> exploratory, and the holdout has never been opened. The rest of this page shows the engineering that keeps every
-> number honest, including the numbers that came out negative.
+> **What this project is not.** It does not claim to make money. The best candidate was tested once on a sealed,
+> never-seen period, and it **failed** there (see the results below). A paper-trading bot exists, but nothing trades
+> real money. The rest of this page shows the engineering that keeps every number honest, including the numbers that
+> came out negative.
 
 ---
 
@@ -34,6 +35,7 @@ TensorFlow reference. It then grew into a research platform with:
 | **Pre-registration** | The question, the metric and the accept rule are written before a number is read (for example `docs/audit/2026-12-06-mx-real-4h/PREREGISTERED.md`). Every arm that fails gets a written "failure reading" before the next one starts. |
 | **Independent backtester** | `src/nig_backtest/` reads only the model's outputs and candles. It has no import of the model package, and tests check that both ways. Strategies are data (JSON rules) and run from the command line (`nig-backtest`). |
 | **Reproducible GPU runs** | Jobs are JSON files queued on a git branch. A Colab runner checks out the pinned commit, asserts the device, runs the job under a wall-clock guard and publishes the results back to git (`src/nig_timenet_torch/colab/`). |
+| **Paper-trading bot** | `src/nig_timenet_torch/trade/` runs the frozen model once per closed 4 h bar on Binance futures data. It plans and fills orders, has a kill switch, and journals every step. Its live data chain reproduces the training-time predictions exactly. It runs in paper or testnet mode; live mode needs an explicit flag and an environment variable (`docs/trading/RUNBOOK.md`). |
 | **Engineering discipline** | 1,400+ tests (fast suite under 5 minutes on CPU, enforced). Ruff lint. Ratchets in CI that stop bad patterns from growing. Pinned defaults: changing one needs a written decision record. Every module carries a card, and the code map (`docs/MAP.md`) is generated from those cards. |
 
 ---
@@ -81,7 +83,9 @@ table. Rule G7 in `docs/RULES.md` is checked by an AST scan in `tests/test_rules
 | `src/nig_timenet_torch/workflow` | The run steps: single split, walk-forward, health report, panel report |
 | `src/nig_timenet_torch/doctor` | Model doctor: readiness, gradient and influence diagnostics |
 | `src/nig_timenet_torch/colab` | The reproducible GPU job runner (queue, device assert, publish) |
+| `src/nig_timenet_torch/trade` | The paper-trading bot (paper / testnet; live only behind an explicit switch) |
 | `src/nig_backtest` | The stand-alone backtester |
+| `lab/` | A small, fast sandbox beside the main model for quick model and target trials |
 
 ---
 
@@ -110,8 +114,8 @@ The real data runs (Binance klines, the 4 h panel of many coins) run on a Colab 
 
 ## What the experiments found so far
 
-All of these results are exploratory and have not been confirmed on the holdout. Each one links to its results note,
-which also holds the pre-registered rule and the failure reading.
+Each result links to its results note. The note also holds the rule that was written before the number was read,
+and the reading of why it failed.
 
 1. **The port is exact.** The TensorFlow oracle and the PyTorch model agree on outputs, losses and gradients.
    This gave every later experiment a trusted starting point.
@@ -121,14 +125,27 @@ which also holds the pre-registered rule and the failure reading.
 3. **Longer horizons get past the cost wall, but only just.** A daily model with a two-day label passed its
    pre-registered accept rule on both seeds: about +1 % to +4.5 % a year at about 10 % exposure, where always-long
    lost 16.9 % a year. The confidence interval still contains zero, and the note says so (`docs/results/dy1-daily-001.md`).
-4. **The modular model, walk-forward over 7 folds (2023 to 2026).** At maker fees, one book stayed positive in 7 of 7
-   folds, with a block-bootstrap CI above zero and a return-to-drawdown (Calmar) of 1.95. On fresh seeds it
-   reproduced in 6 of 7 folds, with the CI still above zero and a Calmar of 1.14. The taker-fee candidates looked good on the seeds they were found on, but they **failed** on fresh seeds. The note
-   names the cause as selection on the discovery seeds (`docs/results/mx-real-4h-016.md`,
-   `docs/results/mx-real-4h-017.md`).
+4. **The modular model looked good in walk-forward.** Over 7 folds (2023 to 2026) at maker fees, one book stayed
+   positive in 7 of 7 folds, with a block-bootstrap CI above zero and a return-to-drawdown (Calmar) of 1.95. It also
+   held on fresh seeds (6 of 7 folds, CI above zero). Filters that only worked at taker fees were rejected on fresh
+   seeds as selection effects (`docs/results/mx-real-4h-016.md`, `docs/results/mx-real-4h-017.md`).
+5. **It failed out of sample.** Two pre-registered tests on data the model had never seen gave the final verdict:
+   - On the one unread period (June to September 2026), the book lost money on both 8-seed ensembles
+     (`docs/results/live-001.md`).
+   - On the sealed period (October to December 2026), the frozen production ensemble lost 0.35 % a day, with the
+     whole 90 % CI below zero (`docs/results/seal-001.md`).
 
-The last point is the kind of result this project is built to produce. It shows a promising filter, then a clean
-pre-registered test on new seeds, then a documented rejection, instead of an overfit backtest.
+   A probability-of-backtest-overfitting check (PBO 0.28, `docs/results/pbo-001.md`) showed that the arm choice was
+   not the main cause. The edge that every arm shared in 2023 to 2026 went away, and the long leg bought the coins
+   that had just risen most, which then reversed.
+
+These last two points are the kind of result this project is built to produce. A strategy looked good in walk-forward.
+Its test on unseen data was fixed in writing before the data was read. When it failed, the failure was recorded and
+explained instead of tuned away.
+
+Later experiments in `lab/` (small fast models, including a DeepSeek-style token language model, tried with
+reinforcement learning) have not yet found a candidate that pays after costs. Each one is recorded with its
+pre-registration.
 
 ---
 
