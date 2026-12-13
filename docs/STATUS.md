@@ -7,12 +7,11 @@ Closed rows, the port record, the finished hardening campaign 2026-11, the done 
 Launched 2026-11-21 (owner: structure and clarity). HB1 done in MG4 #74 (D-041). HB2-HB8 merged in PR #75 (2026-11-22, 2d0404c; D-042..D-048; HB3-HB8 by Sonnet agents in worktrees, checked by the lead): rows in `docs/status_archive.md`, the plan's Outcome. Left for later / owner decisions: B-14 (market-neutral numbers), A-09, A-18 (which label-scale component stays), D-16 / D-33 / D-35 (manifests), C-16 (job defaults), C-35, the E3 budget.
 
 ## Roadmap (`docs/ROADMAP.md`, rules `docs/RULES.md`, protocol `docs/MODEL_DEV_PROTOCOL.md`)
-PRs since last R-REVIEW: 0 (sixth review 2026-12-08 in MT, `docs/reviews.md`, covered #74-#82 and the MT merge PR itself; written by `python -m tools.review_counter --write`).
+PRs since last R-REVIEW: 1 (sixth review 2026-12-08 in MT, `docs/reviews.md`, covered #74-#82 and the MT merge PR itself; written by `python -m tools.review_counter --write`).
 
 | Step | Title | State | PR / job | Note |
 |---|---|---|---|---|
 | N11-plan | Plan: modular model (towers with own losses, routed experts, Bayesian layer) | in progress |  | branch `claude/multi-expert-model-improvement-h9lfiy` |
-| RD | Front-page README for presenting the project | PR open | [#84](https://github.com/yuosef772424/nig-timenet-torch/pull/84) | branch `claude/charming-goldberg-kfafam` |
 | MT | Modular trainer: one loss per branch, branch audit, decision head, path labels | in progress | #83 merged 2026-12-08; work continues on the same branch | branch `claude/multi-expert-model-improvement-h9lfiy`; plan `docs/plans/2026-12-06-modular-trainer.md`; 2026-12-12: Round LIVE FAIL on fold 7 (`docs/results/live-001.md`), Round BB FAIL (`bb-001.md`), TRIO (`trio-001.md`), SEAL FAIL (`seal-001.md`: -0.35 %/day on 2026-10-01..12-11), PBO WEAK (`pbo-001.md`), FACTATTR OWN EDGE + BREAK in Aug 2026 (`factattr-001.md`), AGEDECAY FLAT (`agedecay-001.md`), BREAKDESC none separates (`breakdesc-001.md`), ALPHAATTR DIFFUSE: long top-momentum alt rallies (`alphaattr-001.md`); lab/ sandbox; SLOT1K training; trading bot `src/nig_timenet_torch/trade/` (paper only, `docs/trading/RUNBOOK.md`); next: SLOT1K read, PAPERFWD, ALPHAATTR |
 | CE1 | Competitive experts: winner-take-all look on E5 (refuted on E5 and on the real 4 h fold 0, `docs/results/competitive-experts-001.md`, `-002.md`) | in progress |  | branch `ccr-527b328f-uhycey` |
 | LB1 | Battery + check reports for the lab's DeepSeek token-LM runs (owner task 2026-12-12) | in progress |  | branch `claude/trusting-wozniak-mcxni3` |
