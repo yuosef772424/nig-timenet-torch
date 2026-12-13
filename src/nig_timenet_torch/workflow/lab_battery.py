@@ -5,13 +5,13 @@ TAGS: lab battery, lab runs, token lm, battery report, check report, run folder 
 PITFALLS: needs the candle folder (``--raw``, one ``<COIN>USDT.parquet`` per coin) because preds.parquet holds no
     label; no torch and no model are needed; VAL = folds 0-2, TEST = folds 3-6 pooled (see eval.token_lm_adapter),
     so VAL thresholds are fitted on other folds' models; ``--hold 5`` is the lab's 5-bar hold read from a 1-bar score
-    (mu x 5, sd x sqrt 5: an iid reading); cost is charged PER SIDE (default the battery's 0.0008, taker; the lab's
+    (mu x 5, sd x sqrt 5: an iid reading); cost is charged PER SIDE (default DEFAULT_COST_PER_SIDE, taker; the lab's
     own book uses 0.0004, maker, pass ``--cost 0.0004``); the battery tables are written only with ``--tables``
     (about 10 MB a run).
 SOURCE: new (owner 2026-12-12: battery reports for the lab's DeepSeek runs)
 
 Usage: ``python -m nig_timenet_torch.workflow.lab_battery --runs <lab_runs> --raw <candles> --out <folder>
-[--only name ...] [--hold 1] [--cost 0.0008] [--check] [--tables]``. Every run folder named tok* in ``--runs`` is read.
+[--only name ...] [--hold 1] [--cost COST] [--check] [--tables]``. Every run folder named tok* in ``--runs`` is read.
 """
 
 from __future__ import annotations
