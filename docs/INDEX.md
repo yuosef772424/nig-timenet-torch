@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-107 notes (rule C7: the failure reading is inside each).
+121 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -48,6 +48,20 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/c1d-sides-001.md`: C1d: E5's profit is its long leg; the short leg adds risk and loses at taker
 - `docs/results/c2-gbm-001.md`: Round C2: a gradient-boosted tree on the last bar does NOT reach the network (C2 +0.064 % a day, CI90 [-0.004, +0.171], 41 % of e8's equal-sized E5); e8 stays the bar, and its difficulty head is part of its edge
 - `docs/results/chicks-port-001.md`: chicks-port-001: the TF project's chicks report in this project (W1; owner 2026-11-23; a parity port, no model result)
+- `docs/results/competitive-experts-001.md`: Competitive (winner-take-all) experts on E5, round 1: the experts memorise rows, they do not specialise by regime (a look, rule C5)
+- `docs/results/competitive-experts-002.md`: Competitive experts, round 2: H11 (the winner by /y - mu/) fails on E5; four competitive experts without balancing fail on the real 4 h panel (a look, rule C5)
+- `docs/results/competitive-experts-003.md`: Competitive experts, round 3: at the earlier model size and 30 epochs the four experts without balancing still trail the no-expert model on the real 4 h panel (a look, rule C5)
+- `docs/results/competitive-experts-004.md`: Competitive experts, round 4: with a GRU trunk instead of the transformer the four experts without balancing still trail the no-expert model on the real 4 h panel (a look, rule C5)
+- `docs/results/competitive-experts-005.md`: Competitive experts, round 6: continuing the GRU arms from 30 to 50 epochs does not lift the close rank IC, and the experts stay below the no-expert model (a look, rule C5)
+- `docs/results/competitive-experts-006.md`: Competitive experts, round 7: at the real-data size and lr the experts on E5 read regime 1 with the right sign on 3 of 4 runs but still lose regime 0, and the pick carries a little regime information with the GRU (a look, rule C5)
+- `docs/results/competitive-experts-007.md`: Competitive experts, round 8: the tests of the E5 models applied to the real-data models: the router agrees with the winning expert only at chance and the experts' validation loss is far above their training loss (a look, rule C5)
+- `docs/results/competitive-experts-008.md`: Competitive experts, round 9: the entry / exit book test on the real-data models: no model has a book after cost, and the no-expert model's signal is largely the last-bar reversal rule (a look, rule C5)
+- `docs/results/competitive-experts-009.md`: Competitive experts, round 10: H12 on the real panel, experts assigned by an observable market-volatility regime keep the model calibrated but add nothing over the model without experts (a look, rule C5)
+- `docs/results/competitive-experts-010.md`: Competitive experts, round 11: against a GRU without experts trained for the same 60 epochs, the volatility-assigned experts are a little above on the close rank IC and not clearly above on the book (a look, rule C5)
+- `docs/results/competitive-experts-011.md`: Competitive experts, round 12: the fold-0 LONG top5% book is mostly the market's drift on the bars it picks; the pre-registered rule fails on both seeds, so folds 1-6 are not trained (a look, rule C5)
+- `docs/results/competitive-experts-012.md`: Competitive experts, round 12b: the same long-book check on the GRU without experts fails more clearly: the relative edge is small, inside the noise, and 74-87 % of the gross is the market's drift (a look, rule C5)
+- `docs/results/competitive-experts-013.md`: Competitive experts, round 12c: the long-book check on the transformer arms: the model WITHOUT experts is the best book of the four and passes three of the four conditions; the experts' advantage seen with the GRU does not carry over (a look, rule C5)
+- `docs/results/competitive-experts-014.md`: Competitive experts, round 13: a cap of 1-3 trades per bar on the transformer without experts: the relative edge per trade does not grow with the cap, conditions 1-3 hold at k = 3 on both seeds, condition 4 fails everywhere, no value of k passes: no training (a look, rule C5)
 - `docs/results/cs-hl-001.md`: Rounds CS / HL on Y365: keeping the confident / low-sigma half of E5's trades FAILS on all four measures (the seeds agree); the edge sits in the LOW-confidence trades, which win less often but win bigger. The high / low heads rank the coming range (IC about 0.7) but do not help E5 (F_asym FAILS)
 - `docs/results/cs-hl-002.md`: Rounds CS / HL printed on 27 other models, and Round BAT (partial): the Y365 pattern holds. Keeping the "sure" half of E5 loses on 23-25 of 27 models; keeping the other half matches E5 on about half of them, with half the trades. The range head ranks the coming range on every model (IC 0.58-0.70). Under its own rules (mu, 4 h hold, taker cost) the battery calls almost every fold-seed of the four finished models "not tradable".
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
@@ -138,7 +152,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-25 audit folders.
+27 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -165,10 +179,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-07-forest/`: The forest of past models: what each family found, why, and what can join the current model (`FOREST_MAP.md`), 2 files
 - `docs/audit/2026-12-07-speed/`: Training speed plan (owner 2026-12-07: an L4 runtime is coming; use what large-model training uses, split the work to run in parallel) (`PLAN.md`), 2 files
 - `docs/audit/2026-12-08-external-features/`: External features and the input set (owner 2026-12-08) (`PLAN.md`), 4 files
+- `docs/audit/2026-12-09-competitive-experts/`: Competitive experts on E5 — pre-registration (owner message 2026-12-09; written before any number is read) (`PREREGISTERED.md`), 43 files
+- `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 
 ## Handoffs
 
-16 handoffs (each carries a `Status:` line: open or closed with a pointer).
+18 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
 - `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
@@ -184,12 +200,14 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-11-22-dy1-daily.md`: Status: closed (`docs/results/dy1-daily-001.md`)
 - `docs/handoff/2026-11-23-reports-charts-pipeline.md`: Status: open (plan written 2026-11-23 before the work starts; the owner is asleep, the lead runs it alone)
 - `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
+- `docs/handoff/2026-12-05-data-pipeline-v2.md`: Status: open (P1-P6 and P8a/P8b built, tested, pushed; no PR yet)
 - `docs/handoff/2026-12-06-n11-modular.md`: Status: open
+- `docs/handoff/2026-12-10-competitive-experts.md`: Status: MISSING
 - `docs/handoff/2026-12-12-slot1k.md`: Status: MISSING
 
 ## Decisions
 
-56 decisions (format: `docs/decisions/README.md`).
+58 decisions (format: `docs/decisions/README.md`).
 
 - `docs/decisions/D-001-trainer-fit-defaults.md`: D-001 — trainer fit: schedule, early-stopping and fit defaults (ROADMAP T1)
 - `docs/decisions/D-002-colab-runner-defaults.md`: D-002 — Colab runner and notebook support: new defaults (ROADMAP T3)
@@ -247,6 +265,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-055-n11-modular-model-defaults.md`: D-055 — n11 modular model defaults
 - `docs/decisions/D-056-modular-trainer-defaults.md`: D-056 — Modular trainer: one loss per branch, the decision head, path labels, ordered means off
 - `docs/decisions/D-057-mt-defaults.md`: D-057 — train stride: train on every k-th timestamp, judge on every row
+- `docs/decisions/D-058-lb1-defaults.md`: D-058 — Battery + check reports for the lab's DeepSeek token-LM runs (owner task 2026-12-12)
+- `docs/decisions/D-059-dp0-defaults.md`: D-059 — Data pipeline v2 plan (bar store, sample index, batches on the device)
 
 ## Job files
 
@@ -260,7 +280,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-144 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+152 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -404,5 +424,13 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-08-external-features/fetch_vision.py`: Fetch per-coin derivatives data that is not derived from the coin's own candles (owner 2026-12-08): funding rate
 - `docs/audit/2026-12-08-external-features/screen_x1.py`: Round X1 (PREREGISTERED.md, 2026-12-08 20:16 UTC): screen of inputs not derived from the coin's candles.
 - `docs/audit/2026-12-08-external-features/screen_x1_s2.py`: Round X1, S2 (PREREGISTERED.md, 2026-12-08 20:16 UTC): does a feature that passed S1 add to the model's margin?
+- `docs/audit/2026-12-09-competitive-experts/comp_e5.py`: Competitive experts on E5 (see PREREGISTERED.md): arms x seeds, one JSON line per run. Usage:
+- `docs/audit/2026-12-09-competitive-experts/real_bin_ic.py`: Rank IC of a no-expert run's close mean inside the bins another (routed) run assigned to the same rows.
+- `docs/audit/2026-12-09-competitive-experts/real_book_tests.py`: Round 9: the entry / exit book test on the tables of a finished rolling run. Usage:
+- `docs/audit/2026-12-09-competitive-experts/real_cap_cond4.py`: Round 13, post hoc, information only: how large a best-10-days share does PURE chance give a day series with the model's own mean, sd and length?
+- `docs/audit/2026-12-09-competitive-experts/real_cap_summary.py`: Round 13: one compact line per (arm, variant, k, seed) from the cap_*.jsonl files. Usage: python real_cap_summary.py DIR
+- `docs/audit/2026-12-09-competitive-experts/real_e5_tests.py`: The E5 tests applied to a model trained on the real panel (round 8). Usage (on Colab, from the worktree of the run):
+- `docs/audit/2026-12-09-competitive-experts/real_long_book_diff.py`: Round 12 information: the difference of the daily relative P&L (maker) of two runs' LONG top5% books, same days, common divisor.
+- `docs/audit/2026-12-09-competitive-experts/real_long_book_test.py`: Round 12: is the fold-0 LONG top5% /mu/ book skill or the market's drift? Usage:
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a
