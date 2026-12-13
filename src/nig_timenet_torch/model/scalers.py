@@ -20,7 +20,8 @@ from torch import nn
 
 from nig_timenet_torch.core.registry import Contract, Registry
 
-__all__ = ["InputScaler", "INPUT_SCALERS", "FITTED_SCALE", "FittedScale", "fit_scalers", "label_scale"]
+__all__ = ["InputScaler", "WindowScaler", "INPUT_SCALERS", "FITTED_SCALE", "FittedScale", "fit_scalers",
+           "label_scale"]
 
 INPUT_SCALERS = Registry("input_scaler", Contract("input_scaler", required_meta=("fitted",)))
 #: the ``nig_scale`` value that means "fit the label scale on the train rows" (a float keeps the hand-set scale)
@@ -76,8 +77,30 @@ class InputScaler(_Fitted):
         return torch.clamp(z, -self.clip, self.clip) if self.clip else z
 
 
+class WindowScaler(nn.Module):
+    """Per window and channel, from the window's own bars (no fitted state): ``std`` = (x - mean_T) / sd_T, ``rms`` =
+    x / rms_T (no centring: the sign and the level against zero survive); clipped at +-clip like InputScaler. The
+    per-window normalisation the owner asked to set beside the train-fitted one (Round ENC0, 2026-12-11): it removes
+    each window's level and scale, which the year-anchored artifact (Y365) keeps."""
+
+    def __init__(self, n_features: int, kind: str, clip: float | None = 5.0, eps: float = 1e-8):
+        super().__init__()
+        if kind not in ("std", "rms"):
+            raise ValueError(f"WindowScaler kind: 'std' or 'rms', got {kind!r}")
+        self.n_features, self.kind, self.clip, self.eps = n_features, kind, clip, eps
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self.kind == "std":
+            z = (x - x.mean(dim=1, keepdim=True)) / (x.std(dim=1, unbiased=False, keepdim=True) + self.eps)
+        else:
+            z = x / (x.square().mean(dim=1, keepdim=True).sqrt() + self.eps)
+        return torch.clamp(z, -self.clip, self.clip) if self.clip else z
+
+
 INPUT_SCALERS.register("none", None, version=1, fitted=False)
 INPUT_SCALERS.register("train_std", InputScaler, version=1, fitted=True)
+INPUT_SCALERS.register("window_std", lambda n: WindowScaler(n, "std"), version=1, fitted=False)
+INPUT_SCALERS.register("window_rms", lambda n: WindowScaler(n, "rms"), version=1, fitted=False)
 
 
 class FittedScale(_Fitted):

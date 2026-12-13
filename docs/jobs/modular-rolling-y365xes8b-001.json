@@ -1,0 +1,122 @@
+{
+    "job_id": "modular-rolling-y365xes8b-001",
+    "repo_ref": "0000000000000000000000000000000000000000",
+    "entry": "rolling",
+    "args": [],
+    "config": {
+        "device": "cuda",
+        "day_metrics": true,
+        "max_rows": null,
+        "batch_size": 512,
+        "lr": 0.0001,
+        "rolling": {
+            "mode": "expanding",
+            "train_span": "1095D",
+            "test_span": "180D",
+            "step": "180D",
+            "embargo": "2D",
+            "max_folds": 7,
+            "seeds": [
+                2,
+                3
+            ]
+        },
+        "split": {
+            "cross_section": true,
+            "top_coins": 100,
+            "train_stride": 8
+        },
+        "architecture": "modular",
+        "model_overrides": {
+            "preset": [
+                "relative",
+                "branched",
+                "tail4",
+                "market",
+                "fixed3"
+            ],
+            "overrides": {
+                "stem.d_model": 128,
+                "trunk.n_layers": 4,
+                "trunk.n_heads": 8,
+                "trunk.ffn_mult": 4,
+                "towers.mean.width": 64,
+                "towers.uncertainty.width": 64,
+                "towers.confidence.width": 64,
+                "towers.classification.width": 64,
+                "towers.decision.width": 64,
+                "towers.mean.reads": [
+                    "h.moe",
+                    "x.tail"
+                ],
+                "towers.uncertainty.reads": [
+                    "h.moe",
+                    "x.tail"
+                ],
+                "towers.confidence.reads": [
+                    "h.moe",
+                    "x.tail"
+                ],
+                "towers.classification.reads": [
+                    "h.moe",
+                    "x.tail"
+                ],
+                "towers.decision.reads": [
+                    "h.moe",
+                    "x.tail"
+                ],
+                "trunk_objective.reads_h": "h.moe",
+                "regime.channels": [
+                    5
+                ],
+                "experts.width": 64
+            }
+        },
+        "train": {
+            "epochs": 40,
+            "selection_metric": "val_rank_ic_min_reg",
+            "steps_per_execution": 32,
+            "early_stop": {
+                "patience": 6
+            },
+            "cross_section_loss": "rank_ic",
+            "objectives": "branched",
+            "decision_loss": "payoff",
+            "grad_clip_norm": 1.0,
+            "decision_options": {
+                "payoff": {
+                    "bar": 5,
+                    "flat_cost": 0.0,
+                    "cost_per_side": 0.0002,
+                    "relative": false,
+                    "risk_scaled": true
+                }
+            },
+            "lr_schedule": "cosine",
+            "ema_decay": 0.999,
+            "target_options": {
+                "close": {
+                    "relative": true,
+                    "risk_scaled": true
+                }
+            },
+            "compile": "default"
+        },
+        "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/modular-rolling-y365xes8b-001/train",
+        "artifact": "/content/drive/MyDrive/crypto_model/torch_artifacts/y365_23_path5",
+        "input_timeframes": [
+            "4h"
+        ],
+        "workers": 2,
+        "battery": false
+    },
+    "max_minutes": 180,
+    "device": "cuda",
+    "needs_drive": true,
+    "expected_outputs": [
+        "rolling_summary.json",
+        "rolling_summary.md",
+        "rolling_folds.csv"
+    ],
+    "note": "Round XE (PREREGISTERED.md 'Round XE', written before it ran; owner 2026-12-10: add the experts to our model): Y365s8b with seeds [2, 3] plus three routed experts assigned by the market's recent volatility (presets market + fixed3, regime channel 5 = NATR_14, edges fitted on TRAIN), every tower reading the experts' output h.moe (and x.tail), the experts trained by the trunk's own difficulty objective (trunk_objective.reads_h h.moe, the isolation rule kept); nothing else changed."
+}

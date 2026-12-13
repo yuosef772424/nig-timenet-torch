@@ -19,7 +19,13 @@ stays inside its branch (docs/plans/2026-12-06-modular-trainer.md section 3.0).
 Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (long, short, flat); p = softmax.
 - ``payoff``: -(p_long (r - 2c) + p_short (-r - 2c) - p_flat flat_cost), r = path_close[:, bar - 1] clipped to
   +-``clip``: linear in the move, so a wrong call costs its size, not its square (no shrinking toward "say nothing");
-  ``relative`` true: r minus its timestamp mean in the batch (a market-neutral payoff; needs whole timestamps).
+  ``relative`` true (or "mean"): r minus its timestamp mean in the batch (a market-neutral payoff; needs whole
+  timestamps); "median": minus the timestamp median, so a skewed tail does not shift every other coin's label (C1d).
+  ``clip_mad`` k (with ``relative``): the centred r clipped to +-k x the timestamp's median |centred r|, so one coin's
+  outsized move weighs at most k typical moves in the loss.
+  "robust" (R3): median centre, clip at ``clip_mad`` (default 3) x the median |centred r|, then minus the mean of the
+  clipped values: a winsorised mean centre, zero-mean in every timestamp (the median alone leaves the skew as a
+  constant the head learns as "always long", R2) and bounded per coin.
 - ``path_direction``: p_long w(k_long) + p_short w(k_short) + p_flat flat_cost, k_side = the first bar 1..K whose
   close is on the side's right side of the entry by more than ``threshold`` (default the round trip 2c), w = the
   owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
@@ -46,6 +52,10 @@ from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
 from nig_timenet_torch.core.registry import Contract, Registry
 from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.model.heads import head_spec
+from nig_timenet_torch.model.modular.wta import EXPERT_KEY as WTA_EXPERT_KEY
+from nig_timenet_torch.model.modular.wta import GATE_KEY as WTA_GATE_KEY
+from nig_timenet_torch.model.modular.wta import NOISE_KEY as WTA_NOISE_KEY
+from nig_timenet_torch.model.modular.wta import assign_wta
 from nig_timenet_torch.trainer.cross_section_loss import group_correlation, group_ranks
 from nig_timenet_torch.trainer.tasks import (
     TASK_REGISTRY,
@@ -67,11 +77,14 @@ DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
 LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close", "path_bar": 0, "path_scale": 100.0}
 #: the clamp of the risk weight w = mean(s) / s (a row predicted 5 times calmer than the batch counts 5 times, no more)
 RISK_WEIGHT_RANGE = (0.2, 5.0)
+#: the payoff's winner-takes-all options (read only when the model has wta experts; plans/2026-12-10-noise-experts)
+WTA_DEFAULTS = {"wta_cap_min": 0.10, "wta_cap_max": 0.40, "wta_noise_share": 0.10, "wta_gate_weight": 1.0,
+                "wta_gate_prior": 0.5}
 #: every option of a term and its default (filled into Term.options once, by ``_term``)
 TERM_DEFAULTS = {
     "payoff": {"logits_key": None, "bar": 1, "clip": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
                "flat_cost": DEFAULT_COST_PER_SIDE / 2, "relative": False, "risk_scaled": False,
-               "risk_target": "close"},
+               "risk_target": "close", "clip_mad": None, **WTA_DEFAULTS},
     "nig_mean": dict(LABEL_OPTIONS), "nig_uncertainty": dict(LABEL_OPTIONS), "rank_ic": dict(LABEL_OPTIONS),
     "confidence_calibration": dict(LABEL_OPTIONS),
     "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
@@ -214,31 +227,105 @@ def _cost(term: Term) -> float:
     return float(term.options["cost_per_side"])
 
 
-def _payoff(outputs, y, term: Term, ctx: TermContext):
-    p = decision_probs(outputs, term)
+def _payoff_move(outputs, y, term: Term, ctx: TermContext) -> tuple[torch.Tensor, torch.Tensor | None]:
+    """(the move the payoff grades, (n,), after clip / centring; the risk weight w or None)."""
     path = _path(y, term)
     bar = int(term.options["bar"])
     r = path[:, bar - 1]
     clip = term.options["clip"]
     if clip is not None:
         r = r.clamp(-float(clip), float(clip))
-    if term.options["relative"]:
+    rel = term.options["relative"]
+    if rel not in (False, True, "mean", "median", "robust"):
+        raise ValueError(f"payoff relative must be false, true / 'mean', 'median' or 'robust', got {rel!r}")
+    if term.options.get("clip_mad") is not None and not rel:
+        raise ValueError("payoff clip_mad needs relative (it clips the centred move)")
+    if rel:
         if ctx.groups is None:
             raise ValueError("payoff relative=True needs whole-timestamp batches (SplitSettings.cross_section)")
-        r = r - _group_mean(r, ctx.groups)
+        r = r - (_group_median(r, ctx.groups) if rel in ("median", "robust") else _group_mean(r, ctx.groups))
+        k = term.options.get("clip_mad")
+        if k is None and rel == "robust":
+            k = 3.0
+        if k is not None:
+            lim = float(k) * _group_median(r.abs(), ctx.groups)
+            r = torch.maximum(torch.minimum(r, lim), -lim)
+        if rel == "robust":
+            r = r - _group_mean(r, ctx.groups)
+    w = risk_weight(outputs, term.options["risk_target"]) if term.options["risk_scaled"] else None
+    return r, w
+
+
+def _pay(p: torch.Tensor, r: torch.Tensor, w: torch.Tensor | None, term: Term) -> torch.Tensor:
+    """Per row (and expert): the expected payoff of the decision probabilities ``p`` (..., 3) on the move ``r``."""
     rt = 2.0 * _cost(term)
     flat = float(term.options["flat_cost"])
-    side = p[:, 0] * (r - rt) + p[:, 1] * (-r - rt)
-    if term.options["risk_scaled"]:
-        side = side * risk_weight(outputs, term.options["risk_target"])
-    pay = side - p[:, 2] * flat
+    r = r.reshape(r.shape + (1,) * (p.dim() - 2))
+    side = p[..., 0] * (r - rt) + p[..., 1] * (-r - rt)
+    if w is not None:
+        side = side * w.reshape(w.shape + (1,) * (p.dim() - 2))
+    return side - p[..., 2] * flat
+
+
+def _payoff(outputs, y, term: Term, ctx: TermContext):
+    r, w = _payoff_move(outputs, y, term, ctx)
+    if WTA_EXPERT_KEY in outputs:
+        return _payoff_wta(outputs, r, w, term)
+    p = decision_probs(outputs, term)
+    pay = _pay(p, r, w, term)
     return -pay.mean(), {"share_flat": p[:, 2].mean().detach(), "mean_pay": pay.mean().detach()}
+
+
+def _payoff_wta(outputs, r, w, term: Term):
+    """Winner-takes-all (model wta.n_experts > 0): every expert's payoff on every row, the row's ONE expert by
+    ``assign_wta`` on fit = the payoff standardised over the batch + ``wta_gate_prior`` x the gate's log-probability
+    (detached; hard EM of a mixture of experts: without the prior the experts split the rows by their OUTCOME, which
+    no gate can predict, tests/model/modular/test_wta.py), within the capacity band; the ``wta_noise_share`` rows
+    whose best standardised payoff is the lowest go to the noise expert, when the model has one. The loss is the
+    assigned experts' payoff only, plus the gate's cross-entropy against the assignment (``wta_gate_weight``)."""
+    o = term.options
+    experts = outputs[WTA_EXPERT_KEY].to(torch.float32)
+    k = experts.shape[1]
+    has_noise = WTA_NOISE_KEY in outputs
+    if has_noise:
+        experts = torch.cat([experts, outputs[WTA_NOISE_KEY].to(torch.float32)[:, None]], dim=1)
+    pay = _pay(torch.softmax(experts, dim=-1), r, w, term)                       # (n, K [+ 1])
+    gate = outputs[WTA_GATE_KEY].to(torch.float32)
+    real = pay[:, :k].detach()
+    z = (real - real.mean()) / real.std().clamp_min(1e-12)
+    fit = z + float(o["wta_gate_prior"]) * torch.log_softmax(gate[:, :k].detach(), dim=-1)
+    a = assign_wta(fit, float(o["wta_cap_min"]), float(o["wta_cap_max"]),
+                   float(o["wta_noise_share"]) if has_noise else 0.0, noise_fit=z)
+    taken = pay.gather(1, a[:, None]).squeeze(1)
+    ce = torch.nn.functional.cross_entropy(gate, a)
+    shares = torch.bincount(a, minlength=gate.shape[1]).to(torch.float32) / len(a)
+    stats = {"mean_pay": taken.mean().detach(), "gate_ce": ce.detach(),
+             "gate_acc": (gate.argmax(dim=1) == a).to(torch.float32).mean().detach(),
+             "share_max": shares[:k].max(), "share_min": shares[:k].min()}
+    if has_noise:
+        stats["share_noise"] = shares[k]
+    return -taken.mean() + float(o["wta_gate_weight"]) * ce, stats
+
+
+def _group_median(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
+    """Per row: the median of ``v`` over the rows of its group (the mean of the two middle values of an even group);
+    no host sync."""
+    inv, counts = group_index(groups.reshape(-1))
+    order = torch.argsort(v.detach(), stable=True)
+    order = order[torch.argsort(inv[order], stable=True)]       # by group, ascending value within each group
+    start = torch.cumsum(counts, 0) - counts
+    lo = start + (counts - 1).clamp_min(0) // 2
+    hi = start + counts // 2
+    n = len(v)
+    sv = v[order]
+    med = (sv[lo.clamp_max(n - 1)] + sv[hi.clamp_max(n - 1)]) / 2
+    return med[inv]
 
 
 def _group_mean(v: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
     """Per row: the mean of ``v`` over the rows of its group."""
     inv, counts = group_index(groups.reshape(-1))            # no host sync
-    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add_(0, inv, v)
+    tot = torch.zeros(len(counts), dtype=v.dtype, device=v.device).index_add(0, inv, v)   # out of place: vmap-safe
     return (tot / counts.clamp_min(1).to(v.dtype))[inv]
 
 
@@ -290,7 +377,7 @@ OBJECTIVE_TERMS.register("own_task", _task, version=1, needs_target=True, option
                          doc="the target's own TASK_REGISTRY loss (trunk difficulty, auxiliary heads)")
 OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
                          options=("logits_key", "bar", "clip", "cost_per_side", "flat_cost", "relative",
-                                  "risk_scaled", "risk_target"),
+                                  "risk_scaled", "risk_target", "clip_mad", *WTA_DEFAULTS),
                          doc="the decision's expected payoff net of the round trip (linear in the move)")
 OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
                          options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",

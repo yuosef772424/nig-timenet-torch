@@ -191,7 +191,7 @@ EXPECTED_CHOICES = {
     ("RunSettings", "model.overrides.cross_coin_kind"): lambda: set(CROSS_COIN_KINDS),
     ("RunSettings", "model.overrides.target_norm"): lambda: _reg(TARGET_NORMS),
     ("RunSettings", "model.overrides.price_targets"): lambda: {"high", "low", "close"},
-    ("DataSettings", "source.kind"): lambda: {"files", "synthetic"},
+    ("DataSettings", "source.kind"): lambda: {"files", "synthetic", "store"},
     ("DataSettings", "source.fetch"): lambda: {"", "futures", "vision"},
     ("DataSettings", "source.categories"): lambda: {*COINS_BY_CATEGORY, "all", "all_global"},
     ("DataSettings", "windows.higher_tf_mode"): lambda: {"legacy", "closed"},
@@ -200,7 +200,7 @@ EXPECTED_CHOICES = {
                                                           if TARGET_RAW.entry(n).meta["per_row"]},
     ("DataSettings", "targets.entry_close_reg"): lambda: set(ENTRY_CLOSE_REGS),
     ("DataSettings", "scaling.scaler_type"): lambda: {"robust", "minmax"},
-    ("DataSettings", "scaling.price_norm_mode"): lambda: {"window_scale", "pct_change"},
+    ("DataSettings", "scaling.price_norm_mode"): lambda: {"window_scale", "pct_change", "logret"},
     ("RollingSettings", "mode"): lambda: set(ROLLING_MODES),
 }
 

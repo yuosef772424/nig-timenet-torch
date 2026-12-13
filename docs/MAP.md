@@ -13,7 +13,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `colab/__main__.py` | Command line of the Colab runner (``python -m nig_timenet_torch.colab``): republish a finished bundle to colab-results, and check a job.json before it is queued. | colab cli, republish, check job, bundle folder, results branch, token file |
 | `colab/bootstrap.py` | Stdlib-only git and token kit of the Colab notebook: secrets masking, a Drive-kept GitHub token, clean clones, the code-source choice (GitHub / Drive copy) and the --no-deps install that leaves Colab's torch alone. | colab bootstrap, git clone, github token, code source, drive copy, pip install, purge package, stdlib only |
 | `colab/contract.py` | The run contract between the runner and a job entry: the flags (entry_args), the one training deadline from --max-minutes, device.json (rule E1), the hashed manifest, and the runner-side validation of all of them. | run contract, job entry, max minutes, deadline, device record, manifest, output validation |
-| `colab/device.py` | The device a Colab job runs on: report it, assert it, prove a tensor lands on it, record it (rule E1); a GPU job on a CPU VM fails before the job starts. | device report, device assert, cuda cpu, smoke compute, rule e1, device json |
+| `colab/device.py` | The device a Colab job runs on: report it, assert it, prove a tensor lands on it, record it (rule E1); a GPU job on a CPU VM fails before the job starts. | device report, device assert, cuda cpu tpu, smoke compute, rule e1, device json, torch_tpu |
 | `colab/drive_sync.py` | Run folders between the VM disk and Drive for the main notebook: where a run works, push its folder (reports, checkpoints) to Drive, restore an earlier run folder from Drive. Plain file copies, no network, no git. | drive sync, run folder, push to drive, restore from drive, checkpoint copy, notebook paths, resume run |
 | `colab/env_cache.py` | A cached Python environment on Drive for the notebook: a venv (--system-site-packages, so Colab's CUDA torch stays) with the project's requirements, as ONE tar keyed by Python + torch + requirements; new key = rebuild. | env cache, venv tar, cache key, requirements hash, drive cache, restore environment, activate venv |
 | `colab/identity.py` | The ONE place a real run's RunIdentity is built: from the built Trainer (its optimizer then holds the Kendall group), the artifact manifest, the commit and the run context (split, frames, selection, staged; D-042). | run identity, identity for run, resume, optimizer check, kendall group, run context |
@@ -64,6 +64,8 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `data/custom_features.py` | Run the registered custom feature families over a frame in registry order. | custom features, families, registry order, feature matrix |
 | `data/custom_registry.py` | The registry of custom feature families and the Bars view they read; adding a family is one function plus one decorator line. | custom features, registry, bars, family order |
 | `data/derive.py` | What the five derived-artifact tools share: load and check the source, the per-coin candle cache and thread pool, writing the new artifact with its derivation json, the common command-line flags. | derived artifact, derive pipeline, candle cache, per-coin pool, derivation json, write artifact, argparse |
+| `data/external_channels.py` | Add channels not derived from the coin's candles (funding rate, top-trader long / short ratio, a mask) to every bar of a contract artifact's base-frame windows, from data.binance.vision files (round X1, 2026-12-08). | external channels, funding rate, long short ratio, top trader, derivatives data, derived artifact, no lookahead |
+| `data/feature_store.py` | Every coin's unscaled feature frames, computed once per time frame, stored as small parquet files by time frame / category / coin; source kind "store" builds a dataset from them (windows, scaling and labels only). | feature store, raw features, unscaled, parquet, categories, 1h 4h 1d, manifest, source kind store, fast build |
 | `data/fetch.py` | Download raw candles (Binance USDT-perpetual API and the public data.binance.vision archive) into the layout the old project reads. | fetch, binance, klines, csv layout, asset registry, resume |
 | `data/indicator_channels.py` | Add indicator channels (RSI 14, stochastic %K / %D 14-3-3, relative quote volume) to every bar of the base frame's windows of a contract artifact, from the coin's own base-frame candles with full warm-up history. | indicator channels, rsi, stochastic, volume, relative volume, derived artifact, binance vision, no lookahead |
 | `data/indicators.py` | Compute pandas_ta_classic indicators by name plus the custom families, and derive the feature list from what really ran. | indicators, pandas_ta_classic, feature list, synthetic frame, exclude from features |
@@ -213,9 +215,10 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `model/modular/regime.py` | Regime inputs the router reads, without gradient: window_stats (per channel of the scaled window: std or recent rms, recent mean, last value) and market_stats (the same of the timestamp's market window). | regime, router input, window statistics, scaled input, detached, modular model |
 | `model/modular/registry.py` | The registries of the modular model (STEMS, TRUNKS, TOWERS, TRUNK_OBJECTIVES): a component is one factory function plus one register line, like a custom-feature family. | registry, stems, trunks, towers, trunk objectives, modular model, factory, one component one function |
 | `model/modular/settings.py` | Strict frozen settings of the modular model: one dataclass per section (stem, trunk, towers, heads); unknown keys raise, the tree round-trips through JSON, dotted-key updates. | modular model, settings, frozen dataclass, dotted keys, towers, split per target, decision, round trip |
-| `model/modular/stems.py` | Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model); patch_linear (strided patches) and linear (one token per bar), both behind an optional train-fitted InputScaler. | stem, patch embedding, input scaler, tokens, positional embedding, modular model |
+| `model/modular/stems.py` | Stems of the modular model: raw window (B, T, F) -> tokens (B, P, d_model): patch_linear or linear, an optional train-fitted InputScaler, cross input and a bin encoder (ple / slot). | stem, patch embedding, input scaler, tokens, positional embedding, modular model, piecewise linear encoding, numerical embeddings, bins, quantiles |
 | `model/modular/towers.py` | Towers of the modular model: a small stack between the Flow entries it reads and a head group; the Tower wrapper concatenates its reads and applies grad_scale(trunk_grad) before its layers (the gradient routing table). | tower, gradient routing, grad scale, trunk grad, mlp, identity, modular model |
 | `model/modular/trunks.py` | Trunks of the modular model: tokens (B, P, d) -> h (B, d); transformer (pre-norm encoder layers), gru and mlp (flatten); the sequence trunks read out concat(last token, mean token) through Linear + GELU. | trunk, transformer, gru, mlp, readout, tokens, modular model |
+| `model/modular/wta.py` | The decision branch as K decision experts (own tower + 3-logit head each), an optional noise expert and a gate (WTADecision); assign_wta puts each row on ONE expert within a capacity band (owner 2026-12-10). | winner takes all, experts, noise expert, capacity band, gate, decision head, competitive learning, modular model |
 | `model/nig_layers.py` | The NIG head layers: NIGHead (mu/nu/alpha/beta with floors; FX1 output scale), OrderedMeans (high >= close >= low; FX1 scale / detach close), NIGUncertainty, ConfidenceHead. | nig head, ordered means, evidential, uncertainty, confidence head, softplus offset, head parametrisation |
 | `model/oracle_weights.py` | Loading the TF oracle's weights (weights.json attr_paths) into a torch model: the name / layout translation (Keras kernel -> torch weight) and ``OracleWeights.load_oracle_weights`` (a mixin of NigTimeNetV2). | oracle weights, keras to torch, attr path, weights json, load oracle weights, parity |
 | `model/parts.py` | The registered input_skip variants of the transformer encoder (none, concat_each_block, dense_skip, late_raw, no_proj); class flags say what a variant adds, so builders never compare variant names. | input skip, variants, transformer encoder, patch embedding, readout, registry, flags |
@@ -233,6 +236,17 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `stats/nig.py` | The NIG predictive distribution in numpy: predictive std, central interval halfwidth and per-row NLL of a Normal-Inverse-Gamma head from its saved nu / alpha / beta columns. | nig, student t, predictive std, interval halfwidth, nll, uncertainty, numpy |
 | `stats/tdist.py` | The Student-t upper tail P(T > t) in pure python (regularised incomplete beta by a continued fraction), so p-values need no scipy at run time. | student t, survival function, p value, incomplete beta, continued fraction, one sided test |
 
+### trade
+
+| module | what it is for | tags |
+|---|---|---|
+| `trade/binance.py` | A small Binance USD-M futures REST client for the bot: symbol filters, book prices, account and positions, leverage / margin type, post-only and market orders, signed with HMAC-SHA256. | binance, usd-m futures, fapi, rest client, hmac signature, post only, gtx, reduce only, testnet, filters |
+| `trade/book.py` | The E5 book as pure functions for live trading: the split sides of one timestamp, the model size, the open cohorts (one per bar, held ``hold`` bars) and their netting into one signed target notional per coin. | e5 book, split book, cohorts, hold 5 bars, netting, target notional, live trading, sizing |
+| `trade/bot.py` | The trading bot: once per closed 4 h bar, read the ensemble's signal, add the bar's E5 cohort, net the open cohorts into targets, fit the leverage, plan and fill the orders, journal everything; paper, testnet or live. | trading bot, e5 live, binance futures, cron, once per bar, kill switch, paper trading, testnet, journal, state |
+| `trade/execution.py` | Turn signed USDT targets per coin into exchange orders and fill them: the order plan (pure), the leverage that fits the targets, a maker-first executor for Binance and a paper venue that simulates fills. | order plan, reconcile positions, min notional, step size, leverage, post only, maker first, taker fallback, paper trading, reduce only, cross margin |
+| `trade/export.py` | Export one fold of a rolling study (every seed) as the bot's model folder (live_model folders + ensemble.json), each seed checked against the saved test table and the run's model. | export ensemble, live model, rolling fold, seeds, bot model folder, restore check, best weights |
+| `trade/signals.py` | The seed ensemble's live signal: cached closed 1 h candles -> training data code (build_live) -> every seed -> seed-mean decision margin and difficulty per coin and bar. | live signal, seed ensemble, decision margin, difficulty, candle cache, build live, binance klines, e5 |
+
 ### trainer
 
 | module | what it is for | tags |
@@ -245,6 +259,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | `trainer/cross_section_loss.py` | The cross-section loss term of a multi-coin run (D-032, off by default): 1 - the correlation, inside each timestamp, of every NIG mean with its label ("ic") or with the label's rank ("rank_ic"). | cross section loss, ic loss, rank ic loss, relative move, timestamp groups, auxiliary loss, multi coin, panel |
 | `trainer/day_weights.py` | Day-balanced, failure-weighted training loss (owner 2026-11-20, off by default): every UTC day of the training rows carries the same total weight, and a day whose loss is high (the model fails on it) is weighted up. | day weights, sample weights, group dro, hard days, failure weighting, balanced days, robust training, loss reweighting, generalisation over days |
 | `trainer/direction_balance.py` | The direction-balance loss term (D-032, off by default; owner idea 2026-11-16): penalise a batch whose predictions lean long or short, so the model's direction stays balanced instead of carrying a level. | direction balance, long short balance, direction bias, level bias, auxiliary loss, unbiased direction, close head |
+| `trainer/ensemble.py` | Train the K seeds of one run in lockstep with torch.func: one vmapped forward / backward over K stacked model copies a step, one optimizer step, per-model clip and EMA. | vmap, stacked models, seeds in lockstep, ensemble fit, torch.func, functional_call, tpu throughput |
 | `trainer/fit_state.py` | The machinery ``Trainer.fit`` and ``staged._Loop`` share: the precondition checks, resume / restore of the common checkpoint part, the checkpoint state dict, best-weights bookkeeping and the end-of-run restore. | fit state, resume, restore, checkpoint state dict, best weights, preconditions, seed check, kendall, balancer |
 | `trainer/grad_report.py` | Gate A of MODEL_DEV_PROTOCOL section 2 (gradient health, checks A1-A7) on the representative batch set, with the planned optimizer and learning rate; one call = one measurement (step 0 or the end of a short run). | gate a, gradient health, grad report, dead parameters, update weight ratio, head gradient share, head conflict, dead units, representative batch set |
 | `trainer/groups.py` | Batches and evaluation chunks that hold WHOLE groups (timestamps), for a model whose rows interact inside a batch (model/cross_coin.py), and the BATCH_ORDERS registry ("rows" \| "time_blocks") of the flat model. | group batches, time groups, cross section, batch order, time blocks, evaluation chunks, cross coin, group channel |
@@ -314,7 +329,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | growth | `GROWTH` | `trainer/staged.py` | `coins`, `stride`, `time` |
 | head | `HEAD_REGISTRY` | `model/heads.py` | `binary_classification`, `decision`, `difficulty`, `multiclass_classification`, `nig_regression`, `side_payoff`, `upper_quantile` |
 | init | `INITS` | `trainer/switches.py` | `keras`, `torch` |
-| input_scaler | `INPUT_SCALERS` | `model/scalers.py` | `none`, `train_std` |
+| input_scaler | `INPUT_SCALERS` | `model/scalers.py` | `none`, `train_std`, `window_rms`, `window_std` |
 | input_skip | `INPUT_SKIP_VARIANTS` | `model/parts.py` | `concat_each_block`, `dense_skip`, `late_raw`, `no_proj`, `none` |
 | label_scale | `LABEL_SCALES` | `model/label_scale.py` | `fixed`, `train_std` |
 | loss_balance | `LOSS_BALANCERS` | `trainer/loss_balance.py` | `equal_grad_norm`, `none` |
@@ -324,7 +339,7 @@ line range). A module without a card shows its first docstring line; it gets a c
 | regime_input | `REGIME_INPUTS` | `model/modular/registry.py` | `market_stats`, `window_stats` |
 | router | `ROUTERS` | `model/modular/registry.py` | `fixed_regime`, `softmax_topk` |
 | selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |
-| source | `SOURCES` | `data/sources.py` | `files`, `synthetic` |
+| source | `SOURCES` | `data/sources.py` | `files`, `store`, `synthetic` |
 | stem | `STEMS` | `model/modular/registry.py` | `linear`, `patch_linear` |
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
@@ -342,6 +357,8 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `colab_ops/__main__.py`: runnable (`python -m nig_timenet_torch.colab_ops`)
 - `data/btc_relative.py`: runnable (`python -m nig_timenet_torch.data.btc_relative`)
 - `data/cli.py`: runnable (`python -m nig_timenet_torch.data.cli`)
+- `data/external_channels.py`: runnable (`python -m nig_timenet_torch.data.external_channels`)
+- `data/feature_store.py`: runnable (`python -m nig_timenet_torch.data.feature_store`)
 - `data/indicator_channels.py`: runnable (`python -m nig_timenet_torch.data.indicator_channels`)
 - `data/lower_timeframe.py`: runnable (`python -m nig_timenet_torch.data.lower_timeframe`)
 - `data/market_channel.py`: runnable (`python -m nig_timenet_torch.data.market_channel`)
@@ -361,6 +378,8 @@ line range). A module without a card shows its first docstring line; it gets a c
 - `jobs/panel.py`: job entry (`docs/jobs/*.json` name it)
 - `jobs/rolling.py`: job entry (`docs/jobs/*.json` name it)
 - `jobs/staged.py`: job entry (`docs/jobs/*.json` name it)
+- `trade/bot.py`: runnable (`python -m nig_timenet_torch.trade.bot`)
+- `trade/export.py`: runnable (`python -m nig_timenet_torch.trade.export`)
 - `workflow/battery_run.py`: runnable (`python -m nig_timenet_torch.workflow.battery_run`)
 - `workflow/chicks_run.py`: runnable (`python -m nig_timenet_torch.workflow.chicks_run`)
 - `workflow/e1_arms.py`: runnable (`python -m nig_timenet_torch.workflow.e1_arms`)

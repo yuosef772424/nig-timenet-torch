@@ -26,6 +26,9 @@ PRESETS = {
                  "heads.ordered_means": False, "trunk_objective.kind": "difficulty", "heads.decision": True},
     # H14 (docs/results/mx-real-4h-002.md): every tower also reads the last 4 bars of the scaled input ("x.tail", no
     # parameters, no gradient to the trunk), so a branched tower is not limited to what the trunk's objective keeps
+    # winner-takes-all decision experts (model/modular/wta.py; docs/plans/2026-12-10-noise-experts.md): with branched
+    "wta4": {"wta.n_experts": 4},
+    "wtan4": {"wta.n_experts": 4, "wta.n_noise": 1},
     "tail4": {"stem.tail_bars": 4, **{f"towers.{n}.reads": ("h", "x.tail") for n in (*TOWER_NAMES, "decision")}},
     "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,

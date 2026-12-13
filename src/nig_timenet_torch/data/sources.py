@@ -71,6 +71,9 @@ def resolve_coins(s: SourceSettings) -> list[str]:
     minus `exclude`; a coin listed twice is an error."""
     if s.coins:
         names = list(s.coins)
+    elif s.kind == "store":                  # the store's coins (of its categories, when given)
+        from nig_timenet_torch.data.feature_store import store_coins
+        names = store_coins(s.root, tuple(s.categories))
     elif tuple(s.categories) == ("all_global",):
         names = [r["name"] for r in read_registry(s)]
     else:
@@ -160,7 +163,15 @@ def _synthetic_loader(s: SourceSettings) -> Callable[[str], pd.DataFrame]:
     return lambda name: _clean(market[name], name, s)
 
 
+def _store_loader(s: SourceSettings) -> Callable[[str], pd.DataFrame]:
+    """The base candles kept in a feature store (data.feature_store; ``root`` = the store directory)."""
+    from nig_timenet_torch.data.feature_store import read_manifest, read_raw
+    man = read_manifest(s.root)
+    return lambda name: _clean(read_raw(s.root, name, man), name, s)
+
+
 SOURCES.register("files", _files_loader, version=1, needs_path=True)
+SOURCES.register("store", _store_loader, version=1, needs_path=True)
 SOURCES.register("synthetic", _synthetic_loader, version=1, needs_path=False)
 
 

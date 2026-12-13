@@ -56,8 +56,14 @@ class RollingSettings:
     # label end + embargo) is cut off as the validation of epoch selection and early stopping. The test window is
     # never read by training or selection.
     val_share: float = 0.15
+    # owner 2026-12-11 (vmap on the TPU): train every seed of a fold together in ONE process, one vmapped step for all
+    # (trainer.ensemble.fit_stacked); the seeds then share the first seed's batch order (they differ in init and
+    # dropout only). Part of the study hash: a stacked study is not a solo one. Needs retrain_every_k == 1.
+    stack_seeds: bool = False
 
     def __post_init__(self):
+        if self.stack_seeds and self.retrain_every_k != 1:
+            raise ValueError("stack_seeds needs retrain_every_k == 1 (every fold trains all its seeds together)")
         if not 0.0 < self.val_share < 1.0:
             raise ValueError(f"val_share must be in (0, 1), got {self.val_share!r}")
         if self.mode not in ROLLING_MODES:
@@ -97,6 +103,10 @@ class SplitSettings:
     # keep only the ``top_coins`` coins with the most TRAIN rows (the longest history; the artifact holds no volume
     # to rank liquidity by), in every split. None = all coins.
     top_coins: int | None = None
+    # owner 2026-12-08: keep every ``train_stride``-th timestamp of the TRAIN rows (all coins of a kept timestamp
+    # together, counted from the first train timestamp); validation and test keep every row. 1 = every row (as before).
+    # Applied after the coin choice and before ``max_rows``.
+    train_stride: int = 1
     # snapshot panel model (model/snapshot.py, owner 2026-11-18): every row also carries its coin id (the dataset's
     # asset index) as one more input channel, after the features and before the timestamp channel; needs cross_section
     coin_channel: bool = False
@@ -128,6 +138,8 @@ class SplitSettings:
             raise ValueError("embargo_hours must be >= 0")
         if self.top_coins is not None and (isinstance(self.top_coins, bool) or self.top_coins < 1):
             raise ValueError(f"top_coins must be None or an integer >= 1, got {self.top_coins!r}")
+        if isinstance(self.train_stride, bool) or not isinstance(self.train_stride, int) or self.train_stride < 1:
+            raise ValueError(f"train_stride must be an integer >= 1, got {self.train_stride!r}")
         if self.max_rows is not None and (isinstance(self.max_rows, bool) or self.max_rows < 1):
             raise ValueError(f"max_rows must be None or an integer >= 1, got {self.max_rows!r}")
         if self.coin_channel and not self.cross_section:

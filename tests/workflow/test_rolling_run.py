@@ -250,3 +250,49 @@ def test_a_fold_cut_by_the_deadline_writes_no_row_and_resumes(art, tmp_path, mon
     done = run_rolling(s, rolling(max_folds=1), out)
     row = json.loads((fold_dir(out, 0, 0) / "fold_row.json").read_text())
     assert done["n_folds"] == 1 and row["epochs_done"] == 2
+
+
+def test_stack_seeds_trains_every_seed_of_a_fold_together_and_resumes(art, tmp_path):  # noqa: F811
+    """owner 2026-12-11 (trainer.ensemble): one stacked fit per fold; every seed gets its own row, run folder and best
+    weights; the stacked study has its own study hash; a finished stacked study re-reads its checkpoints."""
+    s = settings(art, tmp_path, **{"model.architecture": "modular", "model.overrides": {"preset": ["tiny"]},
+                                   "train.uncertainty_weighting": False, "train.grad_clip_norm": 1.0,
+                                   "train.ema_decay": 0.9})
+    out, rows = tmp_path / "stack", []
+    summary = run_rolling(s, rolling(max_folds=2, seeds=(0, 1), stack_seeds=True), out,
+                          on_fold=lambda run, row: rows.append(row))
+    assert [(r["fold"], r["seed"]) for r in rows] == [(0, 0), (0, 1), (1, 0), (1, 1)]
+    assert all(r["trained"] and r["epochs_done"] >= 1 for r in rows)
+    assert all((fold_dir(out, f, sd) / "best.pt").is_file() for f in (0, 1) for sd in (0, 1))
+    a, b = (torch.load(fold_dir(out, 0, sd) / "best.pt", weights_only=False) for sd in (0, 1))
+    assert any(not torch.equal(a[k], b[k]) for k in a)                       # two models, not one
+    assert summary["study_hash"] != study_hash(s, rolling(max_folds=2, seeds=(0, 1)), summary["data_fingerprint"])
+    again = run_rolling(s, rolling(max_folds=2, seeds=(0, 1), stack_seeds=True), out)
+    assert again["across_folds"] == summary["across_folds"]
+
+
+def test_stack_seeds_refuses_a_model_that_updates_buffers_in_training(art, tmp_path):  # noqa: F811
+    """The v2 fixture model's BatchNorm moving statistics change in a training forward: refused, not silently lost."""
+    s = settings(art, tmp_path, **{"train.uncertainty_weighting": False})
+    with pytest.raises(ValueError, match="changes the buffers"):
+        run_rolling(s, rolling(max_folds=1, seeds=(0, 1), stack_seeds=True), tmp_path / "stack")
+
+
+def test_stack_seeds_at_its_default_leaves_the_study_hash_of_older_studies():
+    import dataclasses as dc
+
+    from nig_timenet_torch.workflow import rolling_run
+    s = RunSettings(run_dir="x")
+    old = {k: v for k, v in rolling_run._plain(dc.asdict(rolling())).items()
+           if k not in rolling_run._SHARE_FIELDS and k != "stack_seeds"}
+    from nig_timenet_torch.trainer.identity import settings_hash
+    run = {"split": dc.asdict(s.split), "input_timeframes": list(s.data.input_timeframes), "model": dc.asdict(s.model),
+           "train": {k: v for k, v in dc.asdict(s.train).items() if k not in rolling_run.STUDY_HASH_SKIP_FIELDS},
+           "evaluation": dc.asdict(s.evaluation)}
+    assert study_hash(s, rolling(), "fp") == settings_hash({"rolling": old, "run": run, "data": "fp"})
+    assert study_hash(s, rolling(stack_seeds=True), "fp") != study_hash(s, rolling(), "fp")
+
+
+def test_stack_seeds_needs_retrain_every_k_one():
+    with pytest.raises(ValueError, match="stack_seeds needs retrain_every_k == 1"):
+        rolling(stack_seeds=True, retrain_every_k=2)

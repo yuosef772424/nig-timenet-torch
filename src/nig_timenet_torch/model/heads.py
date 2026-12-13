@@ -176,5 +176,10 @@ HEAD_REGISTRY.register(
 HEAD_REGISTRY.register(
     "decision", None, version=1, head_name="{target}_decision",
     output_keys={"logits": "y_{target}_decision_logits"},
+    # model wta.n_experts > 0 (model/modular/wta.py): the real experts' logits (B, K, 3), the gate (B, K [+ 1]) and
+    # the noise expert's logits (B, 3); "logits" is then their gate-weighted mixture
+    extra_output_keys={"expert_logits": "y_{target}_decision_expert_logits",
+                       "gate_logits": "y_{target}_decision_gate_logits",
+                       "noise_logits": "y_{target}_decision_noise_logits"},
     label_key=REG_LABEL_KEY, task_type="decision", label_encoding="continuous", default_weight=1.0,
     eval_role="decision", output_width=3)

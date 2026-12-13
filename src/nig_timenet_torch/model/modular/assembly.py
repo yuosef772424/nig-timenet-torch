@@ -39,6 +39,7 @@ from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TR
 from nig_timenet_torch.model.modular.settings import ModularSettings
 from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.modular.towers import build_tower
+from nig_timenet_torch.model.modular.wta import WTADecision
 
 __all__ = ["ModularModel", "build_modular", "Stage"]
 
@@ -106,6 +107,11 @@ def _decision_stages(cfg: ModularSettings, ports: dict) -> list[Stage]:
     3-logit head; built after the objective so every other module is initialised exactly as without it."""
     if not cfg.heads.decision:
         return []
+    if cfg.wta.n_experts:      # winner-takes-all decision experts (wta.py): one stage, the towers inside it
+        s = cfg.towers.decision
+        shapes = _widths("heads.decision", s.reads, ports)
+        module = WTADecision(s, sum(w for _, w in shapes), cfg.bayes, cfg.wta.n_experts, cfg.wta.n_noise)
+        return [Stage("heads.decision", "wta", tuple(s.reads), module.output_keys(), module)]
     tower = _tower_stage("decision", cfg.towers.decision, ports, cfg.bayes)
     head = DecisionHead(ports["z.decision"][1])
     keys = tuple(head_spec("decision", "close").output_keys.values())
