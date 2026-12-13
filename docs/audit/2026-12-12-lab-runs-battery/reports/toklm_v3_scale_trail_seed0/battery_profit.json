@@ -1,0 +1,311 @@
+{
+ "run": "toklm_v3_scale_trail_seed0",
+ "kind": "return",
+ "hold": 1,
+ "cost_per_side": 0.0008,
+ "profit_close": {
+  "title": "T-PROFIT - close direction trades after cost (TEST)",
+  "rows": [
+   "  model (close p_dir)               n=  98,885  avg=-0.1750%  sharpe=-0.094  CI95.0%=[-0.2107%, -0.1400%]",
+   "  always up                         n=  98,885  avg=-0.1608%  sharpe=-0.087  CI95.0%=[-0.2054%, -0.1161%]",
+   "  always down                       n=  98,885  avg=-0.1592%  sharpe=-0.086  CI95.0%=[-0.2039%, -0.1146%]",
+   "  shuffled direction                n=  98,885  avg=-0.1495%  sharpe=-0.080  CI95.0%=[-0.1712%, -0.1273%]",
+   "  last candle sign (momentum)       n=  98,885  avg=-0.1337%  sharpe=-0.072  CI95.0%=[-0.1649%, -0.1031%]"
+  ],
+  "note": "cost 0.0800% per side x2; CI = day-block bootstrap at 95.0% (n_variants=1). Profit = model beats every baseline row AND its CI excludes 0.",
+  "stats": {
+   "model (close p_dir)": {
+    "n": 98885,
+    "win": 0.43772058451736867,
+    "avg": -0.0017501790969296823,
+    "sharpe": -0.09419273918374771,
+    "pf": 0.7512233999953415,
+    "ci_lo": -0.0021072537408375314,
+    "ci_hi": -0.0014004784395690018,
+    "level": 0.95
+   },
+   "always up": {
+    "n": 98885,
+    "win": 0.44130050058148357,
+    "avg": -0.0016081487669012062,
+    "sharpe": -0.08654600246507013,
+    "pf": 0.7688386549796742,
+    "ci_lo": -0.0020542743169132413,
+    "ci_hi": -0.0011605920173848193,
+    "level": 0.95
+   },
+   "always down": {
+    "n": 98885,
+    "win": 0.44504222076149064,
+    "avg": -0.0015918512330987944,
+    "sharpe": -0.08566891545069147,
+    "pf": 0.7707543793979785,
+    "ci_lo": -0.002039407982615189,
+    "ci_hi": -0.001145725683086767,
+    "level": 0.95
+   },
+   "shuffled direction": {
+    "n": 98885,
+    "win": 0.4441522981240835,
+    "avg": -0.0014951302251626983,
+    "sharpe": -0.08046493909884937,
+    "pf": 0.7831616365424802,
+    "ci_lo": -0.0017116680843639084,
+    "ci_hi": -0.00127265615939024,
+    "level": 0.95
+   },
+   "last candle sign (momentum)": {
+    "n": 98885,
+    "win": 0.43500025281893107,
+    "avg": -0.0013373815118685566,
+    "sharpe": -0.07198126000444297,
+    "pf": 0.8042707261567821,
+    "ci_lo": -0.00164850058631444,
+    "ci_hi": -0.0010310652085501624,
+    "level": 0.95
+   }
+  }
+ },
+ "profit_limit": {
+  "title": "T-PROFIT - LIMIT ORDERS - SKIPPED",
+  "rows": [
+   "  (needs the high / low heads in the table)"
+  ],
+  "note": "Train/evaluate with the high and low heads to enable this section."
+ },
+ "profit_sigma": {
+  "title": "T-PROFIT - SIGMA AS POSITION SIZE (TEST)",
+  "rows": [
+   "  sized by 1/sigma                  n=  98,885  avg=-0.1759%  sharpe=-0.111  CI95.0%=[-0.2066%, -0.1437%]",
+   "  equal weight                      n=  98,885  avg=-0.1750%  sharpe=-0.094  CI95.0%=[-0.2107%, -0.1400%]",
+   "  sized by shuffled 1/sigma         n=  98,885  avg=-0.1783%  sharpe=-0.088  CI95.0%=[-0.2136%, -0.1424%]"
+  ],
+  "note": "Mean weight 1 in every row (same average exposure). If the 1/sigma row does not beat equal and shuffled weights, sigma is not a size signal.",
+  "stats": {
+   "sized by 1/sigma": {
+    "n": 98885,
+    "win": 0.43772058451736867,
+    "avg": -0.0017589121403558637,
+    "sharpe": -0.11097614182147508,
+    "pf": 0.721593253773605,
+    "ci_lo": -0.0020655049353529944,
+    "ci_hi": -0.0014368131943090462,
+    "level": 0.95
+   },
+   "equal weight": {
+    "n": 98885,
+    "win": 0.43772058451736867,
+    "avg": -0.0017501790969296823,
+    "sharpe": -0.09419273918374771,
+    "pf": 0.7512233999953415,
+    "ci_lo": -0.0021072537408375314,
+    "ci_hi": -0.0014004784395690018,
+    "level": 0.95
+   },
+   "sized by shuffled 1/sigma": {
+    "n": 98885,
+    "win": 0.43772058451736867,
+    "avg": -0.0017834787479624862,
+    "sharpe": -0.08799182889047827,
+    "pf": 0.7463858262260711,
+    "ci_lo": -0.0021360724403458676,
+    "ci_hi": -0.0014242901222317748,
+    "level": 0.95
+   }
+  }
+ },
+ "scorecard_verdict": {
+  "title": "SCORECARD VERDICT",
+  "rows": [
+   "  BEST (by mean-day CI low): low 20% sigma | SHORT  mean day -0.155% [-0.214, -0.085]  winning days 28.1%  worst day -2.85%  without the best days -0.220%  busy days -0.169%",
+   "  rows with a positive mean day: 1 of 23 (a share near half is what noise gives)",
+   "  trim: best (mean_wo_best); the row -0.220%; the benchmarks under the same trim: always long, every row -0.230%, BTCUSDT long, every row -0.204%",
+   "  pass: False"
+  ],
+  "note": "pass=False (judged by days, Bonferroni CI, trim best)",
+  "best": "low 20% sigma | SHORT",
+  "passed": false
+ },
+ "account": {
+  "title": "ACCOUNT (TEST) - the long book as capital: fixed slots, cash, fee on turnover, compounded",
+  "rows": [
+   "  MODEL long book, 23 slots, fee on turnover         x  0.37  CAGR   -39.3%  Sharpe -1.30  maxDD  -65.7%  expo 0.34  years -1% -37% -40%",
+   "  MODEL long book, a round trip every period (battery) x  0.07  CAGR   -74.8%  Sharpe -3.88  maxDD  -93.3%  expo 0.34  years -15% -74% -69%",
+   "  MODEL long book, all capital on the picks (equal share) x  0.12  CAGR   -66.3%  Sharpe -1.88  maxDD  -89.4%  expo 0.69  years -6% -63% -66%",
+   "  MODEL long book, fee 0.02% per side                x  0.59  CAGR   -23.6%  Sharpe -0.62  maxDD  -50.0%  expo 0.34  years +3% -22% -26%",
+   "  MODEL long book, fee 0.05% per side                x  0.47  CAGR   -31.9%  Sharpe -0.96  maxDD  -58.6%  expo 0.34  years +1% -30% -34%",
+   "  MODEL long book, fee 0.10% per side                x  0.32  CAGR   -43.8%  Sharpe -1.53  maxDD  -69.8%  expo 0.34  years -2% -41% -44%",
+   "  MODEL long book, fee 0.15% per side                x  0.22  CAGR   -53.6%  Sharpe -2.10  maxDD  -78.1%  expo 0.34  years -5% -50% -53%",
+   "  always long, 23 slots                              x  0.59  CAGR   -23.3%  Sharpe -0.01  maxDD  -73.9%  expo 1.00  years +58% -46% -31%",
+   "  BTCUSDT buy and hold                               x  1.04  CAGR    +2.0%  Sharpe  0.30  maxDD  -51.9%  expo 1.00  years +55% -6% -28%",
+   "  basket (equal weight) x the book's breadth (timing only) x  0.53  CAGR   -27.4%  Sharpe -0.77  maxDD  -55.1%  expo 0.34  years +5% -25% -32%",
+   "  placebo: random coins, same timestamps and counts  20 draws  CAGR mean -46.0% p95 -43.0%  Sharpe mean -1.63 p95 -1.47  the book beats 100% of draws"
+  ],
+  "note": "1 sub-books of a 4 h step (4 h horizon), the long book = mu >= VAL q90 of mu, 23 slots, 0.0800% per side on the turnover; 1 fold(s), 99,360 rows (flat rows kept). The book beats: buy and hold NO, placebo p95 yes, always long NO. A book that does not beat the placebo times the market, it does not pick coins.",
+  "stats": {
+   "model": {
+    "final": 0.3743344845732725,
+    "cagr": -0.3929601745520567,
+    "sharpe": -1.302221454961011,
+    "max_dd": -0.6573947543329256,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": -0.010516569695945721,
+     "2025": -0.3679865714795365,
+     "2026": -0.4014161361868317
+    }
+   },
+   "model round trip": {
+    "final": 0.06657649688488267,
+    "cagr": -0.7475064371843116,
+    "sharpe": -3.8849319494589913,
+    "max_dd": -0.933449739286292,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": -0.15269625699532074,
+     "2025": -0.7430900669166605,
+     "2026": -0.6941553282865807
+    }
+   },
+   "model equal": {
+    "final": 0.1177255624594216,
+    "cagr": -0.6627088565208962,
+    "sharpe": -1.8791731458274683,
+    "max_dd": -0.8939469210112893,
+    "exposure": 0.687037037037037,
+    "years": {
+     "2024": -0.05850222005169514,
+     "2025": -0.6333261533979329,
+     "2026": -0.6589865258450976
+    }
+   },
+   "model fee 0.0002": {
+    "final": 0.5889254432564627,
+    "cagr": -0.23582771808747938,
+    "sharpe": -0.6209465763477482,
+    "max_dd": -0.49965095336038734,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": 0.025892981917764235,
+     "2025": -0.22128718146629023,
+     "2026": -0.26280745465234245
+    }
+   },
+   "model fee 0.0005": {
+    "final": 0.4695320860856966,
+    "cagr": -0.31890628398713383,
+    "sharpe": -0.9616255660953116,
+    "max_dd": -0.5859639532063055,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": 0.007524107929980373,
+     "2025": -0.2984570224736276,
+     "2026": -0.33571331527761816
+    }
+   },
+   "model fee 0.001": {
+    "final": 0.3218477180931541,
+    "cagr": -0.43780394967245584,
+    "sharpe": -1.5292120787380616,
+    "max_dd": -0.6980330212203231,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": -0.022364250656559115,
+     "2025": -0.4104713526439283,
+     "2026": -0.44157037945989
+    }
+   },
+   "model fee 0.0015": {
+    "final": 0.22060060620474362,
+    "cagr": -0.5359614829463022,
+    "sharpe": -2.096313598544121,
+    "max_dd": -0.7808953826561196,
+    "exposure": 0.336976650563607,
+    "years": {
+     "2024": -0.05136783892846719,
+     "2025": -0.5046161592192017,
+     "2026": -0.5305741284193938
+    }
+   },
+   "always long": {
+    "final": 0.5933158494134823,
+    "cagr": -0.23293901606379863,
+    "sharpe": -0.010268655293815198,
+    "max_dd": -0.7391352118857544,
+    "exposure": 0.9999999999999998,
+    "years": {
+     "2024": 0.5845820428047606,
+     "2025": -0.4574628528819564,
+     "2026": -0.309852783762114
+    }
+   },
+   "buy and hold": {
+    "final": 1.0404862430873105,
+    "cagr": 0.02036608260937567,
+    "sharpe": 0.29706148288422674,
+    "max_dd": -0.519232625463377,
+    "exposure": 1.0,
+    "years": {
+     "2024": 0.5524954823132713,
+     "2025": -0.06350368630737013,
+     "2026": -0.28435123652809113
+    }
+   },
+   "breadth timing": {
+    "final": 0.5327311432613461,
+    "cagr": -0.2737822350322461,
+    "sharpe": -0.7677578227133838,
+    "max_dd": -0.5514943565267433,
+    "exposure": 0.33697665056360704,
+    "years": {
+     "2024": 0.0470075998408328,
+     "2025": -0.24973201097418762,
+     "2026": -0.32182490807108877
+    }
+   },
+   "placebo": {
+    "n": 20,
+    "cagr_mean": -0.4601109151627235,
+    "cagr_p95": -0.429866380299258,
+    "sharpe_mean": -1.6344579489500695,
+    "sharpe_p95": -1.4683993298911793,
+    "model_beats": 1.0
+   },
+   "setup": {
+    "n_books": 1,
+    "step_hours": 4.0,
+    "slots": 23,
+    "quantile": 0.9,
+    "folds": 1,
+    "rows": 99360
+   },
+   "beats": {
+    "buy and hold": false,
+    "placebo p95": true,
+    "always long": false
+   }
+  }
+ },
+ "verdict": {
+  "title": "VERDICT",
+  "rows": [
+   "  BEST: LONG top5%  Sharpe=-0.055  PF=0.86  n=1,444  avg=-0.1646%",
+   "  \u0627\u0644\u062d\u0643\u0645: \u063a\u064a\u0631 \u0642\u0627\u0628\u0644 \u0644\u0644\u062a\u062f\u0627\u0648\u0644",
+   "  daily consistency: 18 of 54 days positive - an edge that lives in one day only is noise.",
+   "  (the BEST strategy is chosen ON TEST from the market-exit grid: a best-of-N, optimistic; scorecard verdict (VAL-chosen): see SCORECARD VERDICT; read the shock and daily sections before trusting it: an edge that dies in the wildest quintile or lives in one day is not an edge)"
+  ],
+  "note": "tradeable=False marginal=False",
+  "best": {
+   "name": "LONG top5%",
+   "sharpe": -0.05504938431959297,
+   "stats": {
+    "n": 1444,
+    "win": 0.4515235457063712,
+    "avg": -0.0016463854465644037,
+    "sharpe": -0.05504938431959297,
+    "pf": 0.8551445156838868
+   }
+  },
+  "tradeable": false
+ }
+}

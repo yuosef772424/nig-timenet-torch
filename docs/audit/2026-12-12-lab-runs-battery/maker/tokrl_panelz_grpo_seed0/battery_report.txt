@@ -1,0 +1,251 @@
+# tokrl_panelz_grpo_seed0  kind=policy  hold=1 bar(s) of 4 h  cost/side=0.0400%  p_dir=p_long / (p_long + p_short)
+# VAL = folds [0, 1, 2] (74520 rows), TEST = folds [3, 4, 5, 6] (99360 rows)
+====================================================================================================
+TABLE INTEGRITY - the data first
+  VAL   n=74,520  NaN rows=0  dir_true mismatches=0  p_dir in [0.254, 0.559]
+  TEST  n=99,360  NaN rows=0  dir_true mismatches=0  p_dir in [0.261, 0.549]
+  VAL windows ending at/after the first TEST end_time: 0  (VAL max 2024-07-03 20:00:00 / TEST min 2024-07-04 00:00:00)
+-> A nonzero NaN/mismatch count or VAL/TEST overlap means leakage or a broken dump: fix the run before reading on.
+====================================================================================================
+SANITY - IC, direction accuracy, up-bias
+  VAL   IC(mu, y_ret)=+0.0374  dir_acc(p_dir)=0.5222  P(p_dir>0.5)=0.208  P(y>0)=0.463  n=74,520
+  TEST  IC(mu, y_ret)=+0.0337  dir_acc(p_dir)=0.5134  P(p_dir>0.5)=0.315  P(y>0)=0.475  n=99,360
+-> IC > 0 means the model's magnitude ranks moves correctly; direction is the close class head (p_dir); a big P(p_dir>0.5) - P(y>0) gap is bias.
+====================================================================================================
+CONFIDENCE CALIBRATION (TEST)
+  confidence [0.000, 0.005]  n= 19,872  dir_acc=0.4921  avg_pnl/trade=-0.0058%
+  confidence [0.005, 0.014]  n= 19,872  dir_acc=0.5033  avg_pnl/trade=+0.0053%
+  confidence [0.014, 0.036]  n= 19,872  dir_acc=0.5152  avg_pnl/trade=-0.0071%
+  confidence [0.036, 0.106]  n= 19,872  dir_acc=0.5217  avg_pnl/trade=+0.0104%
+  confidence [0.106, 0.239]  n= 19,872  dir_acc=0.5344  avg_pnl/trade=-0.0112%
+-> A reliable model's accuracy rises monotonically with its own confidence; flat means the probability carries no information.
+====================================================================================================
+ANTI-COWARDICE (TEST)
+  mean |mu| / mean |y_ret| = 0.244   (0 = coward, ~1 = honest magnitude)
+  q25: |mu|=+0.0001 vs |y|=+0.0020  q50: |mu|=+0.0003 vs |y|=+0.0045  q75: |mu|=+0.0018 vs |y|=+0.0087  q90: |mu|=+0.0056 vs |y|=+0.0149
+  share of predictions under a quarter of the median true move: 69.2%
+-> With the czar loss this should sit well above the v1 numbers; a tiny ratio means the model hedges by predicting ~0 and the trading grid below is meaningless.
+====================================================================================================
+TRADING GRID (TEST) - market exit
+strategy                                           n    win%      avg%   Sharpe     PF
+LONG top5% |mu| (market exit)                  1,564  42.07%  -0.0983%   -0.109   0.71
+SHORT top5% |mu| (market exit)                 3,403  53.34%  -0.0538%   -0.020   0.94
+LONG top10% |mu| (market exit)                 3,129  41.10%  -0.1004%   -0.126   0.69
+SHORT top10% |mu| (market exit)                6,806  52.91%  -0.0705%   -0.031   0.91
+LONG top20% |mu| (market exit)                 6,259  41.43%  -0.0884%   -0.121   0.70
+SHORT top20% |mu| (market exit)               13,612  52.40%  -0.0741%   -0.038   0.89
+ALL rows, trade the direction (market exit)   99,360  46.25%  -0.0817%   -0.074   0.79
+-> cost=0.0400% per side, 0.0800% per round trip. Compare with the persistence baseline before believing any row.
+====================================================================================================
+TAKE-PROFIT AT mu (TEST) - take-profit at mu, else exit at the close
+strategy                                           n   fill%   tgt%      avg%   Sharpe     PF
+LONG top5% (TP at mu)                          1,564   42.1% 100.0%  -0.3468%   -0.666   0.01
+SHORT top5% (TP at mu)                         3,403   25.0% 100.0%  -0.3978%   -0.181   0.53
+LONG top10% (TP at mu)                         3,129   42.3% 100.0%  -0.3305%   -0.701   0.00
+SHORT top10% (TP at mu)                        6,806   27.0% 100.0%  -0.3758%   -0.199   0.50
+LONG top20% (TP at mu)                         6,259   43.7% 100.0%  -0.3114%   -0.718   0.00
+SHORT top20% (TP at mu)                       13,612   30.3% 100.0%  -0.3633%   -0.228   0.44
+-> Target reached on the CLOSE only (no fut_high / fut_low: fills are a lower bound). tgt% = share of rows whose mu lies on the trade's side (the others have no target and exit at the close). A high fill% with a positive avg means the model's magnitude is honest; fills with a negative avg mean the target sits inside noise.
+====================================================================================================
+TAKE-PROFIT AT k x ATR (TEST) - SKIPPED: the battery table has no atr column
+strategy                                           n   fill%  mu/ATR      avg%   Sharpe     PF
+-> A table saved before the column existed, or inputs with neither high / low channels nor NATR_14 (workflow/battery_run.stage_atr).
+====================================================================================================
+UNCERTAINTY FILTER (TEST) - low sigma only
+strategy                                           n    win%      avg%   Sharpe     PF
+top10% |mu| with sigma<=Q30(val)               8,285  51.00%  -0.0884%   -0.058   0.84
+top10% |mu| with sigma<=Q50(val)               8,865  52.00%  -0.0812%   -0.049   0.86
+top10% |mu| with sigma<=Q70(val)               9,403  52.60%  -0.0779%   -0.043   0.87
+top10% |mu| unfiltered                         9,936  52.80%  -0.0695%   -0.034   0.90
+-> If accuracy/PnL improves as sigma tightens, the model KNOWS when it does not know.
+====================================================================================================
+SHOCK REGIMES (TEST) - calm to wildest quintile
+  move q20  |y| in [0.0000, 0.0016]  n= 19,872  dir_acc=0.5014  pnl avg=-0.0796%  sharpe=-0.873
+  move q40  |y| in [0.0016, 0.0034]  n= 19,872  dir_acc=0.5016  pnl avg=-0.0786%  sharpe=-0.310
+  move q60  |y| in [0.0034, 0.0058]  n= 19,872  dir_acc=0.5188  pnl avg=-0.0615%  sharpe=-0.134
+  move q80  |y| in [0.0058, 0.0101]  n= 19,872  dir_acc=0.5324  pnl avg=-0.0288%  sharpe=-0.037
+  move q100 |y| in [0.0101, 0.3679]  n= 19,872  dir_acc=0.5126  pnl avg=-0.1599%  sharpe=-0.071
+-> Accuracy is EXPECTED to decay toward the wildest quintile (those moves are news/liquidity, not pattern); what matters is that the PnL does not explode there.
+====================================================================================================
+DAILY STABILITY (TEST)
+  day 2024-11-17  n=    55  dir_acc=0.5455  avg=+0.1538%  sharpe=+0.064
+  day 2025-01-17  n=    50  dir_acc=0.5600  avg=+0.0522%  sharpe=+0.032
+  day 2025-01-18  n=    60  dir_acc=0.5167  avg=-0.3824%  sharpe=-0.200
+  day 2025-01-20  n=    59  dir_acc=0.4915  avg=-0.1389%  sharpe=-0.071
+  day 2025-01-21  n=    68  dir_acc=0.5441  avg=-0.1360%  sharpe=-0.073
+  day 2025-01-22  n=    66  dir_acc=0.6061  avg=-0.1204%  sharpe=-0.100
+  day 2025-01-23  n=    66  dir_acc=0.5455  avg=-0.0345%  sharpe=-0.035
+  day 2025-01-24  n=    64  dir_acc=0.5469  avg=-0.0015%  sharpe=-0.001
+  day 2025-02-06  n=    63  dir_acc=0.5397  avg=-0.0247%  sharpe=-0.024
+  day 2025-02-07  n=    63  dir_acc=0.4921  avg=+0.0556%  sharpe=+0.037
+  day 2025-02-08  n=    53  dir_acc=0.4906  avg=-0.0852%  sharpe=-0.080
+  day 2025-03-01  n=    58  dir_acc=0.5862  avg=-0.0011%  sharpe=-0.001
+  day 2025-03-02  n=    58  dir_acc=0.6379  avg=-0.5143%  sharpe=-0.107
+  day 2025-03-03  n=    50  dir_acc=0.6200  avg=+0.4264%  sharpe=+0.235
+  day 2025-03-05  n=    61  dir_acc=0.5574  avg=+0.0031%  sharpe=+0.002
+  day 2025-03-06  n=    66  dir_acc=0.5758  avg=-0.0122%  sharpe=-0.009
+  day 2025-03-07  n=    64  dir_acc=0.6406  avg=+0.2721%  sharpe=+0.212
+  day 2025-03-08  n=    50  dir_acc=0.6200  avg=+0.0933%  sharpe=+0.104
+  day 2025-03-09  n=    55  dir_acc=0.5818  avg=+0.0732%  sharpe=+0.059
+  day 2025-03-15  n=    51  dir_acc=0.5882  avg=+0.0151%  sharpe=+0.016
+  day 2025-04-10  n=    52  dir_acc=0.6154  avg=+0.1218%  sharpe=+0.170
+-> 10 of 21 days positive - an edge that lives in one day only is noise.
+====================================================================================================
+PER-COIN (TEST)
+  coin              n  dir_acc      avg%   Sharpe     PF
+  OPUSDT          432   0.5833  +0.1504%   +0.106   1.33
+  ETCUSDT         432   0.6088  +0.0960%   +0.079   1.27
+  INJUSDT         432   0.5694  +0.0551%   +0.031   1.09
+  APTUSDT         432   0.5926  +0.0317%   +0.017   1.05
+  FILUSDT         432   0.5972  +0.0361%   +0.014   1.06
+  NEARUSDT        432   0.5532  +0.0104%   +0.005   1.01
+  XMRUSDT         432   0.5046  -0.0198%   -0.009   0.98
+  LTCUSDT         432   0.5463  -0.0238%   -0.015   0.96
+  AVAXUSDT        432   0.5602  -0.0186%   -0.016   0.96
+  UNIUSDT         432   0.5394  -0.0395%   -0.017   0.94
+  ATOMUSDT        432   0.5579  -0.0300%   -0.021   0.94
+  BNBUSDT         432   0.5116  -0.0310%   -0.022   0.94
+  DOGEUSDT        432   0.5532  -0.0767%   -0.038   0.88
+  ICPUSDT         432   0.5648  -0.1536%   -0.048   0.86
+  BTCUSDT         432   0.5023  -0.0724%   -0.053   0.85
+  TRXUSDT         432   0.5046  -0.1379%   -0.055   0.80
+  DOTUSDT         432   0.5463  -0.0761%   -0.057   0.84
+  XLMUSDT         432   0.5671  -0.2902%   -0.086   0.76
+  SOLUSDT         432   0.5278  -0.1460%   -0.087   0.75
+  ADAUSDT         432   0.5602  -0.2059%   -0.090   0.73
+  ETHUSDT         432   0.4931  -0.0744%   -0.092   0.78
+  LINKUSDT        432   0.5648  -0.1701%   -0.098   0.74
+  XRPUSDT         432   0.5116  -0.2347%   -0.107   0.73
+-> 23 coins with >= 30 scored top-10% trades
+====================================================================================================
+FLIP TEST (TEST)
+  trade the direction : Sharpe=-0.034  avg=-0.0695%
+  trade AGAINST it   : Sharpe=-0.044  avg=-0.0905%
+-> If 'against' wins, the model found the pattern but inverted its sign.
+====================================================================================================
+PERSISTENCE BASELINE (TEST) - the last candle alone
+  predictor                     dir_acc       IC
+  model (p_dir; IC of mu)        0.5134  +0.0337
+  last candle (momentum)         0.4926  -0.0227
+
+strategy                                           n    win%      avg%   Sharpe     PF
+model direction (p_dir), top10% |mu| rows      9,936  52.80%  -0.0695%   -0.034   0.90
+momentum direction, top10% |mu| rows           9,936  45.76%  -0.1035%   -0.050   0.86
+-> Momentum is the cheapest possible edge; a model that only ties it learned the previous candle, not the market.
+====================================================================================================
+SELECTIVE EVALUATION - VAL thresholds, TEST judgment
+  confidence >= Q25(val)  VAL   n= 55,890  dir_acc=0.5293  sharpe=-0.068  avg=-0.0855%
+  confidence >= Q25(val)  TEST  n= 44,435  dir_acc=0.5253  sharpe=-0.060  avg=-0.0828%
+  confidence >= Q50(val)  VAL   n= 37,260  dir_acc=0.5384  sharpe=-0.061  avg=-0.0855%
+  confidence >= Q50(val)  TEST  n= 27,020  dir_acc=0.5331  sharpe=-0.053  avg=-0.0846%
+  confidence >= Q75(val)  VAL   n= 18,630  dir_acc=0.5432  sharpe=-0.060  avg=-0.1037%
+  confidence >= Q75(val)  TEST  n= 22,731  dir_acc=0.5333  sharpe=-0.054  avg=-0.0901%
+-> Consistent only if the confident slice beats the overall accuracy on TEST too; a VAL-only rise is the split flattering itself.
+====================================================================================================
+MARKET-NEUTRAL PORTFOLIO (TEST)
+strategy                                           n    win%      avg%   Sharpe     PF
+long top20% / short bottom20%                  4,320  43.15%  -0.1587%   -0.150   0.64
+long top30% / short bottom30%                  4,320  39.93%  -0.1656%   -0.200   0.56
+long top40% / short bottom40% (VAL choice)     4,320  36.78%  -0.1598%   -0.250   0.49
+-> Each period pays the full round trip on BOTH legs (4 sides: 4x the per-side cost) - the harshest cost assumption; the cross-section is ranked by mu (a ranking, not a direction); a positive VAL-chosen q on TEST is real relative-ranking skill.
+====================================================================================================
+T-PROFIT - close direction trades after cost (TEST)
+  model (close p_dir)               n=  99,360  avg=-0.0817%  sharpe=-0.074  CI95.0%=[-0.0887%, -0.0753%]
+  always up                         n=  99,360  avg=-0.0800%  sharpe=-0.073  CI95.0%=[-0.0800%, -0.0800%]
+  always down                       n=  99,360  avg=-0.0800%  sharpe=-0.073  CI95.0%=[-0.0800%, -0.0800%]
+  shuffled direction                n=  99,360  avg=-0.0810%  sharpe=-0.074  CI95.0%=[-0.0873%, -0.0744%]
+  last candle sign (momentum)       n=  99,360  avg=-0.0805%  sharpe=-0.073  CI95.0%=[-0.0861%, -0.0746%]
+-> cost 0.0400% per side x2; CI = day-block bootstrap at 95.0% (n_variants=1). Profit = model beats every baseline row AND its CI excludes 0.
+====================================================================================================
+T-PROFIT - LIMIT ORDERS - SKIPPED
+  (needs the high / low heads in the table)
+-> Train/evaluate with the high and low heads to enable this section.
+====================================================================================================
+T-PROFIT - SIGMA AS POSITION SIZE (TEST)
+  sized by 1/sigma                  n=  99,360  avg=-0.0842%  sharpe=-0.080  CI95.0%=[-0.0915%, -0.0777%]
+  equal weight                      n=  99,360  avg=-0.0817%  sharpe=-0.074  CI95.0%=[-0.0887%, -0.0753%]
+  sized by shuffled 1/sigma         n=  99,360  avg=-0.0812%  sharpe=-0.066  CI95.0%=[-0.0883%, -0.0740%]
+-> Mean weight 1 in every row (same average exposure). If the 1/sigma row does not beat equal and shuffled weights, sigma is not a size signal.
+====================================================================================================
+SCORECARD (TEST) - selection x side, judged by DAYS (thresholds from VAL)
+  selection                     side         n  days   win%     avg%  win d%                mean d% [CI]  worst d%   CVaR%  tail%  maxDD% w/o best%  busy d% sym trim% median d%
+  all rows                      LONG    31,299   720  41.5%  -0.083%   25.1%   -0.071 [-0.086, -0.049]     -0.87   -0.42    21%    51.5    -0.095   -0.088    -0.076    -0.076
+  all rows                      SHORT   68,061   720  48.4%  -0.081%    8.6%   -0.085 [-0.102, -0.073]     -1.54   -0.35    20%    61.0    -0.094   -0.077    -0.079    -0.078
+  all rows                      BOTH    99,360   720  46.2%  -0.082%   12.6%   -0.082 [-0.092, -0.070]     -0.99   -0.31    18%    58.8    -0.091   -0.082    -0.079    -0.078
+  top 5% |mu|                   LONG  (n<50)
+  top 5% |mu|                   SHORT    3,532   355  53.4%  -0.049%   53.5%   +0.029 [-0.165, +0.260]     -5.76   -2.50    39%    25.3    -0.090   -0.076    +0.046    +0.074
+  top 5% |mu|                   BOTH     3,532   355  53.4%  -0.049%   53.5%   +0.029 [-0.165, +0.260]     -5.76   -2.50    39%    25.3    -0.090   -0.076    +0.046    +0.074
+  top 10% |mu|                  LONG  (n<50)
+  top 10% |mu|                  SHORT    7,933   551  52.9%  -0.071%   51.7%   -0.025 [-0.124, +0.090]     -5.76   -2.27    41%    46.6    -0.118   -0.089    +0.003    +0.023
+  top 10% |mu|                  BOTH     7,933   551  52.9%  -0.071%   51.7%   -0.025 [-0.124, +0.090]     -5.76   -2.27    41%    46.6    -0.118   -0.089    +0.003    +0.023
+  top 20% |mu|                  LONG  (n<50)
+  top 20% |mu|                  SHORT   18,500   701  51.4%  -0.075%   41.7%   -0.069 [-0.126, -0.014]     -3.52   -1.45    39%    49.4    -0.128   -0.072    -0.053    -0.054
+  top 20% |mu|                  BOTH    18,500   701  51.4%  -0.075%   41.7%   -0.069 [-0.126, -0.014]     -3.52   -1.45    39%    49.4    -0.128   -0.072    -0.053    -0.054
+  top 20% confidence            LONG  (n<50)
+  top 20% confidence            SHORT   17,659   696  50.5%  -0.092%   40.2%   -0.088 [-0.156, -0.035]     -2.73   -1.61    38%    61.8    -0.150   -0.087    -0.069    -0.065
+  top 20% confidence            BOTH    17,659   696  50.5%  -0.092%   40.2%   -0.088 [-0.156, -0.035]     -2.73   -1.61    38%    61.8    -0.150   -0.087    -0.069    -0.065
+  low 20% sigma                 LONG     2,810   358  43.0%  -0.087%   42.5%   +0.016 [-0.078, +0.109]     -2.24   -1.09    33%     7.0    -0.061   -0.113    -0.004    -0.054
+  low 20% sigma                 SHORT    7,072   585  45.7%  -0.092%   39.5%   -0.110 [-0.212, -0.034]     -6.61   -1.44    31%    64.3    -0.169   -0.091    -0.097    -0.090
+  low 20% sigma                 BOTH     9,882   595  44.9%  -0.090%   32.6%   -0.120 [-0.190, -0.067]     -6.61   -1.33    31%    71.5    -0.175   -0.087    -0.111    -0.097
+  top 20% |mu|/sigma            LONG  (n<50)
+  top 20% |mu|/sigma            SHORT   17,933   698  50.5%  -0.096%   39.7%   -0.093 [-0.164, -0.043]     -2.92   -1.62    38%    65.3    -0.156   -0.085    -0.075    -0.071
+  top 20% |mu|/sigma            BOTH    17,933   698  50.5%  -0.096%   39.7%   -0.093 [-0.164, -0.043]     -2.92   -1.62    38%    65.3    -0.156   -0.085    -0.075    -0.071
+  top 20% |mu| + sigma<=median  LONG  (n<50)
+  top 20% |mu| + sigma<=median  SHORT    1,597   362  47.3%  -0.111%   44.2%   -0.060 [-0.243, +0.077]     -7.37   -2.85    42%    30.8    -0.179   -0.102    -0.022    -0.069
+  top 20% |mu| + sigma<=median  BOTH     1,597   362  47.3%  -0.111%   44.2%   -0.060 [-0.243, +0.077]     -7.37   -2.85    42%    30.8    -0.179   -0.102    -0.022    -0.069
+  top 20% conf + sigma<=median  LONG  (n<50)
+  top 20% conf + sigma<=median  SHORT    3,756   457  45.8%  -0.140%   42.2%   -0.063 [-0.156, +0.056]     -4.47   -1.59    31%    35.8    -0.143   -0.142    -0.062    -0.083
+  top 20% conf + sigma<=median  BOTH     3,756   457  45.8%  -0.140%   42.2%   -0.063 [-0.156, +0.056]     -4.47   -1.59    31%    35.8    -0.143   -0.142    -0.062    -0.083
+  benchmarks under the same day test (never the verdict's row):
+  always long, every row                99,360   720  mean d -0.080%  w/o best -0.080%  sym trim -0.080%  median d -0.080%
+  BTCUSDT long, every row                4,320   720  mean d -0.073%  w/o best -0.116%  sym trim -0.072%  median d -0.069%
+-> net of 0.0800% per trade; a day = equal-weight mean of that day's trades; CI 99.81% from 5-day blocks (Bonferroni over 27 rows x n_variants=1); CVaR = mean of the worst 5% days; tail% = their share of all losing-day P&L; maxDD on the summed day P&L; w/o best = mean day without the best 5% days; busy = mean day of the days with at least the median number of trades (where most trades are); sym trim = mean day without the best AND worst 5% days; the benchmarks (every row long, BTCUSDT long every row) take the same test. A use is real only if its mean day CI is above 0, it keeps winning days > 50 %, and its losses do not live in a few days (the verdict asks for a positive trimmed mean day; read the benchmarks' trimmed mean beside it: a trim that fails buy-and-hold rejects skew, not a lack of edge). A mean day is not an account return: the ACCOUNT section is.
+====================================================================================================
+UNCERTAINTY AND CONFIDENCE BUCKETS (TEST, edges from VAL)
+  by sigma (VAL quintile edges 0.0086, 0.0118, 0.0153, 0.0207)
+    bucket         n    hit  mean|y|%  LONG avg%  SHORT avg%  SHORT exp cost%
+    q1         9,882  0.501     0.625     -0.087      -0.092           -0.005
+    q2        17,321  0.504     0.530     -0.078      -0.077           -0.004
+    q3        24,514  0.507     0.566     -0.084      -0.087           -0.005
+    q4        25,417  0.518     0.669     -0.091      -0.075           -0.006
+    q5        22,226  0.527     0.978     -0.070      -0.080           -0.014
+  by confidence (VAL quintile edges 0.0224, 0.0516, 0.0735, 0.1201)
+    bucket         n    hit  mean|y|%  LONG avg%  SHORT avg%  SHORT exp cost%
+    q1        48,551  0.502     0.511     -0.081      -0.079           -0.003
+    q2        19,530  0.512     0.617     -0.089      -0.082           -0.005
+    q3         5,447  0.529     0.759       +nan      -0.068           -0.006
+    q4         8,173  0.530     0.836       +nan      -0.073           -0.007
+    q5        17,659  0.534     1.140       +nan      -0.092           -0.015
+-> A model that knows when it does not know has its hit rate and net rising toward low sigma / high confidence. 'SHORT exp cost' = mean of log(1 + y) - y on the short rows: what the short pays because a price rise costs more than an equal log fall gains (it grows with sigma).
+====================================================================================================
+LONG vs SHORT PAYOFF - the exp() of a log forecast (TEST)
+  selection                             n   win%   avgW%   avgL%   L/W     log%     exp% pred exp%     net%    sd% worst1%
+  LONG top 5% |mu|                (n<50)
+  SHORT top 5% |mu|                 3,532  53.4%  +1.486  -1.809  1.22   +0.064   -0.033    -0.066   -0.049   2.60     16%
+  LONG top 10% |mu|               (n<50)
+  SHORT top 10% |mu|                7,933  52.9%  +1.248  -1.549  1.24   +0.032   -0.023    -0.047   -0.071   2.19     15%
+  LONG top 20% |mu|               (n<50)
+  SHORT top 20% |mu|               18,500  51.4%  +1.041  -1.258  1.21   +0.020   -0.016    -0.032   -0.075   1.79     15%
+  LONG all rows                    31,299  41.5%  +0.480  -0.483  1.00   -0.005   +0.003    +0.014   -0.083   0.71      9%
+  SHORT all rows                   68,061  48.4%  +0.722  -0.835  1.16   +0.006   -0.008    -0.018   -0.081   1.24     14%
+  LONG  log mu + s^2/2 > cost       1,913  42.9%  +0.627  -0.614  0.98   -0.005   +0.004    +0.058   -0.081   0.92      9%
+  SHORT -log mu - s^2/2 > cost     32,335  49.8%  +0.905  -1.068  1.18   +0.007   -0.012    -0.024   -0.085   1.53     14%
+-> log% + exp% = gross; net = gross - round trip. The model is trained on log(future / close), a loss symmetric in up and down, but a trade is paid in price: a long earns e^l - 1 >= l, a short earns 1 - e^l <= -l. So a short that is RIGHT in log units (log% > 0) can still lose: its exp% is about -s^2/2 per trade and grows with the volatility of the rows it picks. L/W = mean loss over mean win; worst1% = share of all losses held by the worst 1% of trades. The two mean-corrected rows use mu and sigma only (a variant: count it).
+====================================================================================================
+SCORECARD VERDICT
+  BEST (by mean-day CI low): low 20% sigma | LONG  mean day +0.016% [-0.078, +0.109]  winning days 42.5%  worst day -2.24%  without the best days -0.061%  busy days -0.113%
+  rows with a positive mean day: 3 of 20 (a share near half is what noise gives)
+  trim: best (mean_wo_best); the row -0.061%; the benchmarks under the same trim: always long, every row -0.080%, BTCUSDT long, every row -0.116%
+  pass: False
+-> pass=False (judged by days, Bonferroni CI, trim best)
+====================================================================================================
+ACCOUNT (TEST) - the long book as capital: fixed slots, cash, fee on turnover, compounded - SKIPPED
+  (horizon_steps: no lag <= 48 steps explains y_ret (best 1: 0% of rows); pass the number of sub-books)
+-> the account needs end_time, coin and the horizon
+====================================================================================================
+VERDICT
+  BEST: SHORT top5%  Sharpe=-0.020  PF=0.94  n=3,403  avg=-0.0538%
+  الحكم: غير قابل للتداول
+  daily consistency: 10 of 21 days positive - an edge that lives in one day only is noise.
+  (the BEST strategy is chosen ON TEST from the market-exit grid: a best-of-N, optimistic; scorecard verdict (VAL-chosen): see SCORECARD VERDICT; read the shock and daily sections before trusting it: an edge that dies in the wildest quintile or lives in one day is not an edge)
+-> tradeable=False marginal=False
