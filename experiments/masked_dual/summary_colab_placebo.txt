@@ -1,0 +1,54 @@
+meta {'sizes': {'train': 118960, 'val': 39480, 'test': 38984}, 'coins': 'BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT,ADAUSDT,DOGEUSDT,LINKUSDT', 'epochs': 12, 'd': 128, 'layers': 3, 'placebo': True, 'device': 'cuda'}
+
+######## variant: detach  (3 seeds)
+-- forecast val
+   nll         +0.9290 ± 0.0011
+   nll_base    +0.9230 ± 0.0000
+   nll_rv      +1.8251 ± 0.0000
+   dnll        -0.0061 ± 0.0011
+   dnll_vs_rv  +0.8961 ± 0.0011
+   ic          +0.0009 ± 0.0014
+   dir_acc     +0.4971 ± 0.0012
+   r2          -0.0001 ± 0.0000
+   z_std       +1.3683 ± 0.0017
+   cov68       +0.7204 ± 0.0004
+   cov95       +0.9024 ± 0.0003
+-- forecast test
+   nll         +0.4571 ± 0.0001
+   nll_base    +0.4579 ± 0.0000
+   nll_rv      +1.0559 ± 0.0000
+   dnll        +0.0008 ± 0.0001
+   dnll_vs_rv  +0.5989 ± 0.0001
+   ic          +0.0035 ± 0.0013
+   dir_acc     +0.5030 ± 0.0004
+   r2          -0.0000 ± 0.0000
+   z_std       +0.9643 ± 0.0014
+   cov68       +0.8042 ± 0.0005
+   cov95       +0.9508 ± 0.0001
+-- ridge baseline (last 8 returns + realised vol): val IC -0.0013 ± 0.0000  test IC -0.0007 ± 0.0000  test dir_acc +0.5015 ± 0.0000
+-- reconstruction (masked MSE, normalised units; mean-baseline = 1.0)
+   train_masked_mse  0.705 ± 0.002
+   val_masked_mse    1.001 ± 0.003
+   test_masked_mse   0.795 ± 0.002
+-- test: forecast skill by quartile of the diagnostics (mean over seeds)
+   by rec_err: quartile  n   IC(mu,y)  mean|y| bps   NLL
+        Q1      9746  -0.0030      49.2   +0.4513
+        Q2      9746  +0.0086      50.3   +0.4675
+        Q3      9746  -0.0007      49.4   +0.4382
+        Q4      9746  +0.0130      50.8   +0.4713
+   by unc: quartile  n   IC(mu,y)  mean|y| bps   NLL
+        Q1      9746  +0.0025      49.1   +0.4399
+        Q2      9746  +0.0007      50.0   +0.4460
+        Q3      9746  +0.0062      50.2   +0.4589
+        Q4      9746  +0.0082      50.4   +0.4835
+   corr(rec_err, unc) val -0.0392 ± 0.0393 | corr(rec_err,|y|) test -0.0008 ± 0.0001 | corr(unc,|y|) test +0.0089 ± 0.0021
+-- trading (1-candle hold, fee 0.0008/side; bps per trade, t-stat of net mean)
+   all                val  n=39480 ± 0  gross=+0.0 ± 0.1  net=-16.0 ± 0.1  t=-29.94 ± 0.24
+   all                test n=38984 ± 0  gross=+0.4 ± 0.1  net=-15.6 ± 0.1  t=-41.26 ± 0.19
+   mu>cost            val  n=1 ± 0  gross=+nan ± nan  net=+nan ± nan  t=+nan ± nan
+   mu>cost            test n=0 ± 0  gross=+nan ± nan  net=+nan ± nan  t=+nan ± nan
+   gated(val-tuned)   val  n=104 ± 30  gross=+10.5 ± 5.0  net=-5.5 ± 5.0  t=-0.63 ± 0.58
+   gated(val-tuned)   test n=145 ± 94  gross=+4.7 ± 4.1  net=-11.3 ± 4.1  t=-1.73 ± 0.94
+   mu-only(same thr)  val  n=5922 ± 4264  gross=+1.5 ± 0.6  net=-14.5 ± 0.6  t=-10.09 ± 3.84
+   mu-only(same thr)  test n=4329 ± 4185  gross=+2.7 ± 1.4  net=-13.3 ± 1.4  t=-10.78 ± 7.02
+   gated params per seed: [{'q_rec': 0.5, 'q_unc': 0.3, 'thr': 7.745293764614649e-05}, {'q_rec': 0.5, 'q_unc': 0.5, 'thr': 0.00013877962949230237}, {'q_rec': 0.9, 'q_unc': 0.3, 'thr': 0.00017083406043159606}]
