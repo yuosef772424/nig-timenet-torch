@@ -76,3 +76,15 @@ Kendall weights).
 Found by the second 003 smoke: the GRU trunk cannot be stacked (torch.func vmap over nn.GRU fails in cuDNN
 `flatten_parameters`). 003 therefore uses the small model's DEFAULT trunk, the transformer (d_model 32, 2 layers),
 in every arm; the single-split GRU looks stay what they are, and the walk-forward is read on its own.
+
+## RANKTARGET (written before any number of it)
+balance-collapse-002: the median-relative label (sr) still leans +0.075, from the label's skew. Arm G of
+`docs/audit/2026-12-17-flip/flip_decomp.py`: the same model and walk-forward as its arm P (`bc-wf-sr-003.json`, seeds
+0-2 not stacked, folds 0-6, folds 0-2 read first), trained on a symmetric label: the TRAIN and VAL close label
+replaced by its normal score inside the timestamp (times the pooled TRAIN sd), so the label has no skew, no level and
+no per-timestamp dispersion. TEST is read against the plain return (IC, lean, slope, quintile gross), paired with P.
+G is the better label if (both): median |lean| below P's with |lean| <= 0.10 on every fold-seed, AND the mean paired
+IC difference >= 0 with G >= P on at least 5 of 9 fold-seeds (folds 0-2). If the lean holds and the IC falls by at
+most 0.002, it is a lean fix at a small cost. Folds 3-6 are read only if the first rule holds (the round-5 amendment).
+Expected by the lead: lean near 0; IC within +-0.003 (rank IC is blind to the label's scale; the NIG term will
+weigh volatile timestamps less, which may help).

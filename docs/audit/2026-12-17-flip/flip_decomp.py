@@ -4,6 +4,9 @@ Usage (Colab): python flip_decomp.py JOB_JSON ARM OUT FOLD_IDS SEEDS
   odd(x) + xs_even(x): odd = (mu(x) - mu(mirror x)) / 2 (changes sign with the chart, no lean by construction),
   even = (mu(x) + mu(mirror x)) / 2 minus its timestamp mean (mirror-invariant ranking, e.g. volatility, no market
   level). The evidence outputs are the mean of the chart's and the mirror's (mirror-invariant uncertainty).
+  ARM G (RANKTARGET, balance-collapse PREREGISTERED.md 'RANKTARGET') = the plain model trained on a symmetric label:
+  the TRAIN and VAL close label replaced by its normal score inside the timestamp, Phi^-1((rank - 0.5) / n), times
+  the pooled sd of the TRAIN label (same units; no skew, no level, no per-timestamp dispersion by construction).
   FOLD_IDS / SEEDS: comma lists (one process per share; the job's own workers / stacking are not used, so P and D
   run the same code path and the same seed gives the same init and batch order).
 Writes OUT/fold_<f>_seed_<s>/ as the rolling run does, plus OUT/decomp.jsonl: per fold x seed, the TEST reading of
@@ -33,7 +36,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flip_real import mirror_fn  # noqa: E402  (the mirror of flip-001 / flip-002: same features, same rule)
 
 MU = head_spec("nig_regression", "close").output_keys["mu"]
-ARMS = ("P", "D")
+ARMS = ("P", "D", "G")
+CLOSE_REG, CLOSE_CLASS = "y_close_reg", "y_close_class"
 
 
 def _group_demean(v: torch.Tensor, g: torch.Tensor) -> torch.Tensor:
@@ -68,11 +72,30 @@ class Decomp(nn.Module):
         return out
 
 
+def gauss_rank(y: np.ndarray, ts: np.ndarray) -> np.ndarray:
+    """The normal score of y inside each timestamp (a one-row timestamp scores 0)."""
+    from scipy.stats import norm
+    f = pd.DataFrame({"y": y, "t": ts})
+    g = f.groupby("t")["y"]
+    return np.asarray(norm.ppf(((g.rank(method="average") - 0.5) / g.transform("size")).to_numpy()))
+
+
+def _gauss_labels(run) -> None:
+    sd = float(run.y["train"][CLOSE_REG].double().std())
+    for stage in ("train", "val"):
+        y = run.y[stage]
+        z = gauss_rank(y[CLOSE_REG].double().numpy(), np.asarray(run.times_of(stage))) * sd
+        y[CLOSE_REG] = torch.as_tensor(z, dtype=y[CLOSE_REG].dtype)
+        y[CLOSE_CLASS] = torch.as_tensor(z > 0, dtype=y[CLOSE_CLASS].dtype)
+
+
 def _wrap_train_fold(arm: str):
     plain = rolling_run._train_fold
 
     def train_fold(run, fold, rolling, on_epoch, deadline):
-        if arm == ARMS[0]:
+        if arm != ARMS[1]:
+            if arm == ARMS[2]:
+                _gauss_labels(run)
             return plain(run, fold, rolling, on_epoch, deadline)
         steps.build(run)
         mirror, centre = mirror_fn(list(run.dataset["feature_order"]), fit_inputs(run.x["train"]))
