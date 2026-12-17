@@ -46,7 +46,8 @@
             "early_stop": {
                 "patience": 3
             },
-            "cross_section_loss": "rank_ic"
+            "cross_section_loss": "rank_ic",
+            "uncertainty_weighting": false
         },
         "artifact": "/content/art1",
         "input_timeframes": [
@@ -64,5 +65,5 @@
         "rolling_summary.md",
         "rolling_folds.csv"
     ],
-    "note": "Smoke of the BC1 walk-forward 003 (rule E5): stacked seeds 0-1, srs + mean centre, 3000 rows, 1 fold, 1 epoch."
+    "note": "Smoke of the BC1 walk-forward 003 (rule E5): stacked seeds 0-1, srs + mean centre, 3000 rows, 1 fold, 1 epoch. Kendall weighting off in every arm (the stacked trainer does not reproduce it)."
 }

@@ -70,3 +70,6 @@ the GPU sat at 50 %, so a run of 4 arms x 35 fold-seeds would take most of a day
 add throughput (and a fifth would run out of RAM: 2.3 GB each of 12.7). 003 trains the 5 seeds of a fold stacked in one
 vmapped step (`rolling.stack_seeds`): the seeds then share the batch order and differ in init and dropout, which is the
 variation this round is about (the init lean). Arms, folds, budget and accept rules unchanged; srm joins as amendment 2.
+Found by the 003 smoke: the stacked trainer refuses Kendall uncertainty weighting (the trainer default), so every 003
+arm runs with `train.uncertainty_weighting false` (the same for all arms; the baseline sa0 is then today's model without
+Kendall weights).
