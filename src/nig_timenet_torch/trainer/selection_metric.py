@@ -108,10 +108,15 @@ SELECTION_METRICS.register("val_raw_loss", _val_raw_loss, version=1, higher_is_b
 
 def _val_decision_loss(outputs, labels, logs) -> float:
     """The decision objective's own loss on validation (branched training; DIR round 2026-12-17: a direction model is
-    chosen by its direction loss, not by the close mean's rank IC)."""
-    if "decision_loss" not in logs:
-        raise ValueError("val_decision_loss needs branched training with a decision head (an objective 'decision')")
-    return float(logs["decision_loss"])
+    chosen by its direction loss, not by the close mean's rank IC). When the decision is joined into the trunk
+    (``trunk_joins``) its loss is the ``first_passage`` term's own ``<objective>_first_passage_ce`` stat."""
+    if "decision_loss" in logs:
+        return float(logs["decision_loss"])
+    ce = [k for k in logs if k.endswith("_first_passage_ce")]
+    if len(ce) == 1:
+        return float(logs[ce[0]])
+    raise ValueError("val_decision_loss needs branched training with a decision head (an objective 'decision', or "
+                     f"one first_passage term joined elsewhere), got {sorted(k for k in logs if 'decision' in k)}")
 
 
 SELECTION_METRICS.register("val_decision_loss", _val_decision_loss, version=1, higher_is_better=False,

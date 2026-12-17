@@ -50,3 +50,9 @@ def test_val_decision_loss_reads_the_decision_objective_and_refuses_a_run_withou
     assert SELECTION_METRICS.entry("val_decision_loss").meta["higher_is_better"] is False
     with pytest.raises(ValueError, match="decision head"):
         compute_selection_metric("val_decision_loss", {}, {}, {"raw_loss": 1.0})
+
+
+def test_val_decision_loss_reads_a_joined_first_passage_term():
+    from nig_timenet_torch.trainer.selection_metric import compute_selection_metric
+    assert compute_selection_metric("val_decision_loss", {}, {}, {"trunk_first_passage_ce": 0.69, "trunk_loss": 3.0}
+                                    ) == pytest.approx(0.69)

@@ -448,7 +448,8 @@ def _first_passage(outputs, y, term: Term, ctx: TermContext):
     w = torch.ones_like(per) if o["include_unresolved"] else resolved.to(per.dtype)
     loss = (per * w).sum() / w.sum().clamp_min(1.0)
     hit = ((logits[:, 0] > logits[:, 1]).to(per.dtype) == up).to(per.dtype)
-    return loss, {"resolved": resolved.to(per.dtype).mean().detach(), "label_up": (up * w).sum().detach()
+    return loss, {"ce": loss.detach(), "resolved": resolved.to(per.dtype).mean().detach(),
+                  "label_up": (up * w).sum().detach()
                   / w.sum().clamp_min(1.0), "accuracy": ((hit * w).sum() / w.sum().clamp_min(1.0)).detach()}
 
 
