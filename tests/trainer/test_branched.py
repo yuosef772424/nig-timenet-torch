@@ -481,3 +481,19 @@ def test_first_passage_relative_reads_the_coin_against_its_timestamp_median_path
     assert stats["first_passage_accuracy"].item() == 1.0
     with pytest.raises(ValueError, match="whole-timestamp"):
         objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}))
+
+
+def test_deep_side_label_is_the_side_the_price_travels_further():
+    from nig_timenet_torch.trainer.objectives import deep_side_scores
+    high = torch.tensor([[0.03, 0.0], [0.01, 0.05], [0.002, 0.0]])
+    low = torch.tensor([[-0.01, 0.0], [-0.02, -0.03], [-0.01, 0.0]])
+    one = deep_side_scores(high, low, 1)          # bar 1: +0.03 / -0.01 up; +0.01 / -0.02 down; +0.002 / -0.01 down
+    assert (one > 0).tolist() == [True, False, False]
+    assert (deep_side_scores(high, low, 2) > 0).tolist() == [True, True, False]    # row 1 over 2 bars: +0.05 / -0.03
+    out = {"y_close_decision_logits": torch.tensor([[5.0, 0.0, 9.0], [0.0, 5.0, 9.0], [0.0, 5.0, 9.0]])}
+    y = {"path_high": high, "path_low": low}
+    term = Term("deep_side", None, 1.0, dict(TERM_DEFAULTS["deep_side"]))
+    _, stats = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+    assert stats["deep_side_accuracy"].item() == 1.0 and stats["deep_side_label_up"].item() == pytest.approx(1 / 3)
+    with pytest.raises(KeyError, match="extremes"):
+        objective_loss(Objective("d", ("x",), (term,)), out, {}, TermContext({}, {}))

@@ -1,5 +1,5 @@
 {
- "fingerprint": "bef377e6d158f1bd",
+ "fingerprint": "6fd109c554ca5b22",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -206,6 +206,7 @@
   "nig_timenet_torch.data.market_residual.add_market_residual(overwrite)": "False",
   "nig_timenet_torch.data.market_residual.rolling_beta(bars)": "180",
   "nig_timenet_torch.data.path_labels.add_path_labels(min_keep)": "0.5",
+  "nig_timenet_torch.data.path_labels.add_path_labels_artifact(extremes)": "False",
   "nig_timenet_torch.data.path_labels.add_path_labels_artifact(min_keep)": "0.5",
   "nig_timenet_torch.data.path_labels.add_path_labels_artifact(overwrite)": "False",
   "nig_timenet_torch.data.pipeline.build_artifact(loader)": "None",
@@ -1796,6 +1797,7 @@
   "nig_timenet_torch.trainer.mean_shape.mean_shape_logs(groups)": "None",
   "nig_timenet_torch.trainer.objectives.DEFAULT_PATH_WEIGHTS": "(0.0, 0.25, 0.5, 0.75, 0.9, 1.0)",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.decision": "{'payoff': 1.0}",
+  "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.deep_side_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.first_passage_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.first_profit_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.nig_mean_weight": "1.0",
@@ -1805,6 +1807,7 @@
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.target_options": "{}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.trunk_joins": "()",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.confidence_calibration": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",
+  "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.deep_side": "{'bars': 1, 'logits_key': None, 'relative': False}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.first_passage": "{'cost_per_side': 0.0008, 'include_unresolved': False, 'logits_key': None, 'threshold': None}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.first_profit": "{'allow_flat': False, 'clip': None, 'cost_per_side': 0.0008, 'flat_cost': 0.0, 'logits_key': None, 'threshold': None}",
   "nig_timenet_torch.trainer.objectives.TERM_DEFAULTS.nig_mean": "{'relative': False, 'risk_scaled': False, 'risk_target': 'close'}",

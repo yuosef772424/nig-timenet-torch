@@ -18,17 +18,28 @@ from nig_timenet_torch.core.schema import TS_COL
 from nig_timenet_torch.data_io.asset_index import row_coins
 from nig_timenet_torch.data_io.loading import LoaderSettings, load_dataset
 from nig_timenet_torch.model.heads import head_spec
-from nig_timenet_torch.trainer.objectives import PATH_KEY, first_passage_labels, first_profit_payoffs
+from nig_timenet_torch.trainer.objectives import (
+    PATH_KEY,
+    deep_side_scores,
+    first_passage_labels,
+    first_profit_payoffs,
+)
 
 FOLD = re.compile(r"fold_(\d+)_seed_(\d+)")
 LOGITS = head_spec("decision", "close").output_keys["logits"]
 
 
 def paths(artifact: str) -> pd.DataFrame:
+    """The path closes (columns 0..K-1) and, when the artifact has them, the deep-side score of the next bar
+    (column "deep1"), per (timestamp, coin)."""
     ds = load_dataset(LoaderSettings(name=artifact, local_dir="")).dataset
     lc = np.asarray(ds["last_candles"])
     key = pd.MultiIndex.from_arrays([lc[:, TS_COL].astype(np.int64), row_coins(ds, np.arange(len(lc))).astype(str)])
-    return pd.DataFrame(np.asarray(ds[PATH_KEY], np.float64), index=key)
+    out = pd.DataFrame(np.asarray(ds[PATH_KEY], np.float64), index=key)
+    if "path_high" in ds:
+        out["deep1"] = deep_side_scores(torch.as_tensor(np.asarray(ds["path_high"])),
+                                        torch.as_tensor(np.asarray(ds["path_low"])), 1).numpy()
+    return out
 
 
 def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
@@ -46,7 +57,9 @@ def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
 
 def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     ts = pd.DatetimeIndex(tab["timestamp"]).asi8
-    path = pa.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()])).to_numpy()
+    both = pa.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()]))
+    deep = both.pop("deep1").to_numpy() if "deep1" in both else None
+    path = both.to_numpy()
     ok = np.isfinite(path).all(axis=1)
     long_side = (tab[f"{LOGITS}_0"].to_numpy() > tab[f"{LOGITS}_1"].to_numpy())[ok]
     p = torch.as_tensor(path[ok])
@@ -56,6 +69,12 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     out.update(_side_scores(long_side, p, ""))
     # the market-relative reading (round 2): the coin's path minus its timestamp's median path, bar by bar
     out.update(_side_scores(long_side, torch.as_tensor(path[ok] - med), "rel_"))
+    if deep is not None:            # the deep side of the next bar (shooting star / hammer), absolute and relative
+        d = deep[ok]
+        dr = d - pd.Series(d).groupby(tsk).transform("median").to_numpy()
+        for tag, v in (("deep_", d), ("deep_rel_", dr)):
+            up = v > 0
+            out.update({f"{tag}acc": float((long_side == up).mean()), f"{tag}up": float(up.mean())})
     return out
 
 

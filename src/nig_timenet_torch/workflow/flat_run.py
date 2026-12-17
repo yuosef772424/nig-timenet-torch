@@ -16,7 +16,7 @@ import pandas as pd
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
-from nig_timenet_torch.core.label_time import PATH_KEY
+from nig_timenet_torch.core.label_time import EXTREME_KEYS, PATH_KEY
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TARGET_COLUMNS, TS_COL
 from nig_timenet_torch.data_io.asset_index import asset_ids, row_coins
 from nig_timenet_torch.data_io.target_codec import TARGET_CODECS, anchor_column
@@ -25,6 +25,7 @@ from nig_timenet_torch.model.heads import AUX_TASK_TYPES, head_spec
 from nig_timenet_torch.trainer.batch_set import representative_batches
 from nig_timenet_torch.trainer.groups import group_chunks, row_groups
 from nig_timenet_torch.trainer.identity import RunIdentity
+from nig_timenet_torch.trainer.objectives import OBJECTIVE_TERMS
 from nig_timenet_torch.trainer.schedules import LrSettings
 from nig_timenet_torch.trainer.switches import param_groups
 from nig_timenet_torch.trainer.targets import targets_config
@@ -109,6 +110,9 @@ def flat_inputs(dataset: dict, idx: np.ndarray, time_channel: bool = False, coin
     y = {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
     if PATH_KEY in dataset:      # path labels (TargetSettings.path_bars = K > 0): (n, K), the same rows as every label
         y[PATH_KEY] = torch.as_tensor(np.asarray(dataset[PATH_KEY])[idx], dtype=torch.float32)
+    for key in EXTREME_KEYS:     # each path bar's high / low (data.path_labels --extremes), only when present
+        if key in dataset:
+            y[key] = torch.as_tensor(np.asarray(dataset[key])[idx], dtype=torch.float32)
     return x, y
 
 
@@ -178,6 +182,15 @@ def trainer_config(targets, label_smoothing: float, train: TrainSettings | None 
 RANK_CROSS_SECTION = "rank_ic"
 
 
+#: the decision terms whose options every branched config carries (configs before 2026-12-17 stay byte-equal)
+ALWAYS_OPTIONED = ("payoff", "path_direction")
+
+
+def _term_cost(kind: str, cost: dict) -> dict:
+    """The cost option for a decision term that takes one (its registered options name ``cost_per_side``)."""
+    return cost if "cost_per_side" in OBJECTIVE_TERMS.entry(kind).meta["options"] else {}
+
+
 def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> dict:
     """The trainer config's ``objectives`` section of ``TrainSettings.objectives`` (trainer.objectives); moves the
     mixing switches out of ``loss`` (Kendall off; the rank term of the cross-section loss into each mean objective)."""
@@ -191,8 +204,8 @@ def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> d
     terms = t.decision_loss.split("+")
     return {"preset": t.objectives, "options": {
         "rank_ic_weight": rank, "decision": dict.fromkeys(terms, 1.0),
-        **{f"{k}_options": {**cost, **(given[k] if k in given else {})} for k in ("payoff", "path_direction")},
-        **{f"{k}_options": {**cost, **given.get(k, {})} for k in ("first_profit", "first_passage") if k in terms},
+        **{f"{k}_options": {**cost, **(given[k] if k in given else {})} for k in ALWAYS_OPTIONED},
+        **{f"{k}_options": {**_term_cost(k, cost), **given.get(k, {})} for k in terms if k not in ALWAYS_OPTIONED},
         **({"target_options": t.target_options} if t.target_options else {}),
         **({"trunk_joins": t.trunk_joins} if t.trunk_joins else {})}}
 

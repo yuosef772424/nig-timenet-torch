@@ -116,7 +116,7 @@ def _val_decision_loss(outputs, labels, logs) -> float:
     if len(ce) == 1:
         return float(logs[ce[0]])
     raise ValueError("val_decision_loss needs branched training with a decision head (an objective 'decision', or "
-                     f"one first_passage term joined elsewhere), got {sorted(k for k in logs if 'decision' in k)}")
+                     "one first_passage term joined elsewhere)")
 
 
 SELECTION_METRICS.register("val_decision_loss", _val_decision_loss, version=1, higher_is_better=False,

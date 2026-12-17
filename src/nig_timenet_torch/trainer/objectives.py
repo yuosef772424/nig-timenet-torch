@@ -56,6 +56,7 @@ from dataclasses import dataclass, field
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.label_time import EXTREME_KEYS
 from nig_timenet_torch.core.registry import Contract, Registry
 from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.model.heads import head_spec
@@ -73,7 +74,7 @@ from nig_timenet_torch.trainer.tasks import (
 
 __all__ = ["OBJECTIVE_TERMS", "TERM_DEFAULTS", "PRESET_DEFAULTS", "Objective", "Term", "resolve_objectives",
            "objective_loss", "PATH_KEY", "DEFAULT_PATH_WEIGHTS", "TRUNK_GROUPS", "decision_probs", "path_penalties",
-           "first_profit_payoffs", "first_passage_labels"]
+           "first_profit_payoffs", "first_passage_labels", "deep_side_scores"]
 
 OBJECTIVE_TERMS = Registry("objective_term", Contract("objective_term", required_meta=("needs_target", "options")))
 
@@ -102,10 +103,12 @@ TERM_DEFAULTS = {
                      "allow_flat": False, "flat_cost": 0.0, "clip": None},
     "first_passage": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
                       "include_unresolved": False, "relative": False},
+    "deep_side": {"logits_key": None, "bars": 1, "relative": False},
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
                    "path_direction_options": {}, "first_profit_options": {}, "first_passage_options": {},
+                   "deep_side_options": {},
                    "target_options": {}, "trunk_joins": ()}
 #: the model param groups that form the trunk branch (only those the model has are used)
 TRUNK_GROUPS = ("stem", "trunk", "regime", "router", "experts", "trunk_objective")
@@ -453,6 +456,34 @@ def _first_passage(outputs, y, term: Term, ctx: TermContext):
                   / w.sum().clamp_min(1.0), "accuracy": ((hit * w).sum() / w.sum().clamp_min(1.0)).detach()}
 
 
+def deep_side_scores(high: torch.Tensor, low: torch.Tensor, bars: int) -> torch.Tensor:
+    """Per row: log(1 + the highest high of bars 1..``bars`` against the entry) + log(1 + the lowest low): > 0 when
+    the price went further up than down (a shooting-star side), < 0 when further down (a hammer side)."""
+    hi = high[:, :bars].max(dim=1).values
+    lo = low[:, :bars].min(dim=1).values
+    return torch.log1p(hi) + torch.log1p(lo.clamp_min(-0.999999))
+
+
+def _deep_side(outputs, y, term: Term, ctx: TermContext):
+    """Cross-entropy of the decision head's (long, short) logits against the deep side (owner 2026-12-17: the side
+    the price travels further, whatever the close does); ``relative``: the deep score minus its timestamp median."""
+    o = term.options
+    for key in EXTREME_KEYS:
+        if key not in y:
+            raise KeyError(f"deep_side needs y[{key!r}] (data.path_labels --extremes)")
+    deep = deep_side_scores(y["path_high"].to(torch.float32), y["path_low"].to(torch.float32), int(o["bars"]))
+    if o["relative"]:
+        if ctx.groups is None:
+            raise ValueError("deep_side relative needs whole-timestamp batches (SplitSettings.cross_section)")
+        deep = deep - _group_median(deep, ctx.groups)
+    up = (deep > 0).to(torch.float32)
+    key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+    logits = outputs[key].to(torch.float32).reshape(-1, 3)[:, :2]
+    loss = torch.nn.functional.cross_entropy(logits, (1 - up).to(torch.int64))
+    acc = ((logits[:, 0] > logits[:, 1]).to(torch.float32) == up).to(torch.float32).mean()
+    return loss, {"ce": loss.detach(), "label_up": up.mean().detach(), "accuracy": acc.detach()}
+
+
 OBJECTIVE_TERMS.register("nig_mean", _nig(("nu", "alpha", "beta", "confidence")), version=1, needs_target=True,
                          options=tuple(LABEL_OPTIONS),
                          doc="the NIG loss as a loss of the mean: the evidence is read detached")
@@ -479,6 +510,9 @@ OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_tar
 OBJECTIVE_TERMS.register("first_profit", _first_profit, version=1, needs_target=False,
                          options=("logits_key", "threshold", "cost_per_side", "allow_flat", "flat_cost", "clip"),
                          doc="the owner's exit rule: the net move at the first bar beyond the round trip, else bar K")
+OBJECTIVE_TERMS.register("deep_side", _deep_side, version=1, needs_target=False,
+                         options=("logits_key", "bars", "relative"),
+                         doc="the owner's deep side: the side the price travels further (shooting star / hammer)")
 OBJECTIVE_TERMS.register("first_passage", _first_passage, version=1, needs_target=False,
                          options=("logits_key", "threshold", "cost_per_side", "include_unresolved", "relative"),
                          doc="the owner's direction label: the side the cumulative move passes first beyond the cost")

@@ -46,3 +46,16 @@ Same seeds, folds and budget. Read with `read_dir.py` on the RELATIVE label (`re
 relative accuracy beats the better of always-up / always-down by more than 1 point on every seed, its call share is
 within 0.10 of the relative label's share up on every fold-seed, and its relative trade pays more than every trivial
 relative book on every seed. If an arm holds, folds 3-6 run.
+
+## Round 3: the deep side of the next bar (owner 2026-12-17, written before any number of it)
+"The direction target gives the higher probability to whichever move is larger: will there be a shooting star or a
+hammer." Label: up when the next bar's high goes further above the entry than its low goes below it,
+log(H / entry) + log(L / entry) > 0 (`trainer/objectives.py` term `deep_side`, `data.path_labels --extremes`). This is
+the "deep side" of `docs/results/deep-side-001.md`, read there only as a by-product of the high / low heads (IC +0.015,
+below the last bar's own asymmetry +0.028); trained directly as a head it was never tried.
+- `ds1` (`docs/jobs/dir-ds1-001.json`): absolute deep side of the next bar;
+- `ds1r` (`docs/jobs/dir-ds1r-001.json`): the same minus its timestamp median (the coin against the market).
+Same model, seeds, folds and budget as rounds 1-2. Read with `read_dir.py` (`deep_`, `deep_rel_` columns): accept for an
+arm if its accuracy on its own label beats the better of always-up / always-down by more than 1 point on every seed
+(pooled over the 3 folds), and its call share is within 0.10 of the label's share up on every fold-seed. The last bar's
+own asymmetry (the deep-side-001 baseline) is the next comparison if an arm passes.
