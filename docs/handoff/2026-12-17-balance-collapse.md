@@ -16,3 +16,14 @@ Status: open
   the two commands (each run starts from scratch; a finished line in results.jsonl is kept).
 - **Next (owner's choice):** a walk-forward arm (rule C4 / C7) with
   `split.target_mode relative` + `heads.mean_scale own_sd` against the baseline.
+
+## Part 2 (owner 2026-12-17: apply the suggestions and the next step on a smaller model, more seeds)
+- Done: log-only `val_mean_up_<t>` / `val_label_up_<t>` / `val_mean_slope_<t>` every epoch (`trainer/mean_shape.py`,
+  `stats.metrics.calibration_slope`); ROADMAP N2 superseded; mx7-e5 H3 answered; small-vs-big single split read
+  (`real/results_small_*.jsonl`: same IC, less over-dispersion, not faster on the T4 runtime's 2 CPU cores).
+- **Running on Colab (T4, checkout `/content/nig_bc` at 54d1425, env `/content/nig_bc_env.sh`, started 15:07 UTC):**
+  `bc-wf-{sa0,sr,srs}-001` (7 folds x seeds 0-4, workers 1, the three arms side by side), outputs
+  `MyDrive/crypto/nig_timenet_runs/bc-wf-<arm>-001/out/fold_<f>_seed_<s>/`. Resume after a dead runtime: rerun the
+  same three commands (the rolling job resumes finished fold-seeds). Read: `read_wf.py /content/art1 OUT.json
+  sa0=<out> sr=<out> srs=<out>` (copy of the script at `/content/read_wf.py`); then the results note
+  `balance-collapse-002.md`.
