@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-124 notes (rule C7: the failure reading is inside each).
+125 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -75,6 +75,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/e5l-001.md`: Round E5L: the long leg alone (basket-hedged) wins on 2 of 4 arms and misses the other two only on Calmar, by 0.01 and 0.02 -> PROMISING; it cuts the drawdown on every arm (by 25-42 %)
 - `docs/results/enc-001.md`: Round ENC (+ ENC0): neither input encoding is promising. PLE and SLOT raise the E5 mean (+0.160 / +0.172 % a day against +0.134 %) but double the fold spread, lose fold 4 and fail Calmar (1.02 / 1.30 against 1.66). ENC0 shows the encoding's effect is not robust to the normalisation, and that per-window std normalisation is the stronger lever (Round WSTD7)
 - `docs/results/factattr-001.md`: FACTATTR + EDGEDECAY: E5 had its own edge (alpha 67 % of its mean, t 3.0) with no fading through mid 2026; it broke at once in August-September 2026, first in its own alpha, then momentum broke too
+- `docs/results/flip-001.md`: Flip the chart on real data: the model-and-mirror mean removes the lean but loses a fifth of the IC; the model reads the mirror as a different chart (a look, rule C5)
 - `docs/results/fw-001.md`: Round FULL / WD: both arms PASS the letter of the rule against e8, but WD's weight decay changed nothing (WD is a second eight-seed draw of Y365), so the round measures the spread between two eight-seed ensembles (SR / day 0.069 against 0.093) and FULL does not beat its true control
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
@@ -155,7 +156,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-29 audit folders.
+30 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -186,6 +187,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 - `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 19 files
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 7 files
 
 ## Handoffs
 
@@ -287,7 +289,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-155 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+157 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -442,5 +444,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-balance-collapse/probe.py`: Direction lean and mean collapse, epoch by epoch from the initialisation, on E5 (see PREREGISTERED.md).
 - `docs/audit/2026-12-17-balance-collapse/read_wf.py`: Reader of the BC1 walk-forward (PREREGISTERED.md "Walk-forward"). Usage (on Colab, where the artifact is):
 - `docs/audit/2026-12-17-direction/read_dir.py`: Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
+- `docs/audit/2026-12-17-flip/flip_probe.py`: Flip probe (owner 2026-12-17: "flip the chart"): does a model that sees the mirrored chart keep its skill and lose
+- `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

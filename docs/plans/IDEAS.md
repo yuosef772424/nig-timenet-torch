@@ -22,7 +22,7 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
-| FLIPREAL | Test-time mirror symmetrisation (mu(x) - mu(mirror x)) / 2 on the real 4 h artifact, with an approximate mirror of the 18 features (swap DMP / DMN, reflect RSI / MFI / POS / momentum / breadth / close around their medians, keep volatility and volume) | E4 look `docs/audit/2026-12-17-flip/README.md`: lean 0.77-0.88 -> 0.48-0.49 and IC +0.003 .. +0.013 on every seed | code + train | GPU minutes | open | owner idea, lead 2026-12-17 |
+| FLIPCHECK | Per-feature mirror check (mirror one feature group at a time; which moves mu beyond its importance) and the mirror's tails (-mu(mirror) top / bottom 10 % book) | flip-001: agreement 0.13-0.55, mirror LS gross above plain on 6 of 6 runs | code + train | GPU minutes | open | lead 2026-12-17 |
 | FLIPTRAIN | Mirror augmentation in TRAINING (each batch also sees its mirrored windows with mirrored labels), if FLIPREAL holds | FLIPREAL | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | VOLBARRIER | First-passage label with barriers at k x the coin's recent volatility instead of the fixed cost (triple-barrier style): the label means the same in calm and violent regimes | dir-001: at 0.16 % 99.97 % of rows resolve in 5 bars, so the label is the first wiggle | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | RANKTARGET | Train the mean on the cross-sectional rank of the 5-bar move (uniform, symmetric by construction): no level, no skew, the same quantity the IC reads | balance-collapse-002: the median-relative label keeps a skew the model leans on | code + train | one walk-forward arm | open | lead 2026-12-17 |
@@ -199,6 +199,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| FLIPREAL | Test-time mirror symmetrisation on the real 4 h artifact (owner: flip the chart) | PARTIAL: removes the lean on every seed (E4 and real), costs a fifth of the real IC (0.050-0.056 -> 0.043-0.045); the model reads the mirror as another chart (agreement 0.13-0.55) | `docs/results/flip-001.md` |
 | DIR | Direction model on the absolute first-passage label (the first of 5 bars past the cost), and on the graded loss, no flat (owner) | FAIL: every arm, the one-bar control too, collapses to always long (the market's base rate) | `docs/results/dir-001.md` |
 | BCWF | Walk-forward of the no-penalty lean fixes (sa0 / sr / srs / srm, 7 folds x 5 seeds) | PARTIAL: sr halves the lean (+0.136 -> +0.075) with the IC kept (+0.002); no arm meets the lean rule | `docs/results/balance-collapse-002.md` |
 | BCMEAN | The relative label with the timestamp MEAN subtracted (owner) | REFUTED: leans down in 35 of 35 fold-seeds (-0.142); the NIG location is robust, so the median is the matching centre | `docs/results/balance-collapse-002.md` |
