@@ -65,6 +65,10 @@ def predict(run, x):
     return tab[MU].to_numpy(np.float64), pd.DatetimeIndex(tab["timestamp"]).asi8
 
 
+def _xs_demean(v: np.ndarray, ts: np.ndarray) -> np.ndarray:
+    return v - pd.Series(v).groupby(ts).transform("mean").to_numpy()
+
+
 def read(mu, ret, label, ts) -> dict:
     f = pd.DataFrame({"r": ret, "m": mu, "t": ts})
     f["q"] = f.groupby("t")["m"].rank(pct=True)
@@ -103,6 +107,10 @@ def main() -> None:
         rec = {"arm": arm, "seed": seed, "best_epoch": run.result.best_epoch, "centres": centre,
                "plain": read(mu, ret, label, ts), "mirror_negated": read(-mu_m, ret, label, ts),
                "symmetrised": read((mu - mu_m) / 2, ret, label, ts),
+               # round 4: the odd part (antisymmetric, no level) plus the EVEN part (mirror-invariant: volatility)
+               # demeaned inside the timestamp, so the even part ranks coins but carries no market level
+               "odd_plus_xs_even": read((mu - mu_m) / 2 + _xs_demean((mu + mu_m) / 2, ts), ret, label, ts),
+               "even_xs": read(_xs_demean((mu + mu_m) / 2, ts), ret, label, ts),
                "mirror_agreement": float(np.corrcoef(mu, -mu_m)[0, 1])}
         print(json.dumps(rec), flush=True)
         with open(out / "results.jsonl", "a") as f:

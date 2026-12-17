@@ -34,3 +34,12 @@ logarithmically in a large error, so large moves count little. Two arms on the r
 clipped at +-5 %). Read as flip-001 (plain, negated mirror, symmetrised). An arm improves on R if its symmetrised IC is
 above R's symmetrised IC (flip-001, same seeds) on 2 of 3 seeds with |lean| <= 0.10 on every seed; the plain IC is
 reported next to it.
+
+## Round 4 (written after the round-2 check was read, before any round-4 number)
+Round 2 found that reflecting NATR_14 (volatility) as well raises the agreement by +0.26 .. +0.64 on 6 of 6 seed-arms:
+the model's mean has a large EVEN part (the same for a chart and its mirror) that rises or falls with volatility, the
+low-volatility effect already seen in the lab (IDEAS LOWVOL). A mirror-invariant signal is not a lean, but the
+symmetrised mean (mu - mu_m) / 2 cancels it, which explains flip-001's IC loss. Round 4 reads
+`odd_plus_xs_even` = (mu - mu_m) / 2 + [(mu + mu_m) / 2 minus its timestamp mean]: the odd part plus the even part
+without its market level. Arms A and R, seeds 0-2 (the flip-001 seeds; the read is new, the training repeats).
+Accept: |lean| <= 0.10 on every seed AND IC not below the plain IC minus its seed sd on every seed (flip-001's rule).
