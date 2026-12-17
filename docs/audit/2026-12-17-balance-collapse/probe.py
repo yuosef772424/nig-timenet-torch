@@ -78,12 +78,13 @@ def _slope(y: np.ndarray, x: np.ndarray) -> float:
 
 
 def _vn_scale(run, idx) -> np.ndarray:
-    """Per row: return units per label unit (1 unless the target mode is volnorm: the window's iqr / last close)."""
+    """Per row: return units per label unit (1 / reg_target_scale for the return modes; the window's iqr / last
+    close for volnorm, whose label is not multiplied by the scale)."""
     ds = run.dataset
     if not (run.settings.split.target_mode or "").startswith("volnorm"):
-        return np.ones(len(idx))
+        return np.full(len(idx), 1.0 / float(ds["reg_target_scale"]))
     P = price_columns(np.asarray(ds["last_candles"])[idx], np.asarray(ds["base_params"])[idx])
-    return float(ds["reg_target_scale"]) * np.abs(P["bp_scale"]) / np.abs(P["last_close"])
+    return np.abs(P["bp_scale"]) / np.abs(P["last_close"])
 
 
 def return_stats(run, idx, mu: np.ndarray, ts: np.ndarray) -> dict:
@@ -92,8 +93,8 @@ def return_stats(run, idx, mu: np.ndarray, ts: np.ndarray) -> dict:
     m = mu * _vn_scale(run, idx)
     P = price_columns(np.asarray(ds["last_candles"])[idx], None)
     y = P["future_close"] / P["last_close"] - 1.0
-    ora = (np.asarray(ds[oracle_keys("close")[0]], np.float64)[idx] if oracle_keys("close")[0] in ds else y
-           ) / float(ds["reg_target_scale"])
+    ora = (np.asarray(ds[oracle_keys("close")[0]], np.float64)[idx] / float(ds["reg_target_scale"])
+           if oracle_keys("close")[0] in ds else y)
     m_c, ora_c = _demean(m, ts), _demean(ora, ts)
     return {"ret_ic": float(metrics.rank_ic(y, m, ts)), "ret_corr": float(np.corrcoef(m_c, ora_c)[0, 1]),
             "ret_slope": _slope(ora_c, m_c), "ret_disp": float(np.std(m_c) / np.std(ora_c))}
@@ -109,7 +110,7 @@ def oracle_mean(run, idx) -> np.ndarray:
     if (run.settings.split.target_mode or "").startswith("volnorm"):
         last = np.asarray(ds["last_candles"])[idx]
         P = price_columns(last, np.asarray(ds["base_params"])[idx])
-        ora = ora / float(ds["reg_target_scale"]) / (np.abs(P["bp_scale"]) / np.abs(P["last_close"]))
+        ora = ora / float(ds["reg_target_scale"]) / (np.abs(P["bp_scale"]) / np.abs(P["last_close"]))  # E4: scale 1
     return ora
 
 
