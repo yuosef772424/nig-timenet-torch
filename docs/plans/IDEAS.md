@@ -22,8 +22,6 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
-| FLIPDECOMP | A decomposed model: an odd head (trained with mirrored samples) plus an even head (cross-section-demeaned label, no mirror) | flip-003 + D80: IC -0.004 / -0.005 against P (4 and 3 of 9), lean inside 0.10 with 80 epochs, the even part dead in both: not under-training; the shared network starves the even part (FLIPTWIN tests it) | code + train | done (folds 0-2) | answered: FAIL (see flip-003) | lead 2026-12-17 |
-| FLIPTWIN | Two towers instead of one shared network: odd = g(x) - g(mirror x), even = h(mirror-invariant features only) demeaned in the timestamp, so the even (volatility) part cannot be starved | flip-003: in the shared-network split the even part learns nothing (IC -0.014 .. +0.002) | code + train | 3 seeds x 3 folds | open (after D80) | lead 2026-12-17 |
 | MIRRORAGREE | Trade only the rows where the model and its mirror agree (up on the chart, down on the flipped chart): measure the consistent share and the direction accuracy on consistent vs inconsistent rows, by strength | owner 2026-12-17; flip-001: mirror agreement corr 0.13-0.55, so many rows are inconsistent | reader (reload) | none | running (agent: mirror_consistency.py) | owner 2026-12-17 |
 | FLIPTRAIN | (flip-002 predicts harmful: it would erase the volatility effect) Mirror augmentation in TRAINING (each batch also sees its mirrored windows with mirrored labels), if FLIPREAL holds | FLIPREAL | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | DIRRANKCALL | Read the direction head by rank: long for the top q of the long-short logit gap within a timestamp (q = the label's share up) instead of argmax | dir-003: the volatility-barrier heads call long everywhere, yet the gap ranks (AUC 0.52-0.54) | reader only | none (existing runs) | open | lead 2026-12-17 |
@@ -202,6 +200,8 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| FLIPDECOMP | Train the odd + xs-even split of the mean (one network), 40 and 80 epochs | FAIL: IC -0.004 / -0.005 against P (4 and 3 of 9); the even part does not train; not under-training | `docs/results/flip-003.md` |
+| FLIPTWIN | The split with the even part on its own network | FAIL: the even part trains (8 of 9 above D80) but IC -0.005 against P (2 of 9), odd part no better; the split form costs IC whatever the parametrisation | `docs/results/flip-004.md` |
 | RANKTARGET | Train the mean on the normal score of the move inside the timestamp (skew-free, level-free label) | FAIL: lean lower on 8 of 9 (median 0.075 -> 0.046) but +0.14 on fold 2; IC -0.0013 (4 of 9); the leftover lean is an unanchored output level, not the label | `docs/results/balance-collapse-003.md` |
 | VOLBARRIER | First-passage label with barriers at 1 x / 2 x the coin's trailing sd instead of the cost (triple-barrier style) | FAIL: the label turns 55-67 % up (median-relative skew), the head trains to the base rate and calls long on every row; the gap ranks weakly (AUC 0.52 / 0.54, seed spread ~0.04) | `docs/results/dir-003.md` |
 | FLIPTAILS | The negated mirror's better tails (flip-001) | REFUTED on VAL (1 of 6); a TEST-period effect | `docs/results/flip-002.md` |
