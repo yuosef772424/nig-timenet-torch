@@ -27,3 +27,7 @@ Status: open
   same three commands (the rolling job resumes finished fold-seeds). Read: `read_wf.py /content/art1 OUT.json
   sa0=<out> sr=<out> srs=<out>` (copy of the script at `/content/read_wf.py`); then the results note
   `balance-collapse-002.md`.
+- **Update 15:35 UTC:** `-001` stopped (under-trained: every fold-seed best at epoch 10 of 10; Amendment 1). Now
+  running `bc-wf-{sa0,sr,srs}-002` (checkout `/content/nig_bc` at a3b7798, up to 40 epochs, patience 5), outputs
+  `MyDrive/crypto/nig_timenet_runs/bc-wf-<arm>-002/out/`. The job stops at 180 minutes; rerun the same command to
+  resume the remaining fold-seeds. Read with `read_wf.py` as above (`=<...-002/out>`).
