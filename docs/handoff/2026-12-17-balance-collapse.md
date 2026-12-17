@@ -42,3 +42,7 @@ Status: open
   command (`colab_ops start ". /content/nig_env.sh && cd /content/nig-timenet-torch && NIG_REPO_DIR=... python -u -m
   nig_timenet_torch.jobs.rolling --config /content/cfg/bc-wf-<arm>-003.json --out <R>/bc-wf-<arm>-003/out
   --max-minutes 180"`).
+- **Update 17:35 UTC:** 003 finished and read (`docs/results/balance-collapse-002.md`). Running on the L4: the DIR round
+  `dir-{d1,dfp,dpd}-001` (checkout at 5484190, artifact `/content/art1_p5` = art1 + path labels, configs
+  `/content/cfg/dir-*-001.json`, workers 3, seeds 0-2 stacked, folds 0-2), outputs `<R>/dir-<arm>-001/out`. Read with
+  `docs/audit/2026-12-17-direction/read_dir.py /content/art1_p5 OUT.json d1=<out> dfp=<out> dpd=<out>`.

@@ -22,8 +22,9 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
-| BCWF | Walk-forward of relative target + own-sd mean (GRS) against GA0: IC within the seed spread, TEST lean <= 0.10 in every fold | balance-collapse-001 H1. `docs/results/balance-collapse-001.md` | train | one walk-forward of two arms | open | lead 2026-12-17 |
-| BCOVERDISP | Real data: the close mean is over-dispersed (calibration slope 0.04-0.26); a 3-seed mean or EMA weights raise the slope toward 1 and the IC | balance-collapse-001 H2 | book | CPU minutes on the H1 tables | open | lead 2026-12-17 |
+| BCSYM | A symmetric relative label (median-relative / timestamp dispersion, winsorised, or a symmetric rank score) removes the remaining up-lean of sr without a penalty | balance-collapse-002 H1: sr still leans +0.075 (label skew) | train | one walk-forward arm | open | lead 2026-12-17 |
+| BCSEEDBOOK | Book on the 5-seed mean mu against a single seed, on the saved 003 tables | balance-collapse-002 H2: seed mean +0.005 IC in every arm | book | CPU minutes | open | lead 2026-12-17 |
+| DIR | Direction model on the first-passage label (the first of 5 bars past the cost) and on the graded loss (later bar = larger loss), no flat | owner 2026-12-17; `docs/audit/2026-12-17-direction/PREREGISTERED.md` | train | 3 seeds x 3 folds, then the rest | running | owner 2026-12-17 |
 | BCINIT | The init-offset lean matters for low-lr runs (lr 5e-5, best epoch 30): a GA0 run at 5e-5 keeps the init side for more than 2 epochs | balance-collapse-001 H3 | train | one short GPU run | open | lead 2026-12-17 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines; cs-hl-002: holds on about half of 27 models, loses on WD / FULL / S8; judge at taker cost | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 2 |
 | PAYCONF | Train the confidence head on "was the trade paid after cost" instead of "was the direction right" | cs-hl-001: confidence predicts hits, not payoff (win / loss falls as confidence rises) | code + train | 1 fold x 3 seeds about 0.5 h T4 | open | lead 2026-12-11; also cs-hl-001 item 3 |
@@ -193,6 +194,9 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| BCWF | Walk-forward of the no-penalty lean fixes (sa0 / sr / srs / srm, 7 folds x 5 seeds) | PARTIAL: sr halves the lean (+0.136 -> +0.075) with the IC kept (+0.002); no arm meets the lean rule | `docs/results/balance-collapse-002.md` |
+| BCMEAN | The relative label with the timestamp MEAN subtracted (owner) | REFUTED: leans down in 35 of 35 fold-seeds (-0.142); the NIG location is robust, so the median is the matching centre | `docs/results/balance-collapse-002.md` |
+| BCOVERDISP | 3- / 5-seed mean raises the calibration slope toward 1 | REFUTED for the slope (0.03-0.08); the IC rises +0.005 in every arm | `docs/results/balance-collapse-002.md` |
 | BCZERO | Zero-init mean head against the seed's init lean (owner task 2026-12-17) | PARTIAL: removes the step-0 lean exactly, alone changes nothing after epoch 1 and worsens the E4 shrinkage (slope 1.42-1.74) | `docs/results/balance-collapse-001.md` |
 | BCREL | Relative label (minus the timestamp median) against the trained lean, no penalty | HOLDS (a look): E4 TEST up 0.47-0.54 vs 0.50, real 0.45-0.55 vs 0.48, IC within the seed spread; per-epoch range on real 0.12-0.14 from realised (rule 0.10) | `docs/results/balance-collapse-001.md` |
 | BCOWNSD | Mean head in units of the row's own detached sd against the collapse | HOLDS on E4 (slope 0.99-1.07, IC kept); NEUTRAL on real data, where the mean is not collapsed but over-dispersed | `docs/results/balance-collapse-001.md` |
