@@ -24,7 +24,8 @@ until a review checks it (32 such rows).
 |---|---|---|---|---|---|---|
 | FLIPDECOMP | A decomposed model: an odd head (trained with mirrored samples) plus an even head (cross-section-demeaned label, no mirror) | flip-002 H2: the even part is the volatility effect (IC 0.03), the odd part 0.043 | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | FLIPTRAIN | (flip-002 predicts harmful: it would erase the volatility effect) Mirror augmentation in TRAINING (each batch also sees its mirrored windows with mirrored labels), if FLIPREAL holds | FLIPREAL | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
-| VOLBARRIER | First-passage label with barriers at k x the coin's recent volatility instead of the fixed cost (triple-barrier style): the label means the same in calm and violent regimes | dir-001: at 0.16 % 99.97 % of rows resolve in 5 bars, so the label is the first wiggle | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
+| DIRRANKCALL | Read the direction head by rank: long for the top q of the long-short logit gap within a timestamp (q = the label's share up) instead of argmax | dir-003: the volatility-barrier heads call long everywhere, yet the gap ranks (AUC 0.52-0.54) | reader only | none (existing runs) | open | lead 2026-12-17 |
+| DIRSKEWFREE | A skew-free relative first-passage label: barriers at the timestamp's own up / down excursion quantiles (or the rank of the first-passage time), so the label is 50 % up by construction | dir-003: subtracting the median path leaves the right skew; the share up grows with the barrier (0.50 -> 0.67) | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | RANKTARGET | Train the mean on the cross-sectional rank of the 5-bar move (uniform, symmetric by construction): no level, no skew, the same quantity the IC reads | balance-collapse-002: the median-relative label keeps a skew the model leans on | code + train | one walk-forward arm | open | lead 2026-12-17 |
 | BCSYM | A symmetric relative label (median-relative / timestamp dispersion, winsorised, or a symmetric rank score) removes the remaining up-lean of sr without a penalty | balance-collapse-002 H1: sr still leans +0.075 (label skew) | train | one walk-forward arm | open | lead 2026-12-17 |
 | BCSEEDBOOK | Book on the 5-seed mean mu against a single seed, on the saved 003 tables | balance-collapse-002 H2: seed mean +0.005 IC in every arm | book | CPU minutes | open | lead 2026-12-17 |
@@ -199,6 +200,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| VOLBARRIER | First-passage label with barriers at 1 x / 2 x the coin's trailing sd instead of the cost (triple-barrier style) | FAIL: the label turns 55-67 % up (median-relative skew), the head trains to the base rate and calls long on every row; the gap ranks weakly (AUC 0.52 / 0.54, seed spread ~0.04) | `docs/results/dir-003.md` |
 | FLIPTAILS | The negated mirror's better tails (flip-001) | REFUTED on VAL (1 of 6); a TEST-period effect | `docs/results/flip-002.md` |
 | FLIPLOSS | Harder (beta-NLL 1) or softer (label clipped at 5 %) large-move loss for the model and its mirror (owner) | NO GAIN: RB below R, RC equal | `docs/results/flip-002.md` |
 | FLIPCHECK | Which feature breaks the mirror | NATR_14: the model's mirror-invariant part is the volatility effect, a real signal; the mirror of the signed features is right | `docs/results/flip-002.md` |
