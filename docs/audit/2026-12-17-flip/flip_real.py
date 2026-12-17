@@ -25,6 +25,15 @@ from nig_timenet_torch.workflow import run as steps
 from nig_timenet_torch.workflow.settings import RunSettings
 
 MU = head_spec("nig_regression", "close").output_keys["mu"]
+#: arm -> run-setting overrides (round 3, owner 2026-12-17: the loss's softening of large moves, harder or softer)
+ARM_SETTINGS = {
+    "A": {},
+    "R": {"split.target_mode": "relative"},
+    # harder on large moves: beta-NLL 1 undoes the NIG's 1 / variance down-weighting of the volatile rows
+    "RB": {"split.target_mode": "relative", "train.beta_nll": 1.0, "train.beta_nll_normalize": True},
+    # softer: the relative label clipped at +-5 % (a large move counts as at most 5 %)
+    "RC": {"split.target_mode": "relative", "split.target_clip": 0.05},
+}
 REFLECT = ("close", "RSI_14", "MFI_14", "POS_50", "SUPERT_STRETCH_10", "MKT_BREADTH_24", "MOM_ORTH_NATR")
 SWAP = ("DMP_14", "DMN_14")
 
@@ -79,7 +88,7 @@ def main() -> None:
                         "train.selection_metric": "val_rank_ic_reg", "train.early_stop.patience": 3,
                         "evaluation.battery.enabled": False, "split.max_rows": 100000, "split.top_coins": 100,
                         "data.input_timeframes": ("4h",), "train.batch_size": 512, "train.lr": 3e-4,
-                        **({"split.target_mode": "relative"} if arm == "R" else {}),
+                        **ARM_SETTINGS[arm],
                         "model": ModelSettings("modular", {"preset": ["relative"]})})
         run = steps.build(steps.prepare(s, out / f"{arm}-s{seed}-out"))
         steps.fit(run)
@@ -90,7 +99,7 @@ def main() -> None:
         ret = lc[:, LAST_COLUMNS.index("future_close")] / lc[:, LAST_COLUMNS.index("last_close")] - 1.0
         mu, ts = predict(run, run.x["test"])
         mu_m, _ = predict(run, mirror(run.x["test"]))
-        label = ret - pd.Series(ret).groupby(ts).transform("median").to_numpy() if arm == "R" else ret
+        label = ret - pd.Series(ret).groupby(ts).transform("median").to_numpy() if arm != "A" else ret
         rec = {"arm": arm, "seed": seed, "best_epoch": run.result.best_epoch, "centres": centre,
                "plain": read(mu, ret, label, ts), "mirror_negated": read(-mu_m, ret, label, ts),
                "symmetrised": read((mu - mu_m) / 2, ret, label, ts),

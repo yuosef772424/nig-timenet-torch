@@ -26,3 +26,11 @@ Script `flip_check.py`, NEW seeds 3-5 (flip-001 used 0-2), arms A and R, the sam
 2. The tails, on VAL (never read in flip-001): per timestamp, top 10 % long / bottom 10 % short by the score; gross per
    timestamp averaged. H2 holds if the negated mirror's book is above the plain model's on at least 5 of the 6
    seed-arms; otherwise it is refuted. TEST is reported, not judged (flip-001 already read it).
+
+## Round 3 (owner 2026-12-17: remove or strengthen the loss's softening of large moves, for the model and its mirror)
+The NIG loss is a Student-t likelihood: it weighs a volatile row's error by about 1 / its variance and grows only
+logarithmically in a large error, so large moves count little. Two arms on the relative label, seeds 0-2 as flip-001 R
+(`flip_real.py`): `RB` harder (beta-NLL 1, normalised: the 1 / variance weighting undone) and `RC` softer (the label
+clipped at +-5 %). Read as flip-001 (plain, negated mirror, symmetrised). An arm improves on R if its symmetrised IC is
+above R's symmetrised IC (flip-001, same seeds) on 2 of 3 seeds with |lean| <= 0.10 on every seed; the plain IC is
+reported next to it.
