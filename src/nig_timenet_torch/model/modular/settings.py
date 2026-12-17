@@ -22,8 +22,8 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS",
-           "INPUT_EXTRAS"]
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "TOWER_SPLITS",
+           "OBJECTIVE_READS", "ENCODINGS", "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
 #: how the mean head's last layer starts: "torch" (the module default, a random offset of the mean per seed) or
