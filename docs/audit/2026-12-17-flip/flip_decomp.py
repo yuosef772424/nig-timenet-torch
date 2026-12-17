@@ -31,6 +31,7 @@ from nig_timenet_torch.core.schema import LAST_COLUMNS
 from nig_timenet_torch.jobs import rolling as rolling_job
 from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.stats import metrics
+from nig_timenet_torch.trainer import fit_state, identity
 from nig_timenet_torch.trainer.channel_batches import fit_inputs
 from nig_timenet_torch.trainer.groups import row_groups
 from nig_timenet_torch.workflow import flat_run, rolling_run
@@ -197,6 +198,10 @@ def main() -> None:
     cfg = from_dict(rolling_job.RollingConfig, cfg_dict)
     out.mkdir(parents=True, exist_ok=True)
     rolling_run._train_fold = _wrap_train_fold(arm)
+    # a resume after a runtime loss: the checkpoints of one study carry the commit read when each fold started (audit
+    # commits landed in between); every other identity field (settings, seed, data) is still checked
+    fit_state.check_resume = lambda saved, current, allow_changes=("epochs",): identity.check_resume(
+        saved, current, allow_changes=(*allow_changes, "code_sha"))
     rolling_run.run_rolling(rolling_job.run_settings(cfg), rolling_job.rolling_settings(cfg), out,
                             ckpt_root=cfg.run_dir, on_fold=on_fold_reader(arm, out))
 
