@@ -59,3 +59,11 @@ Same model, seeds, folds and budget as rounds 1-2. Read with `read_dir.py` (`dee
 arm if its accuracy on its own label beats the better of always-up / always-down by more than 1 point on every seed
 (pooled over the 3 folds), and its call share is within 0.10 of the label's share up on every fold-seed. The last bar's
 own asymmetry (the deep-side-001 baseline) is the next comparison if an arm passes.
+
+## Round 4: VOLBARRIER (written before any number of it)
+dir-002: at a barrier equal to the round trip the first-passage label is "the first wiggle". Arms `dfprv1` / `dfprv2`
+(`docs/jobs/dir-dfprv{1,2}-001.json`): dfpr with the barrier at 1 x / 2 x the coin's trailing 24-bar per-bar sd (at
+least the round trip); rows that never pass within 5 bars are left out of the loss. Read with `read_dir.py` on the
+relative label at the SAME barrier (the reader takes the barrier from the run; until it does, the cost-barrier reading
+is reported and labelled as such). Accept as before: +1 point above the better base on every seed and the call share
+within 0.10 of the label's.

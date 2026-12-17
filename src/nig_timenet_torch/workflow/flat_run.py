@@ -16,7 +16,7 @@ import pandas as pd
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
-from nig_timenet_torch.core.label_time import EXTREME_KEYS, PATH_KEY
+from nig_timenet_torch.core.label_time import EXTREME_KEYS, PATH_KEY, TRAIL_VOL_KEY
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TARGET_COLUMNS, TS_COL
 from nig_timenet_torch.data_io.asset_index import asset_ids, row_coins
 from nig_timenet_torch.data_io.target_codec import TARGET_CODECS, anchor_column
@@ -110,7 +110,7 @@ def flat_inputs(dataset: dict, idx: np.ndarray, time_channel: bool = False, coin
     y = {k: torch.as_tensor(np.asarray(dataset[k])[idx], dtype=torch.float32) for k in keys}
     if PATH_KEY in dataset:      # path labels (TargetSettings.path_bars = K > 0): (n, K), the same rows as every label
         y[PATH_KEY] = torch.as_tensor(np.asarray(dataset[PATH_KEY])[idx], dtype=torch.float32)
-    for key in EXTREME_KEYS:     # each path bar's high / low (data.path_labels --extremes), only when present
+    for key in (*EXTREME_KEYS, TRAIL_VOL_KEY):     # data.path_labels --extremes / --trail, only when present
         if key in dataset:
             y[key] = torch.as_tensor(np.asarray(dataset[key])[idx], dtype=torch.float32)
     return x, y

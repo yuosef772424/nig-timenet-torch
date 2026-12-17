@@ -497,3 +497,18 @@ def test_deep_side_label_is_the_side_the_price_travels_further():
     assert stats["deep_side_accuracy"].item() == 1.0 and stats["deep_side_label_up"].item() == pytest.approx(1 / 3)
     with pytest.raises(KeyError, match="extremes"):
         objective_loss(Objective("d", ("x",), (term,)), out, {}, TermContext({}, {}))
+
+
+def test_first_passage_vol_barrier_waits_for_a_move_of_k_trailing_sds():
+    path = torch.tensor([[0.004, 0.02, 0.0, 0.0, 0.0],        # cost barrier: up at bar 1; vol barrier 0.01: up at bar 2
+                         [0.004, -0.02, 0.0, 0.0, 0.0]])      # cost barrier: up at bar 1; vol barrier: DOWN at bar 2
+    out = {"y_close_decision_logits": torch.tensor([[5.0, 0.0, 0.0], [0.0, 5.0, 0.0]])}
+    plain = Term("first_passage", None, 1.0, dict(TERM_DEFAULTS["first_passage"]))
+    vol = Term("first_passage", None, 1.0, {**TERM_DEFAULTS["first_passage"], "vol_k": 2.0})
+    y = {PATH_KEY: path, "trail_vol": torch.tensor([0.005, 0.005])}
+    _, s_plain = objective_loss(Objective("d", ("x",), (plain,)), out, y, TermContext({}, {}))
+    _, s_vol = objective_loss(Objective("d", ("x",), (vol,)), out, y, TermContext({}, {}))
+    assert s_plain["first_passage_label_up"].item() == 1.0 and s_vol["first_passage_label_up"].item() == 0.5
+    assert s_vol["first_passage_accuracy"].item() == 1.0
+    with pytest.raises(KeyError, match="trail"):
+        objective_loss(Objective("d", ("x",), (vol,)), out, {PATH_KEY: path}, TermContext({}, {}))

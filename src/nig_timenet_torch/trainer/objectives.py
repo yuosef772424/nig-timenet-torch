@@ -37,7 +37,8 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
 - ``first_passage`` (owner 2026-12-17, the label he meant): cross-entropy of (long, short) against the direction of the
   first bar 1..K whose cumulative |move| passes ``threshold`` (default 2c); rows that never pass are left out unless
   ``include_unresolved`` (then the sign at bar K). ``relative``: the path minus its timestamp's median path bar by bar
-  (the coin's direction against the market's; needs whole-timestamp batches).
+  (the coin's direction against the market's; needs whole-timestamp batches). ``vol_k``: the barrier is vol_k x the
+  coin's trailing per-bar sd (``trail_vol``), at least ``threshold`` (VOLBARRIER).
 - ``risk_scaled`` (payoff): each row's position is sized by w = mean(s) / s, s = exp(the trunk's predicted log
   difficulty of ``risk_target``), read detached: every trade carries the same expected risk, so a volatile coin is
   not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
@@ -56,7 +57,7 @@ from dataclasses import dataclass, field
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
-from nig_timenet_torch.core.label_time import EXTREME_KEYS
+from nig_timenet_torch.core.label_time import EXTREME_KEYS, TRAIL_VOL_KEY
 from nig_timenet_torch.core.registry import Contract, Registry
 from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.model.heads import head_spec
@@ -102,7 +103,7 @@ TERM_DEFAULTS = {
     "first_profit": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
                      "allow_flat": False, "flat_cost": 0.0, "clip": None},
     "first_passage": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
-                      "include_unresolved": False, "relative": False},
+                      "include_unresolved": False, "relative": False, "vol_k": None},
     "deep_side": {"logits_key": None, "bars": 1, "relative": False},
 }
 #: the "branched" preset's options and their defaults
@@ -420,12 +421,12 @@ def _first_profit(outputs, y, term: Term, ctx: TermContext):
     return -per.mean(), {"share_long": p[:, 0].mean().detach(), "mean_pay": per.mean().detach()}
 
 
-def first_passage_labels(path: torch.Tensor, threshold: float) -> tuple[torch.Tensor, torch.Tensor]:
+def first_passage_labels(path: torch.Tensor, threshold) -> tuple[torch.Tensor, torch.Tensor]:
     """(up, resolved) per row (owner 2026-12-17): walk bars 1..K of the cumulative move from the entry; the FIRST bar
     whose |move| is beyond ``threshold`` names the direction (up = 1 if that move is up, else 0): a small move is
     ignored and the next bar is read. A row with no such bar is unresolved; its ``up`` is the sign of the move at
     bar K (used only with ``include_unresolved``)."""
-    ok = path.abs() > threshold
+    ok = path.abs() > threshold          # threshold: a number or a (n, 1) per-row barrier
     resolved = ok.any(dim=1)
     first = torch.where(resolved, ok.to(torch.int64).argmax(dim=1),
                         torch.full_like(ok[:, 0], path.shape[1] - 1, dtype=torch.int64))
@@ -443,6 +444,11 @@ def _first_passage(outputs, y, term: Term, ctx: TermContext):
             raise ValueError("first_passage relative needs whole-timestamp batches (SplitSettings.cross_section)")
         path = path - torch.stack([_group_median(path[:, k], ctx.groups) for k in range(path.shape[1])], dim=1)
     threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
+    if o["vol_k"] is not None:      # VOLBARRIER: a barrier of vol_k x the coin's trailing per-bar sd (>= the cost)
+        if TRAIL_VOL_KEY not in y:
+            raise KeyError(f"first_passage vol_k needs y[{TRAIL_VOL_KEY!r}] (data.path_labels --trail W)")
+        vol = y[TRAIL_VOL_KEY].to(torch.float32).reshape(-1, 1)
+        threshold = torch.clamp_min(float(o["vol_k"]) * vol, threshold)
     up, resolved = first_passage_labels(path, threshold)
     key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
     logits = outputs[key].to(torch.float32).reshape(-1, 3)[:, :2]
@@ -514,7 +520,8 @@ OBJECTIVE_TERMS.register("deep_side", _deep_side, version=1, needs_target=False,
                          options=("logits_key", "bars", "relative"),
                          doc="the owner's deep side: the side the price travels further (shooting star / hammer)")
 OBJECTIVE_TERMS.register("first_passage", _first_passage, version=1, needs_target=False,
-                         options=("logits_key", "threshold", "cost_per_side", "include_unresolved", "relative"),
+                         options=("logits_key", "threshold", "cost_per_side", "include_unresolved", "relative",
+                                  "vol_k"),
                          doc="the owner's direction label: the side the cumulative move passes first beyond the cost")
 
 

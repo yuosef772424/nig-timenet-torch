@@ -226,3 +226,16 @@ def test_extreme_labels_hold_each_bars_high_and_low_against_the_entry():
     h2, _ = add_path_labels(_build(_market(), **{"targets.horizon": 2}), K)
     with pytest.raises(ValueError, match="horizon 1"):
         add_extreme_labels(h2)
+
+
+def test_trailing_vol_is_known_at_the_entry_and_matches_the_coins_returns():
+    from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX
+    from nig_timenet_torch.data.path_labels import add_trailing_vol
+    ds, _ = add_path_labels(_build(_market()), K)
+    tv = add_trailing_vol(ds, 6)["trail_vol"]
+    assert tv.shape == (len(ds["last_candles"]),) and np.isfinite(tv).all() and (tv >= 0).all()
+    b = ds["asset_bounds"][0]
+    last = np.asarray(ds["last_candles"])[b["start"]:b["end"]]
+    c = last[:, LAST_COLUMN_INDEX["last_close"]]
+    i = 20                                        # rows of one coin at stride 1: the last 7 closes give 6 returns
+    np.testing.assert_allclose(tv[b["start"] + i], np.std(np.diff(np.log(c[i - 6:i + 1]))), rtol=1e-4)

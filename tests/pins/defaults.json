@@ -1,5 +1,5 @@
 {
- "fingerprint": "6fd109c554ca5b22",
+ "fingerprint": "425f269c358faa38",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -209,6 +209,7 @@
   "nig_timenet_torch.data.path_labels.add_path_labels_artifact(extremes)": "False",
   "nig_timenet_torch.data.path_labels.add_path_labels_artifact(min_keep)": "0.5",
   "nig_timenet_torch.data.path_labels.add_path_labels_artifact(overwrite)": "False",
+  "nig_timenet_torch.data.path_labels.add_path_labels_artifact(trail)": "0",
   "nig_timenet_torch.data.pipeline.build_artifact(loader)": "None",
   "nig_timenet_torch.data.presets.preset(base)": "None",
   "nig_timenet_torch.data.scaling.DEFAULT_KIND": "'cumulative'",

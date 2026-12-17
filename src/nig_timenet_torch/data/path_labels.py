@@ -24,11 +24,12 @@ import time
 import numpy as np
 import pandas as pd
 
-from nig_timenet_torch.core.label_time import PATH_KEY
+from nig_timenet_torch.core.label_time import PATH_KEY, TRAIL_VOL_KEY
 from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX, TS_COL
 from nig_timenet_torch.data.derive import load_source, make_parser, print_record, write_derived
 
-__all__ = ["add_path_labels", "close_at_offsets", "add_path_labels_artifact", "main", "add_extreme_labels"]
+__all__ = ["add_path_labels", "close_at_offsets", "add_path_labels_artifact", "main", "add_extreme_labels",
+           "add_trailing_vol"]
 
 DERIVATION_JSON = "path_labels.json"
 
@@ -143,8 +144,34 @@ def add_extreme_labels(dataset: dict) -> dict:
     return out
 
 
+def add_trailing_vol(dataset: dict, window: int) -> dict:
+    """``dataset`` plus ``trail_vol`` (n,): the sd of the coin's last ``window`` one-bar log returns of the close up to
+    and including the entry bar (only bars at or before the entry: known at the entry). Read from the rows of the same
+    coin that end on those bars; a row with fewer than ``window`` // 2 known returns gets the coin's median."""
+    last = np.asarray(dataset["last_candles"])
+    bar_ns = int(pd.Timedelta(dataset["base_tf"]).value)
+    out = np.full(len(last), np.nan)
+    for b in dataset["asset_bounds"]:
+        s = slice(b["start"], b["end"])
+        ts, c = last[s, TS_COL].astype(np.int64), last[s, _CLOSE]
+        order = np.argsort(ts, kind="stable")
+        t_sorted, c_sorted = ts[order], c[order]
+        want = ts[:, None] - bar_ns * np.arange(window, -1, -1)[None, :]          # bars entry-W .. entry
+        pos = np.clip(np.searchsorted(t_sorted, want), 0, max(len(t_sorted) - 1, 0))
+        found = t_sorted[pos] == want
+        closes = np.where(found, c_sorted[pos], np.nan)
+        r = np.diff(np.log(closes), axis=1)
+        enough = np.isfinite(r).sum(axis=1) >= max(2, window // 2)
+        sd = np.where(enough, np.nanstd(np.where(np.isfinite(r), r, np.nan), axis=1), np.nan)
+        med = np.nanmedian(sd) if np.isfinite(sd).any() else 0.0
+        out[s] = np.where(np.isfinite(sd), sd, med)
+    res = dict(dataset)
+    res[TRAIL_VOL_KEY] = out.astype("float32")
+    return res
+
+
 def add_path_labels_artifact(src, dst, k: int, *, overwrite: bool = False, min_keep: float = 0.5,
-                             extremes: bool = False) -> dict:
+                             extremes: bool = False, trail: int = 0) -> dict:
     """Write ``dst``: the contract artifact ``src`` plus ``path_close`` (n', k) and ``path_bars`` (``add_path_labels``;
     the rows whose k bars are not known are left out, the time seal is applied again with the longer label), then
     ``dst/path_labels.json`` (source and new fingerprint, rows before / after, the share known per bar). No candles
@@ -154,8 +181,10 @@ def add_path_labels_artifact(src, dst, k: int, *, overwrite: bool = False, min_k
     new, report = add_path_labels(ds, k, min_keep=min_keep)
     if extremes:
         new = add_extreme_labels(new)
+    if trail:
+        new = add_trailing_vol(new, trail)
     kept = {b["name"]: b["end"] - b["start"] for b in new["asset_bounds"]}
-    record = {"path_bars": k, "extremes": bool(extremes),
+    record = {"path_bars": k, "extremes": bool(extremes), "trail": int(trail),
               **{key: report[key] for key in ("rows_before", "rows_after", "known_share")},
               "coins_dropped": sorted(set(report["dropped_per_coin"]) - set(kept)),
               "per_coin": {n: {"dropped": d} for n, d in report["dropped_per_coin"].items()},
@@ -169,9 +198,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bars", type=int, default=5, help="K: the number of bars after the entry (default 5)")
     ap.add_argument("--min-keep", type=float, default=0.5, help="refuse below this share of rows kept")
     ap.add_argument("--extremes", action="store_true", help="also path_high / path_low (each bar's high / low)")
+    ap.add_argument("--trail", type=int, default=0, help="also trail_vol: sd of the last W one-bar returns (0 = no)")
     a = ap.parse_args(argv)
     print_record(add_path_labels_artifact(a.src, a.dst, a.bars, overwrite=a.overwrite, min_keep=a.min_keep,
-                                          extremes=a.extremes))
+                                          extremes=a.extremes, trail=a.trail))
     return 0
 
 
