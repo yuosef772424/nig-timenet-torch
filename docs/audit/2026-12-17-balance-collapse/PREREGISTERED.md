@@ -1,0 +1,33 @@
+# Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17)
+
+Owner: fix the model's direction bias at the start of training and its collapse toward the mean, WITHOUT a term that
+penalises the lean (no `direction_balance`) and WITHOUT forcing a distribution on the outputs (no variance-matching
+term). Script: `probe.py` (one JSON line per arm x seed, a trace per epoch, epoch 0 = the weights before any step).
+
+Honesty note: the first look (A0, Z and R on E5, 3 seeds, 4 epochs) was read BEFORE this file was written; it named
+the causes below. Everything after it (E4 arms, the diagnostic `diagnose`, arms ZRD / ZRB) is registered here first.
+
+## Question and metrics (VAL rows; label sd units)
+- Lean: `up` (share of rows with mu > 0) against `up_true` and the oracle's share; `level` = mean(mu) / sd(y).
+- Collapse: `disp` = sd of mu inside the timestamp / the oracle mean's; `slope` = OLS slope of the oracle mean on mu
+  inside the timestamp (1 = calibrated; > 1 = mu shrunk; < 1 = mu noisier than its information).
+- Skill guard: rank IC of mu with the label inside the timestamp, `corr` with the oracle.
+
+## Causes named by the first look (E5)
+1. Start: the mean head's random last layer gives every row the same offset; the seed picks the side (up 0.95 / 0.00
+   / 1.00 at epoch 0 on seeds 0 / 1 / 2).
+2. After training: the raw close label carries the market move, unpredictable by construction, and its TRAIN mean is
+   +0.096 sd; the head learns that level (0.07-0.17 sd), larger than the coin-specific spread, so 92-100 % of rows are
+   predicted up. The level is a fact of the training sample, not of the rows.
+
+## Arms (small modular model, `small relative market`, rank_ic term, 8 epochs, seeds 0-2, CPU)
+- A0 (default), Z (`heads.mean_init zero`), R (`split.target_mode relative`: the label minus its timestamp median),
+  ZR (both), ZRD (ZR + `towers.mean.dropout 0`), ZRB (ZR + `train.beta_nll 1`, normalised).
+
+## Accept rules (written before the E4 and diagnostic numbers)
+- Lean fixed: |up - up_true| <= 0.10 at EVERY epoch >= 1 on every seed, with the IC not lower than A0's by more than
+  the seed spread.
+- Collapse: an arm fixes it if its last-epoch slope is within [0.85, 1.15] on every seed (E4, where the model reads the
+  signal) with the IC kept. The diagnostic localises it first: `slope_refit` near 1 while `slope` > 1.15 = the
+  shrinkage sits in the mean head's last layer (dropout dilution / loss weighting); a slope that rises with the oracle
+  sd tercile = the NLL's 1 / variance weighting (beta-NLL is then the candidate).
