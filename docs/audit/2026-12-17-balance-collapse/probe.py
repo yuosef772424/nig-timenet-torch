@@ -53,6 +53,10 @@ ARMS = {
     "GR": (["gru"], BIG, {"split.target_mode": "relative"}),
     "GS": (["gru"], {**BIG, "heads.mean_scale": "own_sd"}, {}),
     "GRS": (["gru"], {**BIG, "heads.mean_scale": "own_sd"}, {"split.target_mode": "relative"}),
+    # the same on the SMALL model (d_model 32, 2 GRU layers, towers 32; owner 2026-12-17: faster, more seeds)
+    "SGA0": (["gru"], {}, {}),
+    "SGR": (["gru"], {}, {"split.target_mode": "relative"}),
+    "SGRS": (["gru"], {"heads.mean_scale": "own_sd"}, {"split.target_mode": "relative"}),
     "TA0": ([], BIG, BIG_RUN),
     "TZ": ([], {**BIG, **ZERO}, BIG_RUN),
     "TGA0": (["gru"], BIG, BIG_RUN),
