@@ -24,7 +24,8 @@ until a review checks it (32 such rows).
 |---|---|---|---|---|---|---|
 | BCSYM | A symmetric relative label (median-relative / timestamp dispersion, winsorised, or a symmetric rank score) removes the remaining up-lean of sr without a penalty | balance-collapse-002 H1: sr still leans +0.075 (label skew) | train | one walk-forward arm | open | lead 2026-12-17 |
 | BCSEEDBOOK | Book on the 5-seed mean mu against a single seed, on the saved 003 tables | balance-collapse-002 H2: seed mean +0.005 IC in every arm | book | CPU minutes | open | lead 2026-12-17 |
-| DIR | Direction model on the first-passage label (the first of 5 bars past the cost) and on the graded loss (later bar = larger loss), no flat | owner 2026-12-17; `docs/audit/2026-12-17-direction/PREREGISTERED.md` | train | 3 seeds x 3 folds, then the rest | running | owner 2026-12-17 |
+| DIRREL | Direction on the RELATIVE first-passage label (the coin's 5-bar path minus its timestamp's median path), isolated trunk or decision joined into the trunk | dir-001: the absolute label is the market's move; `docs/audit/2026-12-17-direction/PREREGISTERED.md` round 2 | train | 3 seeds x 3 folds | running | lead 2026-12-17 |
+| DIRFLAT | The direction head with a 'do not enter' option | owner 2026-12-17: later | train | ? | open (owner: later) | owner 2026-12-17 |
 | BCINIT | The init-offset lean matters for low-lr runs (lr 5e-5, best epoch 30): a GA0 run at 5e-5 keeps the init side for more than 2 epochs | balance-collapse-001 H3 | train | one short GPU run | open | lead 2026-12-17 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines; cs-hl-002: holds on about half of 27 models, loses on WD / FULL / S8; judge at taker cost | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 2 |
 | PAYCONF | Train the confidence head on "was the trade paid after cost" instead of "was the direction right" | cs-hl-001: confidence predicts hits, not payoff (win / loss falls as confidence rises) | code + train | 1 fold x 3 seeds about 0.5 h T4 | open | lead 2026-12-11; also cs-hl-001 item 3 |
@@ -194,6 +195,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| DIR | Direction model on the absolute first-passage label (the first of 5 bars past the cost), and on the graded loss, no flat (owner) | FAIL: every arm, the one-bar control too, collapses to always long (the market's base rate) | `docs/results/dir-001.md` |
 | BCWF | Walk-forward of the no-penalty lean fixes (sa0 / sr / srs / srm, 7 folds x 5 seeds) | PARTIAL: sr halves the lean (+0.136 -> +0.075) with the IC kept (+0.002); no arm meets the lean rule | `docs/results/balance-collapse-002.md` |
 | BCMEAN | The relative label with the timestamp MEAN subtracted (owner) | REFUTED: leans down in 35 of 35 fold-seeds (-0.142); the NIG location is robust, so the median is the matching centre | `docs/results/balance-collapse-002.md` |
 | BCOVERDISP | 3- / 5-seed mean raises the calibration slope toward 1 | REFUTED for the slope (0.03-0.08); the IC rises +0.005 in every arm | `docs/results/balance-collapse-002.md` |

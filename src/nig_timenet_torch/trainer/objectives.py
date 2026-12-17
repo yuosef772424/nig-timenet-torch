@@ -36,7 +36,8 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
   flat logit is left out unless ``allow_flat`` (then - p_flat flat_cost).
 - ``first_passage`` (owner 2026-12-17, the label he meant): cross-entropy of (long, short) against the direction of the
   first bar 1..K whose cumulative |move| passes ``threshold`` (default 2c); rows that never pass are left out unless
-  ``include_unresolved`` (then the sign at bar K).
+  ``include_unresolved`` (then the sign at bar K). ``relative``: the path minus its timestamp's median path bar by bar
+  (the coin's direction against the market's; needs whole-timestamp batches).
 - ``risk_scaled`` (payoff): each row's position is sized by w = mean(s) / s, s = exp(the trunk's predicted log
   difficulty of ``risk_target``), read detached: every trade carries the same expected risk, so a volatile coin is
   not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
@@ -100,7 +101,7 @@ TERM_DEFAULTS = {
     "first_profit": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
                      "allow_flat": False, "flat_cost": 0.0, "clip": None},
     "first_passage": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
-                      "include_unresolved": False},
+                      "include_unresolved": False, "relative": False},
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
@@ -434,6 +435,10 @@ def _first_passage(outputs, y, term: Term, ctx: TermContext):
     is not read); rows with no passage within K bars are left out unless ``include_unresolved``."""
     o = term.options
     path = _path(y, term)
+    if o["relative"]:          # DIR round 2: the coin's path against its timestamp's median path, bar by bar
+        if ctx.groups is None:
+            raise ValueError("first_passage relative needs whole-timestamp batches (SplitSettings.cross_section)")
+        path = path - torch.stack([_group_median(path[:, k], ctx.groups) for k in range(path.shape[1])], dim=1)
     threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
     up, resolved = first_passage_labels(path, threshold)
     key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
@@ -474,7 +479,7 @@ OBJECTIVE_TERMS.register("first_profit", _first_profit, version=1, needs_target=
                          options=("logits_key", "threshold", "cost_per_side", "allow_flat", "flat_cost", "clip"),
                          doc="the owner's exit rule: the net move at the first bar beyond the round trip, else bar K")
 OBJECTIVE_TERMS.register("first_passage", _first_passage, version=1, needs_target=False,
-                         options=("logits_key", "threshold", "cost_per_side", "include_unresolved"),
+                         options=("logits_key", "threshold", "cost_per_side", "include_unresolved", "relative"),
                          doc="the owner's direction label: the side the cumulative move passes first beyond the cost")
 
 

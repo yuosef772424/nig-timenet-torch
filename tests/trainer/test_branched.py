@@ -464,3 +464,20 @@ def test_path_direction_without_flat_grades_the_side_by_the_bar_it_comes_right()
     term = Term("path_direction", None, 1.0, {**TERM_DEFAULTS["path_direction"], "allow_flat": False})
     loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
     assert loss.item() == pytest.approx((0.0 + 0.9 + 1.0) / 3, abs=1e-4)
+
+
+def test_first_passage_relative_reads_the_coin_against_its_timestamp_median_path():
+    # two timestamps of 3 coins; in timestamp 0 every coin rises (the market), coin 0 least: relative = DOWN
+    path = torch.tensor([[0.004, 0.004], [0.010, 0.010], [0.012, 0.012],
+                         [-0.01, -0.01], [0.0, 0.0], [0.0, 0.0]])
+    groups = torch.tensor([0, 0, 0, 1, 1, 1])
+    out = {"y_close_decision_logits": torch.tensor([[0.0, 9.0, 0.0]] + [[9.0, 0.0, 0.0]] * 2 + [[0.0, 9.0, 0.0]]
+                                                   + [[9.0, 0.0, 0.0]] * 2)}
+    term = Term("first_passage", None, 1.0, {**TERM_DEFAULTS["first_passage"], "relative": True})
+    _, stats = objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}, groups))
+    # resolved rows: coin 0 (-0.006: down), coin 2 (+0.002: up), coin 3 (-0.01: down); coins 1, 4, 5 sit at the median
+    assert stats["first_passage_resolved"].item() == pytest.approx(0.5)
+    assert stats["first_passage_label_up"].item() == pytest.approx(1 / 3)
+    assert stats["first_passage_accuracy"].item() == 1.0
+    with pytest.raises(ValueError, match="whole-timestamp"):
+        objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}))

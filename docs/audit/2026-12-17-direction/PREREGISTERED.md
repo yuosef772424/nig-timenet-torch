@@ -33,3 +33,16 @@ the decision trained on `path_direction` with `allow_flat false`: a side that co
 bar k costs the owner's schedule w(k) = 0, 0.25, 0.5, 0.75, 0.9 for k = 1..5 and 1.0 if never; p = softmax over (long,
 short). Read and judged as dfp (same rules, against d1 and the trivial books); dfp against dpd is reported, the rules
 name no winner between them.
+
+## Round 2 (written after dir-001 was read, before any round-2 number)
+dir-001 failed: every arm called "long" on 91-100 % of the TEST rows in 7 of 9 fold-seeds (accuracy = the always-up
+share). Named cause (`docs/results/dir-001.md`): the absolute first-passage label is mostly the MARKET's first move,
+which no coin's window predicts, so the head learns the training base rate. Round 2 keeps the owner's label and
+removes the market from it: `first_passage` with `relative true` (the coin's 5-bar path minus its timestamp's median
+path, bar by bar), and asks whether the trunk must learn from the decision too:
+- `dfpr` (`docs/jobs/dir-dfpr-001.json`): relative label, trunk isolated (as dir-001);
+- `dfprj` (`docs/jobs/dir-dfprj-001.json`): dfpr + `trunk_joins [decision]`, `towers.decision.trunk_grad 1`.
+Same seeds, folds and budget. Read with `read_dir.py` on the RELATIVE label (`rel_` columns): accept for an arm if its
+relative accuracy beats the better of always-up / always-down by more than 1 point on every seed, its call share is
+within 0.10 of the relative label's share up on every fold-seed, and its relative trade pays more than every trivial
+relative book on every seed. If an arm holds, folds 3-6 run.

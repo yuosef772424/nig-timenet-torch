@@ -1,5 +1,6 @@
 """Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
-Per arm, fold and seed, on TEST: first-passage accuracy (resolved rows) against always-up / always-down; the owner's
+Per arm, fold and seed, on TEST (absolute path, and ``rel_`` = the path minus its timestamp's median path):
+first-passage accuracy (resolved rows) against always-up / always-down; the owner's
 trade (exit at the first bar beyond the round trip, else bar 5) net per trade for the model's side against
 always-long / always-short / a coin flip; the share called long against the label's share up."""
 
@@ -30,23 +31,32 @@ def paths(artifact: str) -> pd.DataFrame:
     return pd.DataFrame(np.asarray(ds[PATH_KEY], np.float64), index=key)
 
 
+def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
+    rt = 2.0 * DEFAULT_COST_PER_SIDE
+    up, resolved = (v.numpy() for v in first_passage_labels(p, rt))
+    pay_l, pay_s = (v.numpy() for v in first_profit_payoffs(p, rt, DEFAULT_COST_PER_SIDE))
+    r = resolved.astype(bool)
+    model_pay = np.where(long_side, pay_l, pay_s)
+    return {f"{tag}resolved": float(r.mean()), f"{tag}label_up": float(up[r].mean()),
+            f"{tag}acc": float((long_side[r] == (up[r] > 0)).mean()), f"{tag}acc_up": float(up[r].mean()),
+            f"{tag}acc_down": float(1 - up[r].mean()), f"{tag}pay": float(model_pay.mean()),
+            f"{tag}pay_long": float(pay_l.mean()), f"{tag}pay_short": float(pay_s.mean()),
+            f"{tag}pay_flip": float(((pay_l + pay_s) / 2).mean()), f"{tag}hit": float((model_pay > 0).mean())}
+
+
 def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     ts = pd.DatetimeIndex(tab["timestamp"]).asi8
     path = pa.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()])).to_numpy()
     ok = np.isfinite(path).all(axis=1)
     long_side = (tab[f"{LOGITS}_0"].to_numpy() > tab[f"{LOGITS}_1"].to_numpy())[ok]
     p = torch.as_tensor(path[ok])
-    rt = 2.0 * DEFAULT_COST_PER_SIDE
-    up, resolved = (v.numpy() for v in first_passage_labels(p, rt))
-    pay_l, pay_s = (v.numpy() for v in first_profit_payoffs(p, rt, DEFAULT_COST_PER_SIDE))
-    r = resolved.astype(bool)
-    model_pay = np.where(long_side, pay_l, pay_s)
-    return {"rows": int(ok.sum()), "missing": int((~ok).sum()), "resolved": float(r.mean()),
-            "label_up": float(up[r].mean()), "call_long": float(long_side.mean()),
-            "acc": float((long_side[r] == (up[r] > 0)).mean()), "acc_up": float(up[r].mean()),
-            "acc_down": float(1 - up[r].mean()),
-            "pay": float(model_pay.mean()), "pay_long": float(pay_l.mean()), "pay_short": float(pay_s.mean()),
-            "pay_flip": float(((pay_l + pay_s) / 2).mean()), "hit": float((model_pay > 0).mean())}
+    tsk = ts[ok]
+    med = pd.DataFrame(path[ok]).groupby(tsk).transform("median").to_numpy()
+    out = {"rows": int(ok.sum()), "missing": int((~ok).sum()), "call_long": float(long_side.mean())}
+    out.update(_side_scores(long_side, p, ""))
+    # the market-relative reading (round 2): the coin's path minus its timestamp's median path, bar by bar
+    out.update(_side_scores(long_side, torch.as_tensor(path[ok] - med), "rel_"))
+    return out
 
 
 def main() -> None:
