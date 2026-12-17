@@ -28,11 +28,11 @@ __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "
 MEAN_LAYERS = ("linear", "bayes")
 #: how the mean head's last layer starts: "torch" (the module default, a random offset of the mean per seed) or
 #: "zero" (weights and bias 0: every row's mean starts at exactly 0, no side favoured; probe 2026-12-17)
-MEAN_INITS = ("torch", "zero")
+MEAN_INITS = ("torch", "zero")          # the first name is today's behaviour
 #: the unit of the mean head's last layer: "label" (mu = s x fc(z), s the TRAIN label sd: today's model) or "own_sd"
 #: (mu = fc(z) x the row's own predictive sd, detached: the layer reads a move per unit of the row's risk, so a
 #: volatile row's mean is not shrunk toward the calm rows' scale; probe 2026-12-17)
-MEAN_SCALES = ("label", "own_sd")
+MEAN_SCALES = ("label", "own_sd")       # the first name is today's behaviour
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -183,11 +183,12 @@ class HeadSettings:
             raise ValueError(f"HeadSettings.mean_layer: one of {MEAN_LAYERS}, got {self.mean_layer!r}")
         if self.mean_init not in MEAN_INITS:
             raise ValueError(f"HeadSettings.mean_init: one of {MEAN_INITS}, got {self.mean_init!r}")
-        if self.mean_init != "torch" and self.mean_layer != "linear":
+        plain_layer = self.mean_layer == MEAN_LAYERS[0]           # a plain nn.Linear last layer
+        if self.mean_init != MEAN_INITS[0] and not plain_layer:
             raise ValueError("HeadSettings.mean_init 'zero' needs mean_layer 'linear'")
         if self.mean_scale not in MEAN_SCALES:
             raise ValueError(f"HeadSettings.mean_scale: one of {MEAN_SCALES}, got {self.mean_scale!r}")
-        if self.mean_scale != "label" and (self.ordered_means or self.mean_layer != "linear"):
+        if self.mean_scale != MEAN_SCALES[0] and (self.ordered_means or not plain_layer):
             raise ValueError("HeadSettings.mean_scale 'own_sd' needs ordered_means False and mean_layer 'linear'")
         if self.alpha_min <= 1.0:
             raise ValueError(f"HeadSettings.alpha_min must be > 1 (the NIG variance needs alpha - 1 > 0), "

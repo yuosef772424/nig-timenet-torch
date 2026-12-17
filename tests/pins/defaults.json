@@ -1,5 +1,5 @@
 {
- "fingerprint": "29f7d167a8f54d07",
+ "fingerprint": "c51b5df0920c197b",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1497,7 +1497,9 @@
   "nig_timenet_torch.model.modular.settings.HeadSettings(classification)": "True",
   "nig_timenet_torch.model.modular.settings.HeadSettings(decision)": "False",
   "nig_timenet_torch.model.modular.settings.HeadSettings(label_scale)": "'train_std'",
+  "nig_timenet_torch.model.modular.settings.HeadSettings(mean_init)": "'torch'",
   "nig_timenet_torch.model.modular.settings.HeadSettings(mean_layer)": "'linear'",
+  "nig_timenet_torch.model.modular.settings.HeadSettings(mean_scale)": "'label'",
   "nig_timenet_torch.model.modular.settings.HeadSettings(nu_min)": "0.1",
   "nig_timenet_torch.model.modular.settings.HeadSettings(ordered_means)": "True",
   "nig_timenet_torch.model.modular.settings.HeadSettings(targets)": "('high', 'low', 'close')",
