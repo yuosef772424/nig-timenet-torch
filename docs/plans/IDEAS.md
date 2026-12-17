@@ -22,8 +22,8 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
-| FLIPCHECK | Per-feature mirror check (mirror one feature group at a time; which moves mu beyond its importance) and the mirror's tails (-mu(mirror) top / bottom 10 % book) | flip-001: agreement 0.13-0.55, mirror LS gross above plain on 6 of 6 runs | code + train | GPU minutes | open | lead 2026-12-17 |
-| FLIPTRAIN | Mirror augmentation in TRAINING (each batch also sees its mirrored windows with mirrored labels), if FLIPREAL holds | FLIPREAL | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
+| FLIPDECOMP | A decomposed model: an odd head (trained with mirrored samples) plus an even head (cross-section-demeaned label, no mirror) | flip-002 H2: the even part is the volatility effect (IC 0.03), the odd part 0.043 | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
+| FLIPTRAIN | (flip-002 predicts harmful: it would erase the volatility effect) Mirror augmentation in TRAINING (each batch also sees its mirrored windows with mirrored labels), if FLIPREAL holds | FLIPREAL | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | VOLBARRIER | First-passage label with barriers at k x the coin's recent volatility instead of the fixed cost (triple-barrier style): the label means the same in calm and violent regimes | dir-001: at 0.16 % 99.97 % of rows resolve in 5 bars, so the label is the first wiggle | code + train | 3 seeds x 3 folds | open | lead 2026-12-17 |
 | RANKTARGET | Train the mean on the cross-sectional rank of the 5-bar move (uniform, symmetric by construction): no level, no skew, the same quantity the IC reads | balance-collapse-002: the median-relative label keeps a skew the model leans on | code + train | one walk-forward arm | open | lead 2026-12-17 |
 | BCSYM | A symmetric relative label (median-relative / timestamp dispersion, winsorised, or a symmetric rank score) removes the remaining up-lean of sr without a penalty | balance-collapse-002 H1: sr still leans +0.075 (label skew) | train | one walk-forward arm | open | lead 2026-12-17 |
@@ -199,6 +199,9 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| FLIPTAILS | The negated mirror's better tails (flip-001) | REFUTED on VAL (1 of 6); a TEST-period effect | `docs/results/flip-002.md` |
+| FLIPLOSS | Harder (beta-NLL 1) or softer (label clipped at 5 %) large-move loss for the model and its mirror (owner) | NO GAIN: RB below R, RC equal | `docs/results/flip-002.md` |
+| FLIPCHECK | Which feature breaks the mirror | NATR_14: the model's mirror-invariant part is the volatility effect, a real signal; the mirror of the signed features is right | `docs/results/flip-002.md` |
 | DIRDEEP | The deep side of the next bar as the direction label (owner: shooting star or hammer), absolute and relative | FAIL: accuracy at the base rate; the relative arm calls 'down' on 75-99 % of rows | `docs/results/dir-002.md` |
 | FLIPREAL | Test-time mirror symmetrisation on the real 4 h artifact (owner: flip the chart) | PARTIAL: removes the lean on every seed (E4 and real), costs a fifth of the real IC (0.050-0.056 -> 0.043-0.045); the model reads the mirror as another chart (agreement 0.13-0.55) | `docs/results/flip-001.md` |
 | DIR | Direction model on the absolute first-passage label (the first of 5 bars past the cost), and on the graded loss, no flat (owner) | FAIL: every arm, the one-bar control too, collapses to always long (the market's base rate) | `docs/results/dir-001.md` |
