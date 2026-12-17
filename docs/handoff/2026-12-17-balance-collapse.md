@@ -31,3 +31,7 @@ Status: open
   running `bc-wf-{sa0,sr,srs}-002` (checkout `/content/nig_bc` at a3b7798, up to 40 epochs, patience 5), outputs
   `MyDrive/crypto/nig_timenet_runs/bc-wf-<arm>-002/out/`. The job stops at 180 minutes; rerun the same command to
   resume the remaining fold-seeds. Read with `read_wf.py` as above (`=<...-002/out>`).
+- **Update 15:55 UTC:** 002 stopped (CPU-bound, Amendment 3). Running `bc-wf-{sa0,sr,srs,srm}-003` (checkout
+  `/content/nig_bc` at 6eb5790): seeds stacked per fold, small transformer trunk, Kendall off, up to 40 epochs;
+  outputs `MyDrive/crypto/nig_timenet_runs/bc-wf-<arm>-003/out/`. Requeue a job that stops at 180 minutes with the same
+  command; read with `read_wf.py ... sa0=<..-003/out> sr=... srs=... srm=...`.
