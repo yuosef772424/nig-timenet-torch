@@ -43,3 +43,25 @@ symmetrised mean (mu - mu_m) / 2 cancels it, which explains flip-001's IC loss. 
 `odd_plus_xs_even` = (mu - mu_m) / 2 + [(mu + mu_m) / 2 minus its timestamp mean]: the odd part plus the even part
 without its market level. Arms A and R, seeds 0-2 (the flip-001 seeds; the read is new, the training repeats).
 Accept: |lean| <= 0.10 on every seed AND IC not below the plain IC minus its seed sd on every seed (flip-001's rule).
+
+## Round 5: FLIPDECOMP (written before any number of it)
+flip-002: the model's mean is an ODD part (changes sign with the chart's mirror; IC about 0.043) plus an EVEN part
+(mirror-invariant: the volatility effect, IC about 0.03); round 4 split them only at test time, so its IC equalled the
+plain IC by construction. Round 5 TRAINS the split: `flip_decomp.py`, arm D wraps the model so that its close mean is
+odd(x) + [even(x) minus its timestamp mean], with odd = (mu(x) - mu(mirror x)) / 2 and even = (mu(x) + mu(mirror x)) / 2
+(the evidence outputs: the mean of the chart's and the mirror's); arm P is the same model unwrapped. Both on the
+rolling walk-forward of `docs/jobs/bc-wf-sr-003.json` (relative label, small transformer, 40 epochs, patience 5,
+rank-IC cross-section loss), folds 0-2 x seeds 0-2, seeds NOT stacked (P and D share the code path, the init and the
+batch order of each seed; the only difference is the wrapper). The mirror is flip-001's (centres = the fold's TRAIN
+medians). Read on TEST per fold x seed: IC, lean (share mu > 0 minus the label's share up), calibration slope,
+top-minus-bottom quintile gross, for the official mean and for its parts (odd, xs-demeaned even).
+
+What would make D the better model (all three):
+1. IC: D above P on at least 7 of the 9 paired fold-seeds, and the mean paired difference above +0.002.
+2. Lean: |lean| of D <= 0.10 on every fold-seed and its median |lean| below P's.
+3. Not by construction only: D's odd part ranks better than P's test-time odd part (mean paired difference > 0), i.e.
+   training for the split improved the part that carries direction.
+If 1 fails but 2 holds, D is a lean fix at no IC cost (the same as the test-time round 4) and the training adds nothing.
+If 1 holds, run folds 3-6 (the owner's rule: the rest of the folds only after an improvement on 3).
+Expected by the lead before the run: IC about equal (the decomposition is a constraint, not new information), lean
+lower; an odd part that ranks better is the only way D can win.
