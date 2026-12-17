@@ -49,3 +49,10 @@ Read on the TEST tables of every fold x seed (close mean), per seed pooled over 
 - The book (top 20 % long-short by mu inside the timestamp, realised returns from `last_candles`, cost 0.0008 per
   side) is computed by the reader from the TEST tables (the job's day metrics refuse a relative target, smoke
   2026-12-17), reported per arm and seed, and judged only as a look (rule C5): no claim of profit from this round.
+
+### Amendment 1 (2026-12-17, after the 001 jobs were stopped; their numbers are NOT read as a result)
+`bc-wf-*-001` was stopped at 12-13 of 35 fold-seeds per arm: every finished fold-seed picked its LAST epoch (10 of
+10; stride 8 leaves 23 batches an epoch on fold 0), so the models were still learning and any lean or IC read from them
+is of an under-trained model. A health look at the cut tables (`real/wf001_cut_interim.txt`) was taken only to see that
+(IC 0.014-0.028 per fold, |lean| up to 0.31, slope near 0). The round reruns as `bc-wf-{sa0,sr,srs}-002`: the same arms,
+seeds and folds, up to 40 epochs, patience 5; the accept rules above are unchanged.
