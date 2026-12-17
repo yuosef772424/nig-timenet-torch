@@ -50,6 +50,18 @@ MEAN_LAYER_BUILDERS = {"linear": lambda i, o, b: nn.Linear(i, o),
                        "bayes": lambda i, o, b: BayesLinear(i, o, b.prior_sd, b.init_sd)}
 
 
+
+def _zero_layer(fc: nn.Module) -> None:
+    """Neutral start: weights and bias 0, so mu = 0 on every row (no side favoured by the seed); the layer's own
+    gradient (z x the error) is not 0, so it learns from the first step."""
+    nn.init.zeros_(fc.weight)
+    nn.init.zeros_(fc.bias)
+
+
+#: the mean head's last layer at the start, by name (settings.MEAN_INITS)
+MEAN_INIT_FNS = {"torch": lambda fc: None, "zero": _zero_layer}
+
+
 class MeanHead(_LabelScaled):
     """Linear(z.mean -> n_targets) raw means in scaled units; ordered: high = close + softplus, low = close -
     softplus; times s."""
@@ -58,6 +70,7 @@ class MeanHead(_LabelScaled):
         super().__init__(h.label_scale)
         self.targets = tuple(h.targets if targets is None else targets)
         self.fc = MEAN_LAYER_BUILDERS[h.mean_layer](in_width, len(self.targets), bayes)
+        MEAN_INIT_FNS[h.mean_init](self.fc)
         self.ordered = bool(h.ordered_means) and set(self.targets) == set(TARGET_COLUMNS)
 
     def forward(self, z: torch.Tensor) -> dict[str, torch.Tensor]:
