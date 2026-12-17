@@ -5,6 +5,7 @@ trade (exit at the first bar beyond the round trip, else bar 5) net per trade fo
 always-long / always-short / a coin flip; the share called long against the label's share up."""
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,8 @@ def paths(artifact: str) -> pd.DataFrame:
     lc = np.asarray(ds["last_candles"])
     key = pd.MultiIndex.from_arrays([lc[:, TS_COL].astype(np.int64), row_coins(ds, np.arange(len(lc))).astype(str)])
     out = pd.DataFrame(np.asarray(ds[PATH_KEY], np.float64), index=key)
+    if "trail_vol" in ds:
+        out["trail_vol"] = np.asarray(ds["trail_vol"], np.float64)
     if "path_high" in ds:
         out["deep1"] = deep_side_scores(torch.as_tensor(np.asarray(ds["path_high"])),
                                         torch.as_tensor(np.asarray(ds["path_low"])), 1).numpy()
@@ -59,6 +62,7 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     ts = pd.DatetimeIndex(tab["timestamp"]).asi8
     both = pa.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()]))
     deep = both.pop("deep1").to_numpy() if "deep1" in both else None
+    tv = both.pop("trail_vol").to_numpy() if "trail_vol" in both else None
     path = both.to_numpy()
     ok = np.isfinite(path).all(axis=1)
     long_side = (tab[f"{LOGITS}_0"].to_numpy() > tab[f"{LOGITS}_1"].to_numpy())[ok]
@@ -69,6 +73,13 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     out.update(_side_scores(long_side, p, ""))
     # the market-relative reading (round 2): the coin's path minus its timestamp's median path, bar by bar
     out.update(_side_scores(long_side, torch.as_tensor(path[ok] - med), "rel_"))
+    vol_k = float(os.environ.get("VOL_K", "0"))
+    if vol_k and tv is not None:     # the relative label at the run's volatility barrier (dfprv arms)
+        thr = torch.clamp_min(torch.as_tensor(vol_k * tv[ok])[:, None], 2.0 * DEFAULT_COST_PER_SIDE)
+        up, res = (v.numpy() for v in first_passage_labels(torch.as_tensor(path[ok] - med), thr))
+        r = res.astype(bool)
+        out.update({"volrel_resolved": float(r.mean()), "volrel_acc": float((long_side[r] == (up[r] > 0)).mean()),
+                    "volrel_up": float(up[r].mean())})
     if deep is not None:            # the deep side of the next bar (shooting star / hammer), absolute and relative
         d = deep[ok]
         dr = d - pd.Series(d).groupby(tsk).transform("median").to_numpy()
