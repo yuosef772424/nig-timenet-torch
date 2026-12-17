@@ -1,5 +1,6 @@
 """Direction lean and mean collapse, epoch by epoch from the initialisation, on E5 (see PREREGISTERED.md).
-Usage: python probe.py OUT_DIR ARM[,ARM...] SEED[,SEED...] [EPOCHS] [ENV: e5 (default) or e4]
+Usage: python probe.py OUT_DIR ARM[,ARM...] SEED[,SEED...] [EPOCHS] [ENV: e5 (default), e4, or the absolute path of a
+real artifact / slice: no oracle, so `slope`, `corr` and `disp` are then against the realised label]
 One JSON line per (arm, seed) in OUT_DIR/results.jsonl; ``trace`` holds one row per epoch, epoch 0 = the initial
 weights before any step."""
 
@@ -46,11 +47,19 @@ ARMS = {
     "ZRS": ([], {**ZERO, "heads.mean_scale": "own_sd"}, {"split.target_mode": "relative"}),
     "RS": ([], {"heads.mean_scale": "own_sd"}, {"split.target_mode": "relative"}),
     "ZS": ([], {**ZERO, "heads.mean_scale": "own_sd"}, {}),
+    # real data (ENV = an artifact path): the GRU of the real rounds (competitive-experts real/gru_a0_e30.json) at
+    # the R4 lr 3e-4, 8 epochs; BASE is then REAL_BASE and REAL_RUN is added to every arm
+    "GA0": (["gru"], BIG, {}),
+    "GR": (["gru"], BIG, {"split.target_mode": "relative"}),
+    "GS": (["gru"], {**BIG, "heads.mean_scale": "own_sd"}, {}),
+    "GRS": (["gru"], {**BIG, "heads.mean_scale": "own_sd"}, {"split.target_mode": "relative"}),
     "TA0": ([], BIG, BIG_RUN),
     "TZ": ([], {**BIG, **ZERO}, BIG_RUN),
-    "GA0": (["gru"], BIG, BIG_RUN),
-    "GZ": (["gru"], {**BIG, **ZERO}, BIG_RUN),
+    "TGA0": (["gru"], BIG, BIG_RUN),
 }
+REAL_BASE = ["relative"]
+REAL_RUN = {"split.max_rows": 100000, "split.top_coins": 100, "data.input_timeframes": ("4h",),
+            "train.batch_size": 512, "train.lr": 3e-4, "train.steps_per_execution": 32}
 MU = head_spec("nig_regression", "close").output_keys["mu"]
 
 
@@ -83,7 +92,8 @@ def return_stats(run, idx, mu: np.ndarray, ts: np.ndarray) -> dict:
     m = mu * _vn_scale(run, idx)
     P = price_columns(np.asarray(ds["last_candles"])[idx], None)
     y = P["future_close"] / P["last_close"] - 1.0
-    ora = np.asarray(ds[oracle_keys("close")[0]], np.float64)[idx] / float(ds["reg_target_scale"])
+    ora = (np.asarray(ds[oracle_keys("close")[0]], np.float64)[idx] if oracle_keys("close")[0] in ds else y
+           ) / float(ds["reg_target_scale"])
     m_c, ora_c = _demean(m, ts), _demean(ora, ts)
     return {"ret_ic": float(metrics.rank_ic(y, m, ts)), "ret_corr": float(np.corrcoef(m_c, ora_c)[0, 1]),
             "ret_slope": _slope(ora_c, m_c), "ret_disp": float(np.std(m_c) / np.std(ora_c))}
@@ -93,6 +103,8 @@ def oracle_mean(run, idx) -> np.ndarray:
     """The oracle close mean of the rows ``idx`` in the units of the run's label: return units as stored, divided by
     the row's window volatility (iqr / last close, the volnorm scale) when the target mode is volnorm."""
     ds = run.dataset
+    if oracle_keys("close")[0] not in ds:      # real data: the realised label stands in (slope = calibration slope)
+        return np.asarray(ds[reg_label_key("close")], np.float64)[idx]
     ora = np.asarray(ds[oracle_keys("close")[0]], np.float64)[idx]
     if (run.settings.split.target_mode or "").startswith("volnorm"):
         last = np.asarray(ds["last_candles"])[idx]
@@ -171,7 +183,12 @@ def diagnose(run) -> dict:
     refit = np.c_[zv, np.ones(len(zv))] @ coef
     ts = tv["timestamp"].astype("int64").to_numpy()
     ora = oracle_mean(run, iv)
-    sd = np.asarray(run.dataset[sk], np.float64)[iv]
+    if sk in run.dataset:
+        sd = np.asarray(run.dataset[sk], np.float64)[iv]
+    else:                                    # real data: terciles of the model's own predictive sd
+        keys = head_spec("nig_regression", "close").output_keys
+        nu, al, be = (tv[keys[k]].to_numpy(np.float64) for k in ("nu", "alpha", "beta"))
+        sd = np.sqrt(be * (1 + nu) / (nu * (al - 1)))
     mu = tv[MU].to_numpy(np.float64)
     mu_c, ora_c, re_c = _demean(mu, ts), _demean(ora, ts), _demean(refit, ts)
     edges = np.quantile(sd, [1 / 3, 2 / 3])
@@ -183,15 +200,17 @@ def diagnose(run) -> dict:
             "disp_by_sd_tercile": [float(np.std(mu_c[terc == k]) / np.std(ora_c[terc == k])) for k in range(3)]}
 
 
-def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int) -> dict:
+def one_run(art: Path, out: Path, arm: str, seed: int, epochs: int, real: bool = False) -> dict:
     presets, model_over, run_over = ARMS[arm]
+    base = REAL_BASE if real else BASE
+    run_over = {**REAL_RUN, **run_over} if real else run_over
     s = RunSettings(run_dir=str(out / f"{arm}-s{seed}"), data=LoaderSettings(name=str(art), local_dir=""))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     s = updated(s, {"train.epochs": epochs, "train.device": dev, "split.cross_section": True, "train.seed": seed,
                     "train.cross_section_loss": "rank_ic", "train.selection_metric": "val_rank_ic_reg",
                     "train.early_stop.patience": 99, "train.early_stop.restore_best_weights": False,
                     "evaluation.battery.enabled": False,
-                    "model": ModelSettings("modular", {"preset": BASE + presets,
+                    "model": ModelSettings("modular", {"preset": base + presets,
                                                        **({"overrides": model_over} if model_over else {})}),
                     **run_over})
     t0 = time.time()
@@ -217,13 +236,15 @@ def main() -> None:
     env = sys.argv[5] if len(sys.argv) > 5 else "e5"
     out.mkdir(parents=True, exist_ok=True)
     art = out / f"{env}.dataset"
-    if not art.exists() and env == "e5":
+    if env.startswith("/"):                  # a real contract artifact (or slice) given by its path
+        art = Path(env)
+    elif not art.exists() and env == "e5":
         write_regime_synthetic(art, RegimeSyntheticSettings(seed=1), source_commit="0" * 40)
     elif not art.exists():
         write_panel_synthetic(art, PanelSyntheticSettings(seed=1), source_commit="0" * 40)
     for seed in seeds:
         for arm in arms:
-            rec = one_run(art, out, arm, seed, epochs)
+            rec = one_run(art, out, arm, seed, epochs, real=env.startswith("/"))
             with open(out / "results.jsonl", "a") as f:
                 f.write(json.dumps(rec) + "\n")
 
