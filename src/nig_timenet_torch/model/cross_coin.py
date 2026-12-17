@@ -38,7 +38,8 @@ def group_median_center(v: torch.Tensor, gid: torch.Tensor) -> torch.Tensor:
     out = flat.clone()
     for k in range(int((counts > 0).sum())):
         rows = inv == k
-        out[rows] = flat[rows] - flat[rows].median(dim=0).values
+        part = flat[rows]       # the lower median by a sort: torch.median is not deterministic on CUDA
+        out[rows] = part - part.sort(dim=0, stable=True).values[(len(part) - 1) // 2]
     return out.reshape(v.shape)
 
 
