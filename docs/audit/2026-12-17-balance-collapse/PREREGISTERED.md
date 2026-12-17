@@ -31,3 +31,20 @@ the causes below. Everything after it (E4 arms, the diagnostic `diagnose`, arms 
   signal) with the IC kept. The diagnostic localises it first: `slope_refit` near 1 while `slope` > 1.15 = the
   shrinkage sits in the mean head's last layer (dropout dilution / loss weighting); a slope that rises with the oracle
   sd tercile = the NLL's 1 / variance weighting (beta-NLL is then the candidate).
+
+## Walk-forward (H1 of balance-collapse-001; written 2026-12-17 before any of its numbers)
+Owner 2026-12-17: run the next step on a SMALLER model so more seeds fit. Jobs `docs/jobs/bc-wf-{sa0,sr,srs}-001.json`
+(smoke `bc-wf-smoke-001`): the small modular GRU (d_model 32, 2 layers, towers 32; 29 k parameters against the 0.5 M
+of the real rounds), stem `relative`, rank_ic term, lr 3e-4, up to 10 epochs (patience 3, best epoch by
+`val_rank_ic_reg`), top 100 coins, train_stride 8, 7 expanding folds x seeds 0-4. Arms differ in one thing each:
+sa0 (absolute label) -> sr (relative label) -> srs (+ `heads.mean_scale own_sd`).
+
+Read on the TEST tables of every fold x seed (close mean), per seed pooled over folds and per fold:
+- Lean: |share of mu > 0 - realised share| on TEST. Accept for an arm: <= 0.10 in every fold on at least 4 of 5 seeds.
+- Skill guard: pooled close rank IC per seed (timestamp-grouped); sr / srs keep it if their mean over seeds is not
+  below sa0's by more than the seed sd of sa0 (paired by seed, the 5 differences reported).
+- Calibration slope of the realised label on mu inside the timestamp (`stats.metrics.calibration_slope`), per seed:
+  reported; H2 (over-dispersion) reads it on the mean of the 5 seeds' mu per row against the single seeds (refuted if
+  the 5-seed mean's slope stays < 0.3).
+- The book (day metrics, top 20 % long-short, cost 0.0008 per side) is reported per arm and seed, and judged only as
+  a look (rule C5): no claim of profit from this round.
