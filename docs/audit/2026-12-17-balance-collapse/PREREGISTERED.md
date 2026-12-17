@@ -63,3 +63,10 @@ centre leaves a right-skewed relative label with a positive mean, so a calibrate
 split: sr / srs TEST up 0.55-0.57 against 0.48 positive labels). Its lean is read against its own label's share > 0;
 H-mean: srm's |up - label share| is smaller than sr's on at least 4 of 5 seeds with the IC kept (same skill guard as
 above). Same seeds, folds and budget as the 002 arms; it runs beside them from its own checkout.
+
+### Amendment 3 (2026-12-17, before any 002 / 003 number was read)
+002 was stopped after 1-2 fold-seeds per arm: the T4 runtime has 2 CPU cores, three processes held them at ~190 % while
+the GPU sat at 50 %, so a run of 4 arms x 35 fold-seeds would take most of a day, and more parallel processes would not
+add throughput (and a fifth would run out of RAM: 2.3 GB each of 12.7). 003 trains the 5 seeds of a fold stacked in one
+vmapped step (`rolling.stack_seeds`): the seeds then share the batch order and differ in init and dropout, which is the
+variation this round is about (the init lean). Arms, folds, budget and accept rules unchanged; srm joins as amendment 2.
