@@ -100,3 +100,6 @@ Expected by construction: |lean| near 0. The question is the IC: does removing t
   on every fold-seed.
 - Call it an IC gain only if the mean paired difference >= +0.002 with C > P on at least 6 of 9.
 Folds 3-6 are read only if the adoption rule holds on folds 0-2.
+Amendment (before any C number was read; 2 of C's 9 fold-seeds existed on disk, unread): the decision uses 15 pairs,
+folds 0-2 x seeds 0-4 (P and C also run seeds 3-4 in the slot D80 freed), with the same thresholds (mean paired IC
+difference >= -0.002, |lean| <= 0.05 on every fold-seed; an IC gain needs >= +0.002 with C > P on at least 10 of 15).
