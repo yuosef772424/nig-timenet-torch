@@ -55,3 +55,59 @@ Status: open
 - **Update 19:00 UTC:** flip-001 read (`docs/results/flip-001.md`). Running on the L4 (runtime b74c35b6…, checkout at
   87e3731): `dir-ds1-001`, `dir-ds1r-001` (deep side, artifact `/content/art1_p5x`), and the flip round 2 check
   (`flip_check.py`, arms A / R x seeds 3-5, outputs `<R>/flip-check-002/<arm>-s<seed>/results.jsonl`).
+
+## State at 19:45 UTC (for the next session after the owner compacts this chat)
+
+### What was asked (owner, 2026-12-17, in order)
+1. Fix the model's direction lean at the start of training and its collapse toward the mean WITHOUT a penalty and
+   WITHOUT forcing output distributions. 2. Apply the suggestions; small model, more seeds (later 3 seeds x 3 folds
+   first, the rest only if it improves). 3. A direction model on the first of the next 5 bars that passes the cost
+   (label, not payoff; the loss grows with the bar; no "do not enter" yet). 4. The deep side ("shooting star or
+   hammer"). 5. Invent targets; flip the chart (mirror) and judge it; harder / softer large-move loss for the
+   model-and-mirror; is there logic in flipping the directions or orienting every window one way.
+
+### Findings (each with its note; all exploratory, rule C5)
+- `docs/results/balance-collapse-001.md`: the start lean is the mean head's random init offset (seed picks the side);
+  the trained lean is the absolute label's market level. The E4 collapse is the mean head's unit; on REAL data the mean
+  is not collapsed but over-dispersed (calibration slope 0.04-0.26).
+- `balance-collapse-002.md` (walk-forward 7 folds x 5 seeds): the median-relative label (sr) halves the lean
+  (+0.136 -> +0.075) and keeps the IC (+0.002); the mean centre flips it (the NIG location is robust); own_sd neutral;
+  the 5-seed mean adds about +0.005 IC everywhere.
+- `dir-001.md`, `dir-002.md`: the absolute first-passage / graded / one-bar direction heads all collapse to "always
+  long"; the market-relative first-passage label (dfpr, dfprj) is above the base on 8-9 of 9 fold-seeds by +0.7 ..
+  +1.5 points, short of the rule; the deep side trains to the base rate.
+- `flip-001.md`, `flip-002.md`: the model-and-mirror mean removes the lean on every seed (E4 and real) but costs a fifth
+  of the real IC: the mirror is right, and what it cancels is the volatility effect (a mirror-invariant signal, the
+  model's EVEN part, IC about 0.03; the odd part about 0.043). Harder / softer large-move losses: no gain. The mirror's
+  tails: refuted on VAL. Flipping the labels (up <-> down) only negates the model; orienting every window one way would
+  erase the volatility effect like mirror training (flip-002 H1, H3).
+
+### Running at 19:45 UTC on the L4 (runtime b74c35b6…, checkout /content/nig_v at 2c94845 + a docs-only pull)
+`dir-dfprv1-001`, `dir-dfprv2-001` (VOLBARRIER: barrier = 1 / 2 trailing sds; artifact /content/art1_p5t), outputs
+`MyDrive/crypto/nig_timenet_runs/dir-dfprv{1,2}-001/out`. Read: `VOL_K=1 python docs/audit/2026-12-17-direction/read_dir.py
+/content/art1_p5t OUT.json dfprv1=<out>` (and VOL_K=2 for dfprv2): the `volrel_*` columns judge the rule of
+`PREREGISTERED.md` round 4; then add the reading to `dir-002.md` or a `dir-003.md`.
+
+### Code added (all off by default; D-060)
+`heads.mean_init`, `heads.mean_scale`, `split.target_center`, log-only `val_mean_up / val_label_up / val_mean_slope`,
+`stats.metrics.calibration_slope`, decision terms `first_profit`, `first_passage` (+ relative, vol_k), `deep_side`,
+`path_direction allow_flat`, selection `val_decision_loss`, `data.path_labels --extremes --trail`. Readers:
+`docs/audit/2026-12-17-balance-collapse/{probe,read_wf}.py`, `docs/audit/2026-12-17-direction/read_dir.py`,
+`docs/audit/2026-12-17-flip/{flip_probe,flip_real,flip_check}.py`.
+
+### Open ideas (rows in `docs/plans/IDEAS.md`), the lead's order
+1. FLIPDECOMP: an odd head (mirror-trained) + an even head (cross-section-demeaned, no mirror), summed.
+2. VOLBARRIER: running (above). 3. RANKTARGET / BCSYM: a symmetric rank or dispersion-scaled relative target.
+4. BCSEEDBOOK: a book on the 5-seed mean (no training). 5. DIRFLAT: "do not enter" (owner: later).
+6. LOWVOL as a target of its own: the even (volatility) part is a third to a half of the ranking skill.
+
+### Things that cost time (for the PR's Friction section)
+- Colab quick tunnels died or rotated ~8 times (502 / 530, no DNS); a new runtime meant a new setup.
+- `rolling.workers` with 5 seeds launches one process PER SEED; the stacked trainer refuses Kendall weighting and the
+  GRU trunk (vmap over cuDNN); the job's day metrics refuse a relative target; `val_decision_loss` needed a fallback
+  when the decision is joined into the trunk. The bridge's exec output is cut near 16 kB (gzip + base64 to fetch).
+- Rule G2 counts `"name" in seq` as a mode-name comparison (use a named tuple constant).
+
+### Not done yet in this PR
+No PR opened (the owner did not ask). Before one: `python -m tools.close_step --step BC1 --pr N --state "PR open"`,
+paste the B1 section, `## Friction` and `## Suggestions` (rule F5), bottlenecks.csv.
