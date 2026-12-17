@@ -48,4 +48,4 @@ Read on the TEST tables of every fold x seed (close mean), per seed pooled over 
   the 5-seed mean's slope stays < 0.3).
 - The book (top 20 % long-short by mu inside the timestamp, realised returns from `last_candles`, cost 0.0008 per
   side) is computed by the reader from the TEST tables (the job's day metrics refuse a relative target, smoke
-  2026-17-12), reported per arm and seed, and judged only as a look (rule C5): no claim of profit from this round.
+  2026-12-17), reported per arm and seed, and judged only as a look (rule C5): no claim of profit from this round.
