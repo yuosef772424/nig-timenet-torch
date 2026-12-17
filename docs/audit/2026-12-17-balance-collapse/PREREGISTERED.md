@@ -46,5 +46,6 @@ Read on the TEST tables of every fold x seed (close mean), per seed pooled over 
 - Calibration slope of the realised label on mu inside the timestamp (`stats.metrics.calibration_slope`), per seed:
   reported; H2 (over-dispersion) reads it on the mean of the 5 seeds' mu per row against the single seeds (refuted if
   the 5-seed mean's slope stays < 0.3).
-- The book (day metrics, top 20 % long-short, cost 0.0008 per side) is reported per arm and seed, and judged only as
-  a look (rule C5): no claim of profit from this round.
+- The book (top 20 % long-short by mu inside the timestamp, realised returns from `last_candles`, cost 0.0008 per
+  side) is computed by the reader from the TEST tables (the job's day metrics refuse a relative target, smoke
+  2026-17-12), reported per arm and seed, and judged only as a look (rule C5): no claim of profit from this round.
