@@ -65,3 +65,6 @@ If 1 fails but 2 holds, D is a lean fix at no IC cost (the same as the test-time
 If 1 holds, run folds 3-6 (the owner's rule: the rest of the folds only after an improvement on 3).
 Expected by the lead before the run: IC about equal (the decomposition is a constraint, not new information), lean
 lower; an odd part that ranks better is the only way D can win.
+Amendment (before any number, owner 2026-12-17: the GPU must not idle, the cost is by time): each arm runs folds 0-6
+in one process (fold-major, so folds 0-2 finish first); folds 3-6 are READ only if rule 1 holds on folds 0-2, else
+they stay unread on Drive.
