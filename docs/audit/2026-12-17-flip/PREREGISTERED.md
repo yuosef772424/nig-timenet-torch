@@ -15,3 +15,14 @@ mean's minus the plain IC's seed sd on every seed. "Better" if, in addition, its
 2 of 3 seeds. Better on A or R -> the mirror enters training as augmentation (IDEAS FLIPTRAIN) and the walk-forward.
 A mirror agreement below 0.3 means the model reads the chart and its mirror as different things (the real asymmetry,
 or a wrong mirror of a feature): then the per-feature mirror is checked before any conclusion.
+
+## Round 2 (written after flip-001 was read, before any round-2 number): which feature breaks the mirror, and the tails
+Script `flip_check.py`, NEW seeds 3-5 (flip-001 used 0-2), arms A and R, the same model and split.
+1. Mirror check, on TEST: the agreement corr(mu, -mu(mirror)) with the full mirror, and with ONE change at a time:
+   (a) a mirrored group left as it is ("unmirror g", for every reflected feature and the DMP / DMN swap), (b) a kept
+   feature reflected around its TRAIN median as well ("reflect k", for every kept feature). A change that raises the
+   agreement by more than 0.10 on 5 of 6 seed-arms names a feature whose mirror is wrong (or the feature that carries
+   the market's asymmetry; the two readings are told apart by the feature's meaning, written in the note).
+2. The tails, on VAL (never read in flip-001): per timestamp, top 10 % long / bottom 10 % short by the score; gross per
+   timestamp averaged. H2 holds if the negated mirror's book is above the plain model's on at least 5 of the 6
+   seed-arms; otherwise it is refuted. TEST is reported, not judged (flip-001 already read it).
