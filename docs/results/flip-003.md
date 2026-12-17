@@ -63,3 +63,26 @@ towers (an odd tower trained with the mirror, an even tower on the mirror-invari
 - FLIPTWIN: two towers: odd = g(x) - g(mirror x) with g on all features, even = h(invariant features) demeaned; the even
   tower cannot be starved by the odd one.
 - The test-time split of P (round 4) stays the free lean fix: same IC, lean 0.03-0.10.
+
+## Amendment: D80 (amendment 2 of round 5; read 2026-12-17 23:10 UTC)
+D with up to 80 epochs (best epochs 39-62: it no longer stops at the cap). Raw: `decomp_D80.jsonl` (one line per
+fold-seed; the runtime was replaced mid-run and the folds resumed from their Drive checkpoints).
+
+| fold, seed | P IC | D80 IC | D80 lean | D80 even_xs | D80 odd | P odd |
+|---|---|---|---|---|---|---|
+| 0, 0 | 0.0431 | 0.0236 | +0.040 | -0.022 | 0.041 | 0.044 |
+| 0, 1 | 0.0347 | 0.0280 | +0.015 | -0.020 | 0.051 | 0.045 |
+| 0, 2 | 0.0331 | 0.0345 | +0.054 | -0.007 | 0.047 | 0.030 |
+| 1, 0 | 0.0212 | 0.0269 | +0.003 | -0.004 | 0.030 | 0.029 |
+| 1, 1 | 0.0180 | 0.0105 | +0.047 | -0.007 | 0.020 | 0.026 |
+| 1, 2 | 0.0247 | 0.0206 | -0.004 | -0.006 | 0.029 | 0.025 |
+| 2, 0 | 0.0367 | 0.0432 | +0.043 | +0.004 | 0.035 | 0.036 |
+| 2, 1 | 0.0342 | 0.0256 | +0.058 | -0.011 | 0.041 | 0.036 |
+| 2, 2 | 0.0387 | 0.0272 | +0.070 | +0.016 | 0.012 | 0.032 |
+
+Mean IC P 0.0316, D80 0.0267 (paired -0.0049, above P on 3 of 9): rule 1 FAILS. Lean: median |lean| 0.043, largest
+0.070: rule 2 HOLDS. Odd part: +0.0003, 5 of 9: rule 3 no longer clearly holds. The even part is still dead (negative
+on 7 of 9). The quintile long-short gross is slightly better (mean +0.2 bp against P's -0.5 bp a bar; not tested).
+Verdict on the cause: NOT under-training (more epochs did not revive the even part or raise the IC). The named cause
+moves to the parametrisation: one network serving both parts starves the even (volatility) part. Round 6 (T80, the even
+part on its own network) tests exactly that.
