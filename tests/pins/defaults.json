@@ -1,5 +1,5 @@
 {
- "fingerprint": "c51b5df0920c197b",
+ "fingerprint": "0921a98f90f2f4d0",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1663,6 +1663,7 @@
   "nig_timenet_torch.stats.metrics.block_bootstrap_ci(level)": "0.95",
   "nig_timenet_torch.stats.metrics.block_bootstrap_ci(n_boot)": "500",
   "nig_timenet_torch.stats.metrics.block_bootstrap_ci(seed)": "0",
+  "nig_timenet_torch.stats.metrics.calibration_slope(groups)": "None",
   "nig_timenet_torch.stats.metrics.confidence_error_gap(blocks)": "None",
   "nig_timenet_torch.stats.metrics.confidence_error_gap(n_bins)": "10",
   "nig_timenet_torch.stats.metrics.confidence_error_gap(n_boot)": "200",
@@ -1792,6 +1793,7 @@
   "nig_timenet_torch.trainer.identity.check_resume(allow_changes)": "('epochs')",
   "nig_timenet_torch.trainer.identity.configuration_hash(run_context)": "None",
   "nig_timenet_torch.trainer.identity.settings_hash(exclude)": "('epochs', 'verbose', 'verbosity')",
+  "nig_timenet_torch.trainer.mean_shape.mean_shape_logs(groups)": "None",
   "nig_timenet_torch.trainer.objectives.DEFAULT_PATH_WEIGHTS": "(0.0, 0.25, 0.5, 0.75, 0.9, 1.0)",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.decision": "{'payoff': 1.0}",
   "nig_timenet_torch.trainer.objectives.PRESET_DEFAULTS.nig_mean_weight": "1.0",
@@ -2181,6 +2183,7 @@
   "nig_timenet_torch.workflow.settings.SplitSettings(entry_close_reg)": "'abs_return'",
   "nig_timenet_torch.workflow.settings.SplitSettings(exclude_coins)": "()",
   "nig_timenet_torch.workflow.settings.SplitSettings(max_rows)": "None",
+  "nig_timenet_torch.workflow.settings.SplitSettings(target_center)": "'median'",
   "nig_timenet_torch.workflow.settings.SplitSettings(target_clip)": "None",
   "nig_timenet_torch.workflow.settings.SplitSettings(target_mode)": "None",
   "nig_timenet_torch.workflow.settings.SplitSettings(top_coins)": "None",

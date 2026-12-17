@@ -8,7 +8,16 @@ Why: `docs/results/balance-collapse-001.md`: the seed's random last mean layer s
 - `mean_init` (new, default `torch` = the module's own init, as before): `zero` starts the mean at 0 on every row.
 - `mean_scale` (new, default `label` = mu = s x layer, as before): `own_sd` makes mu = layer x the row's own detached predictive sd.
 - `ModularSettings(heads)`: the HeadSettings default gains the two fields above with their old-behaviour values (tests `test_default_mean_init_is_todays_model`, `test_default_mean_scale_is_todays_model`).
+- `split.target_center` (new, default `median` = the centre every '+relative' run subtracted before; owner 2026-12-17:
+  add the relative label with the mean subtracted): `mean` subtracts the timestamp mean.
+- `calibration_slope(groups)` and `mean_shape_logs(groups)`: new functions; the trainer now LOGS
+  `val_mean_up_<t>`, `val_label_up_<t>`, `val_mean_slope_<t>` every epoch (log-only: no loss, selection or weight
+  changes).
 
 - `nig_timenet_torch.model.modular.settings.HeadSettings(mean_init)`: `<new>` -> `'torch'`
 - `nig_timenet_torch.model.modular.settings.HeadSettings(mean_scale)`: `<new>` -> `'label'`
 - `nig_timenet_torch.model.modular.settings.ModularSettings(heads)`: `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=False, decision=False, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0, mean_layer='linear')` -> `HeadSettings(targets=('high', 'low', 'close'), classification=True, ordered_means=False, decision=False, nu_min=0.1, alpha_min=2.0, beta_min=0.01, label_scale='train_std', unc_max=20.0, mean_layer='linear', mean_init='torch', mean_scale='label')`
+- `nig_timenet_torch.stats.metrics.calibration_slope(groups)`: `<new>` -> `None`
+- `nig_timenet_torch.trainer.mean_shape.mean_shape_logs(groups)`: `<new>` -> `None`
+- `nig_timenet_torch.workflow.settings.RunSettings(split)`: `SplitSettings(train_end='', val_end='', train_share=0.8, val_share=0.1, embargo_hours=0.0, max_rows=None, exclude_coins=(), cross_section=False, top_coins=None, train_stride=1, coin_channel=False, target_mode=None, entry_close_reg='abs_return', target_clip=None)` -> `SplitSettings(train_end='', val_end='', train_share=0.8, val_share=0.1, embargo_hours=0.0, max_rows=None, exclude_coins=(), cross_section=False, top_coins=None, train_stride=1, coin_channel=False, target_mode=None, entry_close_reg='abs_return', target_clip=None, target_center='median')`
+- `nig_timenet_torch.workflow.settings.SplitSettings(target_center)`: `<new>` -> `'median'`

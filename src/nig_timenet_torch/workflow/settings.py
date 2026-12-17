@@ -34,9 +34,14 @@ from nig_timenet_torch.trainer.tracker import EarlyStopSettings
 from nig_timenet_torch.trainer.trainer import BATCHINGS
 
 __all__ = ["RollingSettings", "RunSettings", "ROLLING_MODES", "SplitSettings", "TrainSettings", "EvalSettings",
-           "BatterySettings", "VerificationSettings", "default_model_settings", "DEFAULT_MODEL_OVERRIDES", "model_for"]
+           "BatterySettings", "VerificationSettings", "default_model_settings", "DEFAULT_MODEL_OVERRIDES", "model_for",
+           "TARGET_CENTERS"]
 
 ROLLING_MODES = ("expanding", "sliding")
+
+
+#: the per-timestamp centres of a '+relative' target mode (SplitSettings.target_center); the first is the old default
+TARGET_CENTERS = ("median", "mean")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -118,8 +123,13 @@ class SplitSettings:
     target_mode: str | None = None
     entry_close_reg: str = "abs_return"
     target_clip: float | None = None
+    # the centre a '+relative' target_mode subtracts per timestamp (a pandas groupby reduction, TARGET_CENTERS):
+    # "median" (every earlier run) or "mean" (the relative label then averages 0 per time; owner 2026-12-17)
+    target_center: str = "median"
 
     def __post_init__(self):
+        if self.target_center not in TARGET_CENTERS:
+            raise ValueError(f"split.target_center must be one of {TARGET_CENTERS}, got {self.target_center!r}")
         if self.target_mode is not None:
             parse_mode(self.target_mode)                       # unknown names raise
         if self.entry_close_reg not in ENTRY_CLOSE_REGS:

@@ -56,3 +56,10 @@ Read on the TEST tables of every fold x seed (close mean), per seed pooled over 
 is of an under-trained model. A health look at the cut tables (`real/wf001_cut_interim.txt`) was taken only to see that
 (IC 0.014-0.028 per fold, |lean| up to 0.31, slope near 0). The round reruns as `bc-wf-{sa0,sr,srs}-002`: the same arms,
 seeds and folds, up to 40 epochs, patience 5; the accept rules above are unchanged.
+
+### Amendment 2 (2026-12-17, owner: add the relative label with the MEAN subtracted; written before any 002 number)
+Arm `srm` (`docs/jobs/bc-wf-srm-002.json`): sr with `split.target_center mean` (one difference from sr). Why: a median
+centre leaves a right-skewed relative label with a positive mean, so a calibrated mean leans up by construction (single
+split: sr / srs TEST up 0.55-0.57 against 0.48 positive labels). Its lean is read against its own label's share > 0;
+H-mean: srm's |up - label share| is smaller than sr's on at least 4 of 5 seeds with the IC kept (same skill guard as
+above). Same seeds, folds and budget as the 002 arms; it runs beside them from its own checkout.

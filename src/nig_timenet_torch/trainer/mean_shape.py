@@ -15,12 +15,12 @@ __all__ = ["mean_shape_logs"]
 
 
 def mean_shape_logs(outputs: dict, y: dict, targets_cfg: dict, groups: torch.Tensor | None = None) -> dict[str, float]:
-    """The three diagnostics per evidential target of the RESOLVED ``targets_cfg`` (others are skipped)."""
+    """The three diagnostics per target of the RESOLVED ``targets_cfg`` that has a NIG mean (``mu``); others skip."""
     g = None if groups is None else groups.detach().cpu().numpy().reshape(-1)
     logs = {}
     for name, cfg in targets_cfg.items():
         mu_key = cfg["output_keys"].get("mu")
-        if cfg["task_type"] != "evidential" or mu_key not in outputs or cfg["true_key"] not in y:
+        if mu_key is None or mu_key not in outputs or cfg["true_key"] not in y:      # a NIG mean only
             continue
         mu = outputs[mu_key].detach().float().cpu().numpy().reshape(-1)
         lab = y[cfg["true_key"]].detach().float().cpu().numpy().reshape(-1)

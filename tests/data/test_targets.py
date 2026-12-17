@@ -17,6 +17,7 @@ from nig_timenet_torch.data.targets import (
     row_anchors,
     target_arrays,
 )
+from nig_timenet_torch.workflow.run_common import check_decode
 from tests.data.helpers import tiny_settings
 
 # last_high, last_low, last_close, timestamp, future_close, future_low_min, future_high_max
@@ -351,6 +352,23 @@ def test_relative_centre_is_the_median_of_the_same_split_at_the_same_time():
             rows = idx[ts[idx] == t]
             np.testing.assert_allclose(new["target_center_close"][rows], np.median(r[rows]))
             np.testing.assert_allclose(new["y_close_reg"][rows], (r[rows] - np.median(r[rows])) * 100.0, rtol=1e-5)
+
+
+def test_relative_mean_centre_averages_zero_at_every_time_and_still_decodes():
+    """center "mean" (balance-collapse, owner 2026-12-17): the label minus the mean of the same split at one time."""
+    last, bases = _world(4, 6)
+    ds = _dataset(last, bases)
+    n = len(last)
+    tr, va = np.arange(0, n // 2 + 1), np.arange(n // 2 + 1, n)
+    new, _ = retarget_splits(ds, (tr, va, np.array([], dtype=int)), "return_close+relative", center="mean")
+    r = last[:, 4] / last[:, 2] - 1.0
+    ts = last[:, 3]
+    for idx in (tr, va):
+        for t in np.unique(ts[idx]):
+            rows = idx[ts[idx] == t]
+            np.testing.assert_allclose(new["target_center_close"][rows], np.mean(r[rows]))
+            assert abs(new["y_close_reg"][rows].mean()) < 1e-4
+    check_decode(new, ("close",))
 
 
 def test_any_switching_order_gives_the_same_result_as_going_straight_to_the_last_mode():

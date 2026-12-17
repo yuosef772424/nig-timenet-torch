@@ -108,7 +108,7 @@ def retarget_art(art: LoadedData, split: SplitSettings, targets, parts: tuple) -
     if split.target_mode is None:
         return art
     ds, report = retarget_splits(art.dataset, parts, split.target_mode, targets=targets, clip=split.target_clip,
-                                 close_reg=split.entry_close_reg)
+                                 close_reg=split.entry_close_reg, center=split.target_center)
     check_decode(ds, targets)
     shown = {k: report[k] for k in ("mode", "clip", "scales", "thresholds", "share_small_groups") if k in report}
     print(f"target mode {split.target_mode!r} (fitted on the train rows): {shown}", flush=True)

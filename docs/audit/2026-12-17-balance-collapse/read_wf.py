@@ -4,7 +4,7 @@ python read_wf.py ARTIFACT_DIR OUT_JSON ARM=RUN_OUT_DIR [ARM=RUN_OUT_DIR ...]
 For every arm, fold and seed, from ``fold_<f>_seed_<s>/test_table.parquet`` (the close mean ``y_close``) joined to the
 artifact's realised close return by (timestamp, coin):
 - lean: share of mu > 0 against the share of the arm's own label > 0 (absolute: the return; relative arms: the
-  return minus its timestamp median over the table's rows);
+  return minus its timestamp median, or mean for srm, over the table's rows);
 - rank IC of mu with the return inside the timestamp; calibration slope of the arm's label (label units) on mu;
 - a long-short look: per timestamp, the top 20 % by mu long and the bottom 20 % short, gross = mean return of the
   longs minus the shorts, net = gross - 4 x cost (both legs in and out; cost 0.0008 per side);
@@ -25,7 +25,8 @@ from nig_timenet_torch.data_io.loading import LoaderSettings, load_dataset
 from nig_timenet_torch.stats import metrics
 
 FOLD = re.compile(r"fold_(\d+)_seed_(\d+)")
-RELATIVE_ARMS = ("sr", "srs")
+#: arm -> the per-timestamp centre its relative label subtracts (absolute arms are not listed)
+RELATIVE_ARMS = {"sr": "median", "srs": "median", "srm": "mean"}
 
 
 def realised(artifact: str) -> tuple[pd.Series, float]:
@@ -47,13 +48,13 @@ def _book(ret: np.ndarray, mu: np.ndarray, ts: np.ndarray, share: float = 0.2) -
             "win_share": float((gross > 4 * DEFAULT_COST_PER_SIDE).mean()), "n_ts": int(len(gross))}
 
 
-def score(tab: pd.DataFrame, rets: pd.Series, scale: float, relative: bool) -> dict:
+def score(tab: pd.DataFrame, rets: pd.Series, scale: float, centre: str | None) -> dict:
     ts = pd.DatetimeIndex(tab["timestamp"]).asi8
     ret = rets.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()])).to_numpy()
     mu = tab["y_close"].to_numpy(np.float64)
     ok = np.isfinite(ret) & np.isfinite(mu)
     ret, mu, ts = ret[ok], mu[ok], ts[ok]
-    label = ret - pd.Series(ret).groupby(ts).transform("median").to_numpy() if relative else ret
+    label = ret - pd.Series(ret).groupby(ts).transform(centre).to_numpy() if centre else ret
     return {"rows": int(ok.sum()), "missing": int((~ok).sum()), "up": float((mu > 0).mean()),
             "up_label": float((label > 0).mean()), "ic": float(metrics.rank_ic(ret, mu, ts)),
             "slope": metrics.calibration_slope(label * scale, mu, ts), "book": _book(ret, mu, ts)}
@@ -65,7 +66,7 @@ def main() -> None:
     res = {}
     for spec in sys.argv[3:]:
         arm, run_out = spec.split("=", 1)
-        rel = arm in RELATIVE_ARMS
+        rel = RELATIVE_ARMS.get(arm)
         folds: dict[int, dict[int, pd.DataFrame]] = {}
         for d in sorted(Path(run_out).glob("fold_*_seed_*")):
             if (d / "test_table.parquet").exists():

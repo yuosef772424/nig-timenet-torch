@@ -65,7 +65,8 @@ SPLIT_CASES = {"train_end": {"train_end": "2024-01-01", "val_end": "2024-06-01"}
                "train_stride": {"train_stride": 16},
                "coin_channel": {"cross_section": True, "coin_channel": True},
                "target_mode": {"target_mode": "scaled"}, "entry_close_reg": {"entry_close_reg": "range_pos"},
-               "target_clip": {"target_clip": 5.0}}
+               "target_clip": {"target_clip": 5.0},
+               "target_center": {"target_mode": "relative", "target_center": "mean"}}
 
 
 @pytest.fixture(scope="module")
