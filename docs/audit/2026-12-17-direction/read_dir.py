@@ -55,7 +55,7 @@ def _auc(score: np.ndarray, up: np.ndarray) -> float:
     return float((ranks[up].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
-def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
+def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str, gap: np.ndarray) -> dict:
     rt = 2.0 * DEFAULT_COST_PER_SIDE
     up, resolved = (v.numpy() for v in first_passage_labels(p, rt))
     pay_l, pay_s = (v.numpy() for v in first_profit_payoffs(p, rt, DEFAULT_COST_PER_SIDE))
@@ -65,7 +65,8 @@ def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
             f"{tag}acc": float((long_side[r] == (up[r] > 0)).mean()), f"{tag}acc_up": float(up[r].mean()),
             f"{tag}acc_down": float(1 - up[r].mean()), f"{tag}pay": float(model_pay.mean()),
             f"{tag}pay_long": float(pay_l.mean()), f"{tag}pay_short": float(pay_s.mean()),
-            f"{tag}pay_flip": float(((pay_l + pay_s) / 2).mean()), f"{tag}hit": float((model_pay > 0).mean())}
+            f"{tag}pay_flip": float(((pay_l + pay_s) / 2).mean()), f"{tag}hit": float((model_pay > 0).mean()),
+            f"{tag}auc": _auc(gap[r], up[r] > 0)}
 
 
 def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
@@ -81,9 +82,9 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     tsk = ts[ok]
     med = pd.DataFrame(path[ok]).groupby(tsk).transform("median").to_numpy()
     out = {"rows": int(ok.sum()), "missing": int((~ok).sum()), "call_long": float(long_side.mean())}
-    out.update(_side_scores(long_side, p, ""))
+    out.update(_side_scores(long_side, p, "", gap))
     # the market-relative reading (round 2): the coin's path minus its timestamp's median path, bar by bar
-    out.update(_side_scores(long_side, torch.as_tensor(path[ok] - med), "rel_"))
+    out.update(_side_scores(long_side, torch.as_tensor(path[ok] - med), "rel_", gap))
     vol_k = float(os.environ.get("VOL_K", "0"))
     if vol_k and tv is not None:     # the relative label at the run's volatility barrier (dfprv arms)
         thr = torch.clamp_min(torch.as_tensor(vol_k * tv[ok])[:, None], 2.0 * DEFAULT_COST_PER_SIDE)
