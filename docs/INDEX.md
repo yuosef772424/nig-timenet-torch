@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-129 notes (rule C7: the failure reading is inside each).
+130 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -35,6 +35,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
 - `docs/results/balance-collapse-002.md`: Walk-forward of the no-penalty lean fixes: the median-relative label halves the lean and keeps the IC; no arm meets the lean rule; the mean centre flips the lean (a look, rule C5)
+- `docs/results/balance-collapse-003.md`: RANKTARGET: a skew-free label (the normal score of the move inside the timestamp) lowers the lean on 8 of 9 fold-seeds but keeps +0.14 on one fold and gives up 0.001 of IC; the lean that is left is a level drift of the output, not the label (a look, rule C5)
 - `docs/results/band-001.md`: Round BAND: fading the predicted 4 h high / low loses 0.18 % a trade. A touch of the predicted extreme reverts to the entry price only 43 % of the time, and a breakout costs twice what a reversion earns. The trailing-range bands lose a little more
 - `docs/results/baseline-001.md`: T5r — reading the baseline (`baseline-002-s0`, seed 0)
 - `docs/results/batch-by-wf-001.md`: batch_by walk-forward on a 20-coin real sample (owner 2026-11-17) — a look, not a result
@@ -191,7 +192,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 - `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 19 files
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
-- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 13 files
+- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 14 files
 
 ## Handoffs
 
