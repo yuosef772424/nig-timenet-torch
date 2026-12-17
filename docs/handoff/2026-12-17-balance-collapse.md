@@ -35,3 +35,10 @@ Status: open
   `/content/nig_bc` at 6eb5790): seeds stacked per fold, small transformer trunk, Kendall off, up to 40 epochs;
   outputs `MyDrive/crypto/nig_timenet_runs/bc-wf-<arm>-003/out/`. Requeue a job that stops at 180 minutes with the same
   command; read with `read_wf.py ... sa0=<..-003/out> sr=... srs=... srm=...`.
+- **Update 16:35 UTC:** the T4 runtime went offline (the owner moved to an L4: 12 cores, 53 GB). 003 resumed on the L4
+  (checkout `/content/nig-timenet-torch` pinned at 6eb5790, the run's commit; configs `/content/cfg/bc-wf-<arm>-003.json`
+  with `workers 3`: each arm's folds split over 3 processes, the 5 seeds stacked in each, 12 processes). Fold 0 of
+  every arm was finished on the T4; fold 1 resumes from its Drive checkpoints. Requeue at 180 minutes with the same
+  command (`colab_ops start ". /content/nig_env.sh && cd /content/nig-timenet-torch && NIG_REPO_DIR=... python -u -m
+  nig_timenet_torch.jobs.rolling --config /content/cfg/bc-wf-<arm>-003.json --out <R>/bc-wf-<arm>-003/out
+  --max-minutes 180"`).
