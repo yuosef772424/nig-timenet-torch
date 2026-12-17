@@ -32,8 +32,7 @@
         "architecture": "modular",
         "model_overrides": {
             "preset": [
-                "relative",
-                "gru"
+                "relative"
             ],
             "overrides": {
                 "heads.mean_scale": "own_sd"
@@ -65,5 +64,5 @@
         "rolling_summary.md",
         "rolling_folds.csv"
     ],
-    "note": "Smoke of the BC1 walk-forward 003 (rule E5): stacked seeds 0-1, srs + mean centre, 3000 rows, 1 fold, 1 epoch. Kendall weighting off in every arm (the stacked trainer does not reproduce it)."
+    "note": "Smoke of the BC1 walk-forward 003 (rule E5): stacked seeds 0-1, srs + mean centre, 3000 rows, 1 fold, 1 epoch. Kendall weighting off in every arm (the stacked trainer does not reproduce it). Trunk: transformer (GRU not vmappable)."
 }

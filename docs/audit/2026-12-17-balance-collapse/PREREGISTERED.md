@@ -73,3 +73,6 @@ variation this round is about (the init lean). Arms, folds, budget and accept ru
 Found by the 003 smoke: the stacked trainer refuses Kendall uncertainty weighting (the trainer default), so every 003
 arm runs with `train.uncertainty_weighting false` (the same for all arms; the baseline sa0 is then today's model without
 Kendall weights).
+Found by the second 003 smoke: the GRU trunk cannot be stacked (torch.func vmap over nn.GRU fails in cuDNN
+`flatten_parameters`). 003 therefore uses the small model's DEFAULT trunk, the transformer (d_model 32, 2 layers),
+in every arm; the single-split GRU looks stay what they are, and the walk-forward is read on its own.

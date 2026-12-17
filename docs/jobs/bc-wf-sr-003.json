@@ -34,8 +34,7 @@
         "architecture": "modular",
         "model_overrides": {
             "preset": [
-                "relative",
-                "gru"
+                "relative"
             ],
             "overrides": {}
         },
@@ -65,5 +64,5 @@
         "rolling_summary.md",
         "rolling_folds.csv"
     ],
-    "note": "BC1 walk-forward (balance-collapse-001 H1, PREREGISTERED.md 'Walk-forward', owner 2026-12-17: the small model, more seeds): small modular GRU (d_model 32, 2 layers), relative label (the timestamp median removed); 7 folds x 5 seeds; 002: up to 40 epochs, patience 5 (001 stopped: every fold-seed picked its last epoch, 10 of 10). 003: the 5 seeds of a fold train stacked in one vmapped step (rolling.stack_seeds; they share the batch order, differ in init and dropout): the T4 runtime is CPU-bound (2 cores), so this is the speed-up. Kendall weighting off in every arm (the stacked trainer does not reproduce it)."
+    "note": "BC1 walk-forward (balance-collapse-001 H1, PREREGISTERED.md 'Walk-forward', owner 2026-12-17: the small model, more seeds): small modular model with its default transformer trunk (d_model 32, 2 layers; the GRU cannot be vmapped: cuDNN flatten_parameters, smoke 003), relative label (the timestamp median removed); 7 folds x 5 seeds; 002: up to 40 epochs, patience 5 (001 stopped: every fold-seed picked its last epoch, 10 of 10). 003: the 5 seeds of a fold train stacked in one vmapped step (rolling.stack_seeds; they share the batch order, differ in init and dropout): the T4 runtime is CPU-bound (2 cores), so this is the speed-up. Kendall weighting off in every arm (the stacked trainer does not reproduce it)."
 }
