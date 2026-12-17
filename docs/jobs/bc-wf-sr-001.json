@@ -51,7 +51,7 @@
         "input_timeframes": [
             "4h"
         ],
-        "workers": 2,
+        "workers": 1,
         "battery": false,
         "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/bc-wf-sr-001/train"
     },
