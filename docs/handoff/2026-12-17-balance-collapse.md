@@ -52,3 +52,6 @@ Status: open
   `MyDrive/crypto/nig_timenet_runs/flip-real-001/<arm>-s<seed>/results.jsonl`. Next: ds1 / ds1r (build
   `/content/art1_p5x` first: `python -m nig_timenet_torch.data.path_labels /content/art1 /content/art1_p5x --bars 5
   --extremes`), then dfprj.
+- **Update 19:00 UTC:** flip-001 read (`docs/results/flip-001.md`). Running on the L4 (runtime b74c35b6…, checkout at
+  87e3731): `dir-ds1-001`, `dir-ds1r-001` (deep side, artifact `/content/art1_p5x`), and the flip round 2 check
+  (`flip_check.py`, arms A / R x seeds 3-5, outputs `<R>/flip-check-002/<arm>-s<seed>/results.jsonl`).
