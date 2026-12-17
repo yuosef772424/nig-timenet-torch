@@ -46,3 +46,9 @@ Status: open
   `dir-{d1,dfp,dpd}-001` (checkout at 5484190, artifact `/content/art1_p5` = art1 + path labels, configs
   `/content/cfg/dir-*-001.json`, workers 3, seeds 0-2 stacked, folds 0-2), outputs `<R>/dir-<arm>-001/out`. Read with
   `docs/audit/2026-12-17-direction/read_dir.py /content/art1_p5 OUT.json d1=<out> dfp=<out> dpd=<out>`.
+- **Update 18:40 UTC:** a NEW L4 runtime (the earlier one went offline at ~18:00; dir-dfprj-001 was cut, its Drive
+  outputs to be checked; dir-ds1 / ds1r not started). Running: flip-the-chart on the real artifact
+  (`docs/audit/2026-12-17-flip/flip_real.py`, pre-registered), arms A / R x seeds 0-2 as six processes, outputs
+  `MyDrive/crypto/nig_timenet_runs/flip-real-001/<arm>-s<seed>/results.jsonl`. Next: ds1 / ds1r (build
+  `/content/art1_p5x` first: `python -m nig_timenet_torch.data.path_labels /content/art1 /content/art1_p5x --bars 5
+  --extremes`), then dfprj.
