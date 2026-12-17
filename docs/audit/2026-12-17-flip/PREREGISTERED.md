@@ -68,3 +68,6 @@ lower; an odd part that ranks better is the only way D can win.
 Amendment (before any number, owner 2026-12-17: the GPU must not idle, the cost is by time): each arm runs folds 0-6
 in one process (fold-major, so folds 0-2 finish first); folds 3-6 are READ only if rule 1 holds on folds 0-2, else
 they stay unread on Drive.
+Amendment 2 (after folds 0-2 of P and D were read, before any D80 number): D stopped at the 40-epoch cap on 6 of 9
+fold-seeds (P at 26-39), so D's failure may be under-training. D80 = arm D with up to 80 epochs (patience 5 as
+before), folds 0-2 x seeds 0-2, paired with the same P; rules 1-3 unchanged. D's folds 3-6 are stopped (rule 1 failed).
