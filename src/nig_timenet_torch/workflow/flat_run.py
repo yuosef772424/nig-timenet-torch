@@ -192,6 +192,7 @@ def branched_objectives(t: TrainSettings, loss: dict, cost_per_side: float) -> d
     return {"preset": t.objectives, "options": {
         "rank_ic_weight": rank, "decision": dict.fromkeys(terms, 1.0),
         **{f"{k}_options": {**cost, **(given[k] if k in given else {})} for k in ("payoff", "path_direction")},
+        **{f"{k}_options": {**cost, **given.get(k, {})} for k in ("first_profit", "first_passage") if k in terms},
         **({"target_options": t.target_options} if t.target_options else {}),
         **({"trunk_joins": t.trunk_joins} if t.trunk_joins else {})}}
 

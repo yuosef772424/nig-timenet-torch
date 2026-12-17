@@ -42,3 +42,11 @@ def test_changing_loss_weight_does_not_change_selection_metric(name):
         out = model.eval()(x)
     if name.startswith("val_auc"):
         assert values[0][0] == metrics.auc(y["y_close_class"].numpy(), out["y_close_class_logits"].numpy())
+
+
+def test_val_decision_loss_reads_the_decision_objective_and_refuses_a_run_without_one():
+    from nig_timenet_torch.trainer.selection_metric import compute_selection_metric
+    assert compute_selection_metric("val_decision_loss", {}, {}, {"decision_loss": 0.42, "raw_loss": 9.0}) == 0.42
+    assert SELECTION_METRICS.entry("val_decision_loss").meta["higher_is_better"] is False
+    with pytest.raises(ValueError, match="decision head"):
+        compute_selection_metric("val_decision_loss", {}, {}, {"raw_loss": 1.0})

@@ -153,7 +153,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-28 audit folders.
+29 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -183,6 +183,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/`: Competitive experts on E5 — pre-registration (owner message 2026-12-09; written before any number is read) (`PREREGISTERED.md`), 43 files
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 - `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 18 files
+- `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 2 files
 
 ## Handoffs
 
@@ -274,17 +275,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-161 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+170 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 147
+- entry `rolling`: 156
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-154 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+155 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -438,5 +439,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_test.py`: Round 12: is the fold-0 LONG top5% /mu/ book skill or the market's drift? Usage:
 - `docs/audit/2026-12-17-balance-collapse/probe.py`: Direction lean and mean collapse, epoch by epoch from the initialisation, on E5 (see PREREGISTERED.md).
 - `docs/audit/2026-12-17-balance-collapse/read_wf.py`: Reader of the BC1 walk-forward (PREREGISTERED.md "Walk-forward"). Usage (on Colab, where the artifact is):
+- `docs/audit/2026-12-17-direction/read_dir.py`: Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

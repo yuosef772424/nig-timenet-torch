@@ -158,7 +158,7 @@ class SplitSettings:
 
 #: TrainSettings.objectives values; the decision-head terms TrainSettings.decision_loss may join
 OBJECTIVE_MODES = ("none", "branched")
-DECISION_TERMS = ("payoff", "path_direction")
+DECISION_TERMS = ("payoff", "path_direction", "first_profit", "first_passage")
 
 @dataclass(frozen=True)
 class TrainSettings:

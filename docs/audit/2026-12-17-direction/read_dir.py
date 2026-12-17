@@ -1,0 +1,68 @@
+"""Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
+Per arm, fold and seed, on TEST: first-passage accuracy (resolved rows) against always-up / always-down; the owner's
+trade (exit at the first bar beyond the round trip, else bar 5) net per trade for the model's side against
+always-long / always-short / a coin flip; the share called long against the label's share up."""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.schema import TS_COL
+from nig_timenet_torch.data_io.asset_index import row_coins
+from nig_timenet_torch.data_io.loading import LoaderSettings, load_dataset
+from nig_timenet_torch.model.heads import head_spec
+from nig_timenet_torch.trainer.objectives import PATH_KEY, first_passage_labels, first_profit_payoffs
+
+FOLD = re.compile(r"fold_(\d+)_seed_(\d+)")
+LOGITS = head_spec("decision", "close").output_keys["logits"]
+
+
+def paths(artifact: str) -> pd.DataFrame:
+    ds = load_dataset(LoaderSettings(name=artifact, local_dir="")).dataset
+    lc = np.asarray(ds["last_candles"])
+    key = pd.MultiIndex.from_arrays([lc[:, TS_COL].astype(np.int64), row_coins(ds, np.arange(len(lc))).astype(str)])
+    return pd.DataFrame(np.asarray(ds[PATH_KEY], np.float64), index=key)
+
+
+def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
+    ts = pd.DatetimeIndex(tab["timestamp"]).asi8
+    path = pa.reindex(pd.MultiIndex.from_arrays([ts, tab["asset"].astype(str).to_numpy()])).to_numpy()
+    ok = np.isfinite(path).all(axis=1)
+    long_side = (tab[f"{LOGITS}_0"].to_numpy() > tab[f"{LOGITS}_1"].to_numpy())[ok]
+    p = torch.as_tensor(path[ok])
+    rt = 2.0 * DEFAULT_COST_PER_SIDE
+    up, resolved = (v.numpy() for v in first_passage_labels(p, rt))
+    pay_l, pay_s = (v.numpy() for v in first_profit_payoffs(p, rt, DEFAULT_COST_PER_SIDE))
+    r = resolved.astype(bool)
+    model_pay = np.where(long_side, pay_l, pay_s)
+    return {"rows": int(ok.sum()), "missing": int((~ok).sum()), "resolved": float(r.mean()),
+            "label_up": float(up[r].mean()), "call_long": float(long_side.mean()),
+            "acc": float((long_side[r] == (up[r] > 0)).mean()), "acc_up": float(up[r].mean()),
+            "acc_down": float(1 - up[r].mean()),
+            "pay": float(model_pay.mean()), "pay_long": float(pay_l.mean()), "pay_short": float(pay_s.mean()),
+            "pay_flip": float(((pay_l + pay_s) / 2).mean()), "hit": float((model_pay > 0).mean())}
+
+
+def main() -> None:
+    pa = paths(sys.argv[1])
+    res = {}
+    for spec in sys.argv[3:]:
+        arm, out = spec.split("=", 1)
+        rows = []
+        for d in sorted(Path(out).glob("fold_*_seed_*")):
+            if (d / "test_table.parquet").exists():
+                f, s = map(int, FOLD.fullmatch(d.name).groups())
+                rows.append({"fold": f, "seed": s, **score(pd.read_parquet(d / "test_table.parquet"), pa)})
+        res[arm] = rows
+        print(arm, len(rows), flush=True)
+    Path(sys.argv[2]).write_text(json.dumps(res, indent=1))
+
+
+if __name__ == "__main__":
+    main()
