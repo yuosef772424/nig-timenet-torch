@@ -71,3 +71,12 @@ they stay unread on Drive.
 Amendment 2 (after folds 0-2 of P and D were read, before any D80 number): D stopped at the 40-epoch cap on 6 of 9
 fold-seeds (P at 26-39), so D's failure may be under-training. D80 = arm D with up to 80 epochs (patience 5 as
 before), folds 0-2 x seeds 0-2, paired with the same P; rules 1-3 unchanged. D's folds 3-6 are stopped (rule 1 failed).
+
+## Round 6: FLIPTWIN (written before any number of it; D80 not yet read)
+flip-003: in arm D the even (mirror-invariant) part learns nothing (xs IC -0.014 .. +0.002). Arm T of
+`flip_decomp.py` is D with ONE change: the even part comes from its own network h (a copy of the model made after the
+scalers are fitted; its parameters join the optimizer), so the odd network cannot starve it. Same walk-forward,
+folds 0-2 x seeds 0-2, up to 80 epochs (`/content/cfg/sr003_e80.json` = `bc-wf-sr-003.json` with epochs 80), paired
+with P (same seeds) and with D80 (same epochs). Rules 1-3 of round 5 against P, plus the mechanism: T's own even part
+(`even_net_xs`) ranks above D80's even part (`even_xs`) on at least 7 of 9 fold-seeds. If the mechanism holds but rule
+1 fails, the split costs IC even with a live even part, and the test-time split of P stays the lean fix.

@@ -7,12 +7,16 @@ Usage (Colab): python flip_decomp.py JOB_JSON ARM OUT FOLD_IDS SEEDS
   ARM G (RANKTARGET, balance-collapse PREREGISTERED.md 'RANKTARGET') = the plain model trained on a symmetric label:
   the TRAIN and VAL close label replaced by its normal score inside the timestamp, Phi^-1((rank - 0.5) / n), times
   the pooled sd of the TRAIN label (same units; no skew, no level, no per-timestamp dispersion by construction).
+  ARM T (FLIPTWIN, flip PREREGISTERED.md round 6) = arm D with the even part on its OWN network: odd from the model
+  g, even = (h(x) + h(mirror x)) / 2 minus its timestamp mean, h a copy of g made after the fit of the scalers (its
+  parameters join the optimizer); the evidence outputs are the mean of the four passes.
   FOLD_IDS / SEEDS: comma lists (one process per share; the job's own workers / stacking are not used, so P and D
   run the same code path and the same seed gives the same init and batch order).
 Writes OUT/fold_<f>_seed_<s>/ as the rolling run does, plus OUT/decomp.jsonl: per fold x seed, the TEST reading of
 the official mean and of its parts (plain inner mean, odd, xs_even, odd + xs_even), each with IC, lean (share of
 mu > 0 minus the label's share up), calibration slope and the top-minus-bottom quintile gross."""
 
+import copy
 import json
 import sys
 from pathlib import Path
@@ -36,7 +40,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flip_real import mirror_fn  # noqa: E402  (the mirror of flip-001 / flip-002: same features, same rule)
 
 MU = head_spec("nig_regression", "close").output_keys["mu"]
-ARMS = ("P", "D", "G")
+ARMS = ("P", "D", "G", "T")
+WRAPPED = (ARMS[1], ARMS[3])   # the arms whose model is wrapped (D, T)
 CLOSE_REG, CLOSE_CLASS = "y_close_reg", "y_close_class"
 
 
@@ -89,17 +94,37 @@ def _gauss_labels(run) -> None:
         y[CLOSE_CLASS] = torch.as_tensor(z > 0, dtype=y[CLOSE_CLASS].dtype)
 
 
+class Twin(Decomp):
+    """odd part of ``inner`` + xs-demeaned even part of its own network ``even_net``."""
+
+    def __init__(self, inner: nn.Module, even_net: nn.Module, mirror):
+        super().__init__(inner, mirror)
+        self.even_net = even_net
+
+    def forward(self, x):
+        xm = self._mirror(x)
+        og, ogm, oh, ohm = self.inner(x), self.inner(xm), self.even_net(x), self.even_net(xm)
+        out = {k: (v + ogm[k] + oh[k] + ohm[k]) / 4 for k, v in og.items()}
+        out[MU] = (og[MU] - ogm[MU]) / 2 + _group_demean((oh[MU] + ohm[MU]) / 2, row_groups(x))
+        return out
+
+
 def _wrap_train_fold(arm: str):
     plain = rolling_run._train_fold
 
     def train_fold(run, fold, rolling, on_epoch, deadline):
-        if arm != ARMS[1]:
+        if arm not in WRAPPED:
             if arm == ARMS[2]:
                 _gauss_labels(run)
             return plain(run, fold, rolling, on_epoch, deadline)
         steps.build(run)
         mirror, centre = mirror_fn(list(run.dataset["feature_order"]), fit_inputs(run.x["train"]))
-        run.trainer.model = Decomp(run.trainer.model, mirror)
+        if arm == ARMS[3]:
+            h = copy.deepcopy(run.trainer.model)
+            run.trainer.optimizer.add_param_group({"params": list(h.parameters())})
+            run.trainer.model = Twin(run.trainer.model, h, mirror)
+        else:
+            run.trainer.model = Decomp(run.trainer.model, mirror)
         run.extra["mirror_centres"] = centre
         run.ident = rolling_run._fold_identity(run.ident, fold, rolling)
         run.extra["trained_on_fold"] = fold.index
@@ -151,6 +176,10 @@ def on_fold_reader(arm: str, out: Path):
                "even_xs": _read(_xs(even, ts), ret, label, ts),
                "odd_plus_xs_even": _read(odd + _xs(even, ts), ret, label, ts),
                "mirror_agreement": float(np.corrcoef(mu, -mu_m)[0, 1])}
+        if isinstance(model, Twin):     # T: the even part of its own network
+            eh, _ = _predict(run, model.even_net, x)
+            ehm, _ = _predict(run, model.even_net, mirror(x))
+            rec["even_net_xs"] = _read(_xs((eh + ehm) / 2, ts), ret, label, ts)
         print(json.dumps(rec), flush=True)
         with open(out / "decomp.jsonl", "a") as f:
             f.write(json.dumps(rec) + "\n")
