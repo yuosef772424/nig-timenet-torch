@@ -45,6 +45,16 @@ def paths(artifact: str) -> pd.DataFrame:
     return out
 
 
+def _auc(score: np.ndarray, up: np.ndarray) -> float:
+    """Rank AUC of ``score`` for the up label (0.5 = no ordering; argmax-free, so it reads a model that calls one
+    side everywhere)."""
+    n1, n0 = int(up.sum()), int((~up).sum())
+    if not n1 or not n0:
+        return float("nan")
+    ranks = pd.Series(score).rank().to_numpy()
+    return float((ranks[up].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
 def _side_scores(long_side: np.ndarray, p: torch.Tensor, tag: str) -> dict:
     rt = 2.0 * DEFAULT_COST_PER_SIDE
     up, resolved = (v.numpy() for v in first_passage_labels(p, rt))
@@ -65,7 +75,8 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
     tv = both.pop("trail_vol").to_numpy() if "trail_vol" in both else None
     path = both.to_numpy()
     ok = np.isfinite(path).all(axis=1)
-    long_side = (tab[f"{LOGITS}_0"].to_numpy() > tab[f"{LOGITS}_1"].to_numpy())[ok]
+    gap = (tab[f"{LOGITS}_0"].to_numpy() - tab[f"{LOGITS}_1"].to_numpy())[ok]
+    long_side = gap > 0
     p = torch.as_tensor(path[ok])
     tsk = ts[ok]
     med = pd.DataFrame(path[ok]).groupby(tsk).transform("median").to_numpy()
@@ -79,7 +90,8 @@ def score(tab: pd.DataFrame, pa: pd.DataFrame) -> dict:
         up, res = (v.numpy() for v in first_passage_labels(torch.as_tensor(path[ok] - med), thr))
         r = res.astype(bool)
         out.update({"volrel_resolved": float(r.mean()), "volrel_acc": float((long_side[r] == (up[r] > 0)).mean()),
-                    "volrel_up": float(up[r].mean())})
+                    "volrel_up": float(up[r].mean()), "volrel_auc": _auc(gap[r], up[r] > 0),
+                    "gap_sd": float(gap.std())})
     if deep is not None:            # the deep side of the next bar (shooting star / hammer), absolute and relative
         d = deep[ok]
         dr = d - pd.Series(d).groupby(tsk).transform("median").to_numpy()
