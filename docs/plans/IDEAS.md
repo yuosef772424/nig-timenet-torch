@@ -22,6 +22,9 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
+| BCWF | Walk-forward of relative target + own-sd mean (GRS) against GA0: IC within the seed spread, TEST lean <= 0.10 in every fold | balance-collapse-001 H1. `docs/results/balance-collapse-001.md` | train | one walk-forward of two arms | open | lead 2026-12-17 |
+| BCOVERDISP | Real data: the close mean is over-dispersed (calibration slope 0.04-0.26); a 3-seed mean or EMA weights raise the slope toward 1 and the IC | balance-collapse-001 H2 | book | CPU minutes on the H1 tables | open | lead 2026-12-17 |
+| BCINIT | The init-offset lean matters for low-lr runs (lr 5e-5, best epoch 30): a GA0 run at 5e-5 keeps the init side for more than 2 epochs | balance-collapse-001 H3 | train | one short GPU run | open | lead 2026-12-17 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines; cs-hl-002: holds on about half of 27 models, loses on WD / FULL / S8; judge at taker cost | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 2 |
 | PAYCONF | Train the confidence head on "was the trade paid after cost" instead of "was the direction right" | cs-hl-001: confidence predicts hits, not payoff (win / loss falls as confidence rises) | code + train | 1 fold x 3 seeds about 0.5 h T4 | open | lead 2026-12-11; also cs-hl-001 item 3 |
 | VREX | V-REx: day / regime environments, penalty on the variance of the per-environment risk | the owner's "loss per day"; `docs/plans/2026-12-11-vrex-design.md` | code + train | CPU tests, then 1 fold x 3 seeds | open (designed, owner: code later) | owner + lead 2026-12-11; also cs-hl-001 item 3; dw1-001 H1 (scale-free failure weight) |
@@ -190,6 +193,10 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| BCZERO | Zero-init mean head against the seed's init lean (owner task 2026-12-17) | PARTIAL: removes the step-0 lean exactly, alone changes nothing after epoch 1 and worsens the E4 shrinkage (slope 1.42-1.74) | `docs/results/balance-collapse-001.md` |
+| BCREL | Relative label (minus the timestamp median) against the trained lean, no penalty | HOLDS (a look): E4 TEST up 0.47-0.54 vs 0.50, real 0.45-0.55 vs 0.48, IC within the seed spread; per-epoch range on real 0.12-0.14 from realised (rule 0.10) | `docs/results/balance-collapse-001.md` |
+| BCOWNSD | Mean head in units of the row's own detached sd against the collapse | HOLDS on E4 (slope 0.99-1.07, IC kept); NEUTRAL on real data, where the mean is not collapsed but over-dispersed | `docs/results/balance-collapse-001.md` |
+| BCVOLNORM | volnorm+relative label against the collapse | REFUTED: calibrated in its own units but 0.54-0.78 in return units, IC lower (window iqr is a noisy scale) | `docs/results/balance-collapse-001.md` |
 | TOKRL | Reinforcement learning on the DeepSeek LM, R1's way (GRPO) and its exact control, from PANEL-Z (owner) | NO CANDIDATE: the ranking unchanged, the policy learns to stay flat (trading's expected reward is below cost); GRPO = EXACT | `docs/results/tokrl-001.md` |
 | TOKH5 | PANEL-Z with the 5-bar relative move as the target (the book's horizon) | REFUTED: IC5 +0.031 against +0.039; noisier, overlapping labels | `docs/results/tokh5-001.md` |
 | TOKDEPTH | 12 vs 6 layers and width 16 / 32 / 64 of the small DeepSeek LM (owner) | NEUTRAL / HARMFUL: depth and width add nothing; 578 k loses in every fold | `docs/results/tokdepth-panel-001.md` |
