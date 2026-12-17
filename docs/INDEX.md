@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-125 notes (rule C7: the failure reading is inside each).
+126 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -68,6 +68,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/cs-hl-002.md`: Rounds CS / HL printed on 27 other models, and Round BAT (partial): the Y365 pattern holds. Keeping the "sure" half of E5 loses on 23-25 of 27 models; keeping the other half matches E5 on about half of them, with half the trades. The range head ranks the coming range on every model (IC 0.58-0.70). Under its own rules (mu, 4 h hold, taker cost) the battery calls almost every fold-seed of the four finished models "not tradable".
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
 - `docs/results/dir-001.md`: DIR round 1: the direction head trained on the first-passage label collapses to "always long", as the one-bar and the graded controls do (a look, rule C5)
+- `docs/results/dir-002.md`: DIR rounds 2-3: the market-relative first-passage label shows a small direction skill (not enough); the deep side ("shooting star or hammer") trains to the base rate (a look, rule C5)
 - `docs/results/dominance-look-001.md`: dominance-look-001: USDT.D / BTC.D, and BTC + ETH instead of the cross-section as the panel's reference
 - `docs/results/dw1-001.md`: dw1-001: day-balanced, failure-weighted loss (owner 2026-11-20; exploratory, C5)
 - `docs/results/dy1-daily-001.md`: dy1-daily-001: a daily model that predicts two days ahead, read as money after costs (DY1 = N3; exploratory, C5)
@@ -186,8 +187,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/`: Competitive experts on E5 — pre-registration (owner message 2026-12-09; written before any number is read) (`PREREGISTERED.md`), 43 files
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 - `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 19 files
-- `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 3 files
-- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 7 files
+- `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 9 files
 
 ## Handoffs
 
@@ -289,7 +290,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-157 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+158 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -444,6 +445,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-balance-collapse/probe.py`: Direction lean and mean collapse, epoch by epoch from the initialisation, on E5 (see PREREGISTERED.md).
 - `docs/audit/2026-12-17-balance-collapse/read_wf.py`: Reader of the BC1 walk-forward (PREREGISTERED.md "Walk-forward"). Usage (on Colab, where the artifact is):
 - `docs/audit/2026-12-17-direction/read_dir.py`: Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
+- `docs/audit/2026-12-17-flip/flip_check.py`: Round 2 of the flip study (PREREGISTERED.md "Round 2"). Usage (Colab):
 - `docs/audit/2026-12-17-flip/flip_probe.py`: Flip probe (owner 2026-12-17: "flip the chart"): does a model that sees the mirrored chart keep its skill and lose
 - `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
