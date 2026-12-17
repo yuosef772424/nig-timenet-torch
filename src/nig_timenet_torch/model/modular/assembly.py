@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import torch
 from torch import nn
 
-from nig_timenet_torch.model.cross_coin import split_group
+from nig_timenet_torch.model.cross_coin import group_median_center, split_group
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
 from nig_timenet_torch.model.modular import (  # noqa: F401  (they register their components)
     competition,
@@ -37,7 +37,7 @@ from nig_timenet_torch.model.modular.flow import Flow
 from nig_timenet_torch.model.modular.head_parts import DecisionHead, Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
 from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TRUNKS
-from nig_timenet_torch.model.modular.settings import ModularSettings
+from nig_timenet_torch.model.modular.settings import MEAN_CENTERS, ModularSettings
 from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.modular.towers import build_tower
 from nig_timenet_torch.model.modular.wta import WTADecision
@@ -186,6 +186,13 @@ class ModularModel(nn.Module):
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
         flow = self.forward_flow(x)
         out = {k: flow.get(k, "output") for st in self._output_stages for k in st.writes}
+        if self.settings.heads.mean_center != MEAN_CENTERS[0]:     # group_median: no market level in the means
+            group = split_group(x, self.n_features)[1]
+            if group is None:
+                raise ValueError("heads.mean_center 'group_median' needs the timestamp channel (split.cross_section)")
+            for t in self.nig_targets:
+                key = head_spec("nig_regression", t).output_keys["mu"]
+                out[key] = group_median_center(out[key], group)
         return self.router.select(out, x.shape[0], self.nig_targets) if self._competitive else out
 
     def begin_competition(self, targets: dict[str, torch.Tensor]) -> None:

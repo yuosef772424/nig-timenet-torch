@@ -22,7 +22,7 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "TOWER_SPLITS",
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "MEAN_CENTERS", "TOWER_SPLITS",
            "OBJECTIVE_READS", "ENCODINGS", "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
@@ -33,6 +33,10 @@ MEAN_INITS = ("torch", "zero")          # the first name is today's behaviour
 #: (mu = fc(z) x the row's own predictive sd, detached: the layer reads a move per unit of the row's risk, so a
 #: volatile row's mean is not shrunk toward the calm rows' scale; probe 2026-12-17)
 MEAN_SCALES = ("label", "own_sd")       # the first name is today's behaviour
+#: the reference of every NIG mean output: "none" (today's model) or "group_median" (mu minus its timestamp's median,
+#: in training and inference: the output of a relative-target model has no market level, like its label; needs the
+#: cross-section run's timestamp channel; balance-collapse-003: the level of an uncentred relative model drifts)
+MEAN_CENTERS = ("none", "group_median")  # the first name is today's behaviour
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -169,6 +173,7 @@ class HeadSettings:
     mean_layer: str = "linear"        # the mean head's last layer: "linear" or "bayes" (BayesLinear, eval epistemic)
     mean_init: str = "torch"          # the mean head's last layer at the start: MEAN_INITS ("zero": mean 0 everywhere)
     mean_scale: str = "label"         # the unit of the mean head's output: MEAN_SCALES ("own_sd": x the row's own sd)
+    mean_center: str = "none"         # MEAN_CENTERS ("group_median": mu minus its timestamp's median, no market level)
 
     def __post_init__(self):
         object.__setattr__(self, "targets", _tuple(self.targets))
@@ -190,6 +195,8 @@ class HeadSettings:
             raise ValueError(f"HeadSettings.mean_scale: one of {MEAN_SCALES}, got {self.mean_scale!r}")
         if self.mean_scale != MEAN_SCALES[0] and (self.ordered_means or not plain_layer):
             raise ValueError("HeadSettings.mean_scale 'own_sd' needs ordered_means False and mean_layer 'linear'")
+        if self.mean_center not in MEAN_CENTERS:
+            raise ValueError(f"HeadSettings.mean_center: one of {MEAN_CENTERS}, got {self.mean_center!r}")
         if self.alpha_min <= 1.0:
             raise ValueError(f"HeadSettings.alpha_min must be > 1 (the NIG variance needs alpha - 1 > 0), "
                              f"got {self.alpha_min}")

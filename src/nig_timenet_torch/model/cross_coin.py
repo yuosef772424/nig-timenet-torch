@@ -30,6 +30,18 @@ def split_group(x: torch.Tensor, n_features: int) -> tuple[torch.Tensor, torch.T
     return x[..., :n_features], x[:, -1, n_features].round().to(torch.int64)
 
 
+def group_median_center(v: torch.Tensor, gid: torch.Tensor) -> torch.Tensor:
+    """``v`` (B,) or (B, 1) minus the median of its group (rows with the same ``gid``); differentiable (the median's
+    row gets its gradient), so a shift common to a group leaves the result unchanged."""
+    flat = v.reshape(len(v), -1)
+    inv, counts = group_index(gid)
+    out = flat.clone()
+    for k in range(int((counts > 0).sum())):
+        rows = inv == k
+        out[rows] = flat[rows] - flat[rows].median(dim=0).values
+    return out.reshape(v.shape)
+
+
 def group_index(gid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """(inv, counts) without a host-device sync (speed: torch.unique / bincount wait for the device): ``inv`` = the
     group index 0..G-1 of every row, groups in ascending id (as ``torch.unique``); ``counts`` (len(gid),) = rows per

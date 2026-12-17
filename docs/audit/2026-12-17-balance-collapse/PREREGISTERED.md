@@ -88,3 +88,15 @@ IC difference >= 0 with G >= P on at least 5 of 9 fold-seeds (folds 0-2). If the
 most 0.002, it is a lean fix at a small cost. Folds 3-6 are read only if the first rule holds (the round-5 amendment).
 Expected by the lead: lean near 0; IC within +-0.003 (rank IC is blind to the label's scale; the NIG term will
 weigh volatile timestamps less, which may help).
+
+## XSCENTER (written before any number of it; owner 2026-12-17: the earlier "no forcing" meant not forcing an
+## output distribution the model does not understand; the lead decides)
+balance-collapse-003: with a skew-free label the relative model still leans +0.14 on fold 2: its output level drifts
+with the features. New option `heads.mean_center: group_median` (every NIG mean minus its timestamp's median, in
+training and inference). Arm C = `docs/jobs/bc-wf-src-001.json` run by `flip_decomp.py` arm P (folds 0-6 in one
+process, seeds 0-2 not stacked), paired by fold-seed with the runner's P (`decomp_P.jsonl`), folds 0-2 read first.
+Expected by construction: |lean| near 0. The question is the IC: does removing the level from training free capacity?
+- Adopt as the relative model's default if the mean paired IC difference >= -0.002 (no real loss) AND |lean| <= 0.05
+  on every fold-seed.
+- Call it an IC gain only if the mean paired difference >= +0.002 with C > P on at least 6 of 9.
+Folds 3-6 are read only if the adoption rule holds on folds 0-2.
