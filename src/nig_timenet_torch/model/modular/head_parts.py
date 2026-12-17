@@ -62,6 +62,23 @@ def _zero_layer(fc: nn.Module) -> None:
 MEAN_INIT_FNS = {"torch": lambda fc: None, "zero": _zero_layer}
 
 
+def _label_unit(mu, s, nu, alpha, beta, unc):
+    """Today's model: the mean as the mean head gives it (s x fc(z))."""
+    return mu
+
+
+def _own_sd_unit(mu, s, nu, alpha, beta, unc):
+    """fc(z) x the row's own NIG predictive sd (aleatoric and epistemic), detached: the uncertainty branch sets the
+    unit, the mean's loss never moves it."""
+    epistemic, aleatoric = unc(nu, alpha, beta)
+    sd = torch.sqrt(epistemic.square() + aleatoric.square()).detach()
+    return (mu if s is None else mu / s) * sd
+
+
+#: the unit of the mean head's output, by name (settings.MEAN_SCALES)
+MEAN_SCALE_FNS = {"label": _label_unit, "own_sd": _own_sd_unit}
+
+
 class MeanHead(_LabelScaled):
     """Linear(z.mean -> n_targets) raw means in scaled units; ordered: high = close + softplus, low = close -
     softplus; times s."""
@@ -163,6 +180,7 @@ class Heads(nn.Module):
         self.classes = nn.ModuleDict({t: ClassHead(widths["classification"]) for t in self.targets}
                                      if self.classification else {})
         self.unc = NIGUncertainty(h.unc_max)
+        self.mean_unit = MEAN_SCALE_FNS[h.mean_scale]
 
     def output_names(self) -> list[str]:
         """Every key forward returns (HEAD_REGISTRY names)."""
@@ -196,6 +214,8 @@ class Heads(nn.Module):
         out: dict[str, torch.Tensor] = {}
         for t in self.targets:
             nu, alpha, beta = self.evidence[t](z_unc[t])
+            s = (self.mean[t] if self.per_target else self.mean)._s()
+            mus[t] = self.mean_unit(mus[t], s, nu, alpha, beta, self.unc)
             epistemic, aleatoric = self.unc(nu, alpha, beta)
             epistemic = epistemic if sds is None else sds[t]
             out.update(nig_outputs(head_spec("nig_regression", t), mus[t], nu, alpha, beta, epistemic, aleatoric,

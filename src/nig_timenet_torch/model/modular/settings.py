@@ -22,13 +22,17 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS",
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS",
            "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
 #: how the mean head's last layer starts: "torch" (the module default, a random offset of the mean per seed) or
 #: "zero" (weights and bias 0: every row's mean starts at exactly 0, no side favoured; probe 2026-12-17)
 MEAN_INITS = ("torch", "zero")
+#: the unit of the mean head's last layer: "label" (mu = s x fc(z), s the TRAIN label sd: today's model) or "own_sd"
+#: (mu = fc(z) x the row's own predictive sd, detached: the layer reads a move per unit of the row's risk, so a
+#: volatile row's mean is not shrunk toward the calm rows' scale; probe 2026-12-17)
+MEAN_SCALES = ("label", "own_sd")
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -164,6 +168,7 @@ class HeadSettings:
     unc_max: float = 20.0
     mean_layer: str = "linear"        # the mean head's last layer: "linear" or "bayes" (BayesLinear, eval epistemic)
     mean_init: str = "torch"          # the mean head's last layer at the start: MEAN_INITS ("zero": mean 0 everywhere)
+    mean_scale: str = "label"         # the unit of the mean head's output: MEAN_SCALES ("own_sd": x the row's own sd)
 
     def __post_init__(self):
         object.__setattr__(self, "targets", _tuple(self.targets))
@@ -180,6 +185,10 @@ class HeadSettings:
             raise ValueError(f"HeadSettings.mean_init: one of {MEAN_INITS}, got {self.mean_init!r}")
         if self.mean_init != "torch" and self.mean_layer != "linear":
             raise ValueError("HeadSettings.mean_init 'zero' needs mean_layer 'linear'")
+        if self.mean_scale not in MEAN_SCALES:
+            raise ValueError(f"HeadSettings.mean_scale: one of {MEAN_SCALES}, got {self.mean_scale!r}")
+        if self.mean_scale != "label" and (self.ordered_means or self.mean_layer != "linear"):
+            raise ValueError("HeadSettings.mean_scale 'own_sd' needs ordered_means False and mean_layer 'linear'")
         if self.alpha_min <= 1.0:
             raise ValueError(f"HeadSettings.alpha_min must be > 1 (the NIG variance needs alpha - 1 > 0), "
                              f"got {self.alpha_min}")

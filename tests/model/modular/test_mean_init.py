@@ -52,3 +52,39 @@ def test_unknown_or_unsupported_mean_init_raises():
         HeadSettings(mean_init="ones")
     with pytest.raises(ValueError, match="mean_init"):
         HeadSettings(mean_init="zero", mean_layer="bayes")
+
+
+def test_default_mean_scale_is_todays_model():
+    a, x, _ = _model()
+    b, _, _ = _model(**{"heads.mean_scale": "label"})
+    with torch.no_grad():
+        oa, ob = a.eval()(x), b.eval()(x)
+    assert all(torch.equal(oa[k], ob[k]) for k in oa)
+
+
+def test_own_sd_mean_is_the_layer_times_the_rows_own_sd_and_leaves_the_sd_alone():
+    a, x, _ = _model()
+    b, _, _ = _model(**{"heads.mean_scale": "own_sd"})
+    keys = head_spec("nig_regression", "close").output_keys
+    with torch.no_grad():
+        oa, ob = a.eval()(x), b.eval()(x)
+        nu, alpha, beta = (oa[keys[k]] for k in ("nu", "alpha", "beta"))
+        sd = torch.sqrt(beta * (1 + nu) / (nu * (alpha - 1)))
+        s = a.heads.mean._s()
+    torch.testing.assert_close(ob[MU], oa[MU] / s * sd)
+    assert all(torch.equal(oa[k], ob[k]) for k in oa if k not in
+               {head_spec("nig_regression", t).output_keys["mu"] for t in ("close", "high", "low")})
+
+
+def test_own_sd_mean_does_not_send_the_mean_loss_into_the_uncertainty_branch():
+    b, x, _ = _model(**{"heads.mean_scale": "own_sd"})
+    out = b.train()(x)
+    out[MU].square().mean().backward()
+    assert all(p.grad is None or p.grad.abs().sum() == 0 for p in b.heads.evidence.parameters())
+
+
+def test_own_sd_needs_free_linear_means():
+    with pytest.raises(ValueError, match="mean_scale"):
+        HeadSettings(mean_scale="own_sd", ordered_means=True)
+    with pytest.raises(ValueError, match="mean_scale"):
+        HeadSettings(mean_scale="sd")
