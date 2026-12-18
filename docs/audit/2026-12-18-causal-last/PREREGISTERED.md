@@ -10,3 +10,6 @@ quintile gross; the battery and the mirror-consistency reading follow on its tab
 - L is "no worse" (keep as an option, not a default) if the mean difference is within +-0.002.
 - Expected by the lead: within +-0.002 (the readout layer is small; causality mostly matters for a decoder that
   predicts every step, which this trunk does not); a gain would mean the mean-token path was diluting the last bars.
+Amendment (before any L number was read; 8 of 9 fold-seeds on disk, unread): the decision uses 15 pairs (folds 0-2 x
+seeds 0-4; L seeds 3-4 run in the slot C34 freed), thresholds as written (gain: mean >= +0.002 with L > P on 10 of 15;
+no worse: within +-0.002).
