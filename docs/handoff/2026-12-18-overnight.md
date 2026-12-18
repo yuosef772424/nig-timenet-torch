@@ -76,3 +76,15 @@ determinism), `## Suggestions`, `docs/bottlenecks.csv`.
   artifacts rebuilt on a new runtime first).
 - Next in order: read H6 / H24; then LC and C folds 3-6 when a runtime is back; then VOLHEAD / FLIPABS.
 - XSCENTER FLAG: on folds 3-5 (7 fold-seeds) C loses IC to P (-0.0058, 2 of 7, lean 0): finish C folds 5-6 and decide on folds 0-6 (balance-collapse-004 amendment). LC has no finished fold-seed (runtime A lost).
+
+## Update ~03:20 UTC
+- `longhorizon-001.md`: H6 and H24 (folds 0-2) FAIL the pre-registered spread rule, but the within-time IC rises with
+  the horizon (1 bar ~0.03, 6 bars ~0.07, 24 bars ~0.08; fold 2 at 24 bars 0.14 and +138 bp a 4-day hold). The
+  equal-weight quintile spread is negative on folds 0-1 despite a positive IC (tails dominate the mean).
+- Launched just before runtime B was lost (~03:15): H6 / H24 folds 3-6 x seeds 0-2 (`flipdecomp-001/H6`, `/H24`) and
+  `docs/audit/2026-12-18-longhorizon/quintile_profile.py` (post-hoc, outputs `/content/qprof_h6.json`, `qprof_h24.json`,
+  local to the runtime: rerun it). Both Colab runtimes are now unreachable: everything waits for a new bridge URL.
+- First steps tomorrow: (1) `colab_ops setup`, rebuild `/content/art1_h6` and `/content/art1_h24`
+  (`make_horizon.py`), rerun `quintile_profile.py` for both; (2) relaunch H6 / H24 folds 3-6 and C folds 5-6
+  (`colab_restart.sh` lines); (3) decide XSCENTER on folds 0-6; (4) if a tail-robust book (rank or 1/NATR weights)
+  turns the 24-bar IC into a spread on folds 0-2, pre-register it and test on folds 3-6.

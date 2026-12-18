@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-137 notes (rule C7: the failure reading is inside each).
+138 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -96,6 +96,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/ir-001.md`: ir-001: arm IR of rolling-ind-001 (indicators + rank term + time blocks, lr 1e-5), the pre-registered candidate (exploratory, C5)
 - `docs/results/labf7-001.md`: LABF7: the lab's two candidates are not the momentum bet, survive seeds and deflation on folds 0-6, and are REFUTED on fold 7: in 2026 the extremes of their ranking flip
 - `docs/results/live-001.md`: Round LIVE: FAIL. On the one unread unsealed period (2026-06-24 .. 2026-09-25) the deploy candidate's E5 book loses on both 8-seed draws (maker day mean -0.20 % WD, -0.07 % FULL). The bot is built, its live chain reproduces the training predictions exactly, and it ships in paper mode only; the lead recommends no money
+- `docs/results/longhorizon-001.md`: LONGHORIZON (folds 0-2): the relative model's rank IC rises with the horizon (1 bar ~0.03, 6 bars ~0.07, 24 bars ~0.08, up to 0.14), but the quintile spread does not pay 4 sides (H6: no fold above 32 bp; H24: one of three) and is negative on folds 0-1 despite a positive IC (a look, rule C5)
 - `docs/results/lr1-cosine-001.md`: lr1-cosine-001: a cosine learning-rate decay in the walk-forward (exploratory, rule C5)
 - `docs/results/ls1-side-heads-001.md`: ls1-side-heads-001: a loss per trade side (exploratory, rule C5)
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
@@ -168,7 +169,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-35 audit folders.
+36 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -201,7 +202,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-battery/`: , 2 files
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 21 files
-- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-18-longhorizon/`: LONGHORIZON pre-registration (written before any number; lead 2026-12-18, owner asleep, "continue the work") (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-18-mirrorfilter/`: MIRRORFILTER pre-registration (written before any number; mirror-agree-001 next hypotheses) (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 10 files
 - `docs/audit/2026-12-18-sigma/`: SIGMACHECK pre-registration (written before any number; owner 2026-12-18) (`PREREGISTERED.md`), 3 files
@@ -297,17 +299,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-179 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+181 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 165
+- entry `rolling`: 167
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-165 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+167 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -469,6 +471,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-flip/flip_probe.py`: Flip probe (owner 2026-12-17: "flip the chart"): does a model that sees the mirrored chart keep its skill and lose
 - `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
 - `docs/audit/2026-12-17-flip/mirror_consistency.py`: How consistent is a model with its own mirror, and are the consistent rows more accurate? (no training, no battery)
+- `docs/audit/2026-12-18-longhorizon/make_horizon.py`: LONGHORIZON: derive a K-bar-label artifact from a 1-bar one (no rebuild). Usage: python make_horizon.py SRC DST K
+- `docs/audit/2026-12-18-longhorizon/quintile_profile.py`: LONGHORIZON post-hoc reading (NOT pre-registered; written after the rule was read): why a positive rank IC gives a
 - `docs/audit/2026-12-18-mirrorfilter/mirror_filter.py`: MIRRORFILTER (PREREGISTERED.md in this folder). Usage: python mirror_filter.py ROWS_DIR OUT_JSON
 - `docs/audit/2026-12-18-owner-battery/check_tables.py`: Re-read the owner's TF battery tables (main.ipynb run_battery(...)['val' / 'test'], saved as parquet) the strict way.
 - `docs/audit/2026-12-18-sigma/sigma_check.py`: SIGMACHECK (PREREGISTERED.md in this folder). Usage (Colab): python sigma_check.py ARTIFACT RUNS_ROOT OUT_JSON
