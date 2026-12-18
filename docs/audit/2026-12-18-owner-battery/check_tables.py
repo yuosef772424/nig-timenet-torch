@@ -23,7 +23,14 @@ from nig_timenet_torch.workflow.battery_run import render, run_tables
 
 
 def split_pairs(df: pd.DataFrame, mirror_col: str | None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """(real rows, mirror rows aligned to them, counts)."""
+    """(real rows, mirror rows aligned to them, counts). ``mirror_col`` "order": rows 2k (real) and 2k + 1 (its mirror)
+    are a pair (the owner's tables: every adjacent pair is an exact log mirror, the first row the real one)."""
+    if mirror_col == "order":
+        if len(df) % 2 or not (df["end_time"].values[0::2] == df["end_time"].values[1::2]).all():
+            raise ValueError("order pairing needs adjacent rows of the same end_time")
+        real, mir = df.iloc[0::2].reset_index(drop=True), df.iloc[1::2].reset_index(drop=True)
+        return real, mir, {"rows": int(len(df)), "real": int(len(real)), "paired_mirror": int(len(mir)),
+                           "mirror_col": "order (row 2k real, 2k + 1 its mirror)"}
     if mirror_col:
         m = df[mirror_col].astype(bool)
         real, mir = df[~m], df[m]
