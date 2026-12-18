@@ -1,0 +1,12 @@
+# CAUSALLAST pre-registration (written before any number; owner 2026-12-17)
+
+Owner: remove the layer after the transformer that mixes all cells, let only the last cell pass to the outputs, and
+make the attention causal. Implemented as `trunk.causal` + `trunk.readout: last` (preset `causal_last`, D-060).
+Arm L = `docs/jobs/bc-wf-srl-001.json` (the `bc-wf-sr-003` relative model + `causal_last`) run by
+`docs/audit/2026-12-17-flip/flip_decomp.py` arm P, folds 0-2 x seeds 0-2 (seeds 3-4 too if a slot is free), paired by
+fold-seed with the runner's P (`docs/audit/2026-12-17-flip/decomp_P.jsonl` + `P34`), read on TEST: IC, lean, slope,
+quintile gross; the battery and the mirror-consistency reading follow on its tables.
+- L is the better trunk if the mean paired IC difference >= +0.002 with L > P on at least 6 of 9 (or 10 of 15).
+- L is "no worse" (keep as an option, not a default) if the mean difference is within +-0.002.
+- Expected by the lead: within +-0.002 (the readout layer is small; causality mostly matters for a decoder that
+  predicts every step, which this trunk does not); a gain would mean the mean-token path was diluting the last bars.
