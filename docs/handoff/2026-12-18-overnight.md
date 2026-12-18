@@ -59,3 +59,19 @@ Jobs: `bc-wf-src-001` (XSCENTER, the reference relative job), `bc-wf-srl-001` (C
 `python -m tools.close_step --step BC1 --pr N --state "PR open"`, the B1 section, `## Friction` (tunnel / runtime
 replacements x5, duplicate jobs across two runtimes, the resume identity check across audit commits, CUDA median
 determinism), `## Suggestions`, `docs/bottlenecks.csv`.
+
+## Update ~02:15 UTC
+- `mirror-agree-002.md` MIRRORFILTER: the mirror-consistent rows equal the top-|mu| rows of the same size (accuracy 4 / 7
+  of 15, IC 7 / 6 of 15): the mirror adds no information of its own; consistent AND strong is slightly the best
+  (12 of 15); every 1-bar book about -30 bp after cost. FAIL.
+- `causal-last-001.md` amendment: the better quintile spread of folds 0-2 is NOT confirmed on folds 3-6 (5 of 11):
+  CAUSALLAST is "no worse" only (an option).
+- LONGHORIZON started (pre-registration `docs/audit/2026-12-18-longhorizon/PREREGISTERED.md`): artifacts
+  `/content/art1_h6` and `/content/art1_h24` (runtime B; rebuild with `make_horizon.py /content/art1 DST K`, it
+  re-encodes the labels so `check_decode` passes), jobs `bc-wf-src-h6-001` / `bc-wf-src-h24-001` (XSCENTER relative
+  model), outputs `flipdecomp-001/H6`, `flipdecomp-001/H24`, folds 0-2 x seeds 0-2. Rule: the seed-mean quintile gross
+  (`ls_gross` of decomp.jsonl, the K-bar spread) must exceed 32 bp (4 sides) on 2 of 3 folds with mean > 32 bp.
+- Runtime A stopped answering (502) at ~02:12: its C folds 3-6 and LC jobs may be cut; both resume from Drive
+  (relaunch the C / LC lines of `colab_restart.sh` on a new runtime; H6 / H24 lines: see the jobs above, they need the
+  artifacts rebuilt on a new runtime first).
+- Next in order: read H6 / H24; then LC and C folds 3-6 when a runtime is back; then VOLHEAD / FLIPABS.
