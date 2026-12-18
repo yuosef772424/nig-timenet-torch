@@ -61,3 +61,23 @@ never used it.
 - Use `xs_center` in every relative-target panel run from now on (the reference job is `bc-wf-src-001`); it is not
   vmappable yet (a per-group loop): a vectorised group median would let the stacked trainer use it.
 - The 5-seed mean of C (BCSEEDBOOK) on the saved tables.
+
+## Amendment: the out-of-sample check (folds 3-5) does NOT look neutral (read 2026-12-18 02:20 UTC)
+C's folds 3-6 were run as a check after the decision (not part of it). Before runtime A was lost, 7 fold-seeds of
+folds 3-5 were on disk (`flipdecomp-001/C`, seeds 0-2; P's same fold-seeds from `flipdecomp-001/P`):
+
+| fold, seed | P IC | C IC | C - P |
+|---|---|---|---|
+| 3, 0 | 0.0279 | 0.0189 | -0.0090 |
+| 3, 1 | 0.0189 | 0.0195 | +0.0006 |
+| 3, 2 | 0.0199 | 0.0138 | -0.0061 |
+| 4, 0 | 0.0331 | 0.0181 | -0.0150 |
+| 4, 1 | 0.0201 | 0.0244 | +0.0043 |
+| 4, 2 | 0.0290 | 0.0140 | -0.0150 |
+| 5, 0 | 0.0374 | 0.0370 | -0.0004 |
+
+Mean -0.0058 (C > P on 2 of 7, t about -2.3); |lean| 0.000 everywhere. On these later folds (larger training sets)
+the centring costs IC beyond the -0.002 the rule allowed. The adoption stands as decided on folds 0-2, but it is
+FLAGGED: before `xs_center` becomes a default anywhere, finish C's folds 5-6 (a new runtime: `colab_restart.sh`) and
+decide on folds 0-6 together. A test-time centring of P's output (lean 0 by construction, IC unchanged by
+construction) is the safe alternative meanwhile.

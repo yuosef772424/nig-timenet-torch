@@ -75,3 +75,4 @@ determinism), `## Suggestions`, `docs/bottlenecks.csv`.
   (relaunch the C / LC lines of `colab_restart.sh` on a new runtime; H6 / H24 lines: see the jobs above, they need the
   artifacts rebuilt on a new runtime first).
 - Next in order: read H6 / H24; then LC and C folds 3-6 when a runtime is back; then VOLHEAD / FLIPABS.
+- XSCENTER FLAG: on folds 3-5 (7 fold-seeds) C loses IC to P (-0.0058, 2 of 7, lean 0): finish C folds 5-6 and decide on folds 0-6 (balance-collapse-004 amendment). LC has no finished fold-seed (runtime A lost).
