@@ -13,3 +13,7 @@ mean). Baseline: the 1-bar XSCENTER model's ranking held 6 bars (sigma-check-001
 - H6 learns more than holding the 1-bar signal if its seed-mean gross is above the baseline on every fold.
 Expected by the lead: the IC on the 6-bar label lower than the 1-bar IC (0.03) but the spread several times larger;
 paying 32 bp is unlikely but this is the first arm that can.
+Arm H24 (added before any H6 or H24 number): the same model on a 24-bar label (`bc-wf-src-h24-001`,
+`/content/art1_h24`, purge 25 bars; embargo 2 days = 12 bars < 25: the fold geometry's own purge by label end covers
+it). Pays if the seed-mean quintile gross exceeds 32 bp a 24-bar hold on at least 2 of 3 folds with mean > 32 bp;
+baseline: the 1-bar model held 24 bars (sigma-check-001 book mu_equal h24: gross +29 / -187 / +22 bp).
