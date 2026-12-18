@@ -23,7 +23,8 @@ def _filters(d: pd.DataFrame) -> dict[str, np.ndarray]:
 
 def _read(d: pd.DataFrame, keep: np.ndarray) -> dict:
     k = d[keep]
-    acc = float((np.sign(k["mu"]) == np.sign(k["y"])).mean())
+    scored = k["y"] != 0        # a label exactly at its timestamp's median (3-4 % of rows) has no direction
+    acc = float((np.sign(k["mu"][scored]) == np.sign(k["y"][scored])).mean())
     ic = float(metrics.rank_ic(k["y"].to_numpy(), k["mu"].to_numpy(), pd.DatetimeIndex(k["timestamp"]).asi8))
     spreads = []
     for _, t in k.groupby("timestamp"):

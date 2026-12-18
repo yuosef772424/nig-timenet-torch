@@ -11,3 +11,6 @@ Rule: the mirror filter is useful if CONS beats TOPMU on accuracy AND on IC in t
 BOTH VAL and TEST, with CONS > TOPMU on at least 10 of 15 for each of the two; BOTH is reported as the combination.
 Expected by the lead: CONS and TOPMU overlap a lot (a consistent row is often a strong row); CONS keeps an edge in
 accuracy (it removes rows whose sign comes from the even part), TOPMU in IC; no 1-bar book pays 4 sides.
+Amendment (after the alignment check, before the rule was read): rows whose relative label is exactly 0 (3-4 %: the
+coin's return equals the timestamp median) are left out of the accuracy for every filter (they have no direction; the
+first run counted them as misses for all filters alike).
