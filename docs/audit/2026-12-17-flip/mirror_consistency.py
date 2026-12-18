@@ -14,6 +14,8 @@ overall / on consistent / on inconsistent rows with counts and the label's base 
 for sign((mu - mu_m) / 2), the within-timestamp rank IC of mu (against the raw return, the same ranks as the label's) on
 all / consistent / inconsistent rows, and the consistent rows' accuracy by quintile of |mu - mu_m| / 2.
 Label: the coin's return future_close / last_close - 1 (arm A), the return minus its timestamp's median (relative arms).
+With ``--rows DIR`` (wf) also DIR/<ARM>_fold<f>_seed<s>.parquet: stage, timestamp, asset, mu, mu_m, sigma (hypot of
+epistemic and aleatoric of the close), y (relative label), ret per VAL and TEST row.
 Writes OUT/<model>.json (single: <folder>_<ARM>-s<SEED>; wf: <NAME>_fold<f>_seed<s>) and OUT/SUMMARY.md (rebuilt from
 every json in OUT: one row per model x stage)."""
 
@@ -86,8 +88,10 @@ def analyse(mu, mu_m, ret, ts, relative: bool) -> dict:
     return out
 
 
-def read_stage(run, stage: str, mirror, model=None, official=None):
-    """(mu, mu_m, ret, ts[, official mu]) of ``run``'s stage; mu / mu_m from ``model`` (default the run's model)."""
+def read_stage(run, stage: str, mirror, model=None, official=None, rows: list | None = None):
+    """(mu, mu_m, ret, ts, official mu) of ``run``'s stage; mu / mu_m from ``model`` (default the run's model). With
+    ``rows`` (a list) the row-level frame of the stage (stage, timestamp, asset, mu, mu_m, sigma, y, ret) is
+    appended."""
     x, _ = run.inputs_of(stage)
     keep = run.trainer.model
 
@@ -99,14 +103,23 @@ def read_stage(run, stage: str, mirror, model=None, official=None):
                                          fold=run.fold)
         finally:
             run.trainer.model = keep
+        pred.tab = tab
         return tab[MU].to_numpy(np.float64), pd.DatetimeIndex(tab["timestamp"]).asi8
 
     m = model if model is not None else keep
     mu, ts = pred(m, x)
+    tab = pred.tab
     mu_m, _ = pred(m, mirror(x))
     off = pred(official, x)[0] if official is not None else None
     lc = np.asarray(run.dataset["last_candles"])[np.asarray(run.idx[stage])]
     ret = lc[:, LAST_COLUMNS.index("future_close")] / lc[:, LAST_COLUMNS.index("last_close")] - 1.0
+    if rows is not None:
+        keys = flip_real.head_spec("nig_regression", "close").extra_output_keys
+        sigma = np.hypot(tab[keys["epistemic"]].to_numpy(np.float64), tab[keys["aleatoric"]].to_numpy(np.float64))
+        y = ret - pd.Series(ret).groupby(ts).transform("median").to_numpy()
+        rows.append(pd.DataFrame({"stage": stage, "timestamp": tab["timestamp"].to_numpy(),
+                                  "asset": tab["asset"].to_numpy(), "mu": mu, "mu_m": mu_m, "sigma": sigma, "y": y,
+                                  "ret": ret}))
     return mu, mu_m, ret, ts, off
 
 
@@ -169,7 +182,8 @@ def do_wf(a) -> None:
             if not (src / "fold_row.json").is_file() or not (src / "best.pt").is_file():
                 print(f"{name}: no finished fold, skipped", flush=True)
                 continue
-            if (out / f"{name}.json").is_file():
+            rows_file = Path(a.rows) / f"{a.arm}_fold{fold.index}_seed{seed}.parquet" if a.rows else None
+            if (out / f"{name}.json").is_file() and (rows_file is None or rows_file.is_file()):
                 print(f"{name}: done before", flush=True)
                 continue
             try:
@@ -186,13 +200,21 @@ def do_wf(a) -> None:
                 model.load_state_dict(checkpoint.load_best(src))
                 model.eval()
                 rec = {"model": name, "arm": a.arm, "fold": fold.index, "seed": seed, "weights": str(src / "best.pt")}
+                rows = [] if a.rows else None
                 for st in STAGES:
                     mu, mu_m, ret, ts, off = read_stage(run, st, mirror, model=inner,
-                                                        official=model if model is not inner else None)
+                                                        official=model if model is not inner else None, rows=rows)
                     rec[st] = analyse(mu, mu_m, ret, ts, relative=True)
                     if off is not None:
                         _official(rec[st], off, ret, ts, True)
                 write(out, name, rec)
+                if rows is not None:
+                    Path(a.rows).mkdir(parents=True, exist_ok=True)
+                    frame = pd.concat(rows, ignore_index=True)
+                    frame.to_parquet(Path(a.rows) / f"{a.arm}_fold{fold.index}_seed{seed}.parquet",
+                                     index=False)
+                    rec["rows_written"] = {st: int((frame["stage"] == st).sum()) for st in STAGES}
+                    write(out, name, rec)
                 print(f"{name}: ok", flush=True)
             except Exception as e:
                 traceback.print_exc()
@@ -243,6 +265,7 @@ def main(argv=None) -> int:
     for k in ("artifact", "out", "run_dir", "job", "name"):
         w.add_argument(k)
     w.add_argument("--arm", required=True, choices=("P", "D", "T"))
+    w.add_argument("--rows", default="", help="OUT_DIR for the row-level parquet of every fold-seed (VAL and TEST)")
     w.add_argument("--folds", default="0,1,2"), w.add_argument("--seeds", default="0,1,2")
     a = ap.parse_args(argv)
     Path(a.out).mkdir(parents=True, exist_ok=True)
