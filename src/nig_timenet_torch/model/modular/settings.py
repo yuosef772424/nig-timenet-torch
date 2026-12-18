@@ -22,7 +22,8 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "MEAN_CENTERS", "TOWER_SPLITS",
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "MEAN_CENTERS",
+           "TRUNK_READOUTS", "TOWER_SPLITS",
            "OBJECTIVE_READS", "ENCODINGS", "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
@@ -37,6 +38,7 @@ MEAN_SCALES = ("label", "own_sd")       # the first name is today's behaviour
 #: in training and inference: the output of a relative-target model has no market level, like its label; needs the
 #: cross-section run's timestamp channel; balance-collapse-003: the level of an uncentred relative model drifts)
 MEAN_CENTERS = ("none", "group_median")  # the first name is today's behaviour
+TRUNK_READOUTS = ("last_mean", "last")    # the first name is today's behaviour
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -110,9 +112,15 @@ class TrunkSettings:
     n_heads: int = 4                  # transformer only
     ffn_mult: int = 2                 # transformer only: feed-forward width = ffn_mult * d_model
     dropout: float = 0.1
+    readout: str = "last_mean"        # TRUNK_READOUTS: "last_mean" = Linear(concat(last token, mean token)) + GELU
+    #                                   (today); "last" = the last token alone, no layer (owner 2026-12-17: only the
+    #                                   last cell, which has seen the whole window, passes to the outputs)
+    causal: bool = False              # transformer only: each token attends to itself and the earlier tokens only
 
     def __post_init__(self):
         _positive("TrunkSettings", n_layers=self.n_layers, n_heads=self.n_heads, ffn_mult=self.ffn_mult)
+        if self.readout not in TRUNK_READOUTS:
+            raise ValueError(f"TrunkSettings.readout: one of {TRUNK_READOUTS}, got {self.readout!r}")
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"TrunkSettings.dropout must be in [0, 1), got {self.dropout}")
 

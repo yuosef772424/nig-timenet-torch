@@ -1,5 +1,5 @@
 {
- "fingerprint": "5c386eca8d00a456",
+ "fingerprint": "6dfd0e2ee2c2e86e",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1555,13 +1555,16 @@
   "nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(ridge_l2)": "1.0",
   "nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(target)": "'close'",
   "nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(width)": "32",
+  "nig_timenet_torch.model.modular.settings.TrunkSettings(causal)": "False",
   "nig_timenet_torch.model.modular.settings.TrunkSettings(dropout)": "0.1",
   "nig_timenet_torch.model.modular.settings.TrunkSettings(ffn_mult)": "2",
   "nig_timenet_torch.model.modular.settings.TrunkSettings(kind)": "'transformer'",
   "nig_timenet_torch.model.modular.settings.TrunkSettings(n_heads)": "4",
   "nig_timenet_torch.model.modular.settings.TrunkSettings(n_layers)": "2",
+  "nig_timenet_torch.model.modular.settings.TrunkSettings(readout)": "'last_mean'",
   "nig_timenet_torch.model.modular.settings.WTASettings(n_experts)": "0",
   "nig_timenet_torch.model.modular.settings.WTASettings(n_noise)": "0",
+  "nig_timenet_torch.model.modular.trunks.SequenceTrunk(readout)": "'last_mean'",
   "nig_timenet_torch.model.modular.wta.assign_wta(noise_fit)": "None",
   "nig_timenet_torch.model.modular.wta.assign_wta(noise_share)": "0.0",
   "nig_timenet_torch.model.nig_layers.ConfidenceHead(hidden)": "32",

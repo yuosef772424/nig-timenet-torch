@@ -31,6 +31,8 @@ PRESETS = {
     "wtan4": {"wta.n_experts": 4, "wta.n_noise": 1},
     "tail4": {"stem.tail_bars": 4, **{f"towers.{n}.reads": ("h", "x.tail") for n in (*TOWER_NAMES, "decision")}},
     "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
+    # owner 2026-12-17: causal attention and the last token alone as the trunk's output (no readout layer)
+    "causal_last": {"trunk.causal": True, "trunk.readout": "last"},
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "towers.decision.width": 8,
              "trunk.n_layers": 1},
