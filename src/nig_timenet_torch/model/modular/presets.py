@@ -33,6 +33,9 @@ PRESETS = {
     "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
     # owner 2026-12-17: causal attention and the last token alone as the trunk's output (no readout layer)
     "causal_last": {"trunk.causal": True, "trunk.readout": "last"},
+    # XSCENTER (docs/results/balance-collapse-004.md): for a RELATIVE-target panel run, every NIG mean relative to its
+    # timestamp's median (lean 0 by construction, IC unchanged); not for an absolute target, not with stacked seeds
+    "xs_center": {"heads.mean_center": "group_median"},
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "towers.decision.width": 8,
              "trunk.n_layers": 1},

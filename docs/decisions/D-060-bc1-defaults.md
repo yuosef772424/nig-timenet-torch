@@ -8,6 +8,7 @@ Why: `docs/results/balance-collapse-001.md`: the seed's random last mean layer s
 - `mean_init` (new, default `torch` = the module's own init, as before): `zero` starts the mean at 0 on every row.
 - `mean_scale` (new, default `label` = mu = s x layer, as before): `own_sd` makes mu = layer x the row's own detached predictive sd.
 - `mean_center` (new, default `none` = as before): `group_median` makes every NIG mean mu minus its timestamp's median, in training and inference (balance-collapse-003: a relative-target model's output level drifts with the features; the label has no level); needs the timestamp channel (test `test_mean_center.py`).
+- Preset `xs_center` (new, adds `heads.mean_center: group_median`): adopted for relative-target panel runs by `docs/results/balance-collapse-004.md` (lean 0, IC -0.0009 on 15 pairs); no default changes.
 - `TrunkSettings(readout)` (new, default `last_mean` = Linear(concat(last, mean)) + GELU, as before) and `TrunkSettings(causal)` (new, default `False`): owner 2026-12-17, `last` = the last token alone reaches the towers (no readout layer), `causal` = the transformer's attention sees only earlier tokens; preset `causal_last` sets both (test `test_causal_last.py`).
 - `ModularSettings(heads)`: the HeadSettings default gains the fields above with their old-behaviour values (tests `test_default_mean_init_is_todays_model`, `test_default_mean_scale_is_todays_model`).
 - `split.target_center` (new, default `median` = the centre every '+relative' run subtracted before; owner 2026-12-17:

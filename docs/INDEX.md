@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-131 notes (rule C7: the failure reading is inside each).
+132 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -36,6 +36,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
 - `docs/results/balance-collapse-002.md`: Walk-forward of the no-penalty lean fixes: the median-relative label halves the lean and keeps the IC; no arm meets the lean rule; the mean centre flips the lean (a look, rule C5)
 - `docs/results/balance-collapse-003.md`: RANKTARGET: a skew-free label (the normal score of the move inside the timestamp) lowers the lean on 8 of 9 fold-seeds but keeps +0.14 on one fold and gives up 0.001 of IC; the lean that is left is a level drift of the output, not the label (a look, rule C5)
+- `docs/results/balance-collapse-004.md`: XSCENTER: centring every mean on its timestamp's median, in training and inference, makes the relative model's lean exactly 0 at no IC cost (15 pairs: -0.0009, 7 of 15); adopted as the preset `xs_center` for relative-target runs (a look, rule C5)
 - `docs/results/band-001.md`: Round BAND: fading the predicted 4 h high / low loses 0.18 % a trade. A touch of the predicted extreme reverts to the entry price only 43 % of the time, and a breakout costs twice what a reversion earns. The trailing-range bands lose a little more
 - `docs/results/baseline-001.md`: T5r — reading the baseline (`baseline-002-s0`, seed 0)
 - `docs/results/batch-by-wf-001.md`: batch_by walk-forward on a 20-coin real sample (owner 2026-11-17) — a look, not a result
@@ -162,7 +163,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-31 audit folders.
+33 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -194,7 +195,9 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 19 files
 - `docs/audit/2026-12-17-battery/`: , 2 files
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
-- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 18 files
+- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 20 files
+- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 2 files
 
 ## Handoffs
 
@@ -286,17 +289,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Job files
 
-177 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+178 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 163
+- entry `rolling`: 164
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-162 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+163 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -458,5 +461,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-flip/flip_probe.py`: Flip probe (owner 2026-12-17: "flip the chart"): does a model that sees the mirrored chart keep its skill and lose
 - `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
 - `docs/audit/2026-12-17-flip/mirror_consistency.py`: How consistent is a model with its own mirror, and are the consistent rows more accurate? (no training, no battery)
+- `docs/audit/2026-12-18-owner-battery/check_tables.py`: Re-read the owner's TF battery tables (main.ipynb run_battery(...)['val' / 'test'], saved as parquet) the strict way.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a
