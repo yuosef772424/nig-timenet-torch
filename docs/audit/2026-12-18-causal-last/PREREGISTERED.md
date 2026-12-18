@@ -17,3 +17,6 @@ Amendment 2 (after the 15 pairs of folds 0-2 were read; before any fold 3-6 numb
 gross was better for L on 14 of 15 pairs (not a pre-registered measure). Confirmation on folds 3-6 x seeds 0-2 (L run
 now; P's are on disk): the effect holds if L's quintile gross is above P's on at least 8 of the 11-12 pairs and the
 mean difference is > 0.
+Arm LC (before any number): `docs/jobs/bc-wf-srlc-001.json` = L + `xs_center`, folds 0-2 x seeds 0-2, paired with L
+and with C (XSCENTER): expected lean 0 and the IC of L (within +-0.002 of L); kept as the candidate relative trunk
+only if amendment 2's spread effect is confirmed.
