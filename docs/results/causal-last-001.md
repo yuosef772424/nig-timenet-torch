@@ -57,3 +57,9 @@ every step).
 - Confirm the quintile-spread effect out of sample: L on folds 3-6 (seeds 0-2) against P's folds 3-6 (amendment 2 of
   the pre-registration, written before those numbers).
 - L + `xs_center` (lean 0) as the candidate relative trunk if the spread holds.
+
+## Amendment: the spread effect is NOT confirmed out of sample (folds 3-6, amendment 2 of the pre-registration)
+L on folds 3-6 x seeds 0-2 against P's fold-seeds there (11 pairs; P has no fold 6 seed 2), raw
+`docs/audit/2026-12-18-causal-last/decomp_L_f36.jsonl`: quintile gross L > P on 5 of 11 (the rule needed 8), mean
+difference -0.8 bp a bar; IC L > P on 6 of 11, mean +0.003. The 14 of 15 on folds 0-2 was luck of those folds.
+Verdict: CAUSALLAST stays "no worse" (an option, not a default); LC (with xs_center) is read as information only.
