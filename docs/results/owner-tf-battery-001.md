@@ -88,3 +88,26 @@ direction IC mu -0.008 / -0.010, p_dir -0.018 / -0.009 (VAL / TEST); sigma -> |y
 20 % lose (win 42-44 %); the model direction +0.008 % against always-down +0.049 %; scorecard pass False; mirror
 consistency 62-63 %, consistent pairs not more accurate on VAL (0.479 vs 0.502). Same picture as v1 / v2: the three
 checkpoints differ in their direction heads' level, not in what they know; what they know is volatility.
+
+## Addendum 3: the same measures on this project's model, and a correction (2026-12-18)
+This project's relative model (P and XSCENTER C of `flipdecomp-001`, folds 0-2 x seeds 0-4, 1-bar 4 h horizon,
+~1,050 test times per run), within-timestamp rank IC, mean (min .. max) over runs:
+
+| measure | P (15 runs) | C (13 runs) | owner's TF model (TEST) |
+|---|---|---|---|
+| direction: mu -> y | +0.033 (0.016 .. 0.048) | +0.031 (0.020 .. 0.046) | -0.005 .. -0.010 |
+| sigma -> abs(y) | +0.243 (0.18 .. 0.30) | +0.249 (0.19 .. 0.32) | +0.29 .. +0.32 |
+| sigma -> realised range | +0.454 (0.33 .. 0.56) | +0.464 (0.35 .. 0.60) | +0.54 .. +0.59 |
+| -sigma -> y (calm beats wild) | +0.030, positive in 55 % of times | +0.029, 54 % | +0.09 .. +0.10, 83-86 % of 35 times |
+| high / low heads vs their own labels | +0.43 .. +0.52 | +0.46 .. +0.52 | (inverted, see below) |
+
+The same two volatility findings hold here (the uncertainty forecasts the size and range of the move; the calm coins
+rank higher), weaker per time because the horizon is one bar. The difference: this model's direction head ranks
+coins (+0.03, of which a part is the same volatility tilt, flip-002), the TF model's does not.
+
+Correction on the TF model's inverted high / low: this project's high and low labels are returns from the bar's OWN
+last high and last low (on average the next high is below a spiky last high: mean -0.4 %, and the next low above the
+last low: +5.2 %). If the notebook decodes such own-anchored predictions with the last CLOSE as the anchor, the
+"predicted high" falls below the "predicted low" on most rows, which is what its tables show on the REAL rows too
+(83-89 %). That decode anchor is the more likely cause than unswapped mirror labels; both should be checked in
+`signals_to_battery_table` / `collect_signals` (which anchor turns pred_high / pred_low into prices).
