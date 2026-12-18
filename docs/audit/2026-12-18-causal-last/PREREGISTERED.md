@@ -13,3 +13,7 @@ quintile gross; the battery and the mirror-consistency reading follow on its tab
 Amendment (before any L number was read; 8 of 9 fold-seeds on disk, unread): the decision uses 15 pairs (folds 0-2 x
 seeds 0-4; L seeds 3-4 run in the slot C34 freed), thresholds as written (gain: mean >= +0.002 with L > P on 10 of 15;
 no worse: within +-0.002).
+Amendment 2 (after the 15 pairs of folds 0-2 were read; before any fold 3-6 number of L): the quintile long-short
+gross was better for L on 14 of 15 pairs (not a pre-registered measure). Confirmation on folds 3-6 x seeds 0-2 (L run
+now; P's are on disk): the effect holds if L's quintile gross is above P's on at least 8 of the 11-12 pairs and the
+mean difference is > 0.

@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-134 notes (rule C7: the failure reading is inside each).
+135 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -51,6 +51,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/c1b-concentration-001.md`: C1b / C1c: E5's profit sits in a few coins and a few days, the coins change from fold to fold, and the model's other signals do not pay
 - `docs/results/c1d-sides-001.md`: C1d: E5's profit is its long leg; the short leg adds risk and loses at taker
 - `docs/results/c2-gbm-001.md`: Round C2: a gradient-boosted tree on the last bar does NOT reach the network (C2 +0.064 % a day, CI90 [-0.004, +0.171], 41 % of e8's equal-sized E5); e8 stays the bar, and its difficulty head is part of its edge
+- `docs/results/causal-last-001.md`: CAUSALLAST: causal attention + the last token alone ranks like the plain trunk (IC +0.0010 on 15 pairs, 9 of 15: "no worse"), with a lower lean and a better quintile spread on 14 of 15 (not pre-registered: under confirmation on folds 3-6) (a look, rule C5)
 - `docs/results/chicks-port-001.md`: chicks-port-001: the TF project's chicks report in this project (W1; owner 2026-11-23; a parity port, no model result)
 - `docs/results/competitive-experts-001.md`: Competitive (winner-take-all) experts on E5, round 1: the experts memorise rows, they do not specialise by regime (a look, rule C5)
 - `docs/results/competitive-experts-002.md`: Competitive experts, round 2: H11 (the winner by /y - mu/) fails on E5; four competitive experts without balancing fail on the real 4 h panel (a look, rule C5)
@@ -198,7 +199,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-battery/`: , 2 files
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 20 files
-- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 10 files
 - `docs/audit/2026-12-18-sigma/`: SIGMACHECK pre-registration (written before any number; owner 2026-12-18) (`PREREGISTERED.md`), 3 files
 
