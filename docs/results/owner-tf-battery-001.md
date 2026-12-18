@@ -80,3 +80,11 @@ Within-timestamp rank IC on real rows (`check` run 2026-12-18; v1 / v2):
 - the predicted range |pred_high - pred_low| -> realised range: -0.32 .. -0.35 (inverted heads, see above).
 So the model's usable signal is its uncertainty head: a volatility forecast and, through it, a weak but stable
 calm-beats-wild tilt; the direction heads add nothing across coins.
+
+## Addendum 2: best weights and checkpoint 8 (owner saved them 2026-12-18 00:53-00:55)
+`battery_table_*_best` is byte-identical to v1 (v1 = the best weights). Checkpoint 8 (`*_ckpt8`), real rows:
+direction IC mu -0.008 / -0.010, p_dir -0.018 / -0.009 (VAL / TEST); sigma -> |y| +0.34 / +0.30, sigma -> range +0.62 /
++0.56; -sigma -> y +0.042 (23 of 36 periods) / +0.095 (30 of 35); pred_high < pred_low on 85-89 %; LONG top 5 / 10 /
+20 % lose (win 42-44 %); the model direction +0.008 % against always-down +0.049 %; scorecard pass False; mirror
+consistency 62-63 %, consistent pairs not more accurate on VAL (0.479 vs 0.502). Same picture as v1 / v2: the three
+checkpoints differ in their direction heads' level, not in what they know; what they know is volatility.
