@@ -67,3 +67,16 @@ Two named causes. (1) Evaluation: the mirrored copies were scored as trades; the
 - In the notebook: score real rows only (keep the mirrors for the consistency check), swap high and low in the
   mirrored labels, port this project's battery (take_profit_at_mu, scorecard verdict), keep the coin column in VAL.
 - Then a walk-forward of >= 6 test periods before any money decision (OWNERBATT).
+
+## Addendum: the signals that DO exist in these tables (owner: is there a signal to improve?)
+Within-timestamp rank IC on real rows (`check` run 2026-12-18; v1 / v2):
+- direction from mu or p_dir: -0.005 .. -0.019 in VAL and TEST: no direction signal in the direction heads.
+- sigma (the NIG uncertainty) -> |y|: +0.29 .. +0.35; sigma -> realised range (fut_high - fut_low): +0.54 .. +0.65, in
+  both periods: a strong, stable VOLATILITY forecast.
+- -sigma -> y (calm coins do better: the low-volatility effect, the "even part" of flip-002): +0.042 / +0.047 (VAL),
+  +0.098 / +0.092 (TEST); positive in 23-24 of 36 VAL periods and 29 of 35 TEST periods. The calm-quintile minus
+  wild-quintile book does not pay after 4 sides of cost (net -0.13 .. -0.37 % a period): the effect is a ranking
+  tilt, not a quintile spread.
+- the predicted range |pred_high - pred_low| -> realised range: -0.32 .. -0.35 (inverted heads, see above).
+So the model's usable signal is its uncertainty head: a volatility forecast and, through it, a weak but stable
+calm-beats-wild tilt; the direction heads add nothing across coins.
