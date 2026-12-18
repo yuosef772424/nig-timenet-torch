@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-133 notes (rule C7: the failure reading is inside each).
+134 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -142,6 +142,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/se-seed-ensemble-001.md`: Round SE: no ensemble size below 8 is stable (the two quads differ, Calmar 1.95 against 1.08); the standard model is the eight-seed ensemble (E5 +0.143 %, Calmar 1.61; hedged SR 0.084, Calmar 2.21)
 - `docs/results/seal-001.md`: Round SEAL: FAIL. On the sealed period (2026-10-01 .. 2026-12-11) the frozen production E5 book lost 0.35 % a day (CI90 entirely below zero, every month negative). Its long leg bought the coin that had just risen most, and those coins reversed
 - `docs/results/short-side-001.md`: short-side-001: why the "top short" rows lose in every run (exploratory, rule C5)
+- `docs/results/sigma-check-001.md`: SIGMACHECK: the model's sigma is real volatility clustering, not a leak, but a plain NATR forecasts the next move's size better (0.39 vs 0.27); the calm-beats-wild tilt is the classic low-volatility anomaly, as strong with NATR; no sigma-based book pays after cost (a look, rule C5)
 - `docs/results/snapshot-panel-001.md`: Snapshot panel model ("100 x 3") against today's panel model: walk-forward on the full artifact (2026-11-18)
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
@@ -164,7 +165,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-33 audit folders.
+34 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -198,7 +199,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 20 files
 - `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 1 files
-- `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 8 files
+- `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 10 files
+- `docs/audit/2026-12-18-sigma/`: SIGMACHECK pre-registration (written before any number; owner 2026-12-18) (`PREREGISTERED.md`), 3 files
 
 ## Handoffs
 
@@ -300,7 +302,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-163 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+164 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -463,5 +465,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
 - `docs/audit/2026-12-17-flip/mirror_consistency.py`: How consistent is a model with its own mirror, and are the consistent rows more accurate? (no training, no battery)
 - `docs/audit/2026-12-18-owner-battery/check_tables.py`: Re-read the owner's TF battery tables (main.ipynb run_battery(...)['val' / 'test'], saved as parquet) the strict way.
+- `docs/audit/2026-12-18-sigma/sigma_check.py`: SIGMACHECK (PREREGISTERED.md in this folder). Usage (Colab): python sigma_check.py ARTIFACT RUNS_ROOT OUT_JSON
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a
