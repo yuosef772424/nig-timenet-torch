@@ -1,6 +1,6 @@
 # RELPOS / WIDE32 pre-registration (owner 2026-12-20; written before any number of these arms)
 
-Status: PREPARED, not run. Jobs `docs/jobs/rw-{base,relpos,wide}-001.json`; run script `colab_run.sh`.
+Status: PREPARED, not run. Jobs `docs/jobs/rw-{base,relpos,wide,scaled}-001.json`; run script `colab_run.sh`.
 
 ## Question
 Does either change to the modular trunk's input or attention raise the relative model's within-time rank IC on real
@@ -10,11 +10,16 @@ data, on every coin and a 2-bar label?
   flattened and passed through Linear to width 32, learned positions added.
 - **B, WIDE32:** one token per bar (`stem.patch_len 1`, `patch_stride 1`), `stem.d_model 128`: tokens of shape
   (n, 32, 128). Attention stays the torch layer.
+- **C, SCALEDT (owner's later message, same day):** `split.target_mode "scaled+relative"`: the label is the move divided
+  by the window's own robust scale (`data/targets.py` mode `scaled`: (future - last) / the IQR of the window's close),
+  minus its timestamp's median (kept relative so `heads.mean_center group_median` and the rank-IC loss still apply).
+  The input side is the control's (stem `train_std`); a per-window input scaler was tried and failed (`wstd7-001.md`),
+  and the artifact's own price scaling is fixed at build time.
 - **Control (base):** the XSCENTER relative model of `bc-wf-src-001` as it is (15 tokens, d_model 32, torch
   attention). The control is run here, on the same artifact, because no earlier number used these data (all coins,
   2-bar label); older results are NOT comparable.
 
-Each arm differs from the control in one thing (A: the attention; B: the token grid and width).
+Each arm differs from the control in one thing (A: the attention; B: the token grid and width; C: the label's unit).
 
 ## Setup (identical for the three arms)
 - Artifact `/content/art1_h2` = `docs/audit/2026-12-18-longhorizon/make_horizon.py /content/art1 /content/art1_h2 2`
@@ -34,7 +39,7 @@ IC = mean over test times of the Spearman correlation of `mu` with the 2-bar rel
 Cost of a long-short hold = 4 sides x 8 bp = 32 bp.
 
 ## Accept rules (fixed now)
-1. **A (or B) is a CANDIDATE** if the paired IC difference (arm - control) has a mean over the 7 folds >= +0.004 AND
+1. **A, B or C is a CANDIDATE** if the paired IC difference (arm - control) has a mean over the 7 folds >= +0.004 AND
    the arm's IC is above the control's on >= 5 of 7 folds. Otherwise: no gain.
 2. **Money bar** (each arm and the control): seed-mean `ls_gross` > 32 bp on >= 5 of 7 folds and a mean above 32 bp.
 3. **Sanity:** |lean| <= 0.05 on every fold (XSCENTER makes it 0 by construction; a failure is a bug).
@@ -47,9 +52,14 @@ Cost of a long-short hold = 4 sides x 8 bp = 32 bp.
 For an arm that fails rule 1: what it learned (IC per fold against the control), where it fails (which folds and
 which coins), the samples (extremes of the `mu` ranking), the bias (lean), one named cause, next hypotheses.
 
+## Arm C reading note
+C's label has another unit, so its IC is read on its own label AND on the control's label (the 2-bar relative return,
+the same rows) when the reader joins the artifact's realised return: only the second compares with the control. The
+quintile gross is always the realised 2-bar return. The calibration slope is not comparable across units.
+
 ## Not controlled / risks
 - B has 10x the parameters of the control (about 329 k against 34 k); a gain or a loss mixes width and token grid.
   If B wins, the next arm splits them (d_model 128 with patch 4 / 2; patch 1 / 1 with d_model 32).
 - Attention cost: `relative_gqa` has no fused eval path (slower); B has 32 tokens against 15.
-- The three jobs run in parallel on one GPU runtime (independent arms). Never the same job on two runtimes.
+- The four jobs run in parallel on one GPU runtime (independent arms). Never the same job on two runtimes.
 - Secrets: the Colab bridge token and tunnel URL are never written to a file (`docs/COLAB_OPS.md`).

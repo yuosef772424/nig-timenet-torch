@@ -196,6 +196,7 @@ until a review checks it (32 such rows).
 | SPEEDA | The remaining speed-up list: fused AdamW, successive halving across arms, a scaling curve (d_model 16 / 32 / 64 / 128 at equal steps), the Muon optimizer | modular-model appendix A (deferred by the owner 2026-12-06; the data-on-device and vmap items are done). `docs/plans/2026-12-06-modular-model.md` | code | ? | open (deferred) | lead, modular-model plan 2026-12-06 |
 | RELPOS | Relative-position attention in the modular trunk (`trunk.attention relative_gqa`, built 2026-12-20, off by default), paired against the torch layer with `patch_len 1` (one token per bar) and `readout last` | the old hand-written block had it; no record says why the modular trunk dropped it and no result compares the two (D-061) | train | ~3 GPU h (2 seeds x folds 3-6) | prepared (rw-001) | owner 2026-12-20 |
 | WIDE32 | One token per bar with d_model 128 (tokens (n, 32, 128), `stem.patch_len 1`), arm B of rw-001, against the 15-token d_model-32 control | owner 2026-12-20; no result tests the token grid or the width | train | ~3 GPU h (7 folds x 1 seed, with RELPOS) | prepared (rw-001) | owner 2026-12-20 |
+| SCALEDT | The label as the move divided by the window's own robust scale (`target_mode scaled+relative`), arm C of rw-001, against the control's relative return | owner 2026-12-20; the window-scaled label was never read in the cross-section model | train | ~3 GPU h (with rw-001) | prepared (rw-001) | owner 2026-12-20 |
 
 ## Answered
 
