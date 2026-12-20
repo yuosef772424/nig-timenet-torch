@@ -1,0 +1,55 @@
+# RELPOS / WIDE32 pre-registration (owner 2026-12-20; written before any number of these arms)
+
+Status: PREPARED, not run. Jobs `docs/jobs/rw-{base,relpos,wide}-001.json`; run script `colab_run.sh`.
+
+## Question
+Does either change to the modular trunk's input or attention raise the relative model's within-time rank IC on real
+data, on every coin and a 2-bar label?
+- **A, RELPOS:** `trunk.attention relative_gqa` (RelativeGQAttention: learned relative-position bias, 4 heads,
+  `max_rel_pos` 16, no K / V grouping). The stem is kept exactly: patches of 4 bars, stride 2, 15 tokens, each patch
+  flattened and passed through Linear to width 32, learned positions added.
+- **B, WIDE32:** one token per bar (`stem.patch_len 1`, `patch_stride 1`), `stem.d_model 128`: tokens of shape
+  (n, 32, 128). Attention stays the torch layer.
+- **Control (base):** the XSCENTER relative model of `bc-wf-src-001` as it is (15 tokens, d_model 32, torch
+  attention). The control is run here, on the same artifact, because no earlier number used these data (all coins,
+  2-bar label); older results are NOT comparable.
+
+Each arm differs from the control in one thing (A: the attention; B: the token grid and width).
+
+## Setup (identical for the three arms)
+- Artifact `/content/art1_h2` = `docs/audit/2026-12-18-longhorizon/make_horizon.py /content/art1 /content/art1_h2 2`
+  (2-bar label, labels re-encoded so `check_decode` passes, purge by the 2-bar label end). The source artifact holds
+  every coin; `split.top_coins` is `null`, so every coin trains (the earlier jobs kept the 100 with the most train rows).
+- `split.cross_section true`, `target_mode relative`, `train_stride 8` (kept from `bc-wf-src-001`: the stride thins
+  the TRAIN timestamps, it does not drop coins), `heads.mean_center group_median`, `cross_section_loss rank_ic`,
+  lr 3e-4, batch 512, 40 epochs, patience 5, selection `val_rank_ic_reg`.
+- Walk-forward: expanding, 7 folds (train span 1095D, test 180D, embargo 2D), **one seed (0) per fold** (owner's choice).
+  Same seed => same init stream and batch order across arms (a paired comparison per fold).
+- Runner `docs/audit/2026-12-17-flip/flip_decomp.py` arm P (`decomp.jsonl`: IC, lean, calibration slope, top-minus-
+  bottom quintile gross per fold and seed).
+
+## Measures (TEST of each fold)
+IC = mean over test times of the Spearman correlation of `mu` with the 2-bar relative return; lean = share of
+`mu > 0` minus the label's share up; `ls_gross` = the mean top-minus-bottom `mu` quintile 2-bar return (bp, gross).
+Cost of a long-short hold = 4 sides x 8 bp = 32 bp.
+
+## Accept rules (fixed now)
+1. **A (or B) is a CANDIDATE** if the paired IC difference (arm - control) has a mean over the 7 folds >= +0.004 AND
+   the arm's IC is above the control's on >= 5 of 7 folds. Otherwise: no gain.
+2. **Money bar** (each arm and the control): seed-mean `ls_gross` > 32 bp on >= 5 of 7 folds and a mean above 32 bp.
+3. **Sanity:** |lean| <= 0.05 on every fold (XSCENTER makes it 0 by construction; a failure is a bug).
+4. One seed per fold is a LOOK (rules C4 / C5). A candidate under rule 1 goes to a 3-seed confirmation on the same
+   folds, never straight to adoption. The scale of the noise: the paired fold-seed difference of two relative models
+   had sd 0.0059 (`balance-collapse-004.md`), so the standard error of a 7-fold mean is about 0.0022 and the +0.004
+   bar is about 1.8 standard errors: a miss by less than that is "not shown", not "refuted".
+
+## Failure reading (before any next arm; `docs/PHILOSOPHY.md` section 3)
+For an arm that fails rule 1: what it learned (IC per fold against the control), where it fails (which folds and
+which coins), the samples (extremes of the `mu` ranking), the bias (lean), one named cause, next hypotheses.
+
+## Not controlled / risks
+- B has 10x the parameters of the control (about 329 k against 34 k); a gain or a loss mixes width and token grid.
+  If B wins, the next arm splits them (d_model 128 with patch 4 / 2; patch 1 / 1 with d_model 32).
+- Attention cost: `relative_gqa` has no fused eval path (slower); B has 32 tokens against 15.
+- The three jobs run in parallel on one GPU runtime (independent arms). Never the same job on two runtimes.
+- Secrets: the Colab bridge token and tunnel URL are never written to a file (`docs/COLAB_OPS.md`).
