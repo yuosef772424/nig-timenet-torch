@@ -55,3 +55,10 @@ Window (B, T, F) -> **stem** -> tokens (B, P, 32) -> **trunk** -> h (B, 32) -> *
 
 Register rows to add to `docs/plans/IDEAS.md` when the owner agrees (not added: the file is the lead's register): LASTONLY
 (N1), NOFFN (N2), CLOSEONLY (N3).
+
+## Update 2026-12-20 (later): done on the owner's instruction
+- Built: `trunk.attention "relative_gqa"` (+ `n_kv_heads`, `max_rel_pos`) in `modular/trunks.py` / `settings.py`, OFF by
+  default (D-061, test `test_relative_attention.py`). Nothing trained.
+- Settled by the owner: shape (n, 32, 256) = 32 tokens, d_model 256; the last-token readout is `trunk.readout "last"`
+  (`x[:, -1]`); 32 tokens on a 32-bar window means `stem.patch_len 1`, `stem.patch_stride 1`.
+- Still open: SwiGLU (old or modular model?), removing high / low.

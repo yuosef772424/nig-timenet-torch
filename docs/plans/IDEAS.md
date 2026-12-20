@@ -194,6 +194,7 @@ until a review checks it (32 such rows).
 | PADBATCH | Padded batches of a fixed row count (pad rows weighted 0 in every loss and term, a test that losses and gradients equal the unpadded batch), then compile + CUDA graphs | device-efficiency, reading item 4: serves both L4 and TPU. `docs/plans/2026-12-11-device-efficiency.md` | code | ? | open | lead + owner 2026-12-11 |
 | L4FAST | The fastest L4 methods in order: bf16 autocast, torch.compile of the stacked step, 2-3 arms side by side; measure the first hour with stack_bench.py and vmap_bench.py --compile | device-efficiency, reading item 3. `docs/plans/2026-12-11-device-efficiency.md` | code | ? | open | lead 2026-12-11 |
 | SPEEDA | The remaining speed-up list: fused AdamW, successive halving across arms, a scaling curve (d_model 16 / 32 / 64 / 128 at equal steps), the Muon optimizer | modular-model appendix A (deferred by the owner 2026-12-06; the data-on-device and vmap items are done). `docs/plans/2026-12-06-modular-model.md` | code | ? | open (deferred) | lead, modular-model plan 2026-12-06 |
+| RELPOS | Relative-position attention in the modular trunk (`trunk.attention relative_gqa`, built 2026-12-20, off by default), paired against the torch layer with `patch_len 1` (one token per bar) and `readout last` | the old hand-written block had it; no record says why the modular trunk dropped it and no result compares the two (D-061) | train | ~3 GPU h (2 seeds x folds 3-6) | open | owner 2026-12-20 |
 
 ## Answered
 

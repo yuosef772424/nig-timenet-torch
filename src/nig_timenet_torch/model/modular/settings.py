@@ -23,7 +23,7 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
            "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "MEAN_CENTERS",
-           "TRUNK_READOUTS", "TOWER_SPLITS",
+           "TRUNK_READOUTS", "TRUNK_ATTENTIONS", "TOWER_SPLITS",
            "OBJECTIVE_READS", "ENCODINGS", "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
@@ -39,6 +39,10 @@ MEAN_SCALES = ("label", "own_sd")       # the first name is today's behaviour
 #: cross-section run's timestamp channel; balance-collapse-003: the level of an uncentred relative model drifts)
 MEAN_CENTERS = ("none", "group_median")  # the first name is today's behaviour
 TRUNK_READOUTS = ("last_mean", "last")    # the first name is today's behaviour
+#: the transformer trunk's attention: "torch" (nn.TransformerEncoderLayer's MultiheadAttention, today's trunk) or
+#: "relative_gqa" (model.layers.RelativeGQAttention: no bias on q / k / v / o, optional grouped K / V heads and a
+#: learned relative-position bias; the owner's request 2026-12-20)
+TRUNK_ATTENTIONS = ("torch", "relative_gqa")   # the first name is today's behaviour
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -116,11 +120,24 @@ class TrunkSettings:
     #                                   (today); "last" = the last token alone, no layer (owner 2026-12-17: only the
     #                                   last cell, which has seen the whole window, passes to the outputs)
     causal: bool = False              # transformer only: each token attends to itself and the earlier tokens only
+    attention: str = "torch"          # TRUNK_ATTENTIONS (transformer only): "relative_gqa" = RelativeGQAttention blocks
+    #                                   (pre-norm LayerNorm, GELU feed-forward, as the torch layer; only the attention
+    #                                   differs)
+    n_kv_heads: int | None = None     # relative_gqa only: K / V heads (None = n_heads = plain multi-head); must divide
+    #                                   n_heads
+    max_rel_pos: int = 16             # relative_gqa only: the relative distance is clipped to +-max_rel_pos
 
     def __post_init__(self):
         _positive("TrunkSettings", n_layers=self.n_layers, n_heads=self.n_heads, ffn_mult=self.ffn_mult)
         if self.readout not in TRUNK_READOUTS:
             raise ValueError(f"TrunkSettings.readout: one of {TRUNK_READOUTS}, got {self.readout!r}")
+        if self.attention not in TRUNK_ATTENTIONS:
+            raise ValueError(f"TrunkSettings.attention: one of {TRUNK_ATTENTIONS}, got {self.attention!r}")
+        _positive("TrunkSettings", max_rel_pos=self.max_rel_pos)
+        if self.n_kv_heads is not None:
+            _positive("TrunkSettings", n_kv_heads=self.n_kv_heads)
+            if self.n_heads % self.n_kv_heads:
+                raise ValueError(f"TrunkSettings.n_kv_heads {self.n_kv_heads} must divide n_heads {self.n_heads}")
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"TrunkSettings.dropout must be in [0, 1), got {self.dropout}")
 
