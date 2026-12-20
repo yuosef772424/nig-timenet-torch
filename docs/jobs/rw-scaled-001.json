@@ -5,7 +5,7 @@
   "args": [],
   "config": {
     "device": "cuda",
-    "day_metrics": false,
+    "day_metrics": true,
     "max_rows": null,
     "batch_size": 512,
     "lr": 0.0003,
@@ -49,7 +49,7 @@
       "4h"
     ],
     "workers": 1,
-    "battery": false,
+    "battery": true,
     "run_dir": "/content/drive/MyDrive/crypto/nig_timenet_runs/rw-scaled-001/train"
   },
   "max_minutes": 180,
@@ -60,5 +60,5 @@
     "rolling_summary.md",
     "rolling_folds.csv"
   ],
-  "note": "SCALEDT (rw-scaled-001): the control (rw-base-001) with split.target_mode 'scaled' (NOT relative): the label is the move divided by the window's own robust scale (the IQR of its close window), with its market level; heads.mean_center is therefore off (group_median is for a relative label only, D-060), everything else, including the stem's train_std input scaler, the rank-IC loss and the 2-bar artifact, is the control's. Pre-registration docs/audit/2026-12-20-relpos-width/PREREGISTERED.md (arm C). Run through flip_decomp.py arm P."
+  "note": "SCALEDT (rw-scaled-001): the control (rw-base-001) with split.target_mode 'scaled' (NOT relative): the label is the move divided by the window's own robust scale (the IQR of its close window), with its market level; heads.mean_center is therefore off (group_median is for a relative label only, D-060), everything else, including the stem's train_std input scaler, the rank-IC loss and the 2-bar artifact, is the control's. Pre-registration docs/audit/2026-12-20-relpos-width/PREREGISTERED.md (arm C). Run through flip_decomp.py arm P. battery and day_metrics ON for this arm: the scaled label is signed, so the battery and the panel frames run per fold (the relative arms skip them by design: a relative label carries no market level, battery_run.py); pool the frames with panel_report.panel_from_folders."
 }

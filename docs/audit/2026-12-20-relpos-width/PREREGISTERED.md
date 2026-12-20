@@ -59,6 +59,13 @@ relative return, the same rows) when the reader joins the artifact's realised re
 the control. Its lean is read against the scaled label's own up-share (the market's drift), not against 0. The
 quintile gross is always the realised 2-bar return. The calibration slope is not comparable across units.
 
+## Battery and panel report
+The relative arms (control, A, B) skip the battery and `panel_report.md` BY DESIGN: a relative label has no market level, so
+its decoded price is not a forecast (`workflow/battery_run.py`). Their analysis is `decomp.jsonl` (IC, lean, calibration,
+quintile gross) and `docs/audit/2026-12-17-balance-collapse/read_wf.py` (long-short net after 4 x cost). Arm C is signed,
+so its job runs `battery` and `day_metrics`: per-fold battery files and panel frames, pooled afterwards with
+`panel_report.panel_from_folders` (CPU, no training).
+
 ## Not controlled / risks
 - B has 10x the parameters of the control (about 329 k against 34 k); a gain or a loss mixes width and token grid.
   If B wins, the next arm splits them (d_model 128 with patch 4 / 2; patch 1 / 1 with d_model 32).
