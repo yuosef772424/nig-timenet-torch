@@ -17,7 +17,7 @@ HEAD_REGISTRY-named output dict; ``extra_losses()`` {module: scalar} from any su
 adapter (the sum of ``extra_losses()``).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 from torch import nn
@@ -74,6 +74,14 @@ def _tower_stage(name: str, s, ports: dict, bayes) -> Stage:
     return Stage(stage, s.kind, tuple(s.reads), (f"z.{name}",), module, s.trunk_grad)
 
 
+def _tower_settings(cfg: ModularSettings, name: str, wanted: dict):
+    """The group's TowerSettings; with towers.trunk_targets a tower of another target sends no gradient to the trunk."""
+    group, _, target = name.partition(".")
+    s = wanted[group]
+    only = cfg.towers.trunk_targets
+    return s if only is None or not target or target in only else replace(s, trunk_grad=0.0)
+
+
 def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stage]:
     """The build pass: stages in the fixed order stem -> trunk -> towers -> heads with their widths inferred."""
     ports: dict[str, tuple[int, int]] = {"x": (3, n_features)}
@@ -95,7 +103,7 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     used = list(wanted)
     per_target = t.split == "per_target"
     names = [f"{n}.{tg}" if per_target else n for n in used for tg in (cfg.heads.targets if per_target else (None,))]
-    plan += [_tower_stage(n, wanted[n.split(".")[0]], ports, cfg.bayes) for n in names]
+    plan += [_tower_stage(n, _tower_settings(cfg, n, wanted), ports, cfg.bayes) for n in names]
     heads = Heads({n: ports[f"z.{names[i * (len(names) // len(used))]}"][1] for i, n in enumerate(used)},
                   cfg.heads, cfg.bayes, per_target)
     plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in names), tuple(heads.output_names()), heads))

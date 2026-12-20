@@ -176,10 +176,20 @@ class TowersSettings:
     classification: TowerSettings = field(default_factory=TowerSettings)
     decision: TowerSettings = field(default_factory=_own_loss_tower)   # built only when heads.decision
     split: str = "shared"             # one of TOWER_SPLITS
+    trunk_targets: tuple[str, ...] | None = None   # per_target only: the targets whose towers may send a gradient into
+    #                                   the trunk (the others get trunk_grad 0: their towers and heads learn, the trunk
+    #                                   does not); None = every target, as today (owner 2026-12-20: close only)
 
     def __post_init__(self):
         if self.split not in TOWER_SPLITS:
             raise ValueError(f"TowersSettings.split: one of {TOWER_SPLITS}, got {self.split!r}")
+        if self.trunk_targets is not None:
+            object.__setattr__(self, "trunk_targets", _tuple(self.trunk_targets))
+            bad = [t for t in self.trunk_targets if t not in TARGET_COLUMNS]
+            if bad or not self.trunk_targets or self.split != "per_target":
+                raise ValueError(f"TowersSettings.trunk_targets: a non-empty subset of {TARGET_COLUMNS} and only with "
+                                 f"split 'per_target' (a shared tower serves every target), got {self.trunk_targets!r} "
+                                 f"with split {self.split!r}")
 
 
 @dataclass(frozen=True)
@@ -333,6 +343,9 @@ class ModularSettings:
     def __post_init__(self):
         if self.wta.n_experts and not self.heads.decision:
             raise ValueError("wta.n_experts > 0 needs heads.decision (the experts are decision experts)")
+        if self.towers.trunk_targets is not None and not set(self.towers.trunk_targets) <= set(self.heads.targets):
+            raise ValueError(f"towers.trunk_targets {self.towers.trunk_targets} must be among heads.targets "
+                             f"{self.heads.targets}")
         if self.towers.split == "per_target" and self.heads.ordered_means:
             raise ValueError("towers.split 'per_target' with heads.ordered_means: the ordering (high >= close >= low) "
                              "couples the targets' means, so no target would own its parameters; set "

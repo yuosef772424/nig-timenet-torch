@@ -1,5 +1,5 @@
 {
- "fingerprint": "9ff61d548c099b5a",
+ "fingerprint": "c9189f6975efdcc5",
  "defaults": {
   "nig_timenet_torch.colab.__main__.DEFAULT_REPO": "'yuosef772424/nig-timenet-torch'",
   "nig_timenet_torch.colab.__main__.DEFAULT_TOKEN_PATH": "'/content/drive/MyDrive/crypto/secrets/github_token.txt'",
@@ -1548,6 +1548,7 @@
   "nig_timenet_torch.model.modular.settings.TowersSettings(decision)": "TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0)",
   "nig_timenet_torch.model.modular.settings.TowersSettings(mean)": "TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=1.0)",
   "nig_timenet_torch.model.modular.settings.TowersSettings(split)": "'shared'",
+  "nig_timenet_torch.model.modular.settings.TowersSettings(trunk_targets)": "None",
   "nig_timenet_torch.model.modular.settings.TowersSettings(uncertainty)": "TowerSettings(kind='mlp', depth=1, width=32, dropout=0.1, reads=('h',), trunk_grad=0.0)",
   "nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(eps)": "0.0001",
   "nig_timenet_torch.model.modular.settings.TrunkObjectiveSettings(kind)": "'none'",
