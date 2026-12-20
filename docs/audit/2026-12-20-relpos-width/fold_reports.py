@@ -3,7 +3,8 @@ Usage (on Colab, where the artifact is):
 python fold_reports.py ARTIFACT_DIR OUT_DIR base=RUN_OUT relpos=RUN_OUT wide=RUN_OUT
 scaled=RUN_OUT  (RUN_OUT = the arm's folder under .../rw-001/<arm>; the first arm named `base` is the control).
 
-Per fold and arm (seed 0, the TEST table's close mean joined to the artifact's realised 2-bar return by timestamp and coin):
+Per fold and arm (seed 0, the TEST table's close mean joined to the artifact's realised 2-bar return by timestamp
+and coin):
 rank IC of mu with the realised return inside the timestamp (the same number for every arm, whatever its label's unit),
 lean (share of mu > 0 minus the share of the arm's own label > 0), calibration slope (own label units: not comparable
 across arms), and the top / bottom 20 % book: gross, net after 4 sides, share of times above the cost.
