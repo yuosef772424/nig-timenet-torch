@@ -25,16 +25,14 @@
       "cross_section": true,
       "top_coins": null,
       "train_stride": 8,
-      "target_mode": "scaled+relative"
+      "target_mode": "scaled"
     },
     "architecture": "modular",
     "model_overrides": {
       "preset": [
         "relative"
       ],
-      "overrides": {
-        "heads.mean_center": "group_median"
-      }
+      "overrides": {}
     },
     "train": {
       "epochs": 40,
@@ -62,5 +60,5 @@
     "rolling_summary.md",
     "rolling_folds.csv"
   ],
-  "note": "SCALEDT (rw-scaled-001): the control (rw-base-001) with split.target_mode 'scaled+relative': the label is the move divided by the window's own robust scale (the IQR of its close window), minus its timestamp's median; everything else, including the stem's train_std input scaler and the 2-bar artifact, is the control's. Pre-registration docs/audit/2026-12-20-relpos-width/PREREGISTERED.md (arm C). Run through flip_decomp.py arm P."
+  "note": "SCALEDT (rw-scaled-001): the control (rw-base-001) with split.target_mode 'scaled' (NOT relative): the label is the move divided by the window's own robust scale (the IQR of its close window), with its market level; heads.mean_center is therefore off (group_median is for a relative label only, D-060), everything else, including the stem's train_std input scaler, the rank-IC loss and the 2-bar artifact, is the control's. Pre-registration docs/audit/2026-12-20-relpos-width/PREREGISTERED.md (arm C). Run through flip_decomp.py arm P."
 }

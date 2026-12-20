@@ -10,11 +10,12 @@ data, on every coin and a 2-bar label?
   flattened and passed through Linear to width 32, learned positions added.
 - **B, WIDE32:** one token per bar (`stem.patch_len 1`, `patch_stride 1`), `stem.d_model 128`: tokens of shape
   (n, 32, 128). Attention stays the torch layer.
-- **C, SCALEDT (owner's later message, same day):** `split.target_mode "scaled+relative"`: the label is the move divided
-  by the window's own robust scale (`data/targets.py` mode `scaled`: (future - last) / the IQR of the window's close),
-  minus its timestamp's median (kept relative so `heads.mean_center group_median` and the rank-IC loss still apply).
-  The input side is the control's (stem `train_std`); a per-window input scaler was tried and failed (`wstd7-001.md`),
-  and the artifact's own price scaling is fixed at build time.
+- **C, SCALEDT (owner's later message, same day; first prepared as `scaled+relative`, changed by the owner before any
+  fold finished):** `split.target_mode "scaled"`, NOT relative: the label is the move divided by the window's own robust
+  scale (`data/targets.py` mode `scaled`: (future - last) / the IQR of the window's close), with its market level.
+  `heads.mean_center` is `none` for this arm (group_median is for a relative label only, D-060: the output must carry
+  the level the label has); so C differs from the control in the label's unit AND its level (two linked changes, one
+  idea: the scaled absolute label). The rank-IC loss and the input side are the control's.
 - **Control (base):** the XSCENTER relative model of `bc-wf-src-001` as it is (15 tokens, d_model 32, torch
   attention). The control is run here, on the same artifact, because no earlier number used these data (all coins,
   2-bar label); older results are NOT comparable.
@@ -42,7 +43,7 @@ Cost of a long-short hold = 4 sides x 8 bp = 32 bp.
 1. **A, B or C is a CANDIDATE** if the paired IC difference (arm - control) has a mean over the 7 folds >= +0.004 AND
    the arm's IC is above the control's on >= 5 of 7 folds. Otherwise: no gain.
 2. **Money bar** (each arm and the control): seed-mean `ls_gross` > 32 bp on >= 5 of 7 folds and a mean above 32 bp.
-3. **Sanity:** |lean| <= 0.05 on every fold (XSCENTER makes it 0 by construction; a failure is a bug).
+3. **Sanity:** |lean| <= 0.05 on every fold for the control, A and B (XSCENTER makes it 0 by construction; a failure is a bug); C's lean is printed, not judged.
 4. One seed per fold is a LOOK (rules C4 / C5). A candidate under rule 1 goes to a 3-seed confirmation on the same
    folds, never straight to adoption. The scale of the noise: the paired fold-seed difference of two relative models
    had sd 0.0059 (`balance-collapse-004.md`), so the standard error of a 7-fold mean is about 0.0022 and the +0.004
@@ -53,8 +54,9 @@ For an arm that fails rule 1: what it learned (IC per fold against the control),
 which coins), the samples (extremes of the `mu` ranking), the bias (lean), one named cause, next hypotheses.
 
 ## Arm C reading note
-C's label has another unit, so its IC is read on its own label AND on the control's label (the 2-bar relative return,
-the same rows) when the reader joins the artifact's realised return: only the second compares with the control. The
+C's label has another unit and a level, so its IC is read on its own label AND on the control's label (the 2-bar
+relative return, the same rows) when the reader joins the artifact's realised return: only the second compares with
+the control. Its lean is read against the scaled label's own up-share (the market's drift), not against 0. The
 quintile gross is always the realised 2-bar return. The calibration slope is not comparable across units.
 
 ## Not controlled / risks
