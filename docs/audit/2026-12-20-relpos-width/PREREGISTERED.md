@@ -72,3 +72,13 @@ so its job runs `battery` and `day_metrics`: per-fold battery files and panel fr
 - Attention cost: `relative_gqa` has no fused eval path (slower); B has 32 tokens against 15.
 - The four jobs run in parallel on one GPU runtime (independent arms). Never the same job on two runtimes.
 - Secrets: the Colab bridge token and tunnel URL are never written to a file (`docs/COLAB_OPS.md`).
+
+## Amendment 1 (2026-12-20, before any result of the new runs): the data of "every coin"
+Measured on Colab: `/content/art1` holds **23 coins** (304,476 rows), not the 535 the first draft assumed; the first runs
+(`rw-001-*`, 23 coins) answer the owner's question only for 23 coins and are kept as a side result (Drive folder
+`rw-001-23coins-invalid`, the name says what it is not). The owner meant more than 500 coins. The new jobs
+`docs/jobs/rw535-{base,relpos,wide,scaled}-001.json` run the SAME four arms on `preprocessing_output_1_plus_ind` (535
+coins, 2,520,913 windows, horizon 2 already, 4h, 7 channels), copied to `/content/art535`, `split.top_coins null`,
+`colab_run535.sh`. Its feature set differs from `art1`'s 18 columns, so the two families are never compared with each
+other; each arm is read against the control of ITS family. Rules, measures and the reader are unchanged
+(`fold_reports.py`, folds 0-6, one seed per fold). The 23-coin runs resume from Drive (finished fold-seeds are kept).
