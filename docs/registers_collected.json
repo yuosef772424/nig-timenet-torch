@@ -114,6 +114,21 @@
    "friction": 3,
    "merged_at": "2026-12-05T14:44:08Z",
    "suggestions": 4
+  },
+  "83": {
+   "friction": 4,
+   "merged_at": "2026-12-08T16:18:51Z",
+   "suggestions": 4
+  },
+  "84": {
+   "friction": 1,
+   "merged_at": "2026-12-13T12:57:23Z",
+   "suggestions": 3
+  },
+  "85": {
+   "friction": 1,
+   "merged_at": "2026-12-13T13:25:45Z",
+   "suggestions": 1
   }
  },
  "since": "2026-11-16T00:01:00Z"
