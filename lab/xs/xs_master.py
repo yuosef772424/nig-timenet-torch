@@ -106,6 +106,7 @@ def main() -> None:
         s = np.full(y.shape, np.nan, np.float32)
         for d, p in predict(np.flatnonzero(te)).items():
             s[d, u[d]] = p
+        torch.save(net.state_dict(), out / f"{q}.pt")               # the frozen model, for a holdout
         np.save(done, s[te])
 
 
