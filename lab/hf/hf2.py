@@ -26,8 +26,9 @@ def main() -> None:
         p.set_horizon(h)
         for arm, months in (("W", 0), ("WR", 12)):
             t0 = time.time()
-            score = R.train_a(p, 0, months=months, workers=4)
-            np.save(out / f"score_{arm}_{h}.npy", score)
+            saved = out / f"score_{arm}_{h}.npy"
+            score = np.load(saved) if saved.exists() else R.train_a(p, 0, months=months, workers=4)
+            np.save(saved, score)
             d = R.judge(p, R.candidates(p, score, X.JUDGED), 0, months)
             d.drop(columns="q").to_parquet(out / f"judged_{arm}_{h}.parquet")
             t = R.book(d)
@@ -50,6 +51,9 @@ def main() -> None:
                     z = R.summary(R.book(R.as_folds(R.candidates(p, np.where(np.isfinite(score), rule, np.nan),
                                                                  X.JUDGED))), p)
                     print(n, {k: round(z[k], 3) for k in ("net_bp", "day_mean_pct", "sr_day", "q_pos")}, flush=True)
+    p.set_horizon("4h")
+    ic = R.rank_ic(R.train_a(p, 0, shuffle=True, workers=4), p.y)[dev]
+    print("SHUFFLE 4h rank IC", np.nanmean(ic), flush=True)
 
 
 if __name__ == "__main__":

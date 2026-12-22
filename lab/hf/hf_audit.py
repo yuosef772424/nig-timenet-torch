@@ -27,7 +27,9 @@ def causal(times, g: dict, make, cuts: int = 4, seed: int = 0) -> tuple[bool, fl
             b[k][2100:] *= np.exp(rng.normal(0, 0.05, b[k][2100:].shape))
         t, i = times[lo:cut + 200], np.array([2100])
         va, vb = np.asarray(make(t, a, i), float), np.asarray(make(t, b, i), float)
-        gap = np.where(np.isnan(va) & np.isnan(vb), 0.0, np.abs(va - vb))
+        same = (va == vb) | (np.isnan(va) & np.isnan(vb))                      # two equal infinities are equal
+        with np.errstate(invalid="ignore"):
+            gap = np.where(same, 0.0, np.abs(va - vb))
         worst = max(worst, float(np.nan_to_num(gap, nan=np.inf).max()))
     return worst == 0.0, worst
 

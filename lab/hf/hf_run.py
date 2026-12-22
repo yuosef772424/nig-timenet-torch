@@ -131,7 +131,7 @@ def judge(p: Panel, d: pd.DataFrame, seed: int, months: int = 0) -> pd.DataFrame
     for q in pd.period_range(FIRST_TEST, p.q[-1], freq="Q"):
         tr = (end < (q - 1).start_time - pd.Timedelta(days=1)).to_numpy()
         if months:
-            tr &= (d["time"] >= (q - 1).start_time - pd.DateOffset(months=months)).to_numpy()
+            tr = tr & (d["time"] >= (q - 1).start_time - pd.DateOffset(months=months)).to_numpy()
         m = fit(C_PARAMS, x[tr], y[tr], ROUNDS_C, seed)
         for part, sel in (("cut", (d["q"] == q - 1).to_numpy()), ("test", (d["q"] == q).to_numpy())):
             out.append(d[sel].assign(s=m.predict(x[sel], num_threads=1), fold=str(q), part=part))
