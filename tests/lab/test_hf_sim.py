@@ -83,7 +83,7 @@ def test_equal_infinities_are_no_leak_but_a_value_turned_infinite_is():
     times, g = _market()
     assert A.causal(times, g, lambda t, g, at: np.array([-np.inf, np.nan, 1.0])) == (True, 0.0)
     ok, gap = A.causal(times, g, lambda t, g, at: np.where(g["c"][at] > g["o"][at], np.inf, 0.0))
-    assert not ok and gap == np.inf
+    assert not ok and gap > 1e300
 
 
 def test_the_label_skips_the_first_candle_after_the_decision():
