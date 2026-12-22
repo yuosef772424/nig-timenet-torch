@@ -396,3 +396,43 @@ def test_path_bar_trains_on_the_k_bar_move_in_the_stored_unit_then_relative():
     with pytest.raises(ValueError, match="path_bar"):
         _label({"y_close_reg": y["y_close_reg"]}, "y_close_reg", {}, Term("rank_ic", "close_reg", 1.0,
                                                                          {"path_bar": 1}), ctx)
+
+
+def _scaled_case():
+    """Two timestamps where every coin moves by the market alone: 2 % up, then 4 % down; the coins' risks differ."""
+    s = torch.tensor([[1.0], [2.0], [4.0], [1.0], [2.0], [4.0]])
+    move = torch.tensor([0.02, 0.02, 0.02, -0.04, -0.04, -0.04])
+    return s, move, TermContext({}, {}, torch.tensor([0, 0, 0, 1, 1, 1]))
+
+
+def test_scaled_relative_label_is_centred_after_the_risk_weight():
+    from nig_timenet_torch.trainer.objectives import SCALED, _label
+    s, move, ctx = _scaled_case()
+    out, y = {"y_close_difficulty": torch.log(s)}, {"y_close_reg": (move * s.reshape(-1))[:, None]}
+    opt = {"relative": SCALED, "risk_scaled": True}
+    # each coin moves by its own risk x the market: scaled, all are equal, nothing is left; the old order leaves a tilt
+    assert _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, opt), ctx).abs().max() < 1e-6
+    old = _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {**opt, "relative": True}), ctx)
+    assert old.abs().max() > 0.01
+    with pytest.raises(ValueError, match="risk_scaled"):
+        _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {"relative": SCALED}), ctx)
+    with pytest.raises(ValueError, match="relative"):
+        _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {"relative": "median"}), ctx)
+
+
+def test_scaled_relative_payoff_pays_nothing_for_the_market():
+    from nig_timenet_torch.trainer.objectives import SCALED
+    s, move, ctx = _scaled_case()
+    y = {PATH_KEY: (move * s.reshape(-1))[:, None]}
+    logits = torch.tensor([[20.0, 0.0, 0.0]] * 6)                  # long everything
+    out = {"y_close_decision_logits": logits, "y_close_difficulty": torch.log(s)}
+    opt = {**TERM_DEFAULTS["payoff"], "cost_per_side": 0.0, "risk_scaled": True}
+
+    def pay(rel):
+        return -objective_loss(Objective("d", ("x",), (Term("payoff", None, 1.0, {**opt, "relative": rel}),)), out, y,
+                               ctx)[0].item()
+
+    assert pay(SCALED) == pytest.approx(0.0, abs=1e-7) and abs(pay(False)) > 1e-3
+    with pytest.raises(ValueError, match="risk_scaled"):
+        objective_loss(Objective("d", ("x",), (Term("payoff", None, 1.0, {**opt, "relative": SCALED,
+                                                                         "risk_scaled": False}),)), out, y, ctx)

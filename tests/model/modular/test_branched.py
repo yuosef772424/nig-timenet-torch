@@ -245,3 +245,32 @@ def test_tail4_towers_read_the_last_bars():
     assert not torch.allclose(base["y_close"], moved["y_close"])
     with pytest.raises(ValueError, match="tail_bars"):
         build_modular(T, F, preset=("tiny",), overrides={"stem.tail_bars": -1})
+
+
+def test_skip_mlp_starts_as_its_linear_path_and_then_learns_both():
+    from nig_timenet_torch.model.modular.settings import BayesSettings, TowerSettings
+    from nig_timenet_torch.model.modular.towers import build_tower
+    torch.manual_seed(0)
+    tower, width = build_tower(TowerSettings(kind="skip_mlp", width=8, dropout=0.0), 6, BayesSettings())
+    x = torch.randn(5, 6)
+    assert width == 8 and torch.equal(tower(x), tower.body.linear(x))
+    tower(x).square().sum().backward()
+    assert tower.body.linear.weight.grad.abs().sum() > 0 and tower.body.out.weight.grad.abs().sum() > 0
+    with pytest.raises(ValueError, match="depth"):
+        build_tower(TowerSettings(kind="skip_mlp", depth=0), 6, BayesSettings())
+
+
+def test_direct_preset_reads_the_whole_window_and_has_no_decision_head():
+    from nig_timenet_torch.model.modular.assembly import build_modular
+    from nig_timenet_torch.model.scalers import fit_scalers
+    torch.manual_seed(0)
+    x = torch.randn(16, 32, F)
+    model = build_modular(32, F, preset=("direct",))
+    fit_scalers(model, x, {**{f"y_{t}_reg": torch.randn(16) for t in ("high", "low", "close")}})
+    model.eval()
+    moved = x.clone()
+    moved[:, 3, 2] += 1.0                                          # one early bar of one channel
+    a, b = model(x), model(moved)
+    assert "y_close_decision_logits" not in a and not torch.allclose(a["y_close"], b["y_close"])
+    a["y_close"].sum().backward()
+    assert all(p.grad is None or not p.grad.any() for p in model.param_groups()["trunk"])

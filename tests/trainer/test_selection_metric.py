@@ -42,3 +42,15 @@ def test_changing_loss_weight_does_not_change_selection_metric(name):
         out = model.eval()(x)
     if name.startswith("val_auc"):
         assert values[0][0] == metrics.auc(y["y_close_class"].numpy(), out["y_close_class_logits"].numpy())
+
+
+def test_path_rank_ic_reads_the_held_move_scaled_by_the_risk_weight_and_refuses_missing_labels():
+    from nig_timenet_torch.trainer.selection_metric import GROUP_KEY, compute_selection_metric
+    name = "val_rank_ic_close_path"
+    labels = {GROUP_KEY: torch.tensor([0, 0, 0]), "path_close": torch.tensor([[9.0, 1.0], [8.0, 2.0], [7.0, 1.5]])}
+    out = {"y_close": torch.tensor([[1.0], [3.0], [2.0]])}         # the order of the LAST bar, not of the first
+    assert compute_selection_metric(name, out, labels, {}) == pytest.approx(1.0)
+    risky = {**out, "y_close_difficulty": torch.log(torch.tensor([[1.0], [4.0], [1.0]]))}   # 2.0 / 4 falls to the last
+    assert compute_selection_metric(name, risky, labels, {}) == pytest.approx(-0.5)
+    with pytest.raises(ValueError, match="path"):
+        compute_selection_metric(name, out, {GROUP_KEY: labels[GROUP_KEY]}, {})

@@ -414,14 +414,14 @@ line range). A module without a card shows its first docstring line; it gets a c
 | objective_term | `OBJECTIVE_TERMS` | `trainer/objectives.py` | `class_bce`, `confidence_calibration`, `nig_mean`, `nig_uncertainty`, `own_task`, `path_direction`, `payoff`, `rank_ic` |
 | regime_input | `REGIME_INPUTS` | `model/modular/registry.py` | `market_stats`, `window_stats` |
 | router | `ROUTERS` | `model/modular/registry.py` | `competitive`, `competitive_abs`, `fixed_regime`, `softmax_topk` |
-| selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |
+| selection_metric | `SELECTION_METRICS` | `trainer/selection_metric.py` | `val_auc_close_class`, `val_auc_high_class`, `val_auc_low_class`, `val_ls_sharpe_close`, `val_pinball_close_reg`, `val_pinball_high_reg`, `val_pinball_low_reg`, `val_rank_ic_close_path`, `val_rank_ic_close_reg`, `val_rank_ic_high_reg`, `val_rank_ic_low_reg`, `val_rank_ic_min_reg`, `val_rank_ic_reg`, `val_raw_loss` |
 | source | `SOURCES` | `data/sources.py` | `files`, `store`, `synthetic` |
 | stem | `STEMS` | `model/modular/registry.py` | `linear`, `patch_linear` |
 | target_codec | `TARGET_CODECS` | `data_io/target_codec.py` | `logret_close`, `return`, `target_raw` |
 | target_norm | `TARGET_NORMS` | `model/target_norm.py` | `logret_std`, `none` |
 | target_raw | `TARGET_RAW` | `data/targets.py` | `entry_range`, `magnitude`, `return`, `return_close`, `scaled`, `volnorm`, `window_scale` |
 | task | `TASK_REGISTRY` | `trainer/tasks.py` | `classification`, `difficulty`, `evidential`, `pinball`, `regression`, `side_payoff` |
-| tower | `TOWERS` | `model/modular/registry.py` | `bayes_mlp`, `identity`, `mlp` |
+| tower | `TOWERS` | `model/modular/registry.py` | `bayes_mlp`, `identity`, `mlp`, `skip_mlp` |
 | trainer | `TRAINERS` | `experiment/trainers.py` | `dry_run`, `torch` |
 | trunk | `TRUNKS` | `model/modular/registry.py` | `gru`, `mlp`, `transformer` |
 | trunk_objective | `TRUNK_OBJECTIVES` | `model/modular/registry.py` | `difficulty`, `none` |

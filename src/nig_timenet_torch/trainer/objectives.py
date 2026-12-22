@@ -73,6 +73,8 @@ OBJECTIVE_TERMS = Registry("objective_term", Contract("objective_term", required
 PATH_KEY = "path_close"
 #: the owner-approved schedule for K = 5 (T-2): right at bar 1..5, then "never within K"
 DEFAULT_PATH_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
+#: the ``relative`` value that scales by risk first and demeans after (labels and payoff): no market left in the label
+SCALED = "scaled"
 #: the label options of the NIG / rank / confidence terms and their defaults (today's label)
 LABEL_OPTIONS = {"relative": False, "risk_scaled": False, "risk_target": "close", "path_bar": 0, "path_scale": 100.0}
 #: the clamp of the risk weight w = mean(s) / s (a row predicted 5 times calmer than the batch counts 5 times, no more)
@@ -155,14 +157,28 @@ def _label(y: dict, key: str, outputs: dict, term: Term, ctx: TermContext) -> to
     if not (o["relative"] or o["risk_scaled"]):
         return lab
     v = lab.to(torch.float32).reshape(-1)
+    if o["relative"] not in (False, True, SCALED):
+        raise ValueError(f"label relative must be false, true or {SCALED!r}, got {o['relative']!r}")
+    if o["relative"] == SCALED and not o["risk_scaled"]:
+        raise ValueError(f"label relative={SCALED!r} needs risk_scaled (it demeans the scaled move)")
     if o["relative"]:
         if ctx.groups is None:
             raise ValueError(f"term {term.kind!r} relative=True needs whole-timestamp batches "
                              "(SplitSettings.cross_section)")
+        if o["relative"] == SCALED:
+            w = risk_weight(outputs, o["risk_target"])
+            return _scaled_relative(v, w, ctx.groups).reshape(lab.shape).to(lab.dtype)
         v = v - _group_mean(v, ctx.groups)
     if o["risk_scaled"]:
         v = v * risk_weight(outputs, o["risk_target"])
     return v.reshape(lab.shape).to(lab.dtype)
+
+
+def _scaled_relative(v: torch.Tensor, w: torch.Tensor, groups: torch.Tensor) -> torch.Tensor:
+    """w * v less its timestamp mean: scale first, then demean. The other order leaves (w - mean w) * market in the
+    label, which pays low volatility when the market falls and charges it when it rises (blind audit 2026-12-22)."""
+    s = v * w
+    return s - _group_mean(s, groups)
 
 
 def _nig(detach: tuple[str, ...]):
@@ -236,8 +252,13 @@ def _payoff_move(outputs, y, term: Term, ctx: TermContext) -> tuple[torch.Tensor
     if clip is not None:
         r = r.clamp(-float(clip), float(clip))
     rel = term.options["relative"]
-    if rel not in (False, True, "mean", "median", "robust"):
-        raise ValueError(f"payoff relative must be false, true / 'mean', 'median' or 'robust', got {rel!r}")
+    if rel not in (False, True, "mean", "median", "robust", SCALED):
+        raise ValueError(f"payoff relative must be false, true / 'mean', 'median', 'robust' or {SCALED!r}, got {rel!r}")
+    if rel == SCALED:
+        if not term.options["risk_scaled"] or term.options["clip_mad"] is not None or ctx.groups is None:
+            raise ValueError(f"payoff relative={SCALED!r} needs risk_scaled, whole-timestamp batches and no clip_mad")
+        w = risk_weight(outputs, term.options["risk_target"])
+        return _scaled_relative(r, w, ctx.groups) / w, w      # _pay multiplies by w: the graded move is w r - mean(w r)
     if term.options.get("clip_mad") is not None and not rel:
         raise ValueError("payoff clip_mad needs relative (it clips the centred move)")
     if rel:
