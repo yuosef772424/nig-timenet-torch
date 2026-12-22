@@ -120,7 +120,7 @@ def main() -> None:
     if a.days:
         rows = rows[days[rows[:, 0]] < CUT + a.days * X.DAY]
     pct, z = np.full(uni.shape, np.nan, np.float32), np.full(uni.shape, np.nan, np.float32)
-    t0, size = time.time(), 400 if dev == "cuda" else 32
+    t0, size = time.time(), 160 if dev == "cuda" else 32
     for i in range(0, len(rows), size):
         r = rows[i:i + size]
         w, mu, sd = cut(x, r, BACK, BACK)

@@ -86,7 +86,8 @@ def main() -> int:
     names = listing(session(), KLINES, f"<Prefix>{KLINES}([^/<]+)/</Prefix>")
     usdt = [c for c in names if re.fullmatch(r"[A-Z0-9]+USDT", c)]
     free = [c for c in usdt if c not in sealed]
-    print(len(usdt), "USDT perpetuals,", len(usdt) - len(free), "sealed ones left out,", len(free), "to fetch", flush=True)
+    print(len(usdt), "USDT perpetuals,",
+          len(usdt) - len(free), "sealed ones left out,", len(free), "to fetch", flush=True)
     with Pool(4) as p:
         got = sum(p.map(work, [(root, free[i::4]) for i in range(4)]), [])
     bad = [x for x in got if x[1].startswith("ERR")]
