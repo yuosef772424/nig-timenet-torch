@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-123 notes (rule C7: the failure reading is inside each).
+124 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -149,12 +149,13 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/x1-external-features-001.md`: X1: funding and the top traders' long / short ratio predict a coin's relative move, beyond the model's margin
 - `docs/results/x2-overlay-001.md`: X2: the TOP_LS overlay weakens the adopted E5 book; crowding and E5's momentum tails pull against each other
 - `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
+- `docs/results/x3fwd-001.md`: X3FWD: the crowding book X3 on 181 unread days makes +0.022 % a day [-0.131, +0.179]: UNDECIDED, about a quarter of its old mean
 - `docs/results/xe-regime-experts-001.md`: XE: regime experts in our model lower the drawdown (Calmar 1.41 against s8x4's 1.14) but miss the mean by 0.010 % a day: fails narrowly
 - `docs/results/xs1-001.md`: Round XS1, CPU arms: Qlib's LightGBM on about 197 coins a day does not pay. FAIL on both seeds, and its rank IC is weaker evidence than it looks; short squeezes eat half of the short leg
 
 ## Audits
 
-29 audit folders.
+30 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -184,6 +185,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/`: Competitive experts on E5 — pre-registration (owner message 2026-12-09; written before any number is read) (`PREREGISTERED.md`), 43 files
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
 - `docs/audit/2026-12-22-hf1/`: Round HF1 (2026-12-22, written before any number was computed): can about ten short trades a day pay their cost? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
@@ -285,7 +287,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-152 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+153 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -437,5 +439,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/real_e5_tests.py`: The E5 tests applied to a model trained on the real panel (round 8). Usage (on Colab, from the worktree of the run):
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_diff.py`: Round 12 information: the difference of the daily relative P&L (maker) of two runs' LONG top5% books, same days, common divisor.
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_test.py`: Round 12: is the fold-0 LONG top5% /mu/ book skill or the market's drift? Usage:
+- `docs/audit/2026-12-22-x3fwd/x3_forward.py`: Round X3FWD (PREREGISTERED.md): the frozen crowding book X3 on 2026-06-24 .. 2026-12-21, read once.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

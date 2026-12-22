@@ -27,7 +27,7 @@ until a review checks it (32 such rows).
 | MOMWIDE | 30-day momentum on the wide neutral book, on data it has not seen | xs1-001: best net of the references (+0.082 % a day, CI from -0.002), absent in 2022-24 | book | CPU minutes | open | lead, xs1-001 |
 | SHUFFLENULL | Judge a rank IC against many trainings on shuffled labels instead of a fixed +-0.01 | xs1-001: 76 % of random signals are outside +-0.01 on the wide universe | code | CPU | open | lead, xs1-001 |
 | OSFIN | MASTER, Kronos zero-shot and Kronos fine-tuned with their own objectives on the wide neutral book | owner task 2026-12-22; pre-registered in Round XS1 | train | GPU hours | open (runners written, not executed) | owner 2026-12-22 |
-| X3FWD | Read the crowding book X3 once on 2026-06-24 .. 2026-12, the period no note reads it on | x3-crowd-book-001: passes at its threshold, turnover 0.09 a day, holds at taker cost; hf1-001 item 1 | book | CPU minutes | open (owner decision) | lead 2026-12-22 |
+| X3WIDE | The crowding signal of X3 on the wide universe, 15-20 coins a side, judged on coins outside its 23 | x3fwd-001: with 3 coins a side one coin moves 17 % of capital, one month lost 16.5 % | data + book | CPU minutes | open | lead, x3fwd-001 |
 | SLOWSPREAD | A small risk per trade through many small positions held 2-10 days, not through many trades a day | hf1-001: the cost eats the edge at 10 trades a day; dy1-daily-001: a ranking paid its cost at 2 days | train | ? | open | owner + lead 2026-12-22 |
 | JUDGE | A second model that learns the simulated net P&L of the first model's picks, behind a slow book | hf1-001: it lifts the net per trade by 1-12 bp on the same candidates | code + train | CPU minutes | open | owner + lead 2026-12-22 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines; cs-hl-002: holds on about half of 27 models, loses on WD / FULL / S8; judge at taker cost | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 2 |
@@ -198,6 +198,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| X3FWD | Read the crowding book X3 once on 2026-06-24 .. 2026-12-21 | UNDECIDED: +0.022 % a day, CI from -0.131 to +0.179; the period is spent for X3 | `docs/results/x3fwd-001.md` |
 | WIDELGB | Qlib's Alpha158 + LightGBM with its default objective on a wide, beta-neutral, 5-day book | FAIL on both seeds: net 0.025 and 0.000 % a day, CI holds 0; the rank IC of 0.046 does not turn into money and is about 1.6 sd of random signals | `docs/results/xs1-001.md` |
 | HF10 | About 10 short trades a day (15 m to 12 h holds) with a direction model, a judge and an auditor, on 23 and 61 coins | FAIL, 14 trials: gross 3-12 bp a trade at best against 4.5 bp maker cost; holdout not opened | `docs/results/hf1-001.md` |
 | TOKRL | Reinforcement learning on the DeepSeek LM, R1's way (GRPO) and its exact control, from PANEL-Z (owner) | NO CANDIDATE: the ranking unchanged, the policy learns to stay flat (trading's expected reward is below cost); GRPO = EXACT | `docs/results/tokrl-001.md` |
