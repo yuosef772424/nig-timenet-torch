@@ -150,7 +150,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/x2-overlay-001.md`: X2: the TOP_LS overlay weakens the adopted E5 book; crowding and E5's momentum tails pull against each other
 - `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
 - `docs/results/xe-regime-experts-001.md`: XE: regime experts in our model lower the drawdown (Calmar 1.41 against s8x4's 1.14) but miss the mean by 0.010 % a day: fails narrowly
-- `docs/results/xs1-001.md`: Round XS1, CPU arms: Qlib's LightGBM on about 197 coins a day ranks well and does not pay. FAIL on both seeds; short squeezes eat half of the short leg
+- `docs/results/xs1-001.md`: Round XS1, CPU arms: Qlib's LightGBM on about 197 coins a day does not pay. FAIL on both seeds, and its rank IC is weaker evidence than it looks; short squeezes eat half of the short leg
 
 ## Audits
 
