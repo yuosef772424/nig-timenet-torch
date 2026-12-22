@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-124 notes (rule C7: the failure reading is inside each).
+125 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -65,6 +65,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/cs-hl-001.md`: Rounds CS / HL on Y365: keeping the confident / low-sigma half of E5's trades FAILS on all four measures (the seeds agree); the edge sits in the LOW-confidence trades, which win less often but win bigger. The high / low heads rank the coming range (IC about 0.7) but do not help E5 (F_asym FAILS)
 - `docs/results/cs-hl-002.md`: Rounds CS / HL printed on 27 other models, and Round BAT (partial): the Y365 pattern holds. Keeping the "sure" half of E5 loses on 23-25 of 27 models; keeping the other half matches E5 on about half of them, with half the trades. The range head ranks the coming range on every model (IC 0.58-0.70). Under its own rules (mu, 4 h hold, taker cost) the battery calls almost every fold-seed of the four finished models "not tradable".
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
+- `docs/results/direct-001.md`: Round DIRECT: the repaired model on the 23 coins. Depth 2 is right and it ranks coins on new data, but it does not pay. FAIL
 - `docs/results/dominance-look-001.md`: dominance-look-001: USDT.D / BTC.D, and BTC + ETH instead of the cross-section as the panel's reference
 - `docs/results/dw1-001.md`: dw1-001: day-balanced, failure-weighted loss (owner 2026-11-20; exploratory, C5)
 - `docs/results/dy1-daily-001.md`: dy1-daily-001: a daily model that predicts two days ahead, read as money after costs (DY1 = N3; exploratory, C5)
