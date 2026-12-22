@@ -1,9 +1,10 @@
-"""Round DIRECTW (docs/audit/2026-12-22-direct/PREREGISTERED_WIDE.md): the repaired model (preset ``direct``, its own losses
-and trainer) on the wide daily universe of Round XS1, by depth and seed, one training per quarter.
+"""Round DIRECTW (docs/audit/2026-12-22-direct/PREREGISTERED_WIDE.md): the repaired model (preset ``direct``, its own
+losses and trainer) on the wide daily universe of Round XS1, by depth and seed, one training per quarter.
 
 ``python lab/direct/wide_direct.py ROOT OUT --depths 0,1,2,4 --seeds 0,1,2``   (resumes finished quarters)
-``... --ridge``: the ridge on the same inputs.   ``... --plant L|N --strength 0.05``: known-answer run on one quarter.
-Input: 60 daily bars x 10 channels a coin, known at the decision (00:00 UTC); label: the 5-day move from the traded price."""
+``... --ridge``: the ridge on the same inputs.   ``... --plant L|N --strength 0.05``: known-answer run.
+Input: 60 daily bars x 10 channels a coin, known at the decision (00:00 UTC); label: the 5-day move from the traded
+price."""
 import argparse
 import dataclasses
 import json
@@ -104,7 +105,8 @@ def settings(depth: int, seed: int, dev: str, epochs: int):
     top = {k: t.pop(k) for k in ("batch_size", "lr")}
     c = {**top, "device": dev, "artifact": "none", "run_dir": "none", "architecture": "modular",
          "split": {"cross_section": True}, "train": t,
-         "rolling": {"seeds": [seed]}, "model_overrides": {"preset": ["relative", "direct"], "overrides": {
+         "rolling": {"train_span": "1095D", "test_span": "90D", "step": "90D", "embargo": "7D"},   # not used here
+         "model_overrides": {"preset": ["relative", "direct"], "overrides": {
              "stem.d_model": 32, "stem.tail_bars": BARS, "towers.mean.width": 64, "towers.mean.depth": depth,
              "towers.mean.kind": "skip_mlp" if depth else "mlp"}}}
     rs = job.run_settings(from_dict(job.RollingConfig, c), "0" * 40)
