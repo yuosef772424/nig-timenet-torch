@@ -14,7 +14,7 @@ for depth in (0, 1, 2, 4):
     for seed in (0, 1, 2):
         c = copy.deepcopy(c0)
         name = f"d{depth}_s{seed}"
-        c.update(device="cpu", artifact=art, run_dir=f"/content/direct_runs/{name}", workers=1, max_rows=rows)
+        c.update(device="cpu", artifact=art, run_dir=f"/content/direct_runs/{os.path.basename(out)}/{name}", workers=1, max_rows=rows)
         c["rolling"].update(seeds=[seed], max_folds=folds)
         c["model_overrides"] = {"preset": ["relative", "direct"], "overrides": {
             "stem.d_model": 32, "towers.mean.width": 64, "towers.mean.depth": depth,

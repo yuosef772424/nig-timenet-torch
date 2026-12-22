@@ -1,7 +1,7 @@
 """Round DIRECT part 2 (docs/audit/2026-12-22-direct/PREREGISTERED.md): is there anything linear to read?
 A ridge on the last 32 bars (each channel less its timestamp mean) against the 5-bar move scaled by the coin's own
 trailing volatility and centred in the bar, on the seven walk-forward folds; and the same with labels shuffled inside
-each bar. ``python lab/direct/ridge_gate.py CONFIG ARTIFACT OUT.json [--draws 100]`` (CONFIG: the rolling job's JSON)."""
+each bar. ``python lab/direct/ridge_gate.py CONFIG ARTIFACT OUT.json [--draws 100]`` (CONFIG: a rolling job)."""
 
 import argparse
 import json
