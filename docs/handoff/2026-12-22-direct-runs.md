@@ -1,6 +1,6 @@
 # Handoff: Rounds DIRECT and DIRECTW, runs in progress
 
-Status: open
+Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
 
 Rules: `docs/audit/2026-12-22-direct/PREREGISTERED.md` and `PREREGISTERED_WIDE.md`. Outputs on Drive under `crypto/nig_timenet_runs/`.
 
