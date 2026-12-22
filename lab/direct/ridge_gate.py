@@ -1,7 +1,7 @@
-"""Round DIRECT part 2 (docs/audit/2026-12-22-direct/PREREGISTERED.md): is there anything linear to read on the real artifact?
-A ridge on the last 32 bars (each channel less its timestamp mean) against the 5-bar move scaled by the coin's own trailing
-volatility and centred in the bar, on the seven walk-forward folds; and the same with labels shuffled inside each bar.
-``python lab/direct/ridge_gate.py CONFIG ARTIFACT OUT.json [--draws 100]`` (CONFIG: the rolling job's JSON)."""
+"""Round DIRECT part 2 (docs/audit/2026-12-22-direct/PREREGISTERED.md): is there anything linear to read?
+A ridge on the last 32 bars (each channel less its timestamp mean) against the 5-bar move scaled by the coin's own
+trailing volatility and centred in the bar, on the seven walk-forward folds; and the same with labels shuffled inside
+each bar. ``python lab/direct/ridge_gate.py CONFIG ARTIFACT OUT.json [--draws 100]`` (CONFIG: the rolling job's JSON)."""
 
 import argparse
 import json
@@ -140,8 +140,8 @@ def main() -> None:
         r = fold(run.dataset, run.idx, a.draws, dev)
         res.append(r)
         print(
-            f"fold {len(res)} rows {r['rows']} inputs {r['features']} l2 {r['l2']:.0e} val IC {r['val_ic']:+.4f} test IC "
-            f"{r['ic'][0]:+.4f} | shuffled 5 / 95 % {np.quantile(r['ic'][1:], 0.05):+.4f} "
+            f"fold {len(res)} rows {r['rows']} inputs {r['features']} l2 {r['l2']:.0e} val IC {r['val_ic']:+.4f} "
+            f"test IC {r['ic'][0]:+.4f} | shuffled 5 / 95 % {np.quantile(r['ic'][1:], 0.05):+.4f} "
             f"{np.quantile(r['ic'][1:], 0.95):+.4f} | a leg, bp: gross {r['book']['gross'].mean() * 1e4:+.1f} net "
             f"{r['book']['net'].mean() * 1e4:+.1f}",
             flush=True,
