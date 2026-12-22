@@ -10,6 +10,7 @@ from tests.scan import ROOT
 sys.path.insert(0, str(ROOT / "lab" / "xs"))
 import xs_book as B  # noqa: E402
 import xs_data as X  # noqa: E402
+import xs_run as R  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -67,3 +68,19 @@ def test_the_label_starts_at_the_traded_price_not_at_the_decision_price(market):
     d, coin = market["c"].index[150], uni.columns[uni.iloc[150]][0]
     px = market["px"][coin]
     assert y.loc[d, coin] == pytest.approx(px.iloc[155] / px.iloc[150] - 1)
+
+
+def test_robust_z_is_fitted_on_the_training_rows_only():
+    rng = np.random.default_rng(1)
+    x = rng.normal(5, 2, (70, 9, 4)).astype(np.float32)
+    x[3, 2, 1] = np.nan
+    rows = np.arange(70) < 50
+    z = R.robust_z(x, rows)
+    fit = x[rows][::7].reshape(-1, 4)
+    med = np.nanmedian(fit, axis=0)
+    want = np.clip((x - med) / (np.nanmedian(np.abs(fit - med), axis=0) * 1.4826), -3, 3)
+    assert z.dtype == np.float32 and z[3, 2, 1] == 0
+    np.testing.assert_allclose(z, np.nan_to_num(want), atol=1e-5)
+    later = x.copy()
+    later[50:] *= 9
+    np.testing.assert_array_equal(R.robust_z(later, rows)[:50], z[:50])

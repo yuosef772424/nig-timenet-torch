@@ -26,7 +26,7 @@ def deciles(sig: pd.DataFrame, y: pd.DataFrame, n: int = 10) -> pd.DataFrame:
 
 def shuffled(root: str, out: Path) -> None:
     m, uni, _, x, y = R.prepare(root, out)
-    rng, z = np.random.default_rng(0), R.cs_z(y)
+    rng, z = np.random.default_rng(0), R.cs_z(y).copy()
     for row in z:
         k = np.flatnonzero(np.isfinite(row))
         row[k] = row[rng.permutation(k)]
@@ -75,7 +75,8 @@ def main() -> None:
     print("\nNET BY QUARTER (%)\n" + pd.DataFrame(quarters).T.to_string(**fmt))
     print("\nGROSS BY ENTRY DELAY (% a day)\n" + pd.DataFrame(late).T.to_string(**fmt))
     for k in ("LOWVOL", "RIDGE", "LGB_s0", "LGB_s1"):
-        print(f"\n{k}: 5-day return over the basket by decile (%)\n" + deciles(sig[k].loc[span], y.loc[span]).to_string(**fmt))
+        print(f"\n{k}: 5-day return over the basket by decile (%)\n"
+              + deciles(sig[k].loc[span], y.loc[span]).to_string(**fmt))
     cut = pd.Timestamp("2025-06-30")                               # CAUSAL on the real candles
     late_m = {k: v.copy() for k, v in m.items()}
     for v in late_m.values():

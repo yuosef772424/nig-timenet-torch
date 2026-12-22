@@ -51,7 +51,7 @@ def main() -> None:
         done = out / f"{q}.npy"
         if done.exists():
             continue
-        z = torch.tensor(R.robust_z(x, tr).astype(np.float32))
+        z = torch.from_numpy(R.robust_z(x, tr))
         torch.manual_seed(a.seed)
         rng = np.random.default_rng(a.seed)
         net = MASTER(d_feat=158, d_model=256, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,

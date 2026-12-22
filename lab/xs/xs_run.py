@@ -48,7 +48,10 @@ def robust_z(x: np.ndarray, rows: np.ndarray) -> np.ndarray:
     s = s[np.isfinite(s).any(axis=1)]
     med = np.nanmedian(s, axis=0)
     mad = np.nanmedian(np.abs(s - med), axis=0) * 1.4826 + 1e-12
-    return np.nan_to_num(np.clip((x - med) / mad, -3, 3))
+    out = np.empty(x.shape, np.float32)
+    for j in range(x.shape[2]):                                    # one feature at a time: the whole array is 1.5 GB
+        out[..., j] = np.nan_to_num(np.clip((x[..., j] - med[j]) / mad[j], -3, 3))
+    return out
 
 
 def lgb_signal(x, z, uni, index, seed: int, threads: int = 2) -> np.ndarray:
