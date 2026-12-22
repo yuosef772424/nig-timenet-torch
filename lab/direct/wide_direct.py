@@ -76,7 +76,7 @@ class Panel:
         self.x = torch.from_numpy(np.nan_to_num(x)).to(dev)
 
     def rows(self, days: np.ndarray, labelled: bool) -> tuple[np.ndarray, np.ndarray]:
-        ok = self.u & days[:, None]
+        ok = self.u & days[:, None] & np.isfinite(self.vol) & (np.nan_to_num(self.vol) > 0)   # the book needs it too
         ok[:BARS] = False
         if labelled:
             ok &= np.isfinite(self.path).all(axis=2) & np.isfinite(self.high) & np.isfinite(self.low)
