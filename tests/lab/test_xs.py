@@ -10,6 +10,7 @@ from tests.scan import ROOT
 sys.path.insert(0, str(ROOT / "lab" / "xs"))
 import xs_book as B  # noqa: E402
 import xs_data as X  # noqa: E402
+import xs_read  # noqa: E402
 import xs_run as R  # noqa: E402
 
 
@@ -84,3 +85,18 @@ def test_robust_z_is_fitted_on_the_training_rows_only():
     later = x.copy()
     later[50:] *= 9
     np.testing.assert_array_equal(R.robust_z(later, rows)[:50], z[:50])
+
+
+def test_gpu_arms_are_put_back_on_their_own_days(tmp_path):
+    days = pd.date_range("2024-06-01", "2026-06-30", freq="D")
+    full = np.arange(len(days) * 2.0).reshape(-1, 2)
+    for seed, quarters in ((0, 8), (1, 7)):                        # seed 1 is not finished
+        (tmp_path / f"master_s{seed}").mkdir()
+        for q in pd.period_range("2024Q3", "2026Q2", freq="Q")[:quarters]:
+            np.save(tmp_path / f"master_s{seed}" / f"{q}.npy", full[days.to_period("Q") == q])
+    np.savez(tmp_path / "KZ.npz", pct=full, z=-full)
+    arms = xs_read.gpu_arms(tmp_path, days, pd.Index(["A", "B"]))
+    assert set(arms) == {"KZ", "KZ_published", "MASTER_S0"}
+    got = arms["MASTER_S0"]
+    assert got.loc[:"2024-06-30"].isna().all().all()
+    np.testing.assert_array_equal(got.loc["2024-07-01":], full[30:])

@@ -208,7 +208,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-12-06-n11-modular.md`: Status: open
 - `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
 - `docs/handoff/2026-12-12-slot1k.md`: Status: open
-- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: MISSING
+- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
 
 ## Decisions
 
