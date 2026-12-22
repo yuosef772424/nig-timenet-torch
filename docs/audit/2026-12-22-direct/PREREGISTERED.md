@@ -39,3 +39,12 @@ The other depths' test numbers are printed as information.
 ## The lead's expectation
 Part 1 passes on bed L; depth 2 is enough on bed N. Part 2: one chance in three that the ridge clears its band. Part 3: the validation
 curve is flat and the rule picks 0 or 1; one chance in ten of a pass. The repair makes the model honest; it does not create a signal.
+
+## Part 2, result (2026-12-22 19:20 UTC, commit ce523e5)
+**Nothing linear to read on the deployed inputs** (23 coins, 4 h, 576 inputs): test rank IC -0.0018 over the seven folds against a 95 % point
+of +0.0117 of 100 shuffled trainings. By fold: -0.000, -0.005, +0.007, -0.010, -0.029, +0.017, +0.008. Net a leg at 0.08 % a side: -14, -16,
++3, +3, -30, +10, -12 bp. As written, part 3 runs once as information and no larger model is trained on these inputs.
+
+Positive control, added after the result: the gate on one fold with the auditor's planted signals gives an IC of +0.113 at strength 0.05
+(band +0.026), +0.016 at 0.02 and +0.003 at 0.01 (bands +0.028). So one fold sees a strong signal and misses a weak one; "nothing to read" means
+nothing of about that strength, not that the market holds nothing.
