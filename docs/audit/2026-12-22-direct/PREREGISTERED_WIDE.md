@@ -27,3 +27,16 @@ Depths 0, 1, 2, 4 x seeds 0, 1, 2 x 8 quarters, and a ridge on the same inputs (
 ## The lead's expectation
 L is read at 0.6 or more; N needs 0.10 or more and depth 1 is then enough. On real labels the validation curve is flat, depth 0 or 1 is chosen, the
 test IC is 0.02 to 0.05, and the book fails on cost or on the squeezes of the short leg as LGB did; one chance in seven of a pass.
+
+## Step 1, result (2026-12-22 20:25 UTC): rank correlation of the score with the planted signal, seeds 0 / 1
+| depth | L 0.05 | N 0.05 | N 0.10 | N 0.20 |
+|---|---|---|---|---|
+| 0 | 0.568 / 0.595 | -0.004 / -0.012 | -0.001 / -0.009 | 0.007 / -0.004 |
+| 1 | 0.598 / 0.594 | 0.028 / 0.017 | 0.038 / 0.027 | 0.066 / 0.174 |
+| 2 | 0.557 / 0.590 | 0.034 / 0.077 | 0.163 / 0.145 | 0.376 / 0.347 |
+| 4 | 0.578 / 0.577 | 0.033 / 0.016 | 0.179 / 0.024 | 0.388 / 0.353 |
+
+- The ridge reads 0.606 of L. **The gate passes** (depth 1: 0.598 and 0.594), so step 2 started.
+- **A product of two inputs needs two layers.** Depth 2 reads it from a strength of 0.10; depth 4 adds nothing at 0.20 and is less steady at 0.10; depth 1 is far
+  behind, against the lead's expectation. At 0.05 no depth reads it from 117,787 rows, as on the 23 coins.
+- Depth 2 loses at most 0.04 on the linear signal. The real-data depth is still chosen by the registered validation rule.
