@@ -68,3 +68,7 @@ hardest line to beat.
 The first CPU run was started with CARRY reading funding of row d - 1, which runs to 04:00 of day d, up to four hours
 after the decision. The rule now reads row d - 2 and older. CARRY of that first run is discarded and computed again;
 ridge, LGB and the other rules do not read funding, so their numbers stand.
+
+## Amendment 3 (2026-12-22 19:00 UTC, before any GPU arm's P&L was computed): faster forecasts for KF
+KF's forecasts run the predictor in bfloat16; its training and all of KZ stay in full precision. Measured on 400 made-up windows:
+1.9 times the speed; forecasts of the two precisions correlate 0.991, two sets of random draws at the same precision 0.992.
