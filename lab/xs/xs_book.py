@@ -57,7 +57,8 @@ def read(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, y: pd.DataFrame, start: 
     lo, hi = block_ci(x.to_numpy())
     return {"ic": rank_ic(sig.where(uni), y).loc[start:end].mean(), "gross_%/day": p["gross"].mean() * 100,
             "fund": p["fund"].mean() * 100, "cost": p["cost"].mean() * 100, "net_%/day": x.mean() * 100,
-            "ci_lo": lo * 100, "ci_hi": hi * 100, "sr_day": x.mean() / x.std(), "sr_year": x.mean() / x.std() * 365 ** 0.5,
+            "ci_lo": lo * 100, "ci_hi": hi * 100,
+            "sr_day": x.mean() / x.std(), "sr_year": x.mean() / x.std() * 365 ** 0.5,
             "maxdd_%": (1 - eq / eq.cummax()).max() * 100, "q_pos": f"{int((q > 0).sum())}/{len(q)}",
             "beta": np.polyfit(r, x, 1)[0], "turnover": -p["cost"].mean() / COST,
             "coins_a_side": (w.loc[p.index] > 0).sum(axis=1).mean()}

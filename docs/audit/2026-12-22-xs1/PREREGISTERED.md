@@ -52,3 +52,14 @@ LGB has a rank IC of 0.03 to 0.05 and a positive gross; after cost and funding t
 pass. MASTER about equal to LGB. KZ near 0. KF below LGB: the published comparison arXiv 2511.18578 finds that fine-tuned
 time-series foundation models do not beat tree ensembles on daily returns. A reference rule (LOWVOL or CARRY) may be the
 hardest line to beat.
+
+## Amendment 1 (2026-12-22, before any arm's or rule's number was read): details of the GPU arms
+- **MASTER:** official `master.py` and `base_model.py`, look-back 8, d_model 256, 4 and 2 heads, dropout 0.5, gate beta 5
+  (its value for the smaller universe), Adam 1e-5, gradient values clipped at 3, one day a step, stopped when the train
+  loss reaches 0.95 (its own rule) or after 60 epochs. The 63 market inputs are its recipe on three indices: BTC, ETH and
+  the equal-weight basket (return and turnover; now, and mean and sd over 5 to 60 days).
+- **Kronos:** look-back 90 daily bars, 5 bars ahead, T 0.6, top-p 0.9, five samples averaged, window z-score clipped at 5,
+  all from its configuration. Fine-tuning runs its two stages (tokenizer, then predictor) with its optimiser and batch,
+  for 6 epochs instead of 30, the best validation loss kept.
+- **One deviation, on purpose:** the published signal is (predicted close - last close) in units of the window's price sd.
+  Across coins that is not a return. The judged signal is the predicted RETURN; the published one is printed.

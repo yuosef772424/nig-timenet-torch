@@ -1,0 +1,69 @@
+"""lab/xs: nothing the signal or the weights use comes after the decision, and the book's money is counted right."""
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from tests.scan import ROOT
+
+sys.path.insert(0, str(ROOT / "lab" / "xs"))
+import xs_book as B  # noqa: E402
+import xs_data as X  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def market():
+    rng = np.random.default_rng(0)
+    days, coins = pd.date_range("2023-01-01", periods=260, freq="D"), [f"C{i}" for i in range(50)]
+    r = rng.normal(0, 0.02, (260, 1)) + rng.normal(0, 0.03, (260, 50))
+    c = pd.DataFrame(100 * np.exp(r.cumsum(axis=0)), days, coins)
+    o, up = c.shift().fillna(100.0), 1 + rng.uniform(0, 0.02, (260, 50))
+    qv = pd.DataFrame(rng.lognormal(17, 0.5, (260, 50)), days, coins)
+    m = {"o": o, "h": np.maximum(o, c) * up, "l": np.minimum(o, c) / up, "c": c, "qv": qv, "vwap": (o + c) / 2,
+         "px": c * (1 + rng.normal(0, 0.003, (260, 50))), "fund": pd.DataFrame(1e-4, days, coins)}
+    return m
+
+
+def test_features_universe_and_weights_do_not_see_the_future(market):
+    cut = market["c"].index[200]
+    later = {k: v.copy() for k, v in market.items()}
+    for v in later.values():
+        v.loc[v.index > cut] *= 1.37
+    later["px"].loc[cut:] *= 0.5                                   # the price of the trade itself is not known either
+    a, b = X.alpha158(market), X.alpha158(later)
+    assert len(a) == 158
+    for name in a:
+        pd.testing.assert_frame_equal(a[name].loc[:cut], b[name].loc[:cut], obj=name)
+    ua, ub = X.universe(market), X.universe(later)
+    assert ua.loc[:cut].equals(ub.loc[:cut]) and ua.loc[cut].any()
+    wa, wb = (B.weights(f["ROC5"], m, u) for f, m, u in ((a, market, ua), (b, later, ub)))
+    pd.testing.assert_frame_equal(wa.loc[:cut], wb.loc[:cut])
+
+
+def test_the_book_is_beta_neutral_and_inside_its_limits(market):
+    uni = X.universe(market)
+    w = B.weights(market["c"].pct_change(5), market, uni, hold=1)
+    r = np.log(market["c"]).diff()
+    basket = r.where(uni).mean(axis=1)
+    beta = r.rolling(60, min_periods=40).cov(basket).div(basket.rolling(60, min_periods=40).var(), axis=0)
+    last = w.iloc[150:]
+    assert (last.abs().sum(axis=1) > 0.4).all() and (last.abs().sum(axis=1) <= 1 + 1e-9).all()
+    assert last.abs().max().max() <= B.CAP + 1e-9
+    assert (last * beta.loc[last.index]).sum(axis=1).abs().max() < 1e-9
+
+
+def test_the_money_of_one_position_is_counted_by_hand():
+    days = pd.date_range("2024-01-01", periods=4, freq="D")
+    m = {"px": pd.DataFrame({"A": [100.0, 110.0, 99.0, 99.0]}, days),
+         "fund": pd.DataFrame({"A": [0, 0.01, 0, 0.0]}, days)}
+    p = B.pnl(pd.DataFrame({"A": [0.0, -0.5, 0.0, 0.0]}, days), m, cost=0.001)
+    assert p["net"].tolist() == pytest.approx([0.0, 0.05 + 0.005 - 0.0005, -0.0005])   # a short is paid the funding
+
+
+def test_the_label_starts_at_the_traded_price_not_at_the_decision_price(market):
+    uni = X.universe(market)
+    y = X.label(market, uni)
+    d, coin = market["c"].index[150], uni.columns[uni.iloc[150]][0]
+    px = market["px"][coin]
+    assert y.loc[d, coin] == pytest.approx(px.iloc[155] / px.iloc[150] - 1)

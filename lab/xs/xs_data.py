@@ -1,7 +1,8 @@
 """XS1 data: every unsealed USDT perpetual on one daily grid (built from 4 h candles) -> universe, features, label.
 
-A decision is made at 00:00 UTC of day ``d`` from candles that closed by then (row ``d`` of every matrix here is known at
-that moment). It is traded at the open of the candle that starts at 04:00 (``px``), so nothing is bought at a price the
+A decision is made at 00:00 UTC of day ``d`` from candles that closed by then (row ``d`` of every matrix here is
+known at that moment). It is traded at the open of the
+04:00 candle (``px``), so nothing is bought at a price the
 decision was made on. Standalone: no import from the package."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,8 +21,8 @@ def _coin(path: Path) -> tuple[str, pd.DataFrame]:
     d.index = pd.to_datetime(d["t"].astype("int64"), unit="ms")
     d = d[d["qv"] > 0]                                             # a delisted contract keeps printing empty candles
     g = d.resample("D")
-    b = pd.DataFrame({"o": g["o"].first(), "h": g["h"].max(), "l": g["l"].min(), "c": g["c"].last(), "qv": g["qv"].sum(),
-                      "tbq": g["tbq"].sum(), "n": g["n"].sum(), "bars": g["c"].count()})
+    b = pd.DataFrame({"o": g["o"].first(), "h": g["h"].max(), "l": g["l"].min(), "c": g["c"].last(),
+                      "qv": g["qv"].sum(), "tbq": g["tbq"].sum(), "n": g["n"].sum(), "bars": g["c"].count()})
     b = b.where(b["bars"] == 6)
     typ = (d["h"] + d["l"] + d["c"]) / 3
     b["vwap"] = d["qv"].resample("D").sum() / (d["qv"] / typ).resample("D").sum()
@@ -34,7 +35,8 @@ def load(root: str, holdout: bool = False) -> dict[str, pd.DataFrame]:
     files = sorted(p for p in (Path(root) / "raw4h").glob("*.parquet") if p.stem not in NOT_COINS)
     with ThreadPoolExecutor(4) as ex:
         coins = dict(ex.map(_coin, files))
-    m = {k: pd.DataFrame({c: b[k] for c, b in coins.items()}) for k in ("o", "h", "l", "c", "qv", "tbq", "n", "vwap", "px")}
+    m = {k: pd.DataFrame({c: b[k] for c, b in coins.items()})
+         for k in ("o", "h", "l", "c", "qv", "tbq", "n", "vwap", "px")}
     days = pd.date_range(m["c"].index[0], m["c"].index[-1], freq="D")
     if not holdout:
         days = days[days < HOLDOUT]
@@ -54,7 +56,7 @@ def universe(m: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Tradable at each day, by what was known then: 90 days old, 30-day median turnover of 3 M$ a day, and alive on
     weekends like a crypto coin (stocks, funds and metals barely move when their exchange is closed)."""
     r = np.log(m["c"]).diff()
-    we = pd.Series(r.index.day_of_week.isin([6, 0]), r.index)       # rows known on Sunday / Monday = Saturday / Sunday bars
+    we = pd.Series(r.index.day_of_week.isin([6, 0]), r.index)      # the bars of Saturday and Sunday
     end = r[we].abs().reindex(r.index).rolling(90, min_periods=16).mean()
     week = r[~we].abs().reindex(r.index).rolling(90, min_periods=40).mean()
     crypto = end / week > 0.45
