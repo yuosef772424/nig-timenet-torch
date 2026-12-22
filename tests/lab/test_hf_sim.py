@@ -10,6 +10,7 @@ from tests.scan import ROOT
 sys.path.insert(0, str(ROOT / "lab" / "hf"))
 import hf_audit as A  # noqa: E402
 import hf_data as D  # noqa: E402
+import hf_run as R  # noqa: E402
 import hf_sim as X  # noqa: E402
 
 FREE = X.Exec(maker=0, taker=0, slip=0, stop_sigma=3.0)
@@ -95,3 +96,11 @@ def test_the_label_skips_the_first_candle_after_the_decision():
     b["o"][2100] *= 1.05                                            # the price at the decision itself
     b["c"][2099] *= 1.05
     assert np.array_equal(a, D.label(b, at, sigma, 12))
+
+
+def test_the_cap_does_not_choose_among_orders_known_to_fill():
+    d = pd.DataFrame({"i": [10, 10, 10, 22, 22], "j": [0, 1, 2, 3, 4], "side": [1, 1, 1, 1, -1],
+                      "s": [3., 2., 1., 1., 1.],
+                      "exit": [58, 58, 58, 70, 70], "filled": [False, True, True, True, True]})
+    assert R.capped(d, 1)["j"].tolist() == [3, 4]        # coin 0 did not fill; coins 1 and 2 were never sent
+    assert R.capped(d, 2)["j"].tolist() == [1, 3, 4]

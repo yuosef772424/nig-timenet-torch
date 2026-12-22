@@ -91,3 +91,18 @@ closes.
 
 **The lead's expectation:** W improves the net per trade but smaller coins carry more adverse selection than the model
 of fills shows; W at 12 h ends near +0.02 % a day with a CI across 0. A pass has a chance of about one in six.
+
+# Round HF3 (2026-12-22, written after HF2 was read, before HF3 was computed)
+
+HF2: no arm passes; the holdout stays closed for HF2. Its error map names a fault of the BOOK: at 4 h, 4055 of 8686
+trades were opened with more than four others in the same hour, and the five worst hours are eight orders each, hit by one
+market-wide crash. Ten "small independent" trades were often one large bet. HF3 repairs only that, with no training.
+
+- **Arms (2 trials, 14 in total):** W at 4 h and 12 h (saved scores and judge), with a cap on the open trades per side:
+  twice the average need of 10 trades a day, 2 at 4 h and 5 at 12 h. Orders are taken in the judge's order. An order that
+  does not fill still uses its place for that hour (choosing among orders already known to fill would be a loophole).
+  The cut-off is refitted on the quarter before, with the cap on.
+- **Accept rule:** HF1's five conditions AND Sharpe a day >= 0.06 (about the best of 14 trials without any edge over 912
+  days). A pass opens the holdout once; a fail closes this line on these candles, whatever the error map shows next.
+- **The lead's expectation:** the drawdown falls clearly; the mean does not reach the bar. Trades opened alone or in pairs
+  in HF2 were not better on average (-2 to -4 bp net at 4 h), so a pass has a chance of about one in ten.

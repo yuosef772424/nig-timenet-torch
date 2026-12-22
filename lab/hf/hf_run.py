@@ -19,6 +19,7 @@ A_PARAMS = {"objective": "l2", "learning_rate": 0.03, "num_leaves": 31, "min_dat
 C_PARAMS = {**A_PARAMS, "num_leaves": 15, "min_data_in_leaf": 500, "bagging_fraction": 0.5}
 ROUNDS_A, ROUNDS_C = 250, 150
 PER_DAY, SLOT, SIGMA0, TOP = 10.0, 0.10, 0.002, 3
+CAP = 0                              # open trades a side; 0 = no cap (HF1, HF2)
 FIRST_A, FIRST_TEST = pd.Period("2023Q3"), pd.Period("2024Q1")
 
 
@@ -147,8 +148,26 @@ def as_folds(d: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(out)
 
 
+def capped(d: pd.DataFrame, cap: int, alive: int = X.JUDGED.alive) -> pd.DataFrame:
+    """``one_per_coin`` with at most ``cap`` open trades a side. An unfilled order holds its place while it is alive:
+    whether an order will fill is not known when it is sent."""
+    d = d.sort_values(["i", "s"], ascending=[True, False])
+    busy, slots, keep = np.zeros(len(D.COINS)), {-1: [], 1: []}, []
+    cols = (d[k].to_numpy() for k in ("i", "j", "side", "exit", "filled"))
+    for i, j, side, e, filled in zip(*cols, strict=True):
+        slots[side] = [x for x in slots[side] if x > i]
+        sent = busy[j] <= i and len(slots[side]) < cap
+        if sent:
+            busy[j] = e + 1 if filled else i + alive
+            slots[side].append(busy[j])
+        keep.append(sent and filled)
+    return d[np.array(keep, bool)]
+
+
 def one_per_coin(d: pd.DataFrame) -> pd.DataFrame:
     """Filled trades, skipping a coin that still holds one."""
+    if CAP:
+        return capped(d, CAP)
     d = d[d["filled"]].sort_values(["i", "s"], ascending=[True, False])
     busy, keep = np.zeros(len(D.COINS)), []
     for i, j, e in zip(d["i"].to_numpy(), d["j"].to_numpy(), d["exit"].to_numpy(), strict=True):
