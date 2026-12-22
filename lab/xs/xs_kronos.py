@@ -90,7 +90,13 @@ def main() -> None:
     tok = KronosTokenizer.from_pretrained("NeoQuasar/Kronos-Tokenizer-base").to(dev).eval()
     net = Kronos.from_pretrained("NeoQuasar/Kronos-small").to(dev).eval()
 
-    if a.mode == "tune":
+    kept = out / f"KF_s{a.seed}.pt"                                # a cut runtime does not lose the training
+    if a.mode == "tune" and kept.exists():
+        state = torch.load(kept, map_location=dev)
+        tok.load_state_dict(state["tok"])
+        net.load_state_dict(state["net"])
+        print("fine-tuned weights loaded", flush=True)
+    elif a.mode == "tune":
         n = BACK + AHEAD + 1
         rows = windows(ok & (m["qv"].to_numpy() > 0), n)
         when = days[rows[:, 0]]
@@ -114,6 +120,7 @@ def main() -> None:
 
         tune(tok, tok_step, tr, va, get, 2e-4, a.epochs, a.per_epoch, 2.0, a.seed, "tokenizer")
         tune(net, net_step, tr, va, get, 4e-5, a.epochs, a.per_epoch, 3.0, a.seed, "predictor")
+        torch.save({"tok": tok.state_dict(), "net": net.state_dict()}, kept)
 
     rows = windows(ok, BACK)
     rows = rows[uni[rows[:, 0], rows[:, 1]] & (days[rows[:, 0]] >= CUT)]
