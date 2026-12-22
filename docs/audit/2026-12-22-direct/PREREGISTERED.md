@@ -48,3 +48,16 @@ of +0.0117 of 100 shuffled trainings. By fold: -0.000, -0.005, +0.007, -0.010, -
 Positive control, added after the result: the gate on one fold with the auditor's planted signals gives an IC of +0.113 at strength 0.05
 (band +0.026), +0.016 at 0.02 and +0.003 at 0.01 (bands +0.028). So one fold sees a strong signal and misses a weak one; "nothing to read" means
 nothing of about that strength, not that the market holds nothing.
+
+## Part 1, result (2026-12-22 19:43 UTC): rank correlation of the traded score with the planted signal, seeds 0 / 1
+| depth | bed L (linear) | bed N (not linear) |
+|---|---|---|
+| 0 | 0.692 / 0.711 | 0.025 / 0.024 |
+| 1 | 0.690 / 0.679 | 0.031 / 0.032 |
+| 2 | 0.646 / 0.678 | 0.042 / 0.035 |
+| 4 | 0.662 / 0.655 | 0.040 / 0.034 |
+
+- **The repair works:** depth 1 on bed L is above 0.60 on both seeds (old design 0.43 and 0.46). Depth adds nothing there; 2 and 4 are a little lower.
+- **Depth does not help on bed N:** no depth is above depth 0 by 0.05, so the registered statement fails. Every depth is near 0: with 100,000 rows and
+  a signal worth a rank IC of 0.05, no depth finds a product of two of the 576 inputs. Whether a stronger one is found is asked on the wide panel
+  (`PREREGISTERED_WIDE.md`, step 1).
