@@ -22,6 +22,9 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
+| X3FWD | Read the crowding book X3 once on 2026-06-24 .. 2026-12, the period no note reads it on | x3-crowd-book-001: passes at its threshold, turnover 0.09 a day, holds at taker cost; hf1-001 item 1 | book | CPU minutes | open (owner decision) | lead 2026-12-22 |
+| SLOWSPREAD | A small risk per trade through many small positions held 2-10 days, not through many trades a day | hf1-001: the cost eats the edge at 10 trades a day; dy1-daily-001: a ranking paid its cost at 2 days | train | ? | open | owner + lead 2026-12-22 |
+| JUDGE | A second model that learns the simulated net P&L of the first model's picks, behind a slow book | hf1-001: it lifts the net per trade by 1-12 bp on the same candidates | code + train | CPU minutes | open | owner + lead 2026-12-22 |
 | OCONF | O_confidence as a book: only the low-confidence half of E5 (same SR as E5, half the trades, half the cost) | cs-hl-001 printed lines; cs-hl-002: holds on about half of 27 models, loses on WD / FULL / S8; judge at taker cost | book | CPU minutes | open | lead 2026-12-11; also cs-hl-001 item 2 |
 | PAYCONF | Train the confidence head on "was the trade paid after cost" instead of "was the direction right" | cs-hl-001: confidence predicts hits, not payoff (win / loss falls as confidence rises) | code + train | 1 fold x 3 seeds about 0.5 h T4 | open | lead 2026-12-11; also cs-hl-001 item 3 |
 | VREX | V-REx: day / regime environments, penalty on the variance of the per-environment risk | the owner's "loss per day"; `docs/plans/2026-12-11-vrex-design.md` | code + train | CPU tests, then 1 fold x 3 seeds | open (designed, owner: code later) | owner + lead 2026-12-11; also cs-hl-001 item 3; dw1-001 H1 (scale-free failure weight) |
@@ -190,6 +193,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| HF10 | About 10 short trades a day (15 m to 12 h holds) with a direction model, a judge and an auditor, on 23 and 61 coins | FAIL, 14 trials: gross 3-12 bp a trade at best against 4.5 bp maker cost; holdout not opened | `docs/results/hf1-001.md` |
 | TOKRL | Reinforcement learning on the DeepSeek LM, R1's way (GRPO) and its exact control, from PANEL-Z (owner) | NO CANDIDATE: the ranking unchanged, the policy learns to stay flat (trading's expected reward is below cost); GRPO = EXACT | `docs/results/tokrl-001.md` |
 | TOKH5 | PANEL-Z with the 5-bar relative move as the target (the book's horizon) | REFUTED: IC5 +0.031 against +0.039; noisier, overlapping labels | `docs/results/tokh5-001.md` |
 | TOKDEPTH | 12 vs 6 layers and width 16 / 32 / 64 of the small DeepSeek LM (owner) | NEUTRAL / HARMFUL: depth and width add nothing; 578 k loses in every fold | `docs/results/tokdepth-panel-001.md` |
