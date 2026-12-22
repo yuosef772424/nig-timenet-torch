@@ -195,7 +195,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Handoffs
 
-20 handoffs (each carries a `Status:` line: open or closed with a pointer).
+21 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
 - `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
@@ -216,6 +216,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
 - `docs/handoff/2026-12-12-slot1k.md`: Status: open
 - `docs/handoff/2026-12-22-direct-runs.md`: Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
+- `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
 - `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
 
 ## Decisions
