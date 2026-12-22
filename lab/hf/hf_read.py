@@ -13,7 +13,8 @@ import hf_sim as X  # noqa: E402
 
 def table(t: pd.DataFrame, by) -> pd.DataFrame:
     g = t.groupby(by, observed=True)
-    out = pd.DataFrame({"n": g.size(), "hit": g["net"].apply(lambda z: (z > 0).mean()), "gross_bp": g["gross"].mean() * 1e4,
+    out = pd.DataFrame({"n": g.size(), "hit": g["net"].apply(lambda z: (z > 0).mean()),
+                        "gross_bp": g["gross"].mean() * 1e4,
                         "net_bp": g["net"].mean() * 1e4, "taker_gross_bp": g["tg1"].mean() * 1e4})
     # a t-value on day sums, because trades of one day move together
     day = t.assign(day=t["time"].dt.normalize()).groupby([by, "day"], observed=True)["net"].mean()
@@ -45,7 +46,11 @@ def main() -> None:
     R.PER_DAY = 10.0
     t = R.book(d)
     col = p.names.index
-    at = lambda name: p.x[t["r"], t["j"], col(name)]                          # noqa: E731
+    row = (t["r"].to_numpy(), t["j"].to_numpy())
+
+    def at(name: str) -> np.ndarray:
+        return p.x[(*row, col(name))]
+
     t = t.assign(coin=[D.COINS[j][:-4] for j in t["j"]], year=t["time"].dt.year, hour4=t["time"].dt.hour // 4 * 4,
                  weekend=t["time"].dt.day_of_week >= 5, vol=pd.qcut(t["sigma"], 5, labels=False),
                  judge=pd.qcut(t["s"], 5, labels=False),

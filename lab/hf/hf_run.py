@@ -3,6 +3,7 @@
 The holdout (2026-07-01 on) is cut off the candles BEFORE any feature is computed unless ``--holdout`` is given."""
 import argparse
 import json
+import multiprocessing as mp
 import sys
 from pathlib import Path
 
@@ -31,18 +32,25 @@ class Panel:
     """Features, labels and decision times of one horizon, rows = decision x coin."""
 
     def __init__(self, raw: str, h: str, holdout: bool):
+        self.load(raw, holdout)
+        self.set_horizon(h)
+
+    def load(self, raw: str, holdout: bool) -> None:
         times, g = D.load_grid(raw)
         if not holdout:
             keep = times < D.HOLDOUT
             times, g = times[keep], {k: v[keep] for k, v in g.items()}
-        self.times, self.g, self.bars = times, g, D.HORIZONS[h]
+        self.times, self.g = times, g
         self.at = D.decisions(times)
         f, self.sigma = D.features(times, g, self.at)
         self.names = list(f)
         self.x = np.stack([f[k].astype(np.float32) for k in self.names], axis=2)
-        self.y = D.label(g, self.at, self.sigma, self.bars)
         self.when = times[self.at]
         self.q = self.when.to_period("Q")
+
+    def set_horizon(self, h: str) -> None:
+        self.bars = D.HORIZONS[h]
+        self.y = D.label(self.g, self.at, self.sigma, self.bars)
         self.ends = self.when + pd.Timedelta(minutes=5 * (self.bars + 4))
 
     def rules(self) -> dict[str, np.ndarray]:
@@ -50,19 +58,34 @@ class Panel:
         return {"REV": -self.x[:, :, col("rel_1h")], "MOM": self.x[:, :, col("rel_24h")]}
 
 
-def train_a(p: Panel, seed: int, shuffle: bool = False) -> np.ndarray:
-    """Out-of-sample direction scores, quarter by quarter, expanding window, one day of embargo."""
+def _quarter(q: pd.Period) -> np.ndarray:
+    p, y, seed, months = _JOB
+    tr = np.asarray(p.ends < q.start_time - pd.Timedelta(days=1))
+    if months:
+        tr &= np.asarray(p.when >= q.start_time - pd.DateOffset(months=months))
+    te = np.asarray(p.q == q)
+    good = np.isfinite(y) & tr[:, None]
+    m = fit(A_PARAMS, p.x[good], y[good], ROUNDS_A, seed)
+    return m.predict(p.x[te].reshape(-1, p.x.shape[2]), num_threads=1).reshape(te.sum(), -1)
+
+
+def train_a(p: Panel, seed: int, shuffle: bool = False, months: int = 0, workers: int = 1) -> np.ndarray:
+    """Out-of-sample direction scores, quarter by quarter, expanding window (or the trailing ``months``), one day of
+    embargo. Quarters run in ``workers`` forked processes that share the panel."""
+    global _JOB
     score, y = np.full(p.y.shape, np.nan), p.y
     if shuffle:
         rng = np.random.default_rng(seed)
         y = np.take_along_axis(y, rng.random(y.shape).argsort(axis=1), axis=1)
-    for q in pd.period_range(FIRST_A, p.q[-1], freq="Q"):
-        tr = np.asarray(p.ends < q.start_time - pd.Timedelta(days=1))
-        te = np.asarray(p.q == q)
-        xx, yy = p.x[tr].reshape(-1, p.x.shape[2]), y[tr].ravel()
-        good = np.isfinite(yy)
-        m = fit(A_PARAMS, xx[good], yy[good], ROUNDS_A, seed)
-        score[te] = m.predict(p.x[te].reshape(-1, p.x.shape[2]), num_threads=1).reshape(te.sum(), -1)
+    _JOB = (p, y, seed, months)
+    qs = list(pd.period_range(FIRST_A, p.q[-1], freq="Q"))
+    if workers > 1:
+        with mp.get_context("fork").Pool(workers) as pool:
+            parts = pool.map(_quarter, qs[::-1], chunksize=1)[::-1]
+    else:
+        parts = [_quarter(q) for q in qs]
+    for q, v in zip(qs, parts, strict=True):
+        score[np.asarray(p.q == q)] = v
     score[~np.isfinite(p.sigma)] = np.nan
     return score
 
@@ -96,7 +119,7 @@ def outcome(p: Panel, d: pd.DataFrame, ex: X.Exec) -> pd.DataFrame:
     return d
 
 
-def judge(p: Panel, d: pd.DataFrame, seed: int) -> pd.DataFrame:
+def judge(p: Panel, d: pd.DataFrame, seed: int, months: int = 0) -> pd.DataFrame:
     """C: the net P&L of the submitted order in sigma units (0 when unfilled), learned on A's out-of-sample picks. Each
     model leaves out the quarter before its test quarter; that quarter fits the cut-off."""
     side = d["side"].to_numpy()[:, None]
@@ -107,6 +130,8 @@ def judge(p: Panel, d: pd.DataFrame, seed: int) -> pd.DataFrame:
     end = d["time"] + pd.Timedelta(minutes=5 * (p.bars + 4))
     for q in pd.period_range(FIRST_TEST, p.q[-1], freq="Q"):
         tr = (end < (q - 1).start_time - pd.Timedelta(days=1)).to_numpy()
+        if months:
+            tr &= (d["time"] >= (q - 1).start_time - pd.DateOffset(months=months)).to_numpy()
         m = fit(C_PARAMS, x[tr], y[tr], ROUNDS_C, seed)
         for part, sel in (("cut", (d["q"] == q - 1).to_numpy()), ("test", (d["q"] == q).to_numpy())):
             out.append(d[sel].assign(s=m.predict(x[sel], num_threads=1), fold=str(q), part=part))

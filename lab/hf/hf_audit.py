@@ -111,8 +111,8 @@ def known_answers(p: "R.Panel") -> pd.DataFrame:
                     np.maximum.reduce([h[i + k, j] for k in range(3)]))
     claim = (side * (o[np.minimum(i + p.bars, len(o) - 1), j] / best - 1)).mean() * 1e4
     out["filled at the extreme of the wait"] = ("FILL", f"{claim:+.1f} bp a trade", audit(p, t, ex=ex))
-    return pd.DataFrame({k: {"claims": say, "must fail": n, "caught": not a.loc[n, "passed"], "value": a.loc[n, "value"]}
-                         for k, (n, say, a) in out.items()}).T
+    return pd.DataFrame({k: {"claims": say, "must fail": n, "caught": not a.loc[n, "passed"],
+                             "value": a.loc[n, "value"]} for k, (n, say, a) in out.items()}).T
 
 
 def main() -> None:
