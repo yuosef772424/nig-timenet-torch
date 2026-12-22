@@ -69,3 +69,25 @@ next candle's return (CAUSAL), a book paid at the price before the decision (DEL
 A ranks weakly at every H (rank IC 0.01 to 0.04). The gross edge per trade grows with H, about 1-3 bp at 15 m and
 5-15 bp at 12 h, against a cost of 4-9 bp. So 15 m and 1 h fail on cost; 4 h and 12 h with the judge have a chance below
 one in four. A failure is read by rule C7 and decides whether GPU training on 5 m data is worth it.
+
+# Round HF2 (2026-12-22, written after HF1's development quarters were read, before HF2 was computed)
+
+HF1: no arm passes. The best, A + C at 4 h and 12 h, is slightly below 0 a day after cost. Two readings steer this round:
+1. **Selectivity.** With A + C at 4 h the net per trade falls with the number of trades: about +20 bp at 1 a day, +8.5 at
+   2, +1.5 at 5, -1.7 at 10. 23 coins do not hold ten good trades a day.
+2. **Decay.** 2026 is the worst year at 4 h and 12 h.
+
+These readings come from the quarters HF2 is judged on, so HF2's development numbers are exploratory by construction.
+Only the holdout can confirm. The holdout is still unopened.
+
+**Arms (4 trials, 12 in total with HF1), A + C only, everything else as in HF1:**
+- **W:** the same recipe on about 60 coins (HF1's 23 plus `vision_slice.DEFAULT_COINS`; coins since delisted stay in for
+  the months they traded; no sealed coin), still 10 trades a day, H in {4 h, 12 h}. Tests reading 1.
+- **WR:** W with A and C trained on the trailing 12 months instead of all history, H in {4 h, 12 h}. Tests reading 2.
+
+A picks the strongest 8 a side instead of 3 (the same share of the coins). The accept rule, the auditor and the holdout
+rule are HF1's. If no arm passes, the holdout stays closed, no GPU training on this design is recommended, and the round
+closes.
+
+**The lead's expectation:** W improves the net per trade but smaller coins carry more adverse selection than the model
+of fills shows; W at 12 h ends near +0.02 % a day with a CI across 0. A pass has a chance of about one in six.
