@@ -22,6 +22,8 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
+| SCALEFIRST | Build the relative label by scaling first and demeaning after (or a trailing-beta residual), with the payoff graded the same way | blind audit 2026-12-22, findings 1 and 2, repeated by the lead: the label pays low volatility when the market falls and charges it when it rises | code + train | 1 fold x 3 seeds | open | blind audit + lead 2026-12-22 |
+| RIDGEGATE | A ridge on the same inputs as the standing bar: a network that does not beat it on real data is not trained further | blind audit finding 6: a ridge keeps 72-78 % of a planted drift, the network 50 % | code | CPU minutes | open | blind audit 2026-12-22 |
 | SQUEEZE | A model for the chance that a coin jumps in the hold, used only to drop or shrink shorts | xs1-001: coins up more than 30 % on a day cost about half of what the short leg earns | code + train | CPU minutes | open | lead, xs1-001 |
 | LONGHEDGE | Replace the long decile by the basket in the wide book | xs1-001: the long picks lose 0.01-0.02 % a day | book | CPU minutes | open | lead, xs1-001 |
 | MOMWIDE | 30-day momentum on the wide neutral book, on data it has not seen | xs1-001: best net of the references (+0.082 % a day, CI from -0.002), absent in 2022-24 | book | CPU minutes | open | lead, xs1-001 |
