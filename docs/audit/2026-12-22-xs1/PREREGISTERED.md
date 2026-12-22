@@ -72,3 +72,14 @@ ridge, LGB and the other rules do not read funding, so their numbers stand.
 ## Amendment 3 (2026-12-22 19:00 UTC, before any GPU arm's P&L was computed): faster forecasts for KF
 KF's forecasts run the predictor in bfloat16; its training and all of KZ stay in full precision. Measured on 400 made-up windows:
 1.9 times the speed; forecasts of the two precisions correlate 0.991, two sets of random draws at the same precision 0.992.
+
+## Amendment 4 (2026-12-22 20:20 UTC, after MASTER seed 0 was read, before seed 1 and before any number named here)
+MASTER seed 0 meets the numeric rules (`docs/handoff/2026-12-22-xs1-gpu-runs.md`). Because the judged span has been read for many signals, two runs are
+added, and **the holdouts are opened only if all of these hold**, on top of the accept rule on both seeds:
+1. EARLY: MASTER trained the same way for the eight quarters 2022-07 .. 2024-06 (never read for it) has a mean net above 0 on each seed.
+   That span has fewer coins and shorter training histories, so no CI is asked for; a loss there means "works in one regime".
+2. SHUFFLE: seed 0 on labels permuted inside each day has a net at or below 0 or a CI90 that holds 0, and a rank IC inside the 5 to 95 % band of
+   random signals (`lab/xs/xs_null.py`); the old limit of +-0.01 was shown to be wrong.
+
+Why: 37 simple signals were compared with MASTER on the judged span today. The best of them, the 30-day mean funding rate, made +0.142 % a day there
+and +0.005 % a day in 2022-24. A good result on this span alone is therefore weak evidence.

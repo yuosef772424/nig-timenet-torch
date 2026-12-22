@@ -1,5 +1,7 @@
 """XS1 arm MASTER: the official module and loss, one training per test quarter.
-``python lab/xs/xs_master.py ROOT OUT --seed 0 [--epochs 60] [--quarters 8]``; resumes finished quarters."""
+``python lab/xs/xs_master.py ROOT OUT --seed 0 [--epochs 60] [--quarters 8] [--early | --shuffle]``; resumes finished
+quarters. ``--early``: the eight quarters before the judged span. ``--shuffle``: training labels permuted inside each
+day (the test must then find nothing). Give each its own OUT."""
 import argparse
 import sys
 import time
@@ -29,6 +31,15 @@ def market(m: dict, uni: pd.DataFrame) -> np.ndarray:
     return np.stack([c.to_numpy() for c in cols], axis=1)
 
 
+def shuffled(lab: torch.Tensor, u: np.ndarray, seed: int) -> torch.Tensor:
+    """The labels of each day permuted among that day's labelled coins of the universe."""
+    rng, out = np.random.default_rng(seed), lab.clone()
+    for d in range(len(lab)):
+        k = np.flatnonzero(u[d] & np.isfinite(lab[d].numpy()))
+        out[d, k] = lab[d, rng.permutation(k)]
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
@@ -36,6 +47,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--quarters", type=int, default=8)
+    ap.add_argument("--early", action="store_true")
+    ap.add_argument("--shuffle", action="store_true")
     a = ap.parse_args()
     xs_official.fetch("master", a.root)
     from base_model import drop_extreme, zscore
@@ -47,7 +60,11 @@ def main() -> None:
     x = np.concatenate([x, np.repeat(market(m, uni)[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
     x[~np.isfinite(x)] = np.nan
     lab, u = torch.tensor(y.to_numpy(np.float32)), uni.to_numpy()
-    for q, tr, va, te in list(R.folds(y.index))[-a.quarters:]:
+    if a.shuffle:
+        lab = shuffled(lab, u, a.seed)
+    first = pd.Period(R.JUDGED[0], "Q")
+    folds = [f for f in R.folds(y.index) if (f[0] < first) == a.early]
+    for q, tr, va, te in folds[-a.quarters:]:
         done = out / f"{q}.npy"
         if done.exists():
             continue

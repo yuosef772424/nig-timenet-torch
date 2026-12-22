@@ -100,3 +100,15 @@ def test_gpu_arms_are_put_back_on_their_own_days(tmp_path):
     got = arms["MASTER_S0"]
     assert got.loc[:"2024-06-30"].isna().all().all()
     np.testing.assert_array_equal(got.loc["2024-07-01":], full[30:])
+
+
+def test_master_shuffle_keeps_each_days_labels_and_moves_them_between_coins():
+    import torch
+    import xs_master as M
+    lab = torch.arange(60, dtype=torch.float32).reshape(3, 20)
+    lab[1, 4] = float("nan")
+    u = np.ones((3, 20), bool)
+    u[2, :5] = False
+    out = M.shuffled(lab, u, 0)
+    assert all(sorted(out[d][~out[d].isnan()].tolist()) == sorted(lab[d][~lab[d].isnan()].tolist()) for d in range(3))
+    assert bool(out[1, 4].isnan()) and torch.equal(out[2, :5], lab[2, :5]) and not torch.equal(out[0], lab[0])
