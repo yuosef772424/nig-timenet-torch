@@ -51,7 +51,7 @@ def main() -> None:
         done = out / f"{q}.npy"
         if done.exists():
             continue
-        z = torch.from_numpy(R.robust_z(x, tr))
+        z = torch.from_numpy(R.robust_z(x, tr)).to(dev)
         torch.manual_seed(a.seed)
         rng = np.random.default_rng(a.seed)
         net = MASTER(d_feat=158, d_model=256, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,
@@ -59,7 +59,7 @@ def main() -> None:
         opt = torch.optim.Adam(net.parameters(), 1e-5)
 
         def day(d: int, coins: np.ndarray, z=z) -> torch.Tensor:
-            return z[d - BACK + 1:d + 1][:, coins].transpose(0, 1).to(dev)
+            return z[d - BACK + 1:d + 1][:, coins].transpose(0, 1)
 
         def predict(days: np.ndarray, net=net) -> dict[int, np.ndarray]:
             net.eval()
