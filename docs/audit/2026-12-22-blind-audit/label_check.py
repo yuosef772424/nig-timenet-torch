@@ -1,5 +1,5 @@
-"""The lead's own check of the blind audit's finding 2, on other candles (4 h, 23 coins): how much of the "relative" label is
-the market? Usage: label_check.py ROOT   (ROOT/raw4h/<COIN>.parquet of lab/xs/xs_fetch.py)"""
+"""The lead's own check of the blind audit's finding 2, on other candles (4 h, 23 coins): how much of
+the "relative" label is the market? Usage: label_check.py ROOT   (ROOT/raw4h/<COIN>.parquet of lab/xs/xs_fetch.py)"""
 import sys
 from pathlib import Path
 
@@ -30,8 +30,8 @@ def main(root: Path) -> None:
         ok = (lab.notna() & exposure.notna()).to_numpy()
         share = np.corrcoef(lab.to_numpy()[ok], exposure.to_numpy()[ok])[0, 1] ** 2
         ic = (-vol).where(lab.notna()).rank(axis=1).corrwith(lab.rank(axis=1), axis=1)
-        print(f"{name:30s} share of variance {share:.3f} | IC of low volatility: market falls {ic[market < 0].mean():+.3f}, "
-              f"rises {ic[market > 0].mean():+.3f}")
+        print(f"{name:30s} share of variance {share:.3f} | IC of low volatility: market falls "
+              f"{ic[market < 0].mean():+.3f}, rises {ic[market > 0].mean():+.3f}")
 
 
 if __name__ == "__main__":
