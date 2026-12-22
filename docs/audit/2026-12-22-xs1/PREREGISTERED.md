@@ -63,3 +63,8 @@ hardest line to beat.
   for 6 epochs instead of 30, the best validation loss kept.
 - **One deviation, on purpose:** the published signal is (predicted close - last close) in units of the window's price sd.
   Across coins that is not a return. The judged signal is the predicted RETURN; the published one is printed.
+
+## Amendment 2 (2026-12-22, before any number was read): a leak in a reference rule
+The first CPU run was started with CARRY reading funding of row d - 1, which runs to 04:00 of day d, up to four hours
+after the decision. The rule now reads row d - 2 and older. CARRY of that first run is discarded and computed again;
+ridge, LGB and the other rules do not read funding, so their numbers stand.

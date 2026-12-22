@@ -84,7 +84,7 @@ def rules(m: dict) -> dict[str, pd.DataFrame]:
     lc = np.log(m["c"])
     return {"REV5": -(lc - lc.shift(5)), "MOM30": lc - lc.shift(30),
             "LOWVOL": -lc.diff().rolling(60, min_periods=40).std(),
-            "CARRY": -m["fund"].shift(2).rolling(7).mean()}   # row d - 1 still holds the payment of d 04:00
+            "CARRY": -m["fund"].shift(2).rolling(7).mean()}   # row d - 1 runs past the decision (to d 04:00)
 
 
 def main() -> None:
