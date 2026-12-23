@@ -19,7 +19,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "reference" / "data"
 
-#: BUILD_PLAN.md section 0 tolerance table, as code. Never loosen without a docs/friction_log.csv row.
+#: BUILD_PLAN.md section 0 tolerance table, as code. Never loosen without a Friction row in the PR.
 TOLERANCE = {"weights": dict(rtol=0.0, atol=0.0),  # exact (BUILD_PLAN.md section 0 tolerance table)
              "forward": dict(rtol=1e-5, atol=1e-6), "loss": dict(rtol=1e-5, atol=1e-6),
              "grad": dict(rtol=1e-4, atol=1e-6)}

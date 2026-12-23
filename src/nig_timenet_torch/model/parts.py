@@ -29,7 +29,7 @@ from nig_timenet_torch.model.layers import num_patches
 __all__ = ["INPUT_SKIP_VARIANTS", "InputSkip", "patch_tokens", "build_input_skip", "skip_variant", "LATE_RAW_K"]
 
 INPUT_SKIP_VARIANTS = Registry("input_skip", Contract("input_skip"))
-LATE_RAW_K = 4  # bars; the PLAN says "last-k", k unspecified (docs/friction_log.csv, P34)
+LATE_RAW_K = 4  # bars; the PLAN says "last-k", k unspecified (friction row of step P34)
 
 
 def patch_tokens(tok: torch.Tensor, patch_len: int, stride: int) -> torch.Tensor:
