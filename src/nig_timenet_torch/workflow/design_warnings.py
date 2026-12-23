@@ -3,7 +3,7 @@
 TAGS: design warnings, known faults, blind audit, branched trunk, relative label, traded head, selection metric
 PITFALLS: a warning changes nothing in the run, and the defaults stay as they are until a decision record changes them;
     a repair that finds planted signals has not been shown to pay on real data (docs/results/direct-001.md). A row
-    leaves this file when its default changes (proposal: docs/plans/2026-12-23-defaults-proposal.md).
+    leaves this file when its default changes (new rounds start from docs/jobs/template-rolling-direct.json).
 """
 
 from __future__ import annotations

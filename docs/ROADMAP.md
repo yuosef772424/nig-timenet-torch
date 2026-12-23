@@ -52,7 +52,7 @@ audit named the design faults of that model; the repaired model ranks coins on n
 | # | Step | State | What | Done when |
 |---|---|---|---|---|
 | W1 | Finish and read Round MASTERENS | paused at 44 of 64 quarters | `docs/handoff/2026-12-22-masterens-runs.md`; from its own branch, `lab/xs` untouched | all 64 files exist and the round is read once by its registered rules |
-| W2 | Owner decisions on the defaults | waiting for the owner | `docs/plans/2026-12-23-defaults-proposal.md`: a yes or no per row | a decision record for each yes |
+| W2 | Owner decisions on the defaults | done (`docs/plans/2026-12-23-defaults-proposal.md`) | a new round copies `docs/jobs/template-rolling-direct.json`; open after it: PAYSCALED and SIZE in `docs/plans/IDEAS.md` | done |
 | W3 | XCOIN: attention between the coins of a day in the repaired model | after W1 | row XCOIN of `docs/plans/IDEAS.md`: the one part MASTER has and the failed models lack | pre-registered, run beside the same model without it, read (rule C7) |
 | W4 | Data pipeline v2 as the default | open | the open steps of `docs/handoff/2026-12-05-data-pipeline-v2.md` | the default switch has its decision record |
 | W5 | Points left open by closed rounds | open | `docs/handoff/2026-12-23-open-points.md` | each is done or closed with a reason |
