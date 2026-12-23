@@ -15,3 +15,4 @@ A results note or an old decision may name a path below: read it from the restor
 ## Removed 2026-12-23 (HC12)
 | path | what it was | what stays |
 |---|---|---|
+| `docs/audit/2026-12-12-lab-runs-battery/{reports,maker,hold5}/` | 585 files, 36 MB: report text, tables and charts of 13 lab runs | the README, the three SUMMARY tables, the Colab script |
