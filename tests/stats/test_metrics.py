@@ -80,3 +80,47 @@ def test_every_function_documents_its_policy_and_no_torch_import():
     for name in m.__all__:
         doc = getattr(m, name).__doc__ or ""
         assert "NaN" in doc or "nan" in doc, f"{name} docstring must state its NaN policy"
+
+
+# ------------------------------------------------------------ the one-pass group metrics against their definitions
+def _group_case(kind: str):
+    rng = np.random.default_rng(7)
+    n = 600
+    g = rng.integers(0, 60, n)                                       # unsorted, unequal groups
+    y, p = rng.normal(size=n), rng.normal(size=n)
+    if kind == "ties":
+        y, p = np.round(y), np.round(p, 1)
+    if kind == "gaps":                                               # NaN rows, infinities, constant and tiny groups
+        y[rng.random(n) < 0.2], p[rng.random(n) < 0.1] = np.nan, np.nan
+        y[:5], p[5:9] = np.inf, -np.inf
+        y[g == 3], p[g == 4] = 1.0, 0.0
+        g[-3:] = [100, 101, 101]
+    return y, p, g
+
+
+@pytest.mark.parametrize("kind", ["plain", "ties", "gaps"])
+def test_group_metrics_equal_the_metric_of_every_group(kind):
+    y, p, g = _group_case(kind)
+    want = {k: m.spearman(y[g == k], p[g == k]) for k in np.unique(g)}
+    want = {k: v for k, v in want.items() if not math.isnan(v)}
+    keys, vals = m._group_spearman_items(y, p, g)
+    assert dict(zip(keys, vals, strict=True)) == want and list(keys) == sorted(keys)   # exact, not approx
+
+    base = np.column_stack([np.round(np.sin(np.arange(len(y))), 1), np.arange(len(y)) % 7.0])
+    keep = ~(np.isnan(y) | np.isnan(p) | np.isnan(base).any(axis=1))
+    want = {}
+    for k in np.unique(g[keep]):
+        ix = keep & (g == k)
+        if ix.sum() >= 4:
+            rb = np.column_stack([m.average_ranks(c) for c in base[ix].T])
+            v = m.pearson(m._residual(m.average_ranks(y[ix]), rb), m._residual(m.average_ranks(p[ix]), rb))
+            if not math.isnan(v):
+                want[k] = v
+    keys, vals = m._partial_items(y, p, base, g)
+    assert dict(zip(keys, vals, strict=True)) == want
+
+
+def test_average_ranks_match_scipy_with_ties():
+    x = np.array([2.0, np.inf, 1.0, 2.0, -np.inf, 5.0, 2.0])
+    assert m.average_ranks(x).tolist() == sps.rankdata(x).tolist()
+    assert m.average_ranks(np.empty(0)).shape == (0,)
