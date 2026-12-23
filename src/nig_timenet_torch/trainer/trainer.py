@@ -638,7 +638,9 @@ class Trainer:
         if ckpt is not None:
             ema = None if settings.ema_decay is None else EmaWeights(self.model, settings.ema_decay)
             history = self._restore(ckpt, tracker, identity, ema)
+            checkpoint.claim(run_dir)
             return ema, history, None if tracker.best is None else checkpoint.load_best(run_dir)
+        checkpoint.claim(run_dir)
         apply_init(settings.init, self.model)       # "torch" (default) changes nothing
         ema = None if settings.ema_decay is None else EmaWeights(self.model, settings.ema_decay)
         return ema, [], None

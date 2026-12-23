@@ -12,6 +12,7 @@ One place for what the two fit loops did twice (hardening HB4b, audit A-07 / A-2
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import torch
@@ -20,7 +21,8 @@ from nig_timenet_torch.trainer import checkpoint
 from nig_timenet_torch.trainer.identity import RunIdentity, SeedMismatchError, check_resume
 
 __all__ = ["clone_state", "save_branch_audit", "require_optimizer", "check_run_args", "load_resume_checkpoint",
-           "base_state", "restore_base", "check_checkpoint_identity", "save_best_weights", "finish_weights"]
+           "base_state", "restore_base", "check_checkpoint_identity", "same_source", "save_best_weights",
+           "finish_weights"]
 
 
 def clone_state(model: torch.nn.Module) -> dict:
@@ -64,16 +66,31 @@ def base_state(trainer, epochs_done: int, tracker, history: list[dict], identity
     return state
 
 
-#: set to "1" to resume a checkpoint written at another commit (only when ``src`` is unchanged between the two: the
-#: operator checks ``git diff OLD NEW -- src`` first; 2026-12-11, a run moved from a T4 to the TPU VM's CPU)
+#: set to "1" to resume a checkpoint of another commit when git cannot compare the two (a shallow clone, a copy without
+#: .git); the operator checks ``git diff OLD NEW -- src`` first
 ALLOW_CODE_SHA_ENV = "NIG_RESUME_ALLOW_CODE_SHA"
+_PACKAGE = Path(__file__).resolve().parents[1]
+
+
+def same_source(a: str, b: str, package: Path = _PACKAGE) -> bool:
+    """True when the package folder is identical at the two commits (its git tree hash is equal): only docs, tests or
+    tools changed between them. False when git cannot tell."""
+    def tree(sha: str) -> str:
+        return subprocess.check_output(["git", "-C", str(package), "rev-parse", "--verify", "--quiet", f"{sha}:./"],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    try:
+        return tree(a) == tree(b)
+    except (OSError, subprocess.CalledProcessError):
+        return False
 
 
 def check_checkpoint_identity(ckpt: dict, identity: RunIdentity) -> None:
     """Refuse a resume whose checkpoint was written for another run (ResumeMismatchError). The commit alone may differ
-    when ``ALLOW_CODE_SHA_ENV`` is "1"."""
-    allow = ("epochs", "code_sha") if os.environ.get(ALLOW_CODE_SHA_ENV) == "1" else ("epochs",)
-    check_resume(RunIdentity.from_json(json.loads(ckpt["identity"])), identity, allow_changes=allow)
+    when the package source is the same at both, or when ``ALLOW_CODE_SHA_ENV`` is "1"."""
+    saved = RunIdentity.from_json(json.loads(ckpt["identity"]))
+    free = saved.code_sha != identity.code_sha and (os.environ.get(ALLOW_CODE_SHA_ENV) == "1"
+                                                    or same_source(saved.code_sha, identity.code_sha))
+    check_resume(saved, identity, allow_changes=("epochs", "code_sha") if free else ("epochs",))
 
 
 def restore_base(trainer, ckpt: dict, tracker) -> list[dict]:

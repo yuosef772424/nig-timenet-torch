@@ -216,3 +216,39 @@ def test_checkpoint_commit_change_is_refused_unless_the_operator_allows_it(monke
     check_checkpoint_identity(ckpt, ident(code_sha="e" * 40))
     with pytest.raises(ResumeMismatchError, match="seed"):
         check_checkpoint_identity(ckpt, ident(code_sha="e" * 40, seed=7))
+
+
+def test_same_source_compares_the_package_not_the_commit(tmp_path, monkeypatch):
+    """A docs-only commit keeps the package's git tree, so a checkpoint resumes across it; a source change does not."""
+    import subprocess
+
+    from nig_timenet_torch.trainer import fit_state
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "-c",
+                                        "commit.gpgsign=false", *args], text=True).strip()
+
+    def commit(rel, text):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        git("add", "-A")
+        git("commit", "-qm", rel)
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    first, docs, code = commit("src/pkg/a.py", "x = 1"), commit("docs/n.md", "n"), commit("src/pkg/a.py", "x = 2")
+    package = tmp_path / "src" / "pkg"
+    assert fit_state.same_source(first, docs, package)
+    assert not fit_state.same_source(docs, code, package)
+    assert not fit_state.same_source(first, "e" * 40, package)                                     # unknown commit
+    assert not fit_state.same_source(first, first, tmp_path / "nowhere")                           # no checkout
+
+    monkeypatch.delenv(fit_state.ALLOW_CODE_SHA_ENV, raising=False)
+    monkeypatch.setattr(fit_state.same_source, "__defaults__", (package,))
+    ckpt = {"identity": json.dumps(ident(code_sha=first).to_json(), sort_keys=True)}
+    fit_state.check_checkpoint_identity(ckpt, ident(code_sha=docs))
+    with pytest.raises(ResumeMismatchError, match="code_sha"):
+        fit_state.check_checkpoint_identity(ckpt, ident(code_sha=code))
+    with pytest.raises(ResumeMismatchError, match="seed"):
+        fit_state.check_checkpoint_identity(ckpt, ident(code_sha=docs, seed=7))

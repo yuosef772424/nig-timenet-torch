@@ -178,6 +178,30 @@ def test_resume_refuses_a_changed_loss_weight_or_optimizer_lr(data, tmp_path):
     assert checkpoint.load_checkpoint(tmp_path)["epochs_done"] == 2  # the refused resumes touched nothing
 
 
+def test_a_folder_taken_by_a_second_run_stops_the_first(data, tmp_path):
+    """Two runtimes on one run_dir: the newest owner keeps the checkpoint, the older one stops at its next save; a
+    REFUSED resume takes nothing."""
+    settings = FitSettings(epochs=2, batch_size=32)
+    ident = identity_for(settings)
+    fit(make_trainer(), data, settings, run_dir=tmp_path, identity=ident)
+    state = checkpoint.load_checkpoint(tmp_path)
+    owner = (tmp_path / checkpoint.WRITER).read_text()
+
+    other = dataclasses.replace(settings, seed=9)
+    with pytest.raises(ResumeMismatchError):
+        fit(make_trainer(), data, other, run_dir=tmp_path, identity=identity_for(other, seed=9))
+    assert (tmp_path / checkpoint.WRITER).read_text() == owner
+    checkpoint.save_checkpoint(tmp_path, state)                                                 # still the owner
+
+    (tmp_path / checkpoint.WRITER).write_text(json.dumps({"token": "x", "host": "other-vm", "pid": 7}))
+    for save in (lambda: checkpoint.save_checkpoint(tmp_path, {}), lambda: checkpoint.save_best(tmp_path, {}, {})):
+        with pytest.raises(checkpoint.RunFolderTakenError, match="process 7 on other-vm"):
+            save()
+    assert checkpoint.load_checkpoint(tmp_path)["epochs_done"] == 2
+    checkpoint.claim(tmp_path)                                                                  # a rerun takes it back
+    checkpoint.save_checkpoint(tmp_path, state)
+
+
 def test_finished_is_separate_from_stopped_early(data):
     """C-09: ``finished`` = every epoch ran or patience ended it; ``stopped_early`` = patience only; a deadline cuts."""
     full = fit(make_trainer(), data, FitSettings(epochs=2, batch_size=32))
