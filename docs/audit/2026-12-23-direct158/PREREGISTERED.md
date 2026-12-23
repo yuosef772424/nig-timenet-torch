@@ -33,3 +33,7 @@ here they are 1264, many nearly equal. A ridge on the same inputs, the best line
 for depth 2 in DIRECTW, so the runner is not broken and the limit was wrong. N at 0.20: 0.487 (DIRECTW: 0.376 and 0.347). With 16 epochs L falls to 0.270, so the 8 epochs stay.
 
 Amendment: the gate is 85 % of what the ridge recovers from the same inputs. It passes on both seeds and the training on real labels starts. Nothing else changes.
+
+## Read once, 2026-12-23 20:46 UTC: FAILS
+Net +0.043 on 2022-24, -0.003 on 2024-26, four years +0.020 [-0.012, 0.050]. Rules 1a, 2a, 2c and 3 fail. So this model is not read on the sealed coins, now or later,
+and the exam of MASTERENS is opened for MASTER alone.
