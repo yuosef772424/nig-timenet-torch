@@ -26,6 +26,6 @@ two readings of the same models and does not show again that MASTER earns.
 SEEN COINS PAY MORE one in four, UNSEEN COINS PAY one in two, UNDECIDED one in four. The inputs hold no coin name and are free of the price level, so I see no easy way to
 remember a coin.
 
-## Correction (2026-12-23 21:22 UTC, before any fold was finished)
+## Correction (2026-12-23 21:20 UTC, before any fold was finished)
 Bitcoin is in fold 4 and Ether in fold 3, and MASTER's market columns use both as indices. They stay there in every fold; they are held out of the training rows, the scaling
 and the market average like any other coin. Fold 4 had stopped at this before its first epoch. Folds 0 to 2 are not affected.

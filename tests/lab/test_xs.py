@@ -206,7 +206,8 @@ def test_the_scaling_of_held_out_coins_comes_from_the_others():
 def test_the_market_columns_do_not_see_a_held_out_coin():
     pytest.importorskip("torch")
     import xs_master as M
-    rng, index, coins = np.random.default_rng(0), pd.date_range("2026-01-01", periods=80), ["BTCUSDT", "ETHUSDT", "A", "B"]
+    rng, index = np.random.default_rng(0), pd.date_range("2026-01-01", periods=80)
+    coins = ["BTCUSDT", "ETHUSDT", "A", "B"]
     m = {k: pd.DataFrame(np.exp(rng.normal(size=(80, 4)) / 10), index, coins) for k in ("c", "qv")}
     uni, seen = pd.DataFrame(True, index, coins), np.array([False, True, True, False])
     other = {k: v.assign(B=v["B"] * np.arange(1, 81)) for k, v in m.items()}
