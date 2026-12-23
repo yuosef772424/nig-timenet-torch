@@ -231,7 +231,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Decisions
 
-61 decisions (format: `docs/decisions/README.md`).
+62 decisions (format: `docs/decisions/README.md`).
 
 - `docs/decisions/D-001-trainer-fit-defaults.md`: D-001 — trainer fit: schedule, early-stopping and fit defaults (ROADMAP T1)
 - `docs/decisions/D-002-colab-runner-defaults.md`: D-002 — Colab runner and notebook support: new defaults (ROADMAP T3)
@@ -294,6 +294,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-060-bc1-defaults.md`: D-060 — Direction lean at the start and mean collapse: causes and two no-penalty fixes (owner task 2026-12-17)
 - `docs/decisions/D-061-relative-gqa-trunk.md`: D-061 — RelativeGQAttention as an option of the modular transformer trunk (owner task 2026-12-20)
 - `docs/decisions/D-062-close-trunk.md`: D-062 — Trunk learns from the close towers only; preset close_trunk (owner task 2026-12-20)
+- `docs/decisions/D-063-hc12-defaults.md`: D-063 — Hardening campaign 2026-12, phase 2: costly code, agent burdens, warnings on faulty designs
 
 ## Job files
 
