@@ -201,3 +201,14 @@ def test_the_scaling_of_held_out_coins_comes_from_the_others():
     other[:, 5] += 50
     assert np.array_equal(R.robust_z(x, rows, coins)[:, :5], R.robust_z(other, rows, coins)[:, :5])
     assert np.array_equal(R.robust_z(x, rows, np.ones(6, bool)), R.robust_z(x, rows))
+
+
+def test_the_market_columns_do_not_see_a_held_out_coin():
+    pytest.importorskip("torch")
+    import xs_master as M
+    rng, index, coins = np.random.default_rng(0), pd.date_range("2026-01-01", periods=80), ["BTCUSDT", "ETHUSDT", "A", "B"]
+    m = {k: pd.DataFrame(np.exp(rng.normal(size=(80, 4)) / 10), index, coins) for k in ("c", "qv")}
+    uni, seen = pd.DataFrame(True, index, coins), np.array([False, True, True, False])
+    other = {k: v.assign(B=v["B"] * np.arange(1, 81)) for k, v in m.items()}
+    assert np.array_equal(M.market(m, uni & seen), M.market(other, uni & seen), equal_nan=True)
+    assert np.array_equal(M.market(m, uni & np.ones(4, bool)), M.market(m, uni), equal_nan=True)

@@ -67,7 +67,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     m, uni, _, x, y = R.prepare(a.root, out)
     seen = fold_of(uni.columns) != a.hold                          # all coins unless --hold
-    mk = market(m, uni) if seen.all() else market({k: v.loc[:, seen] for k, v in m.items()}, uni.loc[:, seen])
+    mk = market(m, uni & seen)                                     # Bitcoin and Ether stay: they are indices there
     x = np.concatenate([x, np.repeat(mk[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
     x[~np.isfinite(x)] = np.nan
     lab, u = torch.tensor(y.to_numpy(np.float32)), uni.to_numpy()
