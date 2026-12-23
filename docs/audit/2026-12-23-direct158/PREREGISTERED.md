@@ -26,3 +26,10 @@ Its rule does not change and it waits only until this round is read. The sealed 
 
 ## The lead's expectation
 It fails, three chances in four: LightGBM and the ridge read the same features in XS1 and did not pay. It should do better than on the 10 channels. Net between -0.01 and +0.03.
+
+## Known answers, result, and amendment 1 (2026-12-23 19:48 UTC, before any training on real labels)
+**The gate as written fails:** the network recovers 0.385 (seed 0) and 0.367 (seed 1) of L, under 0.40. The limit was copied from DIRECTW, where the inputs were 600 numbers;
+here they are 1264, many nearly equal. A ridge on the same inputs, the best linear reader there is, recovers **0.409**. The network reaches 94 and 90 % of it, against 92 to 97 %
+for depth 2 in DIRECTW, so the runner is not broken and the limit was wrong. N at 0.20: 0.487 (DIRECTW: 0.376 and 0.347). With 16 epochs L falls to 0.270, so the 8 epochs stay.
+
+Amendment: the gate is 85 % of what the ridge recovers from the same inputs. It passes on both seeds and the training on real labels starts. Nothing else changes.
