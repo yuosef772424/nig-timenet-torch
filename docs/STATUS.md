@@ -18,6 +18,7 @@ PRs since last R-REVIEW: 1 (sixth review 2026-12-08 in MT, `docs/reviews.md`, co
 | CE1 | Competitive experts: winner-take-all look on E5 (refuted on E5 and on the real 4 h fold 0, `docs/results/competitive-experts-001.md`, `-002.md`) | in progress |  | branch `ccr-527b328f-uhycey` |
 | LB1 | Battery + check reports for the lab's DeepSeek token-LM runs (owner task 2026-12-12) | in progress |  | branch `claude/trusting-wozniak-mcxni3` |
 | DP0 | Data pipeline v2 (bar store, columns, index, normalisers, channel, trainer path) | in progress | handoff `docs/handoff/2026-12-05-data-pipeline-v2.md` | branch `claude/data-processing-upgrade-plan-21ybf7` |
+| BC1 | Direction lean at the start and mean collapse: causes and two no-penalty fixes (owner task 2026-12-17) | in progress |  | branch `claude/keen-galileo-pw1tkd` |
 | H7 | Register and review tooling (fourth R-REVIEW) | todo | | counter derived, CSV columns, check-job vs colab-results, rmtree ratchet; fifth review adds 12 suggestions (RunIdentity with split settings, PR-section CI check, merged-row archive) |
 | TR1 | Trainer switches (clip, wd groups, EMA, init, timing, train gap) | todo | | B-018, B-007, HF-37 |
 | G3r | Gates on the baseline configuration | todo | | 3 seeds |

@@ -54,3 +54,17 @@ def test_path_rank_ic_reads_the_held_move_scaled_by_the_risk_weight_and_refuses_
     assert compute_selection_metric(name, risky, labels, {}) == pytest.approx(-0.5)
     with pytest.raises(ValueError, match="path"):
         compute_selection_metric(name, out, {GROUP_KEY: labels[GROUP_KEY]}, {})
+
+
+def test_val_decision_loss_reads_the_decision_objective_and_refuses_a_run_without_one():
+    from nig_timenet_torch.trainer.selection_metric import compute_selection_metric
+    assert compute_selection_metric("val_decision_loss", {}, {}, {"decision_loss": 0.42, "raw_loss": 9.0}) == 0.42
+    assert SELECTION_METRICS.entry("val_decision_loss").meta["higher_is_better"] is False
+    with pytest.raises(ValueError, match="decision head"):
+        compute_selection_metric("val_decision_loss", {}, {}, {"raw_loss": 1.0})
+
+
+def test_val_decision_loss_reads_a_joined_first_passage_term():
+    from nig_timenet_torch.trainer.selection_metric import compute_selection_metric
+    assert compute_selection_metric("val_decision_loss", {}, {}, {"trunk_first_passage_ce": 0.69, "trunk_loss": 3.0}
+                                    ) == pytest.approx(0.69)

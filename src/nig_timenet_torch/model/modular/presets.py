@@ -39,6 +39,15 @@ PRESETS = {
                **{f"towers.{n}.{k}": v for n in TOWER_NAMES
                   for k, v in (("kind", "skip_mlp"), ("reads", ("x.tail",)), ("trunk_grad", 0.0))}},
     "relative": {"stem.cross_input": "relative"},   # each coin against its timestamp's cross-section (panel runs)
+    # owner 2026-12-17: causal attention and the last token alone as the trunk's output (no readout layer)
+    "causal_last": {"trunk.causal": True, "trunk.readout": "last"},
+    # XSCENTER (docs/results/balance-collapse-004.md): for a RELATIVE-target panel run, every NIG mean relative to its
+    # timestamp's median (lean 0 by construction, IC unchanged); not for an absolute target, not with stacked seeds
+    "xs_center": {"heads.mean_center": "group_median"},
+    # owner 2026-12-20: a 4-layer trunk (not causal) that learns from the CLOSE targets' towers only; high and low keep
+    # their towers, heads and losses (outputs and tests unchanged) but send no gradient into the trunk
+    "close_trunk": {"trunk.n_layers": 4, "trunk.causal": False, "towers.split": "per_target",
+                    "towers.trunk_targets": ("close",)},
     "tiny": {"stem.d_model": 8, "towers.mean.width": 8, "towers.uncertainty.width": 8,
              "towers.confidence.width": 8, "towers.classification.width": 8, "towers.decision.width": 8,
              "trunk.n_layers": 1},

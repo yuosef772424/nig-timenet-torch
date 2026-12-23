@@ -123,6 +123,23 @@ def _ls_sharpe_fn(target):
 SELECTION_METRICS.register("val_ls_sharpe_close", _ls_sharpe_fn("close"), version=1, higher_is_better=True,
                            selectable=True)
 SELECTION_METRICS.register("val_raw_loss", _val_raw_loss, version=1, higher_is_better=False, selectable=True)
+
+
+def _val_decision_loss(outputs, labels, logs) -> float:
+    """The decision objective's own loss on validation (branched training; DIR round 2026-12-17: a direction model is
+    chosen by its direction loss, not by the close mean's rank IC). When the decision is joined into the trunk
+    (``trunk_joins``) its loss is the ``first_passage`` term's own ``<objective>_first_passage_ce`` stat."""
+    if "decision_loss" in logs:
+        return float(logs["decision_loss"])
+    ce = [k for k in logs if k.endswith("_first_passage_ce")]
+    if len(ce) == 1:
+        return float(logs[ce[0]])
+    raise ValueError("val_decision_loss needs branched training with a decision head (an objective 'decision', or "
+                     "one first_passage term joined elsewhere)")
+
+
+SELECTION_METRICS.register("val_decision_loss", _val_decision_loss, version=1, higher_is_better=False,
+                           selectable=True)
 for _t in TARGET_COLUMNS:
     SELECTION_METRICS.register(f"val_auc_{_t}_class", _auc_fn(_t), version=1, higher_is_better=True,
                                selectable=f"val_auc_{_t}_class" not in NOT_SELECTABLE)

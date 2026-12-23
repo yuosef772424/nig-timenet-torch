@@ -17,7 +17,7 @@ import numpy as np
 __all__ = ["auc", "rank_ic", "pearson", "spearman", "wilson_interval", "pinball_loss", "ece", "ece_bins", "mae",
            "average_ranks", "r2", "confidence_error_spearman", "confidence_error_gap", "width_below_share",
            "interval_coverage", "block_bootstrap_ci", "partial_rank_ic", "rank_ic_se", "within_group_spearman",
-           "group_rank_ics", "auc_block_ci", "long_short_spreads", "brier", "spearman_matrix"]
+           "group_rank_ics", "auc_block_ci", "long_short_spreads", "brier", "spearman_matrix", "calibration_slope"]
 
 
 def _clean(*arrays: np.ndarray) -> list[np.ndarray]:
@@ -114,6 +114,25 @@ def _group_spearman_items(a, b, groups) -> tuple[list, list[float]]:
         raise ValueError("y_true, y_pred and groups must have the same length")
     items = [(k, spearman(y[ix], p[ix])) for k, ix in zip(*_group_split(g), strict=True)]
     return [k for k, v in items if not math.isnan(v)], [v for _, v in items if not math.isnan(v)]
+
+
+def calibration_slope(y_true: np.ndarray, y_pred: np.ndarray, groups: np.ndarray | None = None) -> float:
+    """OLS slope of ``y_true`` on ``y_pred`` (inside each group when ``groups`` is given: both demeaned by group).
+    1 = the prediction's spread matches its information; > 1 = shrunk toward the mean (collapse); < 1 = more spread
+    than its information supports (noise). TRIVIAL: a constant prediction -> nan (undefined); a shuffled one -> ~0;
+    y itself -> 1; y / 2 -> 2."""
+    y, p = _clean(y_true, y_pred)
+    if groups is not None:
+        g = np.asarray(groups).reshape(-1)
+        keep = ~(np.isnan(np.asarray(y_true, np.float64).reshape(-1)) | np.isnan(np.asarray(y_pred, np.float64)
+                                                                               .reshape(-1)))
+        _, inv = np.unique(g[keep], return_inverse=True)
+        n = np.bincount(inv)
+        y, p = y - (np.bincount(inv, y) / n)[inv], p - (np.bincount(inv, p) / n)[inv]
+    else:
+        y, p = y - y.mean() if y.size else y, p - p.mean() if p.size else p
+    d = float((p * p).sum())
+    return float((p * y).sum() / d) if d > 1e-300 else float("nan")
 
 
 def group_rank_ics(y_true: np.ndarray, y_pred: np.ndarray, groups: np.ndarray,

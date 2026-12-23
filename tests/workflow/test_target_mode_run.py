@@ -43,6 +43,19 @@ def test_settings_are_strict_about_the_target_mode():
     with pytest.raises(ValueError, match="target_clip"):
         SplitSettings(target_clip=0.0)
     assert SplitSettings(target_mode="relative").target_mode == "relative"
+    with pytest.raises(ValueError, match="target_center"):
+        SplitSettings(target_center="mode")
+    assert SplitSettings().target_center == "median"
+
+
+def test_the_run_subtracts_the_timestamp_mean_when_the_centre_is_the_mean(art, tmp_path):  # noqa: F811
+    run = steps.prepare(settings(art, tmp_path, **{"split.target_mode": "relative", "split.target_center": "mean"}))
+    ds, idx = run.dataset, run.idx["train"]
+    ts = np.asarray(ds["last_candles"])[idx, LAST_COLUMN_INDEX["timestamp"]]
+    y = run.y["train"]["y_close_reg"].numpy()
+    for t in np.unique(ts)[:20]:
+        assert abs(y[ts == t].mean()) < 1e-3
+    run_common.check_decode(ds, run.targets)
 
 
 @pytest.mark.parametrize("mode", MODES)

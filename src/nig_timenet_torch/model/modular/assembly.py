@@ -17,12 +17,12 @@ HEAD_REGISTRY-named output dict; ``extra_losses()`` {module: scalar} from any su
 adapter (the sum of ``extra_losses()``).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 from torch import nn
 
-from nig_timenet_torch.model.cross_coin import split_group
+from nig_timenet_torch.model.cross_coin import group_median_center, split_group
 from nig_timenet_torch.model.heads import class_head_kind, head_spec, head_width, kinds_with_task
 from nig_timenet_torch.model.modular import (  # noqa: F401  (they register their components)
     competition,
@@ -37,7 +37,7 @@ from nig_timenet_torch.model.modular.flow import Flow
 from nig_timenet_torch.model.modular.head_parts import DecisionHead, Heads
 from nig_timenet_torch.model.modular.presets import preset as settings_preset
 from nig_timenet_torch.model.modular.registry import STEMS, TRUNK_OBJECTIVES, TRUNKS
-from nig_timenet_torch.model.modular.settings import ModularSettings
+from nig_timenet_torch.model.modular.settings import MEAN_CENTERS, ModularSettings
 from nig_timenet_torch.model.modular.stems import TailInput
 from nig_timenet_torch.model.modular.towers import build_tower
 from nig_timenet_torch.model.modular.wta import WTADecision
@@ -74,6 +74,14 @@ def _tower_stage(name: str, s, ports: dict, bayes) -> Stage:
     return Stage(stage, s.kind, tuple(s.reads), (f"z.{name}",), module, s.trunk_grad)
 
 
+def _tower_settings(cfg: ModularSettings, name: str, wanted: dict):
+    """The group's TowerSettings; with towers.trunk_targets a tower of another target sends no gradient to the trunk."""
+    group, _, target = name.partition(".")
+    s = wanted[group]
+    only = cfg.towers.trunk_targets
+    return s if only is None or not target or target in only else replace(s, trunk_grad=0.0)
+
+
 def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stage]:
     """The build pass: stages in the fixed order stem -> trunk -> towers -> heads with their widths inferred."""
     ports: dict[str, tuple[int, int]] = {"x": (3, n_features)}
@@ -95,7 +103,7 @@ def build_plan(cfg: ModularSettings, seq_len: int, n_features: int) -> list[Stag
     used = list(wanted)
     per_target = t.split == "per_target"
     names = [f"{n}.{tg}" if per_target else n for n in used for tg in (cfg.heads.targets if per_target else (None,))]
-    plan += [_tower_stage(n, wanted[n.split(".")[0]], ports, cfg.bayes) for n in names]
+    plan += [_tower_stage(n, _tower_settings(cfg, n, wanted), ports, cfg.bayes) for n in names]
     heads = Heads({n: ports[f"z.{names[i * (len(names) // len(used))]}"][1] for i, n in enumerate(used)},
                   cfg.heads, cfg.bayes, per_target)
     plan.append(Stage("heads", "nig", tuple(f"z.{n}" for n in names), tuple(heads.output_names()), heads))
@@ -186,6 +194,13 @@ class ModularModel(nn.Module):
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
         flow = self.forward_flow(x)
         out = {k: flow.get(k, "output") for st in self._output_stages for k in st.writes}
+        if self.settings.heads.mean_center != MEAN_CENTERS[0]:     # group_median: no market level in the means
+            group = split_group(x, self.n_features)[1]
+            if group is None:
+                raise ValueError("heads.mean_center 'group_median' needs the timestamp channel (split.cross_section)")
+            for t in self.nig_targets:
+                key = head_spec("nig_regression", t).output_keys["mu"]
+                out[key] = group_median_center(out[key], group)
         return self.router.select(out, x.shape[0], self.nig_targets) if self._competitive else out
 
     def begin_competition(self, targets: dict[str, torch.Tensor]) -> None:

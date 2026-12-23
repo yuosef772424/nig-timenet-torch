@@ -31,6 +31,14 @@ Decision terms (section 3.3 / 3.4 of the plan): the decision head gives logits (
   owner's schedule (index k - 1; the last entry = never within K); ``reward`` rho > 0 sets w(1) = -rho |r_1|;
   ``scale`` multiplies every penalty and flat_cost (scale ~ the mean |move| puts the term on payoff's return units).
   Round 3 (docs/results/mx-real-4h-002.md): flat_cost 0.25 below the mean side penalty 0.41 makes flat optimal.
+- ``first_profit`` (owner 2026-12-17): the side's net payoff under the exit rule "the first bar 1..K whose cumulative
+  move is beyond ``threshold`` (default the round trip 2c), else bar K": -(p_long pay_long + p_short pay_short); the
+  flat logit is left out unless ``allow_flat`` (then - p_flat flat_cost).
+- ``first_passage`` (owner 2026-12-17, the label he meant): cross-entropy of (long, short) against the direction of the
+  first bar 1..K whose cumulative |move| passes ``threshold`` (default 2c); rows that never pass are left out unless
+  ``include_unresolved`` (then the sign at bar K). ``relative``: the path minus its timestamp's median path bar by bar
+  (the coin's direction against the market's; needs whole-timestamp batches). ``vol_k``: the barrier is vol_k x the
+  coin's trailing per-bar sd (``trail_vol``), at least ``threshold`` (VOLBARRIER).
 - ``risk_scaled`` (payoff): each row's position is sized by w = mean(s) / s, s = exp(the trunk's predicted log
   difficulty of ``risk_target``), read detached: every trade carries the same expected risk, so a volatile coin is
   not worth more for being volatile (round 4: the head bought volatility, docs/results/mx-real-4h-003.md).
@@ -49,6 +57,7 @@ from dataclasses import dataclass, field
 import torch
 
 from nig_timenet_torch.core.costs import DEFAULT_COST_PER_SIDE
+from nig_timenet_torch.core.label_time import EXTREME_KEYS, TRAIL_VOL_KEY
 from nig_timenet_torch.core.registry import Contract, Registry
 from nig_timenet_torch.model.cross_coin import group_index
 from nig_timenet_torch.model.heads import head_spec
@@ -65,7 +74,8 @@ from nig_timenet_torch.trainer.tasks import (
 )
 
 __all__ = ["OBJECTIVE_TERMS", "TERM_DEFAULTS", "PRESET_DEFAULTS", "Objective", "Term", "resolve_objectives",
-           "objective_loss", "PATH_KEY", "DEFAULT_PATH_WEIGHTS", "TRUNK_GROUPS", "decision_probs", "path_penalties"]
+           "objective_loss", "PATH_KEY", "DEFAULT_PATH_WEIGHTS", "TRUNK_GROUPS", "decision_probs", "path_penalties",
+           "first_profit_payoffs", "first_passage_labels", "deep_side_scores"]
 
 OBJECTIVE_TERMS = Registry("objective_term", Contract("objective_term", required_meta=("needs_target", "options")))
 
@@ -90,11 +100,19 @@ TERM_DEFAULTS = {
     "nig_mean": dict(LABEL_OPTIONS), "nig_uncertainty": dict(LABEL_OPTIONS), "rank_ic": dict(LABEL_OPTIONS),
     "confidence_calibration": dict(LABEL_OPTIONS),
     "path_direction": {"logits_key": None, "weights": DEFAULT_PATH_WEIGHTS, "threshold": None,
-                       "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0, "scale": 1.0},
+                       "cost_per_side": DEFAULT_COST_PER_SIDE, "flat_cost": 0.25, "reward": 0.0, "scale": 1.0,
+                       "allow_flat": True},
+    "first_profit": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
+                     "allow_flat": False, "flat_cost": 0.0, "clip": None},
+    "first_passage": {"logits_key": None, "threshold": None, "cost_per_side": DEFAULT_COST_PER_SIDE,
+                      "include_unresolved": False, "relative": False, "vol_k": None},
+    "deep_side": {"logits_key": None, "bars": 1, "relative": False},
 }
 #: the "branched" preset's options and their defaults
 PRESET_DEFAULTS = {"rank_ic_weight": 0.0, "nig_mean_weight": 1.0, "decision": {"payoff": 1.0}, "payoff_options": {},
-                   "path_direction_options": {}, "target_options": {}, "trunk_joins": ()}
+                   "path_direction_options": {}, "first_profit_options": {}, "first_passage_options": {},
+                   "deep_side_options": {},
+                   "target_options": {}, "trunk_joins": ()}
 #: the model param groups that form the trunk branch (only those the model has are used)
 TRUNK_GROUPS = ("stem", "trunk", "regime", "router", "experts", "trunk_objective")
 
@@ -371,14 +389,126 @@ def path_penalties(path: torch.Tensor, weights, threshold: float, reward: float 
 
 
 def _path_direction(outputs, y, term: Term, ctx: TermContext):
-    p = decision_probs(outputs, term)
-    path = _path(y, term)
+    """``allow_flat`` false (owner 2026-12-17, no "do not enter" yet): p = softmax over (long, short) only."""
     o = term.options
+    if o["allow_flat"]:
+        p = decision_probs(outputs, term)
+    else:
+        key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+        two = torch.softmax(outputs[key].to(torch.float32).reshape(-1, 3)[:, :2], dim=-1)
+        p = torch.cat([two, torch.zeros_like(two[:, :1])], dim=1)
+    path = _path(y, term)
     threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
     pen_long, pen_short = path_penalties(path, o["weights"], threshold, float(o["reward"]))
     flat = float(o["flat_cost"])
     per = (p[:, 0] * pen_long + p[:, 1] * pen_short + p[:, 2] * flat) * float(o["scale"])
     return per.mean(), {"share_flat": p[:, 2].mean().detach(), "share_long": p[:, 0].mean().detach()}
+
+
+def first_profit_payoffs(path: torch.Tensor, threshold: float, cost_per_side: float
+                         ) -> tuple[torch.Tensor, torch.Tensor]:
+    """(net payoff of a long, of a short) per row under the owner's exit rule (2026-12-17): walk bars 1..K of the
+    path (cumulative move from the entry); exit at the FIRST bar whose move on the side's right side is beyond
+    ``threshold`` (default the round trip: a small move is ignored and the next bar is read), else at bar K whatever
+    the move; the payoff is that move minus the round trip 2c."""
+    rt = 2.0 * float(cost_per_side)
+    k_bars = path.shape[1]
+
+    def side(m: torch.Tensor) -> torch.Tensor:
+        ok = m > threshold
+        first = torch.where(ok.any(dim=1), ok.to(torch.int64).argmax(dim=1),
+                            torch.full_like(ok[:, 0], k_bars - 1, dtype=torch.int64))
+        return m.gather(1, first[:, None]).squeeze(1) - rt
+
+    return side(path), side(-path)
+
+
+def _first_profit(outputs, y, term: Term, ctx: TermContext):
+    """-(p_long pay_long + p_short pay_short - p_flat flat_cost); with ``allow_flat`` false (the owner's first round)
+    the flat logit is left out: p = softmax over (long, short)."""
+    o = term.options
+    path = _path(y, term)
+    if o["clip"] is not None:
+        path = path.clamp(-float(o["clip"]), float(o["clip"]))
+    threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
+    pay_long, pay_short = first_profit_payoffs(path, threshold, _cost(term))
+    if o["allow_flat"]:
+        p = decision_probs(outputs, term)
+        per = p[:, 0] * pay_long + p[:, 1] * pay_short - p[:, 2] * float(o["flat_cost"])
+    else:
+        key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+        p = torch.softmax(outputs[key].to(torch.float32).reshape(-1, 3)[:, :2], dim=-1)
+        per = p[:, 0] * pay_long + p[:, 1] * pay_short
+    return -per.mean(), {"share_long": p[:, 0].mean().detach(), "mean_pay": per.mean().detach()}
+
+
+def first_passage_labels(path: torch.Tensor, threshold) -> tuple[torch.Tensor, torch.Tensor]:
+    """(up, resolved) per row (owner 2026-12-17): walk bars 1..K of the cumulative move from the entry; the FIRST bar
+    whose |move| is beyond ``threshold`` names the direction (up = 1 if that move is up, else 0): a small move is
+    ignored and the next bar is read. A row with no such bar is unresolved; its ``up`` is the sign of the move at
+    bar K (used only with ``include_unresolved``)."""
+    ok = path.abs() > threshold          # threshold: a number or a (n, 1) per-row barrier
+    resolved = ok.any(dim=1)
+    first = torch.where(resolved, ok.to(torch.int64).argmax(dim=1),
+                        torch.full_like(ok[:, 0], path.shape[1] - 1, dtype=torch.int64))
+    up = (path.gather(1, first[:, None]).squeeze(1) > 0).to(path.dtype)
+    return up, resolved
+
+
+def _first_passage(outputs, y, term: Term, ctx: TermContext):
+    """Cross-entropy of the decision head's (long, short) logits against the first-passage direction (the flat logit
+    is not read); rows with no passage within K bars are left out unless ``include_unresolved``."""
+    o = term.options
+    path = _path(y, term)
+    if o["relative"]:          # DIR round 2: the coin's path against its timestamp's median path, bar by bar
+        if ctx.groups is None:
+            raise ValueError("first_passage relative needs whole-timestamp batches (SplitSettings.cross_section)")
+        path = path - torch.stack([_group_median(path[:, k], ctx.groups) for k in range(path.shape[1])], dim=1)
+    threshold = 2.0 * _cost(term) if o["threshold"] is None else float(o["threshold"])
+    if o["vol_k"] is not None:      # VOLBARRIER: a barrier of vol_k x the coin's trailing per-bar sd (>= the cost)
+        if TRAIL_VOL_KEY not in y:
+            raise KeyError(f"first_passage vol_k needs y[{TRAIL_VOL_KEY!r}] (data.path_labels --trail W)")
+        vol = y[TRAIL_VOL_KEY].to(torch.float32).reshape(-1, 1)
+        threshold = torch.clamp_min(float(o["vol_k"]) * vol, threshold)
+    up, resolved = first_passage_labels(path, threshold)
+    key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+    logits = outputs[key].to(torch.float32).reshape(-1, 3)[:, :2]
+    target = (1 - up).to(torch.int64)                     # class 0 = long (up), 1 = short (down)
+    per = torch.nn.functional.cross_entropy(logits, target, reduction="none")
+    w = torch.ones_like(per) if o["include_unresolved"] else resolved.to(per.dtype)
+    loss = (per * w).sum() / w.sum().clamp_min(1.0)
+    hit = ((logits[:, 0] > logits[:, 1]).to(per.dtype) == up).to(per.dtype)
+    return loss, {"ce": loss.detach(), "resolved": resolved.to(per.dtype).mean().detach(),
+                  "label_up": (up * w).sum().detach()
+                  / w.sum().clamp_min(1.0), "accuracy": ((hit * w).sum() / w.sum().clamp_min(1.0)).detach()}
+
+
+def deep_side_scores(high: torch.Tensor, low: torch.Tensor, bars: int) -> torch.Tensor:
+    """Per row: log(1 + the highest high of bars 1..``bars`` against the entry) + log(1 + the lowest low): > 0 when
+    the price went further up than down (a shooting-star side), < 0 when further down (a hammer side)."""
+    hi = high[:, :bars].max(dim=1).values
+    lo = low[:, :bars].min(dim=1).values
+    return torch.log1p(hi) + torch.log1p(lo.clamp_min(-0.999999))
+
+
+def _deep_side(outputs, y, term: Term, ctx: TermContext):
+    """Cross-entropy of the decision head's (long, short) logits against the deep side (owner 2026-12-17: the side
+    the price travels further, whatever the close does); ``relative``: the deep score minus its timestamp median."""
+    o = term.options
+    for key in EXTREME_KEYS:
+        if key not in y:
+            raise KeyError(f"deep_side needs y[{key!r}] (data.path_labels --extremes)")
+    deep = deep_side_scores(y["path_high"].to(torch.float32), y["path_low"].to(torch.float32), int(o["bars"]))
+    if o["relative"]:
+        if ctx.groups is None:
+            raise ValueError("deep_side relative needs whole-timestamp batches (SplitSettings.cross_section)")
+        deep = deep - _group_median(deep, ctx.groups)
+    up = (deep > 0).to(torch.float32)
+    key = o["logits_key"] or head_spec("decision", "close").output_keys["logits"]
+    logits = outputs[key].to(torch.float32).reshape(-1, 3)[:, :2]
+    loss = torch.nn.functional.cross_entropy(logits, (1 - up).to(torch.int64))
+    acc = ((logits[:, 0] > logits[:, 1]).to(torch.float32) == up).to(torch.float32).mean()
+    return loss, {"ce": loss.detach(), "label_up": up.mean().detach(), "accuracy": acc.detach()}
 
 
 OBJECTIVE_TERMS.register("nig_mean", _nig(("nu", "alpha", "beta", "confidence")), version=1, needs_target=True,
@@ -402,8 +532,18 @@ OBJECTIVE_TERMS.register("payoff", _payoff, version=1, needs_target=False,
                          doc="the decision's expected payoff net of the round trip (linear in the move)")
 OBJECTIVE_TERMS.register("path_direction", _path_direction, version=1, needs_target=False,
                          options=("logits_key", "weights", "threshold", "cost_per_side", "flat_cost", "reward",
-                                  "scale"),
+                                  "scale", "allow_flat"),
                          doc="the owner's path-aware direction loss: the later the price comes back, the larger")
+OBJECTIVE_TERMS.register("first_profit", _first_profit, version=1, needs_target=False,
+                         options=("logits_key", "threshold", "cost_per_side", "allow_flat", "flat_cost", "clip"),
+                         doc="the owner's exit rule: the net move at the first bar beyond the round trip, else bar K")
+OBJECTIVE_TERMS.register("deep_side", _deep_side, version=1, needs_target=False,
+                         options=("logits_key", "bars", "relative"),
+                         doc="the owner's deep side: the side the price travels further (shooting star / hammer)")
+OBJECTIVE_TERMS.register("first_passage", _first_passage, version=1, needs_target=False,
+                         options=("logits_key", "threshold", "cost_per_side", "include_unresolved", "relative",
+                                  "vol_k"),
+                         doc="the owner's direction label: the side the cumulative move passes first beyond the cost")
 
 
 def objective_loss(obj: Objective, outputs: dict, y: dict, ctx: TermContext) -> tuple[torch.Tensor, dict]:

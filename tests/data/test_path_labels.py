@@ -205,3 +205,37 @@ def test_an_artifact_on_disk_gets_path_labels_without_a_rebuild_and_loads_again(
     built = _build(market, **{"targets.path_bars": K})
     np.testing.assert_allclose(art.dataset[PATH_KEY], built[PATH_KEY], rtol=2e-6)
     assert art.dataset["path_bars"] == K and len(art.dataset["last_candles"]) == len(built["last_candles"])
+
+
+def test_extreme_labels_hold_each_bars_high_and_low_against_the_entry():
+    from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX
+    from nig_timenet_torch.data.path_labels import add_extreme_labels
+    ds, _ = add_path_labels(_build(_market()), K)
+    ex = add_extreme_labels(ds)
+    last = np.asarray(ex["last_candles"])
+    entry = last[:, LAST_COLUMN_INDEX["last_close"]]
+    np.testing.assert_allclose(ex["path_high"][:, 0], last[:, LAST_COLUMN_INDEX["future_high_max"]] / entry - 1,
+                               rtol=2e-6)
+    np.testing.assert_allclose(ex["path_low"][:, 0], last[:, LAST_COLUMN_INDEX["future_low_min"]] / entry - 1,
+                               rtol=2e-6)
+    assert ex["path_high_filled"] < 0.01 * ex["path_high"].size        # a few bars no row knows take their close
+    assert (ex["path_high"] >= ex[PATH_KEY] - 1e-6).all() and (ex["path_low"] <= ex[PATH_KEY] + 1e-6).all()
+    assert ex["path_high"].shape == ex[PATH_KEY].shape and "path_high" not in ds
+    with pytest.raises(ValueError, match="path labels first"):
+        add_extreme_labels(_build(_market()))
+    h2, _ = add_path_labels(_build(_market(), **{"targets.horizon": 2}), K)
+    with pytest.raises(ValueError, match="horizon 1"):
+        add_extreme_labels(h2)
+
+
+def test_trailing_vol_is_known_at_the_entry_and_matches_the_coins_returns():
+    from nig_timenet_torch.core.schema import LAST_COLUMN_INDEX
+    from nig_timenet_torch.data.path_labels import add_trailing_vol
+    ds, _ = add_path_labels(_build(_market()), K)
+    tv = add_trailing_vol(ds, 6)["trail_vol"]
+    assert tv.shape == (len(ds["last_candles"]),) and np.isfinite(tv).all() and (tv >= 0).all()
+    b = ds["asset_bounds"][0]
+    last = np.asarray(ds["last_candles"])[b["start"]:b["end"]]
+    c = last[:, LAST_COLUMN_INDEX["last_close"]]
+    i = 20                                        # rows of one coin at stride 1: the last 7 closes give 6 returns
+    np.testing.assert_allclose(tv[b["start"] + i], np.std(np.diff(np.log(c[i - 6:i + 1]))), rtol=1e-4)

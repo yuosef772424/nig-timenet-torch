@@ -34,6 +34,7 @@ from nig_timenet_torch.trainer.groups import BATCH_ORDERS, group_batches, group_
 from nig_timenet_torch.trainer.identity import RunIdentity
 from nig_timenet_torch.trainer.log_groups import GroupedLogs, tensor_logs
 from nig_timenet_torch.trainer.loss_balance import make_balancer
+from nig_timenet_torch.trainer.mean_shape import mean_shape_logs
 from nig_timenet_torch.trainer.objectives import TermContext, objective_loss, resolve_objectives
 from nig_timenet_torch.trainer.schedules import (
     LrSettings,
@@ -439,6 +440,7 @@ class Trainer:
         logs = self._logs(total, raw, per_target, stats)
         labels = y if gid is None else {**y, GROUP_KEY: gid}  # a rank metric reads the timestamps
         logs["selection_metric"] = compute_selection_metric(self.selection_metric, outputs, labels, logs)
+        logs.update(mean_shape_logs(outputs, y, self.targets_cfg, gid))     # log-only: lean and calibration slope
         return logs
 
     #: speed (owner 2026-12-07): the autocast dtype of the forward and the losses (None = full fp32); bf16 on an

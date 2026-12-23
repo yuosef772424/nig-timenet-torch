@@ -303,3 +303,13 @@ def test_trivial_baseline_spearman_matrix(rng):
     assert metrics.spearman_matrix(a)[0, 2] == pytest.approx(1.0)
     assert metrics.spearman_matrix(a)[0, 1] == pytest.approx(metrics.spearman(a[:, 0], a[:, 1]))
     assert np.isnan(metrics.spearman_matrix(np.column_stack([a[:, 0], np.ones(N)]))[0, 1])
+
+
+def test_trivial_baseline_calibration_slope(rng):
+    y, groups = rng.normal(size=N), np.repeat(np.arange(N // 20), 20)
+    assert np.isnan(metrics.calibration_slope(y, np.zeros(N), groups)), "a constant prediction has no slope"
+    assert abs(metrics.calibration_slope(y, rng.normal(size=N), groups)) < 0.06, "a shuffled prediction: ~0"
+    assert metrics.calibration_slope(y, y, groups) == pytest.approx(1.0)
+    assert metrics.calibration_slope(y, y / 2) == pytest.approx(2.0), "a prediction shrunk by half: slope 2"
+    level = y + np.repeat(rng.normal(size=N // 20), 20)          # a per-group level the groups remove
+    assert metrics.calibration_slope(level, y, groups) == pytest.approx(1.0)
