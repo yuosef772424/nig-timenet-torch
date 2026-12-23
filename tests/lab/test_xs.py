@@ -149,3 +149,27 @@ def test_the_exam_scales_as_the_training_did_and_judges_by_the_amendment():
     good, thin, bad = {"net": 0.03, "lo": 0.01}, {"net": 0.03, "lo": -0.01}, {"net": -0.01, "lo": -0.04}
     assert [Q.verdict(*v) for v in ((good, good), (good, bad), (thin, good), (bad, good))] == [
         "PASS", "UNDECIDED", "UNDECIDED", "FAIL"]
+
+
+def test_the_paper_book_never_rewrites_a_day_and_pays_its_entry():
+    pytest.importorskip("torch")
+    import xs_paper as P
+    days = pd.date_range("2026-12-30", periods=5, freq="D")
+    old = pd.DataFrame({"day": days[:2], "book": "all", "coin": "A", "w": [0.5, 0.5]})
+    new = pd.DataFrame({"day": days[:4], "book": "all", "coin": "A", "w": [0.1, 0.1, 0.4, 0.4]})
+    pos = P.add_days(old, new)
+    assert pos["w"].tolist() == [0.5, 0.5, 0.4, 0.4]
+    index = pd.date_range("2026-12-20", days[3], freq="D")
+    m = {"px": pd.DataFrame({"A": 100 * 1.01 ** np.arange(len(index))}, index),
+         "fund": pd.DataFrame({"A": 0.0}, index)}
+    r = P.results(pos, m, pd.Period("2026-12", "M"))
+    assert r["day"].tolist() == list(days[:3])                     # the last day has no exit price yet
+    assert np.allclose(r["net"], [0.5 * 0.01 - 0.5 * B.COST, 0.005, 0.004 - 0.1 * B.COST])
+    assert r["final"].tolist() == [True, False, False]             # the last funding of 12-31 is paid in January
+
+
+def test_the_frozen_paper_model_is_the_registered_one():
+    import hashlib
+    raw = (ROOT / "lab/xs/frozen_masterens/weights.npz").read_bytes()
+    text = (ROOT / "docs/audit/2026-12-23-master-paper/PREREGISTERED.md").read_text(encoding="utf-8")
+    assert hashlib.sha256(raw).hexdigest() in text
