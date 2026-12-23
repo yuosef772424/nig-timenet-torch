@@ -29,3 +29,5 @@ load `/content/nig_env.sh`, `python lab/xs/xs_fetch.py /content/xs` (about 8 min
 
 Two chains may run side by side on an L4 (`3 4` and `5`). When all 64 files exist, read once: `python -W ignore lab/xs/xs_ens.py /content/xs $R/masterens-001`
 (it refuses to read an incomplete round). Then act by the registered rules; the exam opens only if the owner agrees.
+
+The hardening campaign of 2026-12-23 runs in another chat. Finish this round from commit `8a18843` or a later one on this branch, not from the campaign's branch.
