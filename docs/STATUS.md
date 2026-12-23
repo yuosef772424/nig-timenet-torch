@@ -7,7 +7,7 @@ Closed rows, the port record, the finished hardening campaign 2026-11, the done 
 Launched 2026-11-21 (owner: structure and clarity). HB1 done in MG4 #74 (D-041). HB2-HB8 merged in PR #75 (2026-11-22, 2d0404c; D-042..D-048; HB3-HB8 by Sonnet agents in worktrees, checked by the lead): rows in `docs/status_archive.md`, the plan's Outcome. Left for later / owner decisions: B-14 (market-neutral numbers), A-09, A-18 (which label-scale component stays), D-16 / D-33 / D-35 (manifests), C-16 (job defaults), C-35, the E3 budget.
 
 ## Roadmap (`docs/ROADMAP.md`, rules `docs/RULES.md`, protocol `docs/MODEL_DEV_PROTOCOL.md`)
-PRs since last R-REVIEW: 1 (sixth review 2026-12-08 in MT, `docs/reviews.md`, covered #74-#82 and the MT merge PR itself; written by `python -m tools.review_counter --write`).
+PRs since the last R-REVIEW (the sixth, 2026-12-08, `docs/reviews.md`): `python -m tools.review_counter` counts them from the merge history.
 
 | Step | Title | State | PR / job | Note |
 |---|---|---|---|---|

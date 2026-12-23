@@ -123,25 +123,23 @@ def test_status_holds_open_rows_only():
 
 
 def test_review_counter_is_derived_from_the_merge_history():
-    """E-13: the 'PRs since last R-REVIEW' line of STATUS equals the number of PRs merged (first-parent history of
-    HEAD) after the last PR the newest section of docs/reviews.md covers, and stays within the review interval of
-    rule F3 plus the open PRs allowed to wait."""
+    """E-13: the PRs merged (first-parent history of HEAD) after the last PR the newest section of docs/reviews.md
+    covers stay within the review interval of rule F3 plus the open PRs allowed to wait. STATUS names the command and
+    holds no number: a stored count was wrong on main after every merge (friction 2026-12-13)."""
     import pytest
 
     from tools import review_counter as rc
 
-    stated = int(re.search(r"PRs since last R-REVIEW: (\d+)", _read("docs/STATUS.md")).group(1))
+    status = _read("docs/STATUS.md")
+    assert "`python -m tools.review_counter`" in status and not re.search(r"R-REVIEW[^\n]*: \d+\b", status)
     interval = int(re.search(r"R-REVIEW every (\d+) merged PRs", _read("docs/RULES.md")).group(1))
-    assert stated <= interval + OPEN_PR_ALLOWANCE, (f"{stated} PRs since the last R-REVIEW (docs/reviews.md): run it "
-                                                    "before more merges")
     covered = rc.last_covered(_read("docs/reviews.md"))
-    prs = rc.merged_prs(ROOT)
-    if not rc.history_reaches(prs, covered):
+    if not rc.history_reaches(rc.merged_prs(ROOT), covered):
         pytest.skip(f"the git history does not reach back past PR #{covered} (shallow clone): CI checks out "
                     "fetch-depth 0")
-    derived = len({n for n in prs if n > covered})
-    assert stated == derived, (f"STATUS says {stated} PRs since the last R-REVIEW, git history says {derived}: run "
-                               "`python -m tools.review_counter --write`")
+    derived = rc.derived_counter(ROOT)
+    assert derived <= interval + OPEN_PR_ALLOWANCE, (f"{derived} PRs since the last R-REVIEW (docs/reviews.md): run it "
+                                                     "before more merges")
 
 
 def test_register_ids_are_unique():

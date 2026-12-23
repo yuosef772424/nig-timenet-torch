@@ -35,10 +35,11 @@ def test_counts_merge_and_squash_commits_after_the_covered_pr(tmp_path):
     assert rc.derived_counter(tmp_path) == 3
 
 
-def test_write_status_sets_the_counter_line(tmp_path):
+def test_the_command_prints_the_count_and_names_a_missing_range(tmp_path, capsys):
+    _vcs(tmp_path, "init", "-q", "-b", "main")
+    _vcs(tmp_path, "commit", "-q", "--allow-empty", "-m", "Merge pull request #6 from x/z")
     (tmp_path / "docs").mkdir()
-    path = tmp_path / rc.STATUS_REL
-    path.write_text("PRs since last R-REVIEW: 1 (note)\n", encoding="utf-8")
-    assert rc.write_status(tmp_path, 4) is True
-    assert path.read_text(encoding="utf-8") == "PRs since last R-REVIEW: 4 (note)\n"
-    assert rc.write_status(tmp_path, 4) is False
+    (tmp_path / rc.REVIEWS_REL).write_text("## r (covers #1-#4)\n", encoding="utf-8")
+    assert rc.main([], root=tmp_path) == 0 and capsys.readouterr().out == "1\n"
+    (tmp_path / rc.REVIEWS_REL).write_text("## r\n", encoding="utf-8")
+    assert rc.main([], root=tmp_path) == 1 and "no covered PRs" in capsys.readouterr().err
