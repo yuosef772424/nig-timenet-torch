@@ -16,3 +16,6 @@ No preset, job or default of any run. The relative block has no fused eval path 
 
 ## Machine-checked defaults (rule B1)
 - `nig_timenet_torch.model.modular.settings.ModularSettings(trunk)`: `TrunkSettings(kind='transformer', n_layers=2, n_heads=4, ffn_mult=2, dropout=0.1, readout='last_mean', causal=False)` -> `TrunkSettings(kind='transformer', n_layers=2, n_heads=4, ffn_mult=2, dropout=0.1, readout='last_mean', causal=False, attention='torch', n_kv_heads=None, max_rel_pos=16)`
+- `nig_timenet_torch.model.modular.settings.TrunkSettings(attention)`: `<new>` -> `'torch'`
+- `nig_timenet_torch.model.modular.settings.TrunkSettings(max_rel_pos)`: `<new>` -> `16`
+- `nig_timenet_torch.model.modular.settings.TrunkSettings(n_kv_heads)`: `<new>` -> `None`

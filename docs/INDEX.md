@@ -244,7 +244,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
 - `docs/handoff/2026-12-12-slot1k.md`: Status: open
 - `docs/handoff/2026-12-17-balance-collapse.md`: Status: open
-- `docs/handoff/2026-12-18-overnight.md`: Status: MISSING
+- `docs/handoff/2026-12-18-overnight.md`: Status: open
 - `docs/handoff/2026-12-22-direct-runs.md`: Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
 - `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
 - `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open

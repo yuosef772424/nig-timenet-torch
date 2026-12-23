@@ -1,5 +1,7 @@
 # Handoff 2026-12-18 ~01:30 UTC (owner asleep; the next session starts in a new chat)
 
+Status: open
+
 Branch `claude/keen-galileo-pw1tkd` (all pushed). Read first: this file, then `docs/plans/IDEAS.md` (Open + the
 newest Answered rows), then the results notes named below. The earlier state of 2026-12-17: the section "State at
 19:45 UTC" of `docs/handoff/2026-12-17-balance-collapse.md`.
