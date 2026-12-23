@@ -23,6 +23,7 @@ from nig_timenet_torch.eval.battery import (
     uncertainty_filter,
     verdict,
 )
+from nig_timenet_torch.eval.battery_classics import _period_spreads
 from nig_timenet_torch.eval.battery_lib import direction_pnl
 
 
@@ -208,6 +209,20 @@ def test_market_neutral_needs_a_cross_section_and_pays_for_ranking():
     assert section["title"] == "MARKET-NEUTRAL PORTFOLIO (TEST)"
     chosen = next(r for r in section["rows"][1:] if "VAL choice" in r)
     assert float(chosen.split()[-1]) > 1.0  # profit factor > 1: the ranking pays without cost
+
+
+def test_period_spreads_equal_the_definition_period_by_period():
+    df = _panel_frame(3)
+    df.loc[df.index[::17], "mu"] = np.nan                                           # a coin without a forecast
+    df = df.drop(df.index[:3]).sample(frac=1.0, random_state=0)                     # a thin period, any row order
+    got = _period_spreads(df, (0.2, 0.4))
+    for q, values in got.items():
+        want = []
+        for _, g in df.groupby("end_time"):
+            if len(g) >= 4:
+                k, ranked = max(1, int(len(g) * q)), g.sort_values("mu")["y_ret"].to_numpy()
+                want.append(ranked[-k:].mean() - ranked[:k].mean())
+        assert len(want) > 1 and values.tolist() == want
 
 
 def test_verdict_survives_a_table_with_too_few_trades():
