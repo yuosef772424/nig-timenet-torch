@@ -1,7 +1,8 @@
 """XS1 arm MASTER: the official module and loss, one training per test quarter.
 ``python lab/xs/xs_master.py ROOT OUT --seed 0 [--epochs 60] [--quarters 8] [--early | --shuffle]``; resumes finished
 quarters. ``--early``: the eight quarters before the judged span. ``--shuffle``: training labels permuted inside each
-day (the test must then find nothing). Give each its own OUT."""
+day (the test must then find nothing). ``--hold K``: Round HOLDCOIN, fold K of the coins is kept out of everything the
+training sees and is scored with the others. Give each its own OUT."""
 import argparse
 import sys
 import time
@@ -40,6 +41,13 @@ def shuffled(lab: torch.Tensor, u: np.ndarray, seed: int) -> torch.Tensor:
     return out
 
 
+def fold_of(coins: pd.Index, n: int = 5) -> np.ndarray:
+    """The fold (0 .. n - 1) of each coin: a fixed random split of the sorted names."""
+    out = np.empty(len(coins), int)
+    out[np.random.default_rng(2026).permutation(len(coins))] = np.arange(len(coins)) % n
+    return out[np.argsort(np.argsort(coins.to_numpy(str), kind="stable"), kind="stable")]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
@@ -49,15 +57,18 @@ def main() -> None:
     ap.add_argument("--quarters", type=int, default=8)
     ap.add_argument("--early", action="store_true")
     ap.add_argument("--shuffle", action="store_true")
+    ap.add_argument("--hold", type=int, default=-1, choices=range(-1, 5))
     a = ap.parse_args()
     xs_official.fetch("master", a.root)
     from base_model import drop_extreme, zscore
     from master import MASTER
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    out = Path(a.out) / f"master_s{a.seed}"
+    out = Path(a.out) / (f"master_s{a.seed}" + (f"_h{a.hold}" if a.hold >= 0 else ""))
     out.mkdir(parents=True, exist_ok=True)
     m, uni, _, x, y = R.prepare(a.root, out)
-    x = np.concatenate([x, np.repeat(market(m, uni)[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
+    seen = fold_of(uni.columns) != a.hold                          # all coins unless --hold
+    mk = market(m, uni) if seen.all() else market({k: v.loc[:, seen] for k, v in m.items()}, uni.loc[:, seen])
+    x = np.concatenate([x, np.repeat(mk[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
     x[~np.isfinite(x)] = np.nan
     lab, u = torch.tensor(y.to_numpy(np.float32)), uni.to_numpy()
     if a.shuffle:
@@ -68,7 +79,7 @@ def main() -> None:
         done = out / f"{q}.npy"
         if done.exists():
             continue
-        z = torch.from_numpy(R.robust_z(x, tr)).to(dev)
+        z = torch.from_numpy(R.robust_z(x, tr, None if seen.all() else seen)).to(dev)
         torch.manual_seed(a.seed)
         rng = np.random.default_rng(a.seed)
         net = MASTER(d_feat=158, d_model=256, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,
@@ -83,13 +94,13 @@ def main() -> None:
             with torch.no_grad():
                 return {d: net(day(d, np.flatnonzero(u[d]))).cpu().numpy() for d in days if u[d].sum() >= 20}
 
-        days = np.flatnonzero(tr & (u.sum(axis=1) >= 40))
+        days = np.flatnonzero(tr & ((u & seen).sum(axis=1) >= 40))
         t0 = time.time()
         for epoch in range(a.epochs):
             net.train()
             tot = 0.0
             for d in rng.permutation(days):
-                c = np.flatnonzero(u[d] & np.isfinite(lab[d].numpy()))
+                c = np.flatnonzero(u[d] & seen & np.isfinite(lab[d].numpy()))
                 keep, v = drop_extreme(lab[d][c])
                 loss = ((net(day(d, c[keep.numpy()])) - zscore(v).to(dev)) ** 2).mean()
                 opt.zero_grad()

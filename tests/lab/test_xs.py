@@ -173,3 +173,31 @@ def test_the_frozen_paper_model_is_the_registered_one():
     raw = (ROOT / "lab/xs/frozen_masterens/weights.npz").read_bytes()
     text = (ROOT / "docs/audit/2026-12-23-master-paper/PREREGISTERED.md").read_text(encoding="utf-8")
     assert hashlib.sha256(raw).hexdigest() in text
+
+
+def test_held_out_coins_are_split_evenly_and_scored_by_the_model_that_never_saw_them():
+    pytest.importorskip("torch")
+    import xs_hold as H
+    from xs_master import fold_of
+    coins = pd.Index([f"C{i:03d}" for i in range(747)])
+    fold = fold_of(coins)
+    assert sorted(np.bincount(fold)) == [149, 149, 149, 150, 150]
+    mixed = coins[np.random.default_rng(0).permutation(747)]       # a coin keeps its fold in any column order
+    assert dict(zip(mixed, fold_of(mixed), strict=True)) == dict(zip(coins, fold, strict=True))
+    index = pd.date_range("2026-01-01", periods=2)
+    ranks = [pd.DataFrame(float(k), index, coins) for k in range(5)]   # model k says k
+    assert (H.crossed(ranks, fold, 0).to_numpy() == fold).all()
+    assert (H.crossed(ranks, fold, 2).to_numpy() == (fold + 2) % 5).all()
+    good, flat = {"net": 0.05, "lo": 0.02}, {"net": 0.01, "lo": -0.02}
+    assert H.verdict(good, (0.0, -0.01, 0.01), 0.05) == "UNSEEN COINS PAY"
+    assert H.verdict(flat, (0.04, 0.02, 0.06), 0.05) == "SEEN COINS PAY MORE"
+    assert H.verdict(flat, (0.02, -0.01, 0.05), 0.03) == "UNDECIDED"
+
+
+def test_the_scaling_of_held_out_coins_comes_from_the_others():
+    x = np.random.default_rng(0).normal(size=(60, 6, 3)).astype(np.float32)
+    rows, coins = np.arange(60) < 40, np.arange(6) < 5
+    other = x.copy()
+    other[:, 5] += 50
+    assert np.array_equal(R.robust_z(x, rows, coins)[:, :5], R.robust_z(other, rows, coins)[:, :5])
+    assert np.array_equal(R.robust_z(x, rows, np.ones(6, bool)), R.robust_z(x, rows))
