@@ -16,6 +16,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/MODEL_DEV_PROTOCOL.md`: MODEL DEVELOPMENT PROTOCOL — binding for every agent that touches the model (owner, 2026-11-07)
 - `docs/PHILOSOPHY.md`: How model work is done here: the working method (owner, 2026-11-16)
 - `docs/PLANNER_HANDOFF.md`: Planner handoff (rewritten 2026-11-07 by H6, after the hardening campaign; for a fresh planner)
+- `docs/RESTORE.md`: RESTORE: what left the tree, and how to get it back
 - `docs/ROADMAP.md`: ROADMAP — from a verified port to a finished, honestly evaluated model (owner 2026-11-02; rewritten H0c 2026-11-07)
 - `docs/RULES.md`: RULES — how this project is worked on (owner, 2026-11-02)
 - `docs/STATUS.md`: STATUS
