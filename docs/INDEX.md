@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-126 notes (rule C7: the failure reading is inside each).
+127 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -92,6 +92,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
 - `docs/results/m3-improve-local-001.md`: m3-improve-local-001: verifying M3 and improving its information, local CPU (owner 2026-11-20; exploratory, C5)
 - `docs/results/m3-local-001.md`: m3-local-001: market residual (method 3), a local CPU look (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/masterens-001.md`: Round MASTERENS, step 1: the mean of four new MASTER trainings pays on 2022-24 and on 2024-26. All registered rules pass; the exam is closed
 - `docs/results/more-data-flat-001.md`: more-data-flat-001: does more training data help? All train rows against 400k on one flat split (owner 2026-11-19)
 - `docs/results/mx-gates-001.md`: Gates of the modular model against the reference (N11, rule C6; Colab T4, 2026-12-06)
 - `docs/results/mx-real-4h-001.md`: The modular model on the real 4 h panel, one fold, two seeds: ordered means turn the close mean upside down (a look, rule C5)
@@ -189,7 +190,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-blind-audit/`: Blind audit of the trainer and of `lab/hf` (2026-12-22) (`REPORT.md`), 2 files
 - `docs/audit/2026-12-22-direct/`: Round DIRECT (2026-12-22): the design repaired after the blind audit, and how deep it should be (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-hf1/`: Round HF1 (2026-12-22, written before any number was computed): can about ten short trades a day pay their cost? (`PREREGISTERED.md`), 1 files
-- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
 
@@ -216,8 +217,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
 - `docs/handoff/2026-12-12-slot1k.md`: Status: open
 - `docs/handoff/2026-12-22-direct-runs.md`: Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
-- `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
-- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
+- `docs/handoff/2026-12-22-masterens-runs.md`: Status: closed (64 of 64 quarters trained and read, `docs/results/masterens-001.md`; the exam waits for the owner)
+- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: closed (all runs read; the round fails on MASTER seed 1 and on Kronos, continued in `docs/results/masterens-001.md`)
 
 ## Decisions
 
@@ -294,7 +295,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-160 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+162 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -447,6 +448,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_diff.py`: Round 12 information: the difference of the daily relative P&L (maker) of two runs' LONG top5% books, same days, common divisor.
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_test.py`: Round 12: is the fold-0 LONG top5% /mu/ book skill or the market's drift? Usage:
 - `docs/audit/2026-12-22-blind-audit/label_check.py`: The lead's own check of the blind audit's finding 2, on other candles (4 h, 23 coins): how much of
+- `docs/audit/2026-12-22-masterens/readers/doubts.py`: Round MASTERENS, after the registered reading: what the mean of the four seeds earns from. Not registered, decides nothing.
+- `docs/audit/2026-12-22-masterens/readers/exam_power.py`: Before the exam is opened: how often would its rule pass if the edge is as large as in step 1? Random sets of 183
 - `docs/audit/2026-12-22-x3fwd/x3_forward.py`: Round X3FWD (PREREGISTERED.md): the frozen crowding book X3 on 2026-06-24 .. 2026-12-21, read once.
 - `docs/audit/2026-12-22-xs1/readers/depth_why.py`: Why IC 0.034 does not pay: the chosen depth's score against volatility, and the legs.
 - `docs/audit/2026-12-22-xs1/readers/early_read.py`: 

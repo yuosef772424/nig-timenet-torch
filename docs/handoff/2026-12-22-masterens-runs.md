@@ -1,6 +1,6 @@
 # Handoff: Round MASTERENS, paused by the owner on 2026-12-23
 
-Status: open
+Status: closed (64 of 64 quarters trained and read, `docs/results/masterens-001.md`; the exam waits for the owner)
 
 Rules: `docs/audit/2026-12-22-masterens/PREREGISTERED.md`; SHUFFLE: amendment 4 of `docs/audit/2026-12-22-xs1/PREREGISTERED.md`.
 Every finished quarter is one file on Drive (`crypto/nig_timenet_runs/`), and every command below skips the quarters that exist. **If a runtime closes, only the
