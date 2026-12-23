@@ -1,5 +1,5 @@
 """lab/xs, Round MASTER-DEV: the options change one part and nothing else, and a planted signal is recovered.
-The tests of the official module run where its files are (``XS_OFFICIAL=folder`` of master.py and base_model.py)."""
+The official module is the copy beside the frozen paper model (``XS_OFFICIAL=folder`` reads another)."""
 import os
 import sys
 
@@ -44,6 +44,7 @@ def _panel(strength: float) -> tuple:
     return pan, signal, (days < 800, (days >= 806) & (days < 840), days >= 846)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("change", [None, L.use_day_mse])
 def test_our_model_recovers_a_planted_signal_with_either_loss(change, monkeypatch):
     monkeypatch.setattr(W, "BARS", 8)
@@ -77,7 +78,7 @@ def test_only_the_close_mean_gets_the_new_loss(monkeypatch):
 
 @pytest.fixture
 def official():
-    folder = os.environ.get("XS_OFFICIAL", "")
+    folder = os.environ.get("XS_OFFICIAL", str(ROOT / "lab/xs/frozen_masterens"))
     if not os.path.exists(os.path.join(folder, "master.py")):
         pytest.skip("XS_OFFICIAL does not hold the official MASTER files")
     sys.path.insert(0, folder)
@@ -111,6 +112,7 @@ def test_the_trainer_gets_the_arm_under_the_official_name(official, arm, monkeyp
     assert torch.equal(got(x), want(x))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("arm", ["whole", *V.ARMS])
 def test_every_arm_recovers_a_planted_signal(official, arm):
     rng = torch.Generator().manual_seed(0)
@@ -130,3 +132,13 @@ def test_every_arm_recovers_a_planted_signal(official, arm):
         ic = [pd.Series(net(x[d]).numpy()).corr(pd.Series(signal[d].numpy()), method="spearman")
               for d in range(600, 640)]
     assert np.mean(ic) > 0.9
+
+
+def test_the_jump_part_is_what_the_clip_takes_away_and_decides_as_registered():
+    import xs_jump as J
+    index = pd.date_range("2026-01-01", periods=2)
+    w = pd.DataFrame({"A": [0.5, 0.5], "B": [-0.5, -0.5]}, index)
+    over = pd.DataFrame({"A": [0.1, 0.0], "B": [0.6, -0.3]}, index)
+    assert np.allclose(J.jump_part(w, over), [-0.5 * 0.4 * 100, 0.5 * 0.1 * 100])
+    assert [J.verdict(*v) for v in ((0.01, -0.02), (-0.01, -0.02), (0.01, -0.045), (0.01, -0.06))] == [
+        "SUPPORTED", "UNDECIDED", "UNDECIDED", "REFUTED"]
