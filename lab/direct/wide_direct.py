@@ -118,7 +118,8 @@ def day_ic(p: np.ndarray, y: np.ndarray, d: np.ndarray) -> float:
     return float(r.groupby(d).apply(lambda g: g["p"].corr(g["y"])).mean())
 
 
-def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int) -> tuple[np.ndarray, dict]:
+def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int,
+            keep: Path | None = None) -> tuple[np.ndarray, dict]:
     (d1, c1), (d2, c2), (d3, c3) = pan.rows(tr, True), pan.rows(va, True), pan.rows(te, False)
     rs = settings(depth, seed, pan.dev, epochs)
     seed_everything(seed)
@@ -134,6 +135,8 @@ def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int) -> tu
     with torch.no_grad():
         for cut in np.split(np.arange(len(d3)), np.flatnonzero(np.diff(d3)) + 1):   # one day at a time: whole groups
             out[cut] = trainer.model(x3[cut[0]:cut[-1] + 1])["y_close"].reshape(-1).cpu().numpy()
+    if keep is not None:
+        torch.save(trainer.model.state_dict(), keep)               # the frozen model, for a holdout
     return _grid(pan, out, d3, c3), {"val_ic": float(res.best_value), "best_epoch": res.best_epoch,
                                      "epochs": res.epochs_done, "rows": len(d1), "s": round(time.time() - t0)}
 

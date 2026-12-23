@@ -34,3 +34,5 @@ In force only once the owner agrees. Reason: on random sets of 183 unsealed coin
 4. One reading. The number is published whatever it is, and the sealed coins and these days are spent afterwards.
 
 If the edge is real, (a) passes about half of the time and its net is almost never below 0; a random signal has a net above 0 one time in ten and passes almost never.
+
+**The owner agreed to amendment 1 and to the opening on 2026-12-23**, after a round of our own model (`docs/audit/2026-12-23-direct158/PREREGISTERED.md`) is read.
