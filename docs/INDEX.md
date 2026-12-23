@@ -26,13 +26,17 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-121 notes (rule C7: the failure reading is inside each).
+144 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
 - `docs/results/alphaattr-001.md`: ALPHAATTR: E5's "own edge" was mostly its long leg buying the top-momentum coin, with a few alt rallies (ICP, XLM, XRP, INJ, DOGE) carrying 73 % of the history; the break is spread over many coins (DIFFUSE)
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
+- `docs/results/balance-collapse-002.md`: Walk-forward of the no-penalty lean fixes: the median-relative label halves the lean and keeps the IC; no arm meets the lean rule; the mean centre flips the lean (a look, rule C5)
+- `docs/results/balance-collapse-003.md`: RANKTARGET: a skew-free label (the normal score of the move inside the timestamp) lowers the lean on 8 of 9 fold-seeds but keeps +0.14 on one fold and gives up 0.001 of IC; the lean that is left is a level drift of the output, not the label (a look, rule C5)
+- `docs/results/balance-collapse-004.md`: XSCENTER: centring every mean on its timestamp's median, in training and inference, makes the relative model's lean exactly 0 at no IC cost (15 pairs: -0.0009, 7 of 15); adopted as the preset `xs_center` for relative-target runs (a look, rule C5)
 - `docs/results/band-001.md`: Round BAND: fading the predicted 4 h high / low loses 0.18 % a trade. A touch of the predicted extreme reverts to the entry price only 43 % of the time, and a breakout costs twice what a reversion earns. The trailing-range bands lose a little more
 - `docs/results/baseline-001.md`: T5r — reading the baseline (`baseline-002-s0`, seed 0)
 - `docs/results/batch-by-wf-001.md`: batch_by walk-forward on a 20-coin real sample (owner 2026-11-17) — a look, not a result
@@ -47,6 +51,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/c1b-concentration-001.md`: C1b / C1c: E5's profit sits in a few coins and a few days, the coins change from fold to fold, and the model's other signals do not pay
 - `docs/results/c1d-sides-001.md`: C1d: E5's profit is its long leg; the short leg adds risk and loses at taker
 - `docs/results/c2-gbm-001.md`: Round C2: a gradient-boosted tree on the last bar does NOT reach the network (C2 +0.064 % a day, CI90 [-0.004, +0.171], 41 % of e8's equal-sized E5); e8 stays the bar, and its difficulty head is part of its edge
+- `docs/results/causal-last-001.md`: CAUSALLAST: causal attention + the last token alone ranks like the plain trunk (IC +0.0010 on 15 pairs, 9 of 15: "no worse"), with a lower lean and a better quintile spread on 14 of 15 (not pre-registered: under confirmation on folds 3-6) (a look, rule C5)
 - `docs/results/chicks-port-001.md`: chicks-port-001: the TF project's chicks report in this project (W1; owner 2026-11-23; a parity port, no model result)
 - `docs/results/competitive-experts-001.md`: Competitive (winner-take-all) experts on E5, round 1: the experts memorise rows, they do not specialise by regime (a look, rule C5)
 - `docs/results/competitive-experts-002.md`: Competitive experts, round 2: H11 (the winner by /y - mu/) fails on E5; four competitive experts without balancing fail on the real 4 h panel (a look, rule C5)
@@ -65,6 +70,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/cs-hl-001.md`: Rounds CS / HL on Y365: keeping the confident / low-sigma half of E5's trades FAILS on all four measures (the seeds agree); the edge sits in the LOW-confidence trades, which win less often but win bigger. The high / low heads rank the coming range (IC about 0.7) but do not help E5 (F_asym FAILS)
 - `docs/results/cs-hl-002.md`: Rounds CS / HL printed on 27 other models, and Round BAT (partial): the Y365 pattern holds. Keeping the "sure" half of E5 loses on 23-25 of 27 models; keeping the other half matches E5 on about half of them, with half the trades. The range head ranks the coming range on every model (IC 0.58-0.70). Under its own rules (mu, 4 h hold, taker cost) the battery calls almost every fold-seed of the four finished models "not tradable".
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
+- `docs/results/dir-001.md`: DIR round 1: the direction head trained on the first-passage label collapses to "always long", as the one-bar and the graded controls do (a look, rule C5)
+- `docs/results/dir-002.md`: DIR rounds 2-3: the market-relative first-passage label shows a small direction skill (not enough); the deep side ("shooting star or hammer") trains to the base rate (a look, rule C5)
+- `docs/results/dir-003.md`: DIR round 4 (VOLBARRIER): a volatility barrier makes the relative label skewed, and the direction head trains to its base rate ("always long"); the logits still rank weakly (a look, rule C5)
+- `docs/results/direct-001.md`: Round DIRECT: the repaired model on the 23 coins. Depth 2 is right and it ranks coins on new data, but it does not pay. FAIL
+- `docs/results/directw-001.md`: Round DIRECTW: the repaired model on about 197 coins a day. The best ranking of the trained models, and no profit. FAIL
 - `docs/results/dominance-look-001.md`: dominance-look-001: USDT.D / BTC.D, and BTC + ETH instead of the cross-section as the panel's reference
 - `docs/results/dw1-001.md`: dw1-001: day-balanced, failure-weighted loss (owner 2026-11-20; exploratory, C5)
 - `docs/results/dy1-daily-001.md`: dy1-daily-001: a daily model that predicts two days ahead, read as money after costs (DY1 = N3; exploratory, C5)
@@ -72,11 +82,16 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/e5l-001.md`: Round E5L: the long leg alone (basket-hedged) wins on 2 of 4 arms and misses the other two only on Calmar, by 0.01 and 0.02 -> PROMISING; it cuts the drawdown on every arm (by 25-42 %)
 - `docs/results/enc-001.md`: Round ENC (+ ENC0): neither input encoding is promising. PLE and SLOT raise the E5 mean (+0.160 / +0.172 % a day against +0.134 %) but double the fold spread, lose fold 4 and fail Calmar (1.02 / 1.30 against 1.66). ENC0 shows the encoding's effect is not robust to the normalisation, and that per-window std normalisation is the stronger lever (Round WSTD7)
 - `docs/results/factattr-001.md`: FACTATTR + EDGEDECAY: E5 had its own edge (alpha 67 % of its mean, t 3.0) with no fading through mid 2026; it broke at once in August-September 2026, first in its own alpha, then momentum broke too
+- `docs/results/flip-001.md`: Flip the chart on real data: the model-and-mirror mean removes the lean but loses a fifth of the IC; the model reads the mirror as a different chart (a look, rule C5)
+- `docs/results/flip-002.md`: Flip rounds 2-4: the mirror is right; what the symmetrised mean loses is the volatility effect, a real mirror-invariant signal; the mirror's tails are refuted on VAL; harder or softer large-move losses do not help (a look, rule C5)
+- `docs/results/flip-003.md`: FLIPDECOMP (flip round 5): training the odd + xs-even split end to end lowers the lean but loses IC; its even (volatility) part learns nothing, and it stops at the epoch cap (a look, rule C5; D80 pending)
+- `docs/results/flip-004.md`: FLIPTWIN (flip round 6): the even part trains when it has its own network, but the split model still ranks below the plain model (IC -0.005, 2 of 9); training with the mirror does not improve the direction part (a look, rule C5)
 - `docs/results/fw-001.md`: Round FULL / WD: both arms PASS the letter of the rule against e8, but WD's weight decay changed nothing (WD is a second eight-seed draw of Y365), so the round measures the spread between two eight-seed ensembles (SR / day 0.069 against 0.093) and FULL does not beat its true control
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
 - `docs/results/gru7-001.md`: Round GRU0 amendment (GRU7): on the same seeds and 7 folds the GRU trunk earns the same (E5 +0.139 % a day against +0.134 %) but is LESS stable than the transformer (fold sd 1.69 x, one fold lost, maxDD 52 % against 29 %, Calmar 0.97 against 1.66); the transformer stays
 - `docs/results/har-range-h3-001.md`: H3: the HAR range terms as a readout input (owner 2026-11-18) — refuted, a partial gain on the low head
+- `docs/results/hf1-001.md`: Rounds HF1 / HF2 / HF3: about ten short trades a day do not pay. 14 trials on 5 m candles, none passes; the models find a gross edge of about the size of the cost, and the holdout stays closed
 - `docs/results/hlb-001.md`: Round HLB: the range head knows more than a trailing range: it ranks the coming range better than the coin's 30-day mean (IC 0.69 vs 0.65), adds a partial IC of 0.38 given it, and forecasts changes in a coin's volatility (time-series IC 0.47). It under-predicts the range by about 14 %
 - `docs/results/hlb2-001.md`: Round HLB2: against fair 4 h baselines the range head is no better than an EWMA of recent bar ranges (IC 0.69 vs 0.71) and only matches NATR_14 (0.69). It keeps a small share of its own information (partial IC 0.16)
 - `docs/results/i1-001.md`: i1-001: the indicator channels trained like R (hypothesis I1 of arm-i-001; owner 2026-11-20; exploratory, C5)
@@ -84,11 +99,14 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/ir-001.md`: ir-001: arm IR of rolling-ind-001 (indicators + rank term + time blocks, lr 1e-5), the pre-registered candidate (exploratory, C5)
 - `docs/results/labf7-001.md`: LABF7: the lab's two candidates are not the momentum bet, survive seeds and deflation on folds 0-6, and are REFUTED on fold 7: in 2026 the extremes of their ranking flip
 - `docs/results/live-001.md`: Round LIVE: FAIL. On the one unread unsealed period (2026-06-24 .. 2026-09-25) the deploy candidate's E5 book loses on both 8-seed draws (maker day mean -0.20 % WD, -0.07 % FULL). The bot is built, its live chain reproduces the training predictions exactly, and it ships in paper mode only; the lead recommends no money
+- `docs/results/longhorizon-001.md`: LONGHORIZON (folds 0-2): the relative model's rank IC rises with the horizon (1 bar ~0.03, 6 bars ~0.07, 24 bars ~0.08, up to 0.14), but the quintile spread does not pay 4 sides (H6: no fold above 32 bp; H24: one of three) and is negative on folds 0-1 despite a positive IC (a look, rule C5)
 - `docs/results/lr1-cosine-001.md`: lr1-cosine-001: a cosine learning-rate decay in the walk-forward (exploratory, rule C5)
 - `docs/results/ls1-side-heads-001.md`: ls1-side-heads-001: a loss per trade side (exploratory, rule C5)
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
 - `docs/results/m3-improve-local-001.md`: m3-improve-local-001: verifying M3 and improving its information, local CPU (owner 2026-11-20; exploratory, C5)
 - `docs/results/m3-local-001.md`: m3-local-001: market residual (method 3), a local CPU look (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/mirror-agree-001.md`: MIRRORAGREE: on this project's relative models the rows where the model and its mirror agree (up on the chart, down on the flipped chart) are more accurate in BOTH VAL and TEST (P: +1.4 / +1.3 points, 9 of 9 seeds; IC 0.048 / 0.039 against 0.019); the absolute model only on TEST (a look, rule C5)
+- `docs/results/mirror-agree-002.md`: MIRRORFILTER: the mirror-consistent rows are about as good as the same number of strongest-/mu/ rows (accuracy 4 / 7 of 15, IC 7 / 6 of 15): the mirror filter adds no information of its own; their intersection is slightly the best (12 of 15); no 1-bar book pays (a look, rule C5)
 - `docs/results/more-data-flat-001.md`: more-data-flat-001: does more training data help? All train rows against 400k on one flat split (owner 2026-11-19)
 - `docs/results/mx-gates-001.md`: Gates of the modular model against the reference (N11, rule C6; Colab T4, 2026-12-06)
 - `docs/results/mx-real-4h-001.md`: The modular model on the real 4 h panel, one fold, two seeds: ordered means turn the close mean upside down (a look, rule C5)
@@ -115,6 +133,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
 - `docs/results/no-instance-norm-001.md`: The H3 test again without the normalisation layer (owner 2026-11-18) — refuted, the same partial gain as H
+- `docs/results/owner-tf-battery-001.md`: The owner's TF mirror-sample model (d_model 256, 6 layers): on REAL rows the "LONG top 5 %" profit disappears (it lived in the mirrored copies); no cross-sectional skill, a down bias that pays in a falling TEST market, inverted high / low heads (a look, rule C5)
 - `docs/results/p0-1-deflated-sharpe-001.md`: P0-1: E5 maker is real before selection (PSR 0.996) but does not survive the number of trials (DSR 0.33 at N = 100, 0.60-0.68 at the effective N of about 20)
 - `docs/results/p0-3-seed4-drawdown-001.md`: P0-3: seed 4's 56 % drawdown is a market period every seed lost in (Feb-Sep 2025), plus seed 4's own losses in March and June; the four-seed ensemble lost 9 % there
 - `docs/results/p0-3c-beta-hedge-001.md`: P0-3c: E5 is short the market's beta (b = -0.21, t = -13); a causal beta hedge lifts SR / day 0.073 -> 0.089 and Calmar 1.95 -> 2.51 (q0123): adopted as a book option
@@ -127,9 +146,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/rolling-cpu-smoke-001.md`: Rolling walk-forward, CPU smoke check on E1 (ROADMAP F2, builder half)
 - `docs/results/rolling-memorisation-001.md`: rolling-memorisation-001: does the walk-forward make the model memorise the first fold? + a per-coin cap proposal
 - `docs/results/rolling-single-002.md`: rolling-single-002: the pre-registered tests on new seeds (exploratory, rule C5)
+- `docs/results/rw-001.md`: RW-001 (23 coins, 7 folds, 1 seed): RELPOS, WIDE32 and SCALEDT do not beat the control; no arm's long-short gross reaches the 32 bp cost on any fold (a look, rule C5)
 - `docs/results/se-seed-ensemble-001.md`: Round SE: no ensemble size below 8 is stable (the two quads differ, Calmar 1.95 against 1.08); the standard model is the eight-seed ensemble (E5 +0.143 %, Calmar 1.61; hedged SR 0.084, Calmar 2.21)
 - `docs/results/seal-001.md`: Round SEAL: FAIL. On the sealed period (2026-10-01 .. 2026-12-11) the frozen production E5 book lost 0.35 % a day (CI90 entirely below zero, every month negative). Its long leg bought the coin that had just risen most, and those coins reversed
 - `docs/results/short-side-001.md`: short-side-001: why the "top short" rows lose in every run (exploratory, rule C5)
+- `docs/results/sigma-check-001.md`: SIGMACHECK: the model's sigma is real volatility clustering, not a leak, but a plain NATR forecasts the next move's size better (0.39 vs 0.27); the calm-beats-wild tilt is the classic low-volatility anomaly, as strong with NATR; no sigma-based book pays after cost (a look, rule C5)
 - `docs/results/snapshot-panel-001.md`: Snapshot panel model ("100 x 3") against today's panel model: walk-forward on the full artifact (2026-11-18)
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
@@ -148,11 +169,13 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/x1-external-features-001.md`: X1: funding and the top traders' long / short ratio predict a coin's relative move, beyond the model's margin
 - `docs/results/x2-overlay-001.md`: X2: the TOP_LS overlay weakens the adopted E5 book; crowding and E5's momentum tails pull against each other
 - `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
+- `docs/results/x3fwd-001.md`: X3FWD: the crowding book X3 on 181 unread days makes +0.022 % a day [-0.131, +0.179]: UNDECIDED, about a quarter of its old mean
 - `docs/results/xe-regime-experts-001.md`: XE: regime experts in our model lower the drawdown (Calmar 1.41 against s8x4's 1.14) but miss the mean by 0.010 % a day: fails narrowly
+- `docs/results/xs1-001.md`: Round XS1, CPU arms: Qlib's LightGBM on about 197 coins a day does not pay. FAIL on both seeds, and its rank IC is weaker evidence than it looks; short squeezes eat half of the short leg
 
 ## Audits
 
-27 audit folders.
+43 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -181,10 +204,26 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-08-external-features/`: External features and the input set (owner 2026-12-08) (`PLAN.md`), 4 files
 - `docs/audit/2026-12-09-competitive-experts/`: Competitive experts on E5 — pre-registration (owner message 2026-12-09; written before any number is read) (`PREREGISTERED.md`), 43 files
 - `docs/audit/2026-12-12-lab-runs-battery/`: Battery and check reports of the lab's DeepSeek-style runs (owner task 2026-12-12) (`README.md`), 589 files
+- `docs/audit/2026-12-17-balance-collapse/`: Direction lean at the start of training and the collapse of the mean (owner task 2026-12-17) (`PREREGISTERED.md`), 19 files
+- `docs/audit/2026-12-17-battery/`: , 2 files
+- `docs/audit/2026-12-17-direction/`: DIR round: a direction model trained on the first-passage label (owner 2026-12-17), written before any number (`PREREGISTERED.md`), 7 files
+- `docs/audit/2026-12-17-flip/`: Flip the chart (owner 2026-12-17): first look on E4 (`README.md`), 21 files
+- `docs/audit/2026-12-18-causal-last/`: CAUSALLAST pre-registration (written before any number; owner 2026-12-17) (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-18-longhorizon/`: LONGHORIZON pre-registration (written before any number; lead 2026-12-18, owner asleep, "continue the work") (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-18-mirrorfilter/`: MIRRORFILTER pre-registration (written before any number; mirror-agree-001 next hypotheses) (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-18-owner-battery/`: The owner's TF battery (main.ipynb port of the battery): code review and re-read plan (2026-12-18) (`README.md`), 10 files
+- `docs/audit/2026-12-18-sigma/`: SIGMACHECK pre-registration (written before any number; owner 2026-12-18) (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-20-relpos-width/`: RELPOS / WIDE32 pre-registration (owner 2026-12-20; written before any number of these arms) (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-22-blind-audit/`: Blind audit of the trainer and of `lab/hf` (2026-12-22) (`REPORT.md`), 2 files
+- `docs/audit/2026-12-22-direct/`: Round DIRECT (2026-12-22): the design repaired after the blind audit, and how deep it should be (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-22-hf1/`: Round HF1 (2026-12-22, written before any number was computed): can about ten short trades a day pay their cost? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
 
 ## Handoffs
 
-18 handoffs (each carries a `Status:` line: open or closed with a pointer).
+23 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
 - `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
@@ -204,10 +243,15 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/handoff/2026-12-06-n11-modular.md`: Status: open
 - `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
 - `docs/handoff/2026-12-12-slot1k.md`: Status: open
+- `docs/handoff/2026-12-17-balance-collapse.md`: Status: open
+- `docs/handoff/2026-12-18-overnight.md`: Status: open
+- `docs/handoff/2026-12-22-direct-runs.md`: Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
+- `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
+- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
 
 ## Decisions
 
-58 decisions (format: `docs/decisions/README.md`).
+61 decisions (format: `docs/decisions/README.md`).
 
 - `docs/decisions/D-001-trainer-fit-defaults.md`: D-001 — trainer fit: schedule, early-stopping and fit defaults (ROADMAP T1)
 - `docs/decisions/D-002-colab-runner-defaults.md`: D-002 — Colab runner and notebook support: new defaults (ROADMAP T3)
@@ -267,20 +311,23 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/decisions/D-057-mt-defaults.md`: D-057 — train stride: train on every k-th timestamp, judge on every row
 - `docs/decisions/D-058-lb1-defaults.md`: D-058 — Battery + check reports for the lab's DeepSeek token-LM runs (owner task 2026-12-12)
 - `docs/decisions/D-059-dp0-defaults.md`: D-059 — Data pipeline v2 plan (bar store, sample index, batches on the device)
+- `docs/decisions/D-060-bc1-defaults.md`: D-060 — Direction lean at the start and mean collapse: causes and two no-penalty fixes (owner task 2026-12-17)
+- `docs/decisions/D-061-relative-gqa-trunk.md`: D-061 — RelativeGQAttention as an option of the modular transformer trunk (owner task 2026-12-20)
+- `docs/decisions/D-062-close-trunk.md`: D-062 — Trunk learns from the close towers only; preset close_trunk (owner task 2026-12-20)
 
 ## Job files
 
-153 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
+189 job files in `docs/jobs/` (a job file is queued by the planner, `docs/COLAB_OPS.md` "Queue route"), per entry:
 
 - entry `baseline`: 5
 - entry `gates`: 2
 - entry `panel`: 5
-- entry `rolling`: 139
+- entry `rolling`: 175
 - entry `staged`: 2
 
 ## One-off scripts under docs/
 
-152 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+176 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -432,5 +479,29 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-09-competitive-experts/real_e5_tests.py`: The E5 tests applied to a model trained on the real panel (round 8). Usage (on Colab, from the worktree of the run):
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_diff.py`: Round 12 information: the difference of the daily relative P&L (maker) of two runs' LONG top5% books, same days, common divisor.
 - `docs/audit/2026-12-09-competitive-experts/real_long_book_test.py`: Round 12: is the fold-0 LONG top5% /mu/ book skill or the market's drift? Usage:
+- `docs/audit/2026-12-17-balance-collapse/probe.py`: Direction lean and mean collapse, epoch by epoch from the initialisation, on E5 (see PREREGISTERED.md).
+- `docs/audit/2026-12-17-balance-collapse/read_wf.py`: Reader of the BC1 walk-forward (PREREGISTERED.md "Walk-forward"). Usage (on Colab, where the artifact is):
+- `docs/audit/2026-12-17-battery/battery_flip_real.py`: Battery on the single-split mirror runs of docs/audit/2026-12-17-flip/flip_real.py (model reload, no training).
+- `docs/audit/2026-12-17-battery/battery_rerun.py`: Battery on the SAVED outputs of earlier walk-forward runs (no model is reloaded).
+- `docs/audit/2026-12-17-direction/read_dir.py`: Reader of the DIR round (PREREGISTERED.md). Usage (on Colab): python read_dir.py ARTIFACT OUT_JSON ARM=OUT [...]
+- `docs/audit/2026-12-17-flip/flip_check.py`: Round 2 of the flip study (PREREGISTERED.md "Round 2"). Usage (Colab):
+- `docs/audit/2026-12-17-flip/flip_decomp.py`: FLIPDECOMP (PREREGISTERED.md round 5): train the decomposed model end to end on the rolling walk-forward.
+- `docs/audit/2026-12-17-flip/flip_probe.py`: Flip probe (owner 2026-12-17: "flip the chart"): does a model that sees the mirrored chart keep its skill and lose
+- `docs/audit/2026-12-17-flip/flip_real.py`: Flip the chart on the REAL 4 h artifact (PREREGISTERED.md in this folder). Usage (Colab):
+- `docs/audit/2026-12-17-flip/mirror_consistency.py`: How consistent is a model with its own mirror, and are the consistent rows more accurate? (no training, no battery)
+- `docs/audit/2026-12-18-longhorizon/make_horizon.py`: LONGHORIZON: derive a K-bar-label artifact from a 1-bar one (no rebuild). Usage: python make_horizon.py SRC DST K
+- `docs/audit/2026-12-18-longhorizon/quintile_profile.py`: LONGHORIZON post-hoc reading (NOT pre-registered; written after the rule was read): why a positive rank IC gives a
+- `docs/audit/2026-12-18-mirrorfilter/mirror_filter.py`: MIRRORFILTER (PREREGISTERED.md in this folder). Usage: python mirror_filter.py ROWS_DIR OUT_JSON
+- `docs/audit/2026-12-18-owner-battery/check_tables.py`: Re-read the owner's TF battery tables (main.ipynb run_battery(...)['val' / 'test'], saved as parquet) the strict way.
+- `docs/audit/2026-12-18-sigma/sigma_check.py`: SIGMACHECK (PREREGISTERED.md in this folder). Usage (Colab): python sigma_check.py ARTIFACT RUNS_ROOT OUT_JSON
+- `docs/audit/2026-12-20-relpos-width/fold_reports.py`: RELPOS / WIDE32 / SCALEDT reader (PREREGISTERED.md): one markdown report per FOLD and a summary against the rules.
+- `docs/audit/2026-12-22-blind-audit/label_check.py`: The lead's own check of the blind audit's finding 2, on other candles (4 h, 23 coins): how much of
+- `docs/audit/2026-12-22-x3fwd/x3_forward.py`: Round X3FWD (PREREGISTERED.md): the frozen crowding book X3 on 2026-06-24 .. 2026-12-21, read once.
+- `docs/audit/2026-12-22-xs1/readers/depth_why.py`: Why IC 0.034 does not pay: the chosen depth's score against volatility, and the legs.
+- `docs/audit/2026-12-22-xs1/readers/early_read.py`: 
+- `docs/audit/2026-12-22-xs1/readers/fund_early.py`: 
+- `docs/audit/2026-12-22-xs1/readers/part_read2.py`: The finished GPU arms, by the registered book (lab/xs), without touching the running jobs.
+- `docs/audit/2026-12-22-xs1/readers/shuf_read.py`: 
+- `docs/audit/2026-12-22-xs1/readers/simple_check.py`: Is MASTER a simple signal in disguise? ranks of MASTER against ~35 simple signals; the book on what they explain and on what is left.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

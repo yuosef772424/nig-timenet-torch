@@ -396,3 +396,159 @@ def test_path_bar_trains_on_the_k_bar_move_in_the_stored_unit_then_relative():
     with pytest.raises(ValueError, match="path_bar"):
         _label({"y_close_reg": y["y_close_reg"]}, "y_close_reg", {}, Term("rank_ic", "close_reg", 1.0,
                                                                          {"path_bar": 1}), ctx)
+
+
+def _scaled_case():
+    """Two timestamps where every coin moves by the market alone: 2 % up, then 4 % down; the coins' risks differ."""
+    s = torch.tensor([[1.0], [2.0], [4.0], [1.0], [2.0], [4.0]])
+    move = torch.tensor([0.02, 0.02, 0.02, -0.04, -0.04, -0.04])
+    return s, move, TermContext({}, {}, torch.tensor([0, 0, 0, 1, 1, 1]))
+
+
+def test_scaled_relative_label_is_centred_after_the_risk_weight():
+    from nig_timenet_torch.trainer.objectives import SCALED, _label
+    s, move, ctx = _scaled_case()
+    out, y = {"y_close_difficulty": torch.log(s)}, {"y_close_reg": (move * s.reshape(-1))[:, None]}
+    opt = {"relative": SCALED, "risk_scaled": True}
+    # each coin moves by its own risk x the market: scaled, all are equal, nothing is left; the old order leaves a tilt
+    assert _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, opt), ctx).abs().max() < 1e-6
+    old = _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {**opt, "relative": True}), ctx)
+    assert old.abs().max() > 0.01
+    with pytest.raises(ValueError, match="risk_scaled"):
+        _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {"relative": SCALED}), ctx)
+    with pytest.raises(ValueError, match="relative"):
+        _label(y, "y_close_reg", out, Term("nig_mean", "close_reg", 1.0, {"relative": "median"}), ctx)
+
+
+def test_scaled_relative_payoff_pays_nothing_for_the_market():
+    from nig_timenet_torch.trainer.objectives import SCALED
+    s, move, ctx = _scaled_case()
+    y = {PATH_KEY: (move * s.reshape(-1))[:, None]}
+    logits = torch.tensor([[20.0, 0.0, 0.0]] * 6)                  # long everything
+    out = {"y_close_decision_logits": logits, "y_close_difficulty": torch.log(s)}
+    opt = {**TERM_DEFAULTS["payoff"], "cost_per_side": 0.0, "risk_scaled": True}
+
+    def pay(rel):
+        return -objective_loss(Objective("d", ("x",), (Term("payoff", None, 1.0, {**opt, "relative": rel}),)), out, y,
+                               ctx)[0].item()
+
+    assert pay(SCALED) == pytest.approx(0.0, abs=1e-7) and abs(pay(False)) > 1e-3
+    with pytest.raises(ValueError, match="risk_scaled"):
+        objective_loss(Objective("d", ("x",), (Term("payoff", None, 1.0, {**opt, "relative": SCALED,
+                                                                         "risk_scaled": False}),)), out, y, ctx)
+
+
+# ------------------------------------------------------------------ first_profit (owner 2026-12-17)
+
+def test_first_profit_exits_at_the_first_bar_beyond_the_round_trip_else_at_the_last():
+    from nig_timenet_torch.trainer.objectives import first_profit_payoffs
+    rt = 0.0016
+    path = torch.tensor([[0.001, 0.004, -0.02, 0.0, 0.0],      # long: bar 1 is too small, bar 2 pays 0.004
+                         [-0.003, -0.001, 0.0, 0.001, -0.01],  # short: bar 1 pays 0.003; long never: bar 5 -0.01
+                         [0.0, 0.0, 0.0, 0.0, 0.0]])           # nothing moves: both sides lose the round trip
+    long_, short_ = first_profit_payoffs(path, rt, 0.0008)
+    assert long_.tolist() == pytest.approx([0.004 - rt, -0.01 - rt, -rt])
+    assert short_.tolist() == pytest.approx([0.02 - rt, 0.003 - rt, -rt])   # row 0: short exits at bar 3 (+0.02)
+
+
+def test_first_profit_term_leaves_flat_out_unless_allowed():
+    out = {"y_close_decision_logits": torch.tensor([[0.0, 0.0, 30.0], [0.0, 0.0, 30.0]])}   # the flat logit is huge
+    y = {PATH_KEY: torch.tensor([[0.01, 0.0, 0.0, 0.0, 0.0], [-0.01, 0.0, 0.0, 0.0, 0.0]])}
+    term = Term("first_profit", None, 1.0, dict(TERM_DEFAULTS["first_profit"]))
+    loss, stats = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+    # flat left out: p = (0.5, 0.5) on (long, short); row 0: long +0.0084, short exits at bar 5 at -0.0016
+    assert loss.item() == pytest.approx(-((0.5 * 0.0084 + 0.5 * -0.0016) + (0.5 * -0.0016 + 0.5 * 0.0084)) / 2,
+                                        abs=1e-6)
+    assert stats["first_profit_share_long"].item() == pytest.approx(0.5)
+    flat = Term("first_profit", None, 1.0, {**TERM_DEFAULTS["first_profit"], "allow_flat": True, "flat_cost": 0.001})
+    loss_flat, _ = objective_loss(Objective("d", ("x",), (flat,)), out, y, TermContext({}, {}))
+    assert loss_flat.item() == pytest.approx(0.001, abs=1e-5)                       # all flat: pays its cost
+
+
+def test_first_profit_reaches_the_objectives_only_when_named():
+    from nig_timenet_torch.workflow.flat_run import branched_objectives
+    from nig_timenet_torch.workflow.settings import TrainSettings
+    plain = branched_objectives(TrainSettings(objectives="branched"), {}, 0.0008)
+    assert "first_profit_options" not in plain["options"]                # earlier configs stay byte-equal
+    fp = branched_objectives(TrainSettings(objectives="branched", decision_loss="first_profit",
+                                           decision_options={"first_profit": {"clip": 0.2}}), {}, 0.0008)
+    assert fp["options"]["decision"] == {"first_profit": 1.0}
+    assert fp["options"]["first_profit_options"] == {"cost_per_side": 0.0008, "clip": 0.2}
+
+
+def test_first_passage_label_is_the_first_side_beyond_the_cost_and_skips_unresolved_rows():
+    from nig_timenet_torch.trainer.objectives import first_passage_labels
+    path = torch.tensor([[0.001, -0.004, 0.02, 0.0, 0.0],      # bar 1 too small, bar 2 down beyond: DOWN
+                         [0.0005, 0.001, 0.003, -0.01, 0.0],   # bar 3 up beyond: UP (a later fall does not count)
+                         [0.0005, -0.001, 0.0, 0.001, -0.0002]])  # never beyond: unresolved, sign at bar 5 down
+    up, resolved = first_passage_labels(path, 0.0016)
+    assert up.tolist() == [0.0, 1.0, 0.0] and resolved.tolist() == [True, True, False]
+    out = {"y_close_decision_logits": torch.tensor([[0.0, 5.0, 9.0], [5.0, 0.0, 9.0], [5.0, 0.0, 9.0]])}
+    term = Term("first_passage", None, 1.0, dict(TERM_DEFAULTS["first_passage"]))
+    loss, stats = objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}))
+    ce = torch.nn.functional.cross_entropy(torch.tensor([[0.0, 5.0]]), torch.tensor([1])).item()
+    assert loss.item() == pytest.approx(ce, abs=1e-6)          # rows 0 and 1 right with margin 5; row 2 left out
+    assert stats["first_passage_accuracy"].item() == 1.0
+    assert stats["first_passage_resolved"].item() == pytest.approx(2 / 3)
+    every = Term("first_passage", None, 1.0, {**TERM_DEFAULTS["first_passage"], "include_unresolved": True})
+    loss_all, _ = objective_loss(Objective("d", ("x",), (every,)), out, {PATH_KEY: path}, TermContext({}, {}))
+    assert loss_all.item() > loss.item()                       # row 2 (label down, called up) now counts
+
+
+def test_path_direction_without_flat_grades_the_side_by_the_bar_it_comes_right():
+    # owner 2026-12-17: right at bar 1 costs 0, right only at bar 5 costs 0.9, never 1.0; the flat logit is not read
+    out = {"y_close_decision_logits": torch.tensor([[30.0, 0.0, 99.0], [30.0, 0.0, 99.0], [30.0, 0.0, 99.0]])}
+    y = {PATH_KEY: torch.tensor([[0.01, 0.0, 0.0, 0.0, 0.0],          # long right at bar 1
+                                 [0.0, 0.0, 0.0, 0.0, 0.01],          # long right only at bar 5
+                                 [-0.01, -0.01, -0.01, -0.01, -0.01]])}  # long never right
+    term = Term("path_direction", None, 1.0, {**TERM_DEFAULTS["path_direction"], "allow_flat": False})
+    loss, _ = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+    assert loss.item() == pytest.approx((0.0 + 0.9 + 1.0) / 3, abs=1e-4)
+
+
+def test_first_passage_relative_reads_the_coin_against_its_timestamp_median_path():
+    # two timestamps of 3 coins; in timestamp 0 every coin rises (the market), coin 0 least: relative = DOWN
+    path = torch.tensor([[0.004, 0.004], [0.010, 0.010], [0.012, 0.012],
+                         [-0.01, -0.01], [0.0, 0.0], [0.0, 0.0]])
+    groups = torch.tensor([0, 0, 0, 1, 1, 1])
+    out = {"y_close_decision_logits": torch.tensor([[0.0, 9.0, 0.0]] + [[9.0, 0.0, 0.0]] * 2 + [[0.0, 9.0, 0.0]]
+                                                   + [[9.0, 0.0, 0.0]] * 2)}
+    term = Term("first_passage", None, 1.0, {**TERM_DEFAULTS["first_passage"], "relative": True})
+    _, stats = objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}, groups))
+    # resolved rows: coin 0 (-0.006: down), coin 2 (+0.002: up), coin 3 (-0.01: down); coins 1, 4, 5 sit at the median
+    assert stats["first_passage_resolved"].item() == pytest.approx(0.5)
+    assert stats["first_passage_label_up"].item() == pytest.approx(1 / 3)
+    assert stats["first_passage_accuracy"].item() == 1.0
+    with pytest.raises(ValueError, match="whole-timestamp"):
+        objective_loss(Objective("d", ("x",), (term,)), out, {PATH_KEY: path}, TermContext({}, {}))
+
+
+def test_deep_side_label_is_the_side_the_price_travels_further():
+    from nig_timenet_torch.trainer.objectives import deep_side_scores
+    high = torch.tensor([[0.03, 0.0], [0.01, 0.05], [0.002, 0.0]])
+    low = torch.tensor([[-0.01, 0.0], [-0.02, -0.03], [-0.01, 0.0]])
+    one = deep_side_scores(high, low, 1)          # bar 1: +0.03 / -0.01 up; +0.01 / -0.02 down; +0.002 / -0.01 down
+    assert (one > 0).tolist() == [True, False, False]
+    assert (deep_side_scores(high, low, 2) > 0).tolist() == [True, True, False]    # row 1 over 2 bars: +0.05 / -0.03
+    out = {"y_close_decision_logits": torch.tensor([[5.0, 0.0, 9.0], [0.0, 5.0, 9.0], [0.0, 5.0, 9.0]])}
+    y = {"path_high": high, "path_low": low}
+    term = Term("deep_side", None, 1.0, dict(TERM_DEFAULTS["deep_side"]))
+    _, stats = objective_loss(Objective("d", ("x",), (term,)), out, y, TermContext({}, {}))
+    assert stats["deep_side_accuracy"].item() == 1.0 and stats["deep_side_label_up"].item() == pytest.approx(1 / 3)
+    with pytest.raises(KeyError, match="extremes"):
+        objective_loss(Objective("d", ("x",), (term,)), out, {}, TermContext({}, {}))
+
+
+def test_first_passage_vol_barrier_waits_for_a_move_of_k_trailing_sds():
+    path = torch.tensor([[0.004, 0.02, 0.0, 0.0, 0.0],        # cost barrier: up at bar 1; vol barrier 0.01: up at bar 2
+                         [0.004, -0.02, 0.0, 0.0, 0.0]])      # cost barrier: up at bar 1; vol barrier: DOWN at bar 2
+    out = {"y_close_decision_logits": torch.tensor([[5.0, 0.0, 0.0], [0.0, 5.0, 0.0]])}
+    plain = Term("first_passage", None, 1.0, dict(TERM_DEFAULTS["first_passage"]))
+    vol = Term("first_passage", None, 1.0, {**TERM_DEFAULTS["first_passage"], "vol_k": 2.0})
+    y = {PATH_KEY: path, "trail_vol": torch.tensor([0.005, 0.005])}
+    _, s_plain = objective_loss(Objective("d", ("x",), (plain,)), out, y, TermContext({}, {}))
+    _, s_vol = objective_loss(Objective("d", ("x",), (vol,)), out, y, TermContext({}, {}))
+    assert s_plain["first_passage_label_up"].item() == 1.0 and s_vol["first_passage_label_up"].item() == 0.5
+    assert s_vol["first_passage_accuracy"].item() == 1.0
+    with pytest.raises(KeyError, match="trail"):
+        objective_loss(Objective("d", ("x",), (vol,)), out, {PATH_KEY: path}, TermContext({}, {}))

@@ -22,10 +22,27 @@ from nig_timenet_torch.model.scalers import FITTED_SCALE, INPUT_SCALERS
 
 __all__ = ["StemSettings", "TrunkSettings", "TowerSettings", "TowersSettings", "HeadSettings", "RegimeSettings",
            "RouterSettings", "ExpertsSettings", "WTASettings", "TrunkObjectiveSettings", "BayesSettings",
-           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "TOWER_SPLITS", "OBJECTIVE_READS", "ENCODINGS",
-           "INPUT_EXTRAS"]
+           "ModularSettings", "TOWER_NAMES", "MEAN_LAYERS", "MEAN_INITS", "MEAN_SCALES", "MEAN_CENTERS",
+           "TRUNK_READOUTS", "TRUNK_ATTENTIONS", "TOWER_SPLITS",
+           "OBJECTIVE_READS", "ENCODINGS", "INPUT_EXTRAS"]
 
 MEAN_LAYERS = ("linear", "bayes")
+#: how the mean head's last layer starts: "torch" (the module default, a random offset of the mean per seed) or
+#: "zero" (weights and bias 0: every row's mean starts at exactly 0, no side favoured; probe 2026-12-17)
+MEAN_INITS = ("torch", "zero")          # the first name is today's behaviour
+#: the unit of the mean head's last layer: "label" (mu = s x fc(z), s the TRAIN label sd: today's model) or "own_sd"
+#: (mu = fc(z) x the row's own predictive sd, detached: the layer reads a move per unit of the row's risk, so a
+#: volatile row's mean is not shrunk toward the calm rows' scale; probe 2026-12-17)
+MEAN_SCALES = ("label", "own_sd")       # the first name is today's behaviour
+#: the reference of every NIG mean output: "none" (today's model) or "group_median" (mu minus its timestamp's median,
+#: in training and inference: the output of a relative-target model has no market level, like its label; needs the
+#: cross-section run's timestamp channel; balance-collapse-003: the level of an uncentred relative model drifts)
+MEAN_CENTERS = ("none", "group_median")  # the first name is today's behaviour
+TRUNK_READOUTS = ("last_mean", "last")    # the first name is today's behaviour
+#: the transformer trunk's attention: "torch" (nn.TransformerEncoderLayer's MultiheadAttention, today's trunk) or
+#: "relative_gqa" (model.layers.RelativeGQAttention: no bias on q / k / v / o, optional grouped K / V heads and a
+#: learned relative-position bias; the owner's request 2026-12-20)
+TRUNK_ATTENTIONS = ("torch", "relative_gqa")   # the first name is today's behaviour
 TOWER_NAMES = ("mean", "uncertainty", "confidence", "classification")
 TOWER_SPLITS = ("shared", "per_target")
 OBJECTIVE_READS = ("h", "h.moe")
@@ -99,9 +116,28 @@ class TrunkSettings:
     n_heads: int = 4                  # transformer only
     ffn_mult: int = 2                 # transformer only: feed-forward width = ffn_mult * d_model
     dropout: float = 0.1
+    readout: str = "last_mean"        # TRUNK_READOUTS: "last_mean" = Linear(concat(last token, mean token)) + GELU
+    #                                   (today); "last" = the last token alone, no layer (owner 2026-12-17: only the
+    #                                   last cell, which has seen the whole window, passes to the outputs)
+    causal: bool = False              # transformer only: each token attends to itself and the earlier tokens only
+    attention: str = "torch"          # TRUNK_ATTENTIONS (transformer only): "relative_gqa" = RelativeGQAttention blocks
+    #                                   (pre-norm LayerNorm, GELU feed-forward, as the torch layer; only the attention
+    #                                   differs)
+    n_kv_heads: int | None = None     # relative_gqa only: K / V heads (None = n_heads = plain multi-head); must divide
+    #                                   n_heads
+    max_rel_pos: int = 16             # relative_gqa only: the relative distance is clipped to +-max_rel_pos
 
     def __post_init__(self):
         _positive("TrunkSettings", n_layers=self.n_layers, n_heads=self.n_heads, ffn_mult=self.ffn_mult)
+        if self.readout not in TRUNK_READOUTS:
+            raise ValueError(f"TrunkSettings.readout: one of {TRUNK_READOUTS}, got {self.readout!r}")
+        if self.attention not in TRUNK_ATTENTIONS:
+            raise ValueError(f"TrunkSettings.attention: one of {TRUNK_ATTENTIONS}, got {self.attention!r}")
+        _positive("TrunkSettings", max_rel_pos=self.max_rel_pos)
+        if self.n_kv_heads is not None:
+            _positive("TrunkSettings", n_kv_heads=self.n_kv_heads)
+            if self.n_heads % self.n_kv_heads:
+                raise ValueError(f"TrunkSettings.n_kv_heads {self.n_kv_heads} must divide n_heads {self.n_heads}")
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError(f"TrunkSettings.dropout must be in [0, 1), got {self.dropout}")
 
@@ -140,10 +176,20 @@ class TowersSettings:
     classification: TowerSettings = field(default_factory=TowerSettings)
     decision: TowerSettings = field(default_factory=_own_loss_tower)   # built only when heads.decision
     split: str = "shared"             # one of TOWER_SPLITS
+    trunk_targets: tuple[str, ...] | None = None   # per_target only: the targets whose towers may send a gradient into
+    #                                   the trunk (the others get trunk_grad 0: their towers and heads learn, the trunk
+    #                                   does not); None = every target, as today (owner 2026-12-20: close only)
 
     def __post_init__(self):
         if self.split not in TOWER_SPLITS:
             raise ValueError(f"TowersSettings.split: one of {TOWER_SPLITS}, got {self.split!r}")
+        if self.trunk_targets is not None:
+            object.__setattr__(self, "trunk_targets", _tuple(self.trunk_targets))
+            bad = [t for t in self.trunk_targets if t not in TARGET_COLUMNS]
+            if bad or not self.trunk_targets or self.split != "per_target":
+                raise ValueError(f"TowersSettings.trunk_targets: a non-empty subset of {TARGET_COLUMNS} and only with "
+                                 f"split 'per_target' (a shared tower serves every target), got {self.trunk_targets!r} "
+                                 f"with split {self.split!r}")
 
 
 @dataclass(frozen=True)
@@ -160,6 +206,9 @@ class HeadSettings:
     label_scale: str | None = FITTED_SCALE   # "train_std": s fitted on the train labels (scalers.fit_scalers); or None
     unc_max: float = 20.0
     mean_layer: str = "linear"        # the mean head's last layer: "linear" or "bayes" (BayesLinear, eval epistemic)
+    mean_init: str = "torch"          # the mean head's last layer at the start: MEAN_INITS ("zero": mean 0 everywhere)
+    mean_scale: str = "label"         # the unit of the mean head's output: MEAN_SCALES ("own_sd": x the row's own sd)
+    mean_center: str = "none"         # MEAN_CENTERS ("group_median": mu minus its timestamp's median, no market level)
 
     def __post_init__(self):
         object.__setattr__(self, "targets", _tuple(self.targets))
@@ -172,6 +221,17 @@ class HeadSettings:
                   unc_max=self.unc_max)
         if self.mean_layer not in MEAN_LAYERS:
             raise ValueError(f"HeadSettings.mean_layer: one of {MEAN_LAYERS}, got {self.mean_layer!r}")
+        if self.mean_init not in MEAN_INITS:
+            raise ValueError(f"HeadSettings.mean_init: one of {MEAN_INITS}, got {self.mean_init!r}")
+        plain_layer = self.mean_layer == MEAN_LAYERS[0]           # a plain nn.Linear last layer
+        if self.mean_init != MEAN_INITS[0] and not plain_layer:
+            raise ValueError("HeadSettings.mean_init 'zero' needs mean_layer 'linear'")
+        if self.mean_scale not in MEAN_SCALES:
+            raise ValueError(f"HeadSettings.mean_scale: one of {MEAN_SCALES}, got {self.mean_scale!r}")
+        if self.mean_scale != MEAN_SCALES[0] and (self.ordered_means or not plain_layer):
+            raise ValueError("HeadSettings.mean_scale 'own_sd' needs ordered_means False and mean_layer 'linear'")
+        if self.mean_center not in MEAN_CENTERS:
+            raise ValueError(f"HeadSettings.mean_center: one of {MEAN_CENTERS}, got {self.mean_center!r}")
         if self.alpha_min <= 1.0:
             raise ValueError(f"HeadSettings.alpha_min must be > 1 (the NIG variance needs alpha - 1 > 0), "
                              f"got {self.alpha_min}")
@@ -283,6 +343,9 @@ class ModularSettings:
     def __post_init__(self):
         if self.wta.n_experts and not self.heads.decision:
             raise ValueError("wta.n_experts > 0 needs heads.decision (the experts are decision experts)")
+        if self.towers.trunk_targets is not None and not set(self.towers.trunk_targets) <= set(self.heads.targets):
+            raise ValueError(f"towers.trunk_targets {self.towers.trunk_targets} must be among heads.targets "
+                             f"{self.heads.targets}")
         if self.towers.split == "per_target" and self.heads.ordered_means:
             raise ValueError("towers.split 'per_target' with heads.ordered_means: the ordering (high >= close >= low) "
                              "couples the targets' means, so no target would own its parameters; set "

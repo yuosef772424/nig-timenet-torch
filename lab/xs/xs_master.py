@@ -1,0 +1,114 @@
+"""XS1 arm MASTER: the official module and loss, one training per test quarter.
+``python lab/xs/xs_master.py ROOT OUT --seed 0 [--epochs 60] [--quarters 8] [--early | --shuffle]``; resumes finished
+quarters. ``--early``: the eight quarters before the judged span. ``--shuffle``: training labels permuted inside each
+day (the test must then find nothing). Give each its own OUT."""
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+sys.path.insert(0, str(Path(__file__).parent))
+import xs_official  # noqa: E402
+import xs_run as R  # noqa: E402
+
+BACK = 8
+
+
+def market(m: dict, uni: pd.DataFrame) -> np.ndarray:
+    """MASTER's 63 gate inputs: for three indices the return and the turnover, now and over 5 to 60 days."""
+    r = m["c"].pct_change()
+    cols = []
+    for ret, amt in ((r["BTCUSDT"], m["qv"]["BTCUSDT"]), (r["ETHUSDT"], m["qv"]["ETHUSDT"]),
+                     (r.where(uni).mean(axis=1), m["qv"].where(uni).sum(axis=1))):
+        cols.append(ret)
+        for d in (5, 10, 20, 30, 60):
+            a, b = ret.rolling(d), amt.rolling(d)
+            cols += [a.mean(), a.std(), b.mean() / amt, b.std() / amt]
+    return np.stack([c.to_numpy() for c in cols], axis=1)
+
+
+def shuffled(lab: torch.Tensor, u: np.ndarray, seed: int) -> torch.Tensor:
+    """The labels of each day permuted among that day's labelled coins of the universe."""
+    rng, out = np.random.default_rng(seed), lab.clone()
+    for d in range(len(lab)):
+        k = np.flatnonzero(u[d] & np.isfinite(lab[d].numpy()))
+        out[d, k] = lab[d, rng.permutation(k)]
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("root")
+    ap.add_argument("out")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--epochs", type=int, default=60)
+    ap.add_argument("--quarters", type=int, default=8)
+    ap.add_argument("--early", action="store_true")
+    ap.add_argument("--shuffle", action="store_true")
+    a = ap.parse_args()
+    xs_official.fetch("master", a.root)
+    from base_model import drop_extreme, zscore
+    from master import MASTER
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    out = Path(a.out) / f"master_s{a.seed}"
+    out.mkdir(parents=True, exist_ok=True)
+    m, uni, _, x, y = R.prepare(a.root, out)
+    x = np.concatenate([x, np.repeat(market(m, uni)[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
+    x[~np.isfinite(x)] = np.nan
+    lab, u = torch.tensor(y.to_numpy(np.float32)), uni.to_numpy()
+    if a.shuffle:
+        lab = shuffled(lab, u, a.seed)
+    first = pd.Period(R.JUDGED[0], "Q")
+    folds = [f for f in R.folds(y.index) if (f[0] < first) == a.early]
+    for q, tr, va, te in folds[-a.quarters:]:
+        done = out / f"{q}.npy"
+        if done.exists():
+            continue
+        z = torch.from_numpy(R.robust_z(x, tr)).to(dev)
+        torch.manual_seed(a.seed)
+        rng = np.random.default_rng(a.seed)
+        net = MASTER(d_feat=158, d_model=256, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,
+                     gate_input_start_index=158, gate_input_end_index=221, beta=5).to(dev)
+        opt = torch.optim.Adam(net.parameters(), 1e-5)
+
+        def day(d: int, coins: np.ndarray, z=z) -> torch.Tensor:
+            return z[d - BACK + 1:d + 1][:, coins].transpose(0, 1)
+
+        def predict(days: np.ndarray, net=net) -> dict[int, np.ndarray]:
+            net.eval()
+            with torch.no_grad():
+                return {d: net(day(d, np.flatnonzero(u[d]))).cpu().numpy() for d in days if u[d].sum() >= 20}
+
+        days = np.flatnonzero(tr & (u.sum(axis=1) >= 40))
+        t0 = time.time()
+        for epoch in range(a.epochs):
+            net.train()
+            tot = 0.0
+            for d in rng.permutation(days):
+                c = np.flatnonzero(u[d] & np.isfinite(lab[d].numpy()))
+                keep, v = drop_extreme(lab[d][c])
+                loss = ((net(day(d, c[keep.numpy()])) - zscore(v).to(dev)) ** 2).mean()
+                opt.zero_grad()
+                loss.backward()
+                torch.nn.utils.clip_grad_value_(net.parameters(), 3.0)
+                opt.step()
+                tot += loss.item()
+            ic = np.mean([pd.Series(p).corr(pd.Series(lab[d][np.flatnonzero(u[d])].numpy()), method="spearman")
+                          for d, p in predict(np.flatnonzero(va)).items()])
+            print(f"{q} epoch {epoch} train {tot / len(days):.4f} val rank IC {ic:.4f} "
+                  f"{time.time() - t0:.0f} s", flush=True)
+            if tot / len(days) <= 0.95:
+                break
+        s = np.full(y.shape, np.nan, np.float32)
+        for d, p in predict(np.flatnonzero(te)).items():
+            s[d, u[d]] = p
+        torch.save(net.state_dict(), out / f"{q}.pt")               # the frozen model, for a holdout
+        np.save(done, s[te])
+
+
+if __name__ == "__main__":
+    main()

@@ -10,11 +10,15 @@ PITFALLS: for bar-aligned data ``open < seal  <=>  close <= seal`` (close = open
     path labels (``path_bars`` K) has ``label_bars`` = max(horizon, K): ask that, never ``forecast_horizon`` alone.
 """
 
-__all__ = ["label_bar_open", "label_bar_close", "label_bars", "PATH_KEY"]
+__all__ = ["label_bar_open", "label_bar_close", "label_bars", "PATH_KEY", "EXTREME_KEYS", "TRAIL_VOL_KEY"]
 
 #: Key of the path labels in a dataset dict and in the label dict ``y`` a run hands the trainer: (n, K) float32,
 #: ``close[t + k] / close[t] - 1`` for k = 1..K (``TargetSettings.path_bars`` = K).
 PATH_KEY = "path_close"
+#: the high and the low of each of the same K bars against the entry (data.path_labels --extremes; DIR "deep side")
+EXTREME_KEYS = ("path_high", "path_low")
+#: the coin's trailing per-bar volatility at the entry (data.path_labels --trail W; known at the entry, not a label)
+TRAIL_VOL_KEY = "trail_vol"
 
 
 def label_bars(dataset: dict) -> int:

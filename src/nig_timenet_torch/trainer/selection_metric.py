@@ -21,11 +21,13 @@ q=0.5 is the only quantile it gives without extra distributional assumptions).
 """
 
 import numpy as np
+import torch
 
 from nig_timenet_torch.core.registry import Contract, Registry
 from nig_timenet_torch.core.schema import TARGET_COLUMNS
 from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.stats import metrics
+from nig_timenet_torch.trainer.objectives import PATH_KEY, risk_weight
 
 __all__ = ["SELECTION_METRICS", "compute_selection_metric", "check_selectable", "NOT_SELECTABLE", "GROUP_KEY"]
 
@@ -85,6 +87,23 @@ for _t in TARGET_COLUMNS:
                                selectable=True)
 
 
+def _path_rank_ic(outputs, labels, logs) -> float:
+    """The rank IC inside each timestamp of the close mean with the move the book holds: the LAST bar of the path labels
+    (scaled by the model's own risk weight when it has one: the ``relative: scaled`` label); blind audit 2026-12-22: the
+    1-bar metrics choose the epoch on a move that is not traded."""
+    if GROUP_KEY not in labels or PATH_KEY not in labels:
+        raise ValueError(f"val_rank_ic_close_path needs whole timestamps (SplitSettings.cross_section) and the path "
+                         f"labels {PATH_KEY!r}")
+    move = torch.as_tensor(labels[PATH_KEY])[:, -1].to(torch.float32)
+    if head_spec("difficulty", "close").output_keys["pred"] in outputs:
+        move = move * risk_weight(outputs, "close").to(move.device)
+    mu = head_spec("nig_regression", "close").output_keys["mu"]
+    return float(metrics.rank_ic(_np(move), _np(outputs[mu]), _np(labels[GROUP_KEY])))
+
+
+SELECTION_METRICS.register("val_rank_ic_close_path", _path_rank_ic, version=1, higher_is_better=True, selectable=True)
+
+
 def _ls_sharpe_fn(target):
     """The market-neutral book of day metric 2 on the validation rows, in label units: per timestamp the top 20 % /
     bottom 20 % spread of the label ranked by the NIG mean (``stats.metrics.long_short_spreads``); the value is its
@@ -104,6 +123,23 @@ def _ls_sharpe_fn(target):
 SELECTION_METRICS.register("val_ls_sharpe_close", _ls_sharpe_fn("close"), version=1, higher_is_better=True,
                            selectable=True)
 SELECTION_METRICS.register("val_raw_loss", _val_raw_loss, version=1, higher_is_better=False, selectable=True)
+
+
+def _val_decision_loss(outputs, labels, logs) -> float:
+    """The decision objective's own loss on validation (branched training; DIR round 2026-12-17: a direction model is
+    chosen by its direction loss, not by the close mean's rank IC). When the decision is joined into the trunk
+    (``trunk_joins``) its loss is the ``first_passage`` term's own ``<objective>_first_passage_ce`` stat."""
+    if "decision_loss" in logs:
+        return float(logs["decision_loss"])
+    ce = [k for k in logs if k.endswith("_first_passage_ce")]
+    if len(ce) == 1:
+        return float(logs[ce[0]])
+    raise ValueError("val_decision_loss needs branched training with a decision head (an objective 'decision', or "
+                     "one first_passage term joined elsewhere)")
+
+
+SELECTION_METRICS.register("val_decision_loss", _val_decision_loss, version=1, higher_is_better=False,
+                           selectable=True)
 for _t in TARGET_COLUMNS:
     SELECTION_METRICS.register(f"val_auc_{_t}_class", _auc_fn(_t), version=1, higher_is_better=True,
                                selectable=f"val_auc_{_t}_class" not in NOT_SELECTABLE)
