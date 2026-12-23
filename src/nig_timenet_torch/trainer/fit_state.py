@@ -72,7 +72,7 @@ ALLOW_CODE_SHA_ENV = "NIG_RESUME_ALLOW_CODE_SHA"
 _PACKAGE = Path(__file__).resolve().parents[1]
 
 
-def same_source(a: str, b: str, package: Path = _PACKAGE) -> bool:
+def same_source(a: str, b: str, package: Path) -> bool:
     """True when the package folder is identical at the two commits (its git tree hash is equal): only docs, tests or
     tools changed between them. False when git cannot tell."""
     def tree(sha: str) -> str:
@@ -89,7 +89,7 @@ def check_checkpoint_identity(ckpt: dict, identity: RunIdentity) -> None:
     when the package source is the same at both, or when ``ALLOW_CODE_SHA_ENV`` is "1"."""
     saved = RunIdentity.from_json(json.loads(ckpt["identity"]))
     free = saved.code_sha != identity.code_sha and (os.environ.get(ALLOW_CODE_SHA_ENV) == "1"
-                                                    or same_source(saved.code_sha, identity.code_sha))
+                                                    or same_source(saved.code_sha, identity.code_sha, _PACKAGE))
     check_resume(saved, identity, allow_changes=("epochs", "code_sha") if free else ("epochs",))
 
 

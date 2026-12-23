@@ -245,7 +245,7 @@ def test_same_source_compares_the_package_not_the_commit(tmp_path, monkeypatch):
     assert not fit_state.same_source(first, first, tmp_path / "nowhere")                           # no checkout
 
     monkeypatch.delenv(fit_state.ALLOW_CODE_SHA_ENV, raising=False)
-    monkeypatch.setattr(fit_state.same_source, "__defaults__", (package,))
+    monkeypatch.setattr(fit_state, "_PACKAGE", package)
     ckpt = {"identity": json.dumps(ident(code_sha=first).to_json(), sort_keys=True)}
     fit_state.check_checkpoint_identity(ckpt, ident(code_sha=docs))
     with pytest.raises(ResumeMismatchError, match="code_sha"):
