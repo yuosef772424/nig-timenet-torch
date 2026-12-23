@@ -99,6 +99,18 @@ def test_the_variants_take_out_one_part_and_keep_the_rest(official):
     assert all(torch.equal(v, same[k]) for n in (no_coins, no_gate) for k, v in n.state_dict().items())
 
 
+@pytest.mark.parametrize("arm", V.ARMS)
+def test_the_trainer_gets_the_arm_under_the_official_name(official, arm, monkeypatch):
+    monkeypatch.setitem(sys.modules, "master", sys.modules["master"])   # put back afterwards
+    x, want = torch.randn(9, 8, 221), V.variant(official(), arm).eval()
+    V.install(arm)
+    from master import MASTER  # as xs_master.main does
+    torch.manual_seed(0)
+    got = MASTER(d_feat=158, d_model=32, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,
+                 gate_input_start_index=158, gate_input_end_index=221, beta=5).eval()
+    assert torch.equal(got(x), want(x))
+
+
 @pytest.mark.parametrize("arm", ["whole", *V.ARMS])
 def test_every_arm_recovers_a_planted_signal(official, arm):
     rng = torch.Generator().manual_seed(0)

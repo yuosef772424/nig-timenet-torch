@@ -25,7 +25,11 @@ J = 2024-07 .. 2026-06. All of it is information, read after the fact on years t
 | code | `lab/direct/wide158.py --loss day_mse` (`lab/xs/xs_loss.py`) | `lab/xs/xs_dev.py nocoins` |
 | seeds | 0, 1, 2 (those of DIRECT158) | 2, 3, 4, 5 (those of MASTERENS) |
 | hypothesis | the objective is why OWN stands against jumping coins | MASTER does not need the other coins |
-| cost, T4 alone | about 1 h | 7.5 to 8 h |
+| cost, T4 alone | about 1 h | 8 to 12 h |
+
+Smoke runs on gpu3, shared with another training (2022Q3 and 2024Q2, at most 3 epochs, no net read): OWN-MSE 22 s, NOCOINS 24 s an epoch, peak RAM 5.4 and 5.3 GB.
+Planted signal L on 2022Q3, seed 0: 0.442 with OWN's loss, 0.432 with the MSE. **NOCOINS learns more slowly**: train loss after three epochs 1.012, plain MASTER 1.002 on the
+same quarter and seed. The stop rule (train loss 0.95) will therefore train it longer; the epochs of both are printed beside the result, and the cost above is a guess.
 
 Order: OWN-MSE first; NOCOINS does not depend on it. Both on all 16 quarters; read once, when every quarter exists, by `xs_ens.py` (`--name direct158mse --seeds 0,1,2`;
 the folder `OUT/nocoins` with the default name) and by a paired reader against the parent. That paired reader is still to be written, before the first training.

@@ -48,14 +48,19 @@ def variant(net: torch.nn.Module, arm: str) -> torch.nn.Module:
     return net
 
 
+def install(arm: str) -> None:
+    """``from master import MASTER`` gives the arm from now on. The official module is left alone: its class looks
+    its own name up there."""
+    from master import MASTER
+    sys.modules["master"] = types.SimpleNamespace(MASTER=lambda *a, **k: variant(MASTER(*a, **k), arm))
+
+
 def main() -> None:
     arm, root, out, *rest = sys.argv[1:]
     if arm not in ARMS:
         raise SystemExit(f"unknown arm {arm!r}; known {ARMS}")
     xs_official.fetch("master", root)
-    import master
-    whole = master.MASTER
-    master.MASTER = lambda *a, **k: variant(whole(*a, **k), arm)   # xs_master.main builds its net from this name
+    install(arm)                                                   # xs_master.main builds its net from this name
     sys.argv = [sys.argv[0], root, str(Path(out) / arm / ("early" if "--early" in rest else "judged")), *rest]
     M.main()
 
