@@ -112,3 +112,22 @@ def test_master_shuffle_keeps_each_days_labels_and_moves_them_between_coins():
     out = M.shuffled(lab, u, 0)
     assert all(sorted(out[d][~out[d].isnan()].tolist()) == sorted(lab[d][~lab[d].isnan()].tolist()) for d in range(3))
     assert bool(out[1, 4].isnan()) and torch.equal(out[2, :5], lab[2, :5]) and not torch.equal(out[0], lab[0])
+
+
+def test_the_ensemble_is_not_read_before_every_seed_is_complete(tmp_path):
+    import xs_ens as E
+    days = pd.date_range("2022-07-01", "2026-06-30", freq="D")
+    uni = pd.DataFrame(True, days, list("abc"))
+    q = days.to_period("Q")
+    for folder, first in (("early", True), ("judged", False)):
+        for s in E.SEEDS:
+            d = tmp_path / folder / f"master_s{s}"
+            d.mkdir(parents=True)
+            for k in q.unique():
+                if (k < pd.Period("2024Q3", "Q")) == first:
+                    np.save(d / f"{k}.npy", np.tile([1.0, 3.0, 2.0], ((q == k).sum(), 1)))
+    ranks = E.seeds(tmp_path, uni)
+    assert len(ranks) == 4 and np.allclose(E.mean_rank(ranks), np.tile([1 / 3, 1.0, 2 / 3], (len(days), 1)))
+    (tmp_path / "judged" / "master_s5" / "2026Q2.npy").unlink()
+    with pytest.raises(SystemExit, match="judged"):
+        E.seeds(tmp_path, uni)
