@@ -23,7 +23,8 @@ def mean_rank(ranks: list[pd.DataFrame]) -> pd.DataFrame:
 
 def seeds(runs: Path, uni: pd.DataFrame) -> list[pd.DataFrame]:
     parts = [xs_read.gpu_arms(runs / k, uni.index, uni.columns) for k in ("early", "judged")]
-    missing = [(k, s) for k, p in zip(("early", "judged"), parts, strict=True) for s in SEEDS if f"MASTER_S{s}" not in p]
+    missing = [(k, s) for k, p in zip(("early", "judged"), parts, strict=True) for s in SEEDS
+               if f"MASTER_S{s}" not in p]
     if missing:
         raise SystemExit(f"not complete, nothing is read: {missing}")
     whole = [parts[0][f"MASTER_S{s}"].combine_first(parts[1][f"MASTER_S{s}"]) for s in SEEDS]
