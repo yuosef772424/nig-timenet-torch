@@ -222,31 +222,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Handoffs
 
-23 handoffs (each carries a `Status:` line: open or closed with a pointer).
+4 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
-- `docs/handoff/2026-11-16-panel-session.md`: Status: closed (PN1 / WF1 #61; `docs/results/panel-001.md`)
-- `docs/handoff/2026-11-18-batch-by-60.md`: Status: closed (`docs/results/batch-by-wf-002.md`)
-- `docs/handoff/2026-11-18-panel-std-rolling.md`: Status: closed (PS1 #67; `docs/results/panel-rolling-std-001.md`)
-- `docs/handoff/2026-11-18-snapshot-panel.md`: Status: closed (`docs/results/snapshot-panel-001.md`)
-- `docs/handoff/2026-11-19-arch-indicators.md`: Status: closed (AI1 #71; `docs/results/i1-001.md`, `docs/results/b1-btc-timing-001.md`)
-- `docs/handoff/2026-11-19-loss-side-heads.md`: Status: closed (LS1 #70; `docs/results/ls1-side-heads-001.md`)
-- `docs/handoff/2026-11-19-rolling-single-002.md`: Status: closed (SS1 #68; `docs/results/rolling-single-002.md`, `docs/results/short-side-001.md`)
-- `docs/handoff/2026-11-20-br1-m3-running.md`: Status: closed (AI2 #72; `docs/results/br1-001.md`, `docs/results/m3-full-001.md`)
-- `docs/handoff/2026-11-20-dw1-running.md`: Status: closed (DW1 #73; `docs/results/dw1-001.md`)
-- `docs/handoff/2026-11-20-start-here.md`: Status: closed (AI1 #71 and AI2 #72 merged in MG4 #74; `docs/results/br1-001.md`, `docs/results/m3-full-001.md`)
-- `docs/handoff/2026-11-21-hardening-2026-11b.md`: Status: closed (PR #75 merged 2026-11-22 as 2d0404c; the items under "Left" stay open in the plan and STATUS)
-- `docs/handoff/2026-11-22-dy1-daily.md`: Status: closed (`docs/results/dy1-daily-001.md`)
-- `docs/handoff/2026-11-23-reports-charts-pipeline.md`: Status: open (plan written 2026-11-23 before the work starts; the owner is asleep, the lead runs it alone)
-- `docs/handoff/2026-11-30-modular-experiments-in-progress.md`: Status: open (the refactor layer is built and locally tested; docs, notebook and the full Colab suite remain)
 - `docs/handoff/2026-12-05-data-pipeline-v2.md`: Status: open (P1-P6 and P8a/P8b built, tested, pushed; no PR yet)
-- `docs/handoff/2026-12-06-n11-modular.md`: Status: open
-- `docs/handoff/2026-12-10-competitive-experts.md`: Status: open
-- `docs/handoff/2026-12-12-slot1k.md`: Status: open
-- `docs/handoff/2026-12-17-balance-collapse.md`: Status: open
-- `docs/handoff/2026-12-18-overnight.md`: Status: open
-- `docs/handoff/2026-12-22-direct-runs.md`: Status: closed (both rounds read: docs/results/direct-001.md and docs/results/directw-001.md)
 - `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
 - `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
+- `docs/handoff/2026-12-23-open-points.md`: Status: open
 
 ## Decisions
 

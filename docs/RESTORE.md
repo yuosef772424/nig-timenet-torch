@@ -10,7 +10,8 @@ git checkout 818363f -- docs/audit/2026-11-22-n8-account   # bring a folder back
 git ls-tree -r --name-only 818363f -- docs/audit           # what was there
 ```
 
-A results note or an old decision may name a path below: read it from the restore point.
+A results note or an old decision may name a path below: read it from the restore point. A live doc writes such a path as `818363f:docs/...`, the form
+`git show` takes.
 
 ## Removed 2026-12-23 (HC12)
 | path | what it was | what stays |
@@ -18,3 +19,4 @@ A results note or an old decision may name a path below: read it from the restor
 | `docs/audit/2026-12-12-lab-runs-battery/{reports,maker,hold5}/` | 585 files, 36 MB: report text, tables and charts of 13 lab runs | the README, the three SUMMARY tables, the Colab script |
 | `docs/audit/2026-11-17-*` to `2026-11-22-*`, every file but the `.md` ones (15 folders) | 103 scripts, printed outputs and charts of closed November rounds, 2.6 MB | every pre-registration, report and note; the results notes in `docs/results/`; `2026-11-14-model-first`, `2026-11-16-panel`, `2026-11-18-snapshot-panel` and `2026-11-21-independent-review` whole (code or tests cite them) |
 | `experiments/masked_dual/` | a stand-alone trial with its own runner and four result files; nothing imports or cites it | - |
+| `docs/handoff/`: the 14 of November, and `2026-12-06`, `-10`, `-12`, `-17`, `-18`, `2026-12-22-direct-runs` | handoffs whose rounds are read and written up | `docs/results/`, `docs/plans/IDEAS.md`; what they left open: `docs/handoff/2026-12-23-open-points.md` |

@@ -31,7 +31,7 @@ def _live_docs() -> tuple[str, ...]:
 LIVE_DOCS = _live_docs()
 PATH_IN_BACKTICKS = re.compile(r"`((?:docs|tests|tools|src|reference|notebooks|\.github)/[^`\s]*)`")
 
-_MODULAR_PLANNED = ("planned by docs/plans/2026-11-30-modular-experiments.md; the open handoff of 2026-11-30 "
+_MODULAR_PLANNED = ("planned by docs/plans/2026-11-30-modular-experiments.md; docs/handoff/2026-12-23-open-points.md "
                     "lists it as still to write (remove the entry when it lands)")
 #: quoted paths that are legitimately absent today -> the reason (remove the entry the day the file exists; the
 #: test below fails on a stale entry)
