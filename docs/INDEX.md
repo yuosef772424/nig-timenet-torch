@@ -160,7 +160,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-37 audit folders.
+38 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -199,6 +199,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-holdcoin/`: Round HOLDCOIN (2026-12-23, before any training): does MASTER earn on coins it was not trained on? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
 

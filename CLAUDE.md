@@ -16,6 +16,10 @@ ROADMAP allows).
   win / loss ratio makes the book pay after cost, stably across seeds and folds.
 - Training is slow, so pick few arms, each differing from the others in one thing whose answer changes the next
   step; run independent arms in parallel on the GPU.
+- Stop a losing round early (owner 2026-12-23, standing): a round that takes more than about an hour registers a futility
+  look at its finished parts BEFORE it starts, and ends there if it can no longer reach its rule or falls below the
+  registered limit. The look judges whole seeds, not single quarters (MASTER itself lost 10 % in one quarter). It can only
+  stop a round: a good interim number never ends it as a pass. A round that measures a difference runs to its end.
 - Rules exist to help the lead. A rule that costs more work than it saves may be simplified or removed: change it
   in the same PR and name the change in the PR's B1 section.
 - Partnership (owner 2026-12-10, standing): the lead works as a partner, not an executor, and as an AI model-building
