@@ -131,3 +131,21 @@ def test_the_ensemble_is_not_read_before_every_seed_is_complete(tmp_path):
     (tmp_path / "judged" / "master_s5" / "2026Q2.npy").unlink()
     with pytest.raises(SystemExit, match="judged"):
         E.seeds(tmp_path, uni)
+
+
+def test_the_exam_scales_as_the_training_did_and_judges_by_the_amendment():
+    pytest.importorskip("torch")
+    import xs_exam as Q
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(60, 6, 3)).astype(np.float32)
+    x[5, 2, 1] = np.nan
+    train, days = np.arange(60) < 40, np.arange(45, 60)
+    everyone = np.ones(6, bool)
+    assert np.allclose(Q.scale(x, train, everyone, days), R.robust_z(x, train)[45:], atol=1e-5)
+    shifted = x.copy()
+    shifted[:, 5] += 50                                            # a sealed coin must not move the scaling
+    free = np.arange(6) < 5
+    assert np.allclose(Q.scale(shifted, train, free, days)[:, :5], Q.scale(x, train, free, days)[:, :5])
+    good, thin, bad = {"net": 0.03, "lo": 0.01}, {"net": 0.03, "lo": -0.01}, {"net": -0.01, "lo": -0.04}
+    assert [Q.verdict(*v) for v in ((good, good), (good, bad), (thin, good), (bad, good))] == [
+        "PASS", "UNDECIDED", "UNDECIDED", "FAIL"]
