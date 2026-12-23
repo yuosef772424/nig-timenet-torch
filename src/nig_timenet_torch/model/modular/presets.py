@@ -22,6 +22,7 @@ PRESETS = {
     "difficulty": {"trunk_objective.kind": "difficulty"},
     # the owner's isolation rule (plan 3.0): one tower and head set per target, no tower pushes the trunk (the trunk
     # learns from its own difficulty objective only), a decision branch; the means are not ordered (it inverts close)
+    # OLD, for reruns (owner 2026-12-23): no direction loss reaches the stem or the trunk; new rounds use "direct"
     "branched": {"towers.split": "per_target", **{f"towers.{n}.trunk_grad": 0.0 for n in (*TOWER_NAMES, "decision")},
                  "heads.ordered_means": False, "trunk_objective.kind": "difficulty", "heads.decision": True},
     # H14 (docs/results/mx-real-4h-002.md): every tower also reads the last 4 bars of the scaled input ("x.tail", no

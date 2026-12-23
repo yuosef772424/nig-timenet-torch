@@ -72,3 +72,5 @@ GPU results (branch `colab-results`): `baseline-002-s0` (2026-11-08, @8451a62, e
 | T7r | Gates, then baseline vs all switches (`all-001`) | skipped (replaced by the walk-forward rounds) |  | needs T5r, T6 |
 | T8 | Ablate or diagnose, fix, propose default | skipped (replaced by the walk-forward rounds) |  | needs T7r |
 | D1 / D2; F1, F3-F5 | Model doctor (checks / attribution + run); reproducibility + version, model card, final evaluation (owner asks), release | skipped (the doctor exists (`doctor/`); the finish steps stay in `docs/ROADMAP.md`) |  | doctor: protocol section 6; F4 only on the owner's request (C5) |
+| HC12 | Hardening campaign 2026-12: merge of the open branches (phase 1), then wrong designs and costly parts (phase 2) | merged | #86, #87 (2026-12-23, fa53061) | phase 1 is #86, phase 2 is #87; plan and outcome `docs/hardening/PLAN-2026-12.md`; removed files `docs/RESTORE.md`; November branches `docs/hardening/BRANCHES-2026-12-23.md` |
+| BC1 | Direction lean at the start and mean collapse: causes and two no-penalty fixes (owner task 2026-12-17) | merged | #86 | branch `claude/keen-galileo-pw1tkd` |

@@ -1,8 +1,23 @@
-# Proposal: defaults to change, waiting for the owner (HC12, 2026-12-23)
+# Proposal: defaults to change (HC12, 2026-12-23), answered the same day
 
-Status: DRAFT. Nothing here is in force. The owner kept every default as it is; the designs below only print a warning when a run uses them
-(`src/nig_timenet_torch/workflow/design_warnings.py`). Say yes or no per row; a yes becomes a decision record in `docs/decisions/` in the PR that changes it.
+Status: ANSWERED by the owner on 2026-12-23: yes to the lead's view on every row. No default value moves, so there is no record in `docs/decisions/` (that folder holds
+changed defaults only); this page is the record.
 
+## The answer, in force
+Nothing in the code: no default value moves, and a job file written before today runs as before. What changes is where a new round starts:
+
+- **Row 1:** `docs/jobs/template-rolling-direct.json` is the file to copy. Its model preset is `direct`. The preset `branched` stays for reruns and is marked old.
+- **Row 2:** its label option is `relative: "scaled"`. `relative: true` keeps its meaning, because changing it would silently change every old job.
+- **Row 4:** the close mean is trained, selected (`val_rank_ic_close_path`) and traded; there is no decision head.
+
+A run that still uses one of the old designs says so (`src/nig_timenet_torch/workflow/design_warnings.py`). An arm may do that on purpose; its pre-registration says why.
+
+### Not decided
+- **Row 3**, the decision head paid on the scaled move: idea PAYSCALED in `docs/plans/IDEAS.md`.
+- **Row 5**, the default model size: idea SIZE there, after MASTERENS is read.
+- The deployed Y365 configuration is not touched. It changes only through its own round and record.
+
+## The proposal, as the owner read it
 First, what to expect: the repairs find planted signals, but the repaired model still loses after costs on real data (`docs/results/direct-001.md`,
 `docs/results/directw-001.md`). The reason to change a default is that a new round should not start from a known fault, not a profit.
 

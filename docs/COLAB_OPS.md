@@ -26,6 +26,8 @@ export COLAB_BRIDGE_TOKEN=<BRIDGE_TOKEN of the cell>
 
 ## Queue route (the owner presses Run all; summary of `docs/PLANNER_HANDOFF.md` "How to queue a Colab job")
 
+A new walk-forward round starts from a copy of `docs/jobs/template-rolling-direct.json` (`docs/plans/2026-12-23-defaults-proposal.md`), not from an older job.
+
 The alternative to the bridge: a job file `docs/jobs/<job_id>.json` (`repo_ref` there is 40 zeros) is copied to
 `job.json` at the root of branch `colab-queue` with `repo_ref` replaced by the 40-hex merge commit to run (`rerun: true`
 only to repeat an existing `job_id`) and checked first with `python -m nig_timenet_torch.colab check-job job.json`; the
