@@ -36,7 +36,7 @@ def average_ranks(x: np.ndarray) -> np.ndarray:
     x = np.asarray(x, dtype=np.float64)
     order = np.argsort(x, kind="mergesort")
     xs = x[order]
-    boundaries = np.flatnonzero(np.diff(xs) != 0) + 1
+    boundaries = np.flatnonzero(xs[1:] != xs[:-1]) + 1
     starts = np.concatenate([[0], boundaries])
     ends = np.concatenate([boundaries, [x.shape[0]]])
     ranks = np.empty(x.shape[0], dtype=np.float64)
@@ -51,8 +51,7 @@ def _ranks_in_groups(x: np.ndarray, starts: np.ndarray, sizes: np.ndarray) -> np
     code = np.repeat(np.arange(starts.shape[0]), sizes)
     order = np.lexsort((x, code))                        # stable, and the runs keep their place
     xs = x[order]
-    with np.errstate(invalid="ignore"):                  # inf - inf between two runs
-        new = np.diff(xs) != 0
+    new = xs[1:] != xs[:-1]
     new[starts[1:] - 1] = True
     first = np.concatenate([[0], np.flatnonzero(new) + 1])
     last = np.concatenate([first[1:], [x.shape[0]]])

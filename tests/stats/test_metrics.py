@@ -121,6 +121,6 @@ def test_group_metrics_equal_the_metric_of_every_group(kind):
 
 
 def test_average_ranks_match_scipy_with_ties():
-    x = np.array([2.0, np.inf, 1.0, 2.0, -np.inf, 5.0, 2.0])
+    x = np.array([2.0, np.inf, 1.0, 2.0, -np.inf, np.inf, 2.0])                    # np.diff split tied infinities
     assert m.average_ranks(x).tolist() == sps.rankdata(x).tolist()
     assert m.average_ranks(np.empty(0)).shape == (0,)
