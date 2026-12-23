@@ -16,3 +16,4 @@ A results note or an old decision may name a path below: read it from the restor
 | path | what it was | what stays |
 |---|---|---|
 | `docs/audit/2026-12-12-lab-runs-battery/{reports,maker,hold5}/` | 585 files, 36 MB: report text, tables and charts of 13 lab runs | the README, the three SUMMARY tables, the Colab script |
+| `docs/audit/2026-11-17-*` to `2026-11-22-*`, every file but the `.md` ones (15 folders) | 103 scripts, printed outputs and charts of closed November rounds, 2.6 MB | every pre-registration, report and note; the results notes in `docs/results/`; `2026-11-14-model-first`, `2026-11-16-panel`, `2026-11-18-snapshot-panel` and `2026-11-21-independent-review` whole (code or tests cite them) |

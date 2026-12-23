@@ -176,27 +176,25 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-43 audit folders.
+41 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
-- `docs/audit/2026-11-17-batch-by/`: PREREGISTERED — batch_by walk-forward on a small real sample (owner 2026-11-17) (`PREREGISTERED.md`), 11 files
-- `docs/audit/2026-11-17-failure-charts/`: Audit: the samples the earlier models failed on, read on RAW charts (owner task 2026-11-17) (`REPORT.md`), 16 files
-- `docs/audit/2026-11-18-alpha-beta-speed/`: Alpha / beta on their floors, and training speed (owner task 2026-11-18) (`NOTES.md`), 7 files
-- `docs/audit/2026-11-18-panel-std/`: Pre-registration: the panel model with std normalisation, walk-forward (owner task 2026-11-18) (`PREREGISTERED.md`), 5 files
+- `docs/audit/2026-11-17-batch-by/`: PREREGISTERED — batch_by walk-forward on a small real sample (owner 2026-11-17) (`PREREGISTERED.md`), 5 files
+- `docs/audit/2026-11-17-failure-charts/`: Audit: the samples the earlier models failed on, read on RAW charts (owner task 2026-11-17) (`REPORT.md`), 2 files
+- `docs/audit/2026-11-18-alpha-beta-speed/`: Alpha / beta on their floors, and training speed (owner task 2026-11-18) (`NOTES.md`), 1 files
+- `docs/audit/2026-11-18-panel-std/`: Pre-registration: the panel model with std normalisation, walk-forward (owner task 2026-11-18) (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-11-18-snapshot-panel/`: Snapshot panel model: design (2026-11-18) (`DESIGN.md`), 5 files
-- `docs/audit/2026-11-19-arch-indicators/`: Pre-registration: architecture and size, indicator channels, rank loss, lr 1e-5 (owner task 2026-11-19) (`PREREGISTERED.md`), 12 files
+- `docs/audit/2026-11-19-arch-indicators/`: Pre-registration: architecture and size, indicator channels, rank loss, lr 1e-5 (owner task 2026-11-19) (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-11-19-lessons/`: Lessons from the experiments so far (owner request 2026-11-19) (`LESSONS.md`), 1 files
-- `docs/audit/2026-11-19-loss-side-heads/`: LS1 pre-registration: a loss per trade side (written 2026-11-19, BEFORE any number of these arms) (`PREREGISTERED.md`), 12 files
-- `docs/audit/2026-11-19-rolling-memorisation/`: , 8 files
-- `docs/audit/2026-11-19-short-side/`: Pre-registration: rolling-single-002 (written 2026-11-19, before the job starts) (`PREREGISTERED.md`), 11 files
-- `docs/audit/2026-11-20-dw1-day-weights/`: Pre-registration: DW1, day-balanced and failure-weighted loss (owner 2026-11-20) (`PREREGISTERED.md`), 7 files
-- `docs/audit/2026-11-20-m3-improve/`: Pre-registration: improving the information of method 3 (M3), a LOCAL CPU study (owner 2026-11-20) (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-11-20-readings/`: Pre-registration I1: the indicator channels trained like R (owner 2026-11-20) (`PREREGISTERED_I1.md`), 5 files
-- `docs/audit/2026-11-20-v1rep-i2/`: Pre-registration: V1-rep and I2 (owner 2026-11-20: "run the proposals, in parallel, free RAM under 10 GB") (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-11-19-loss-side-heads/`: LS1 pre-registration: a loss per trade side (written 2026-11-19, BEFORE any number of these arms) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-11-19-short-side/`: Pre-registration: rolling-single-002 (written 2026-11-19, before the job starts) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-11-20-dw1-day-weights/`: Pre-registration: DW1, day-balanced and failure-weighted loss (owner 2026-11-20) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-11-20-m3-improve/`: Pre-registration: improving the information of method 3 (M3), a LOCAL CPU study (owner 2026-11-20) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-11-20-readings/`: Pre-registration I1: the indicator channels trained like R (owner 2026-11-20) (`PREREGISTERED_I1.md`), 1 files
+- `docs/audit/2026-11-20-v1rep-i2/`: Pre-registration: V1-rep and I2 (owner 2026-11-20: "run the proposals, in parallel, free RAM under 10 GB") (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-11-21-independent-review/`: , 13 files
-- `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 18 files
-- `docs/audit/2026-11-22-n8-account/`: , 10 files
+- `docs/audit/2026-11-22-dy1-daily/`: DY1 pre-registration: a daily model that predicts two days ahead, judged as money after costs (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-11-23-settings-parity/`: Settings parity audit 2026-11-23: every tunable setting of the TF project against this one, and what the notebooks show (`README.md`), 1 files
 - `docs/audit/2026-12-06-mx-real-4h/`: Pre-registration: the modular model on the real 4 h walk-forward (N11, MX4 / MX7 real; owner 2026-12-06) (`PREREGISTERED.md`), 125 files
 - `docs/audit/2026-12-06-mx7-e5/`: Pre-registration: experts on the known-answer regime panel E5 (N11, step MX7, first look) (`PREREGISTERED.md`), 1 files
@@ -328,51 +326,13 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-176 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+127 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
 - `docs/audit/2026-11-16-panel/normalisation_look.py`: Report C, model-free: what each normalisation of the close label does on a contract artifact (no network, numpy).
 - `docs/audit/2026-11-16-panel/single_coin_balance_look.py`: Report B, owner idea 2026-11-16: does a direction-balance penalty help the SINGLE-COIN model?
-- `docs/audit/2026-11-17-batch-by/analyse.py`: The pre-registered reading of the batch_by walk-forward (PREREGISTERED.md, accept rule (a) + (b)), from the runner's
-- `docs/audit/2026-11-17-batch-by/failure_reading.py`: The failure reading (PHILOSOPHY section 3) of the batch_by walk-forward, from the saved TEST tables of every fold x
-- `docs/audit/2026-11-17-batch-by/h1_check.py`: H1 of PREREGISTERED_2.md: A2 (timestamp batches) vs A0 (rows 256) and vs C34 (rows 34) on the low head's rank IC by
-- `docs/audit/2026-11-17-batch-by/h2_bound.py`: H2 of PREREGISTERED_2.md: the model-free bound on the SAME test rows of every walk-forward fold, against the model
-- `docs/audit/2026-11-17-batch-by/h3_check.py`: H3 of PREREGISTERED_3.md: A0 vs H (har_range) on one split (train 2023 / test 2024), per quarter of the test year,
-- `docs/audit/2026-11-17-batch-by/run_arms.py`: Runner of the batch_by walk-forward (docs/audit/2026-11-17-batch-by/PREREGISTERED.md): one arm per call, so the
-- `docs/audit/2026-11-18-alpha-beta-speed/scripts/alpha_beta_read.py`: Run a trained best.pt (from Drive) on a contract artifact and read its NIG alpha / beta against their floors.
-- `docs/audit/2026-11-18-alpha-beta-speed/scripts/alpha_trace.py`: Train the default model from scratch and trace alpha / raw-alpha / softplus slope per head every k steps.
-- `docs/audit/2026-11-18-alpha-beta-speed/scripts/speed_arms.py`: Speed arms on CPU. Pre-registered (2026-11-18, before any number): a fast arm passes when its wall time per epoch is
-- `docs/audit/2026-11-18-panel-std/read_std_rolling.py`: Reading of the panel std walk-forward (owner task 2026-11-18): candidate vs reference, paired by fold and seed,
 - `docs/audit/2026-11-18-snapshot-panel/scripts/snapshot_look.py`: CPU look (known answer first, PREREGISTERED.md): base panel model vs the snapshot model (joint / hybrid) on an
-- `docs/audit/2026-11-19-arch-indicators/b1_btc_timing.py`: B1 of docs/results/btc-hedge-long-001.md: buy BTC at the timestamps where the model is bullish across coins.
-- `docs/audit/2026-11-19-arch-indicators/hold_exit.py`: Amendment 3 of PREREGISTERED_M3.md: enter in the top 10 % of mu, exit only below a lower VAL quantile (hysteresis).
-- `docs/audit/2026-11-19-arch-indicators/m3_local.py`: M3 local look (PREREGISTERED_M3.md): the ridge bound and the reading of arms A (raw) and M (market residual).
-- `docs/audit/2026-11-19-arch-indicators/m3_readd.py`: M3 amendment 2: the market put back on M's coin selection (V1, V2) against arm A's long book (V0), long only.
-- `docs/audit/2026-11-19-arch-indicators/read_arms.py`: Read the arms of the 2026-11-19 architecture / indicator study (PREREGISTERED.md in this folder) and draw charts.
-- `docs/audit/2026-11-19-loss-side-heads/e1_known_answer.py`: LS1 known-answer test on E1 (spec: PREREGISTERED.md section 1): arms base / R / S x seeds, 3 epochs, CPU.
-- `docs/audit/2026-11-19-loss-side-heads/e1_readout.py`: LS1 E1 diagnostic: can a linear read-out of the trunk h rank the oracle payoff as well as the closed form of mu?
-- `docs/audit/2026-11-19-loss-side-heads/read_ls1.py`: LS1 walk-forward reading (spec: PREREGISTERED.md section 2, amendments 1-2): books P1 / P1L / P3 / P4 per arm,
-- `docs/audit/2026-11-19-rolling-memorisation/btc_book.py`: BTC-hedged book against the market-neutral book (pre-registered addendum 4, owner 2026-11-19), from the saved TEST
-- `docs/audit/2026-11-19-rolling-memorisation/btcref.py`: Model-free look (owner 2026-11-19): BTC alone as the reference, dispersion over all coins except BTC and ETH.
-- `docs/audit/2026-11-19-rolling-memorisation/coins.py`: Per-coin concentration of P&L and losses (owner question 2026-11-19: a cap per coin), on the pooled TEST frames.
-- `docs/audit/2026-11-19-rolling-memorisation/curves.py`: 
-- `docs/audit/2026-11-19-rolling-memorisation/dominance.py`: Model-free look (owner 2026-11-19): USDT.D / BTC.D proxies and a BTC + ETH reference instead of the cross-section
-- `docs/audit/2026-11-19-rolling-memorisation/memo.py`: Memorisation in the walk-forward (owner 2026-11-19): per-fold learning curves from the checkpoints, the year
-- `docs/audit/2026-11-19-rolling-memorisation/usdt_supply.py`: Model-free look (owner 2026-11-19): does the growth of USDT supply (DefiLlama, daily, free) predict the market's
-- `docs/audit/2026-11-19-rolling-memorisation/usdt_supply_after.py`: Model-free look (owner 2026-11-19): does the growth of USDT supply (DefiLlama, daily, free) predict the market's
-- `docs/audit/2026-11-19-short-side/crowded_days.py`: Short top 10% /mu/: day P&L by the number of shorts that day (usage: <tables folder>).
-- `docs/audit/2026-11-19-short-side/h1_h3_rules.py`: Price-unit short rules R0 / H1a / H1b / H3 / H13 on saved battery tables (spec: PREREGISTERED_H1_H3.md).
-- `docs/audit/2026-11-19-short-side/hedge_and_stop.py`: Top 10% /mu/: market-hedged trades and a stop at k x sigma on the realised high (usage: <tables folder>).
-- `docs/audit/2026-11-19-short-side/read_short_side.py`: Read the short side of `rolling-single-001` (7 expanding folds x 2 seeds) from the saved battery tables.
-- `docs/audit/2026-11-19-short-side/rules_and_buckets.py`: Mean-corrected side rule and sigma / confidence quintiles, pooled over the 7 folds (usage: <tables folder>).
-- `docs/audit/2026-11-20-dw1-day-weights/dw1_detail.py`: DW1 failure-reading detail (rule C7): which TRAINING days DW weighted up, and the TEST error map by market day.
-- `docs/audit/2026-11-20-dw1-day-weights/dw1_read.py`: Read the DW1 arms (PREREGISTERED.md in this folder): day-loss tail, day-IC tail, long book, paired per-day diffs.
-- `docs/audit/2026-11-20-m3-improve/m3_improve.py`: M3 improve (PREREGISTERED.md, 2026-11-20): leakage check, model-free variants (H3 ridge, H4 beta) and the reading.
-- `docs/audit/2026-11-20-readings/ir_days.py`: Why does IR's long book pay per DAY but not per TRADE? Day net against the number of trades of the day.
-- `docs/audit/2026-11-20-readings/m3_v1_read.py`: Sceptic reading of V1 (amendment 1 of PREREGISTERED_M3_FULL.md): is the market-put-back book coin choice or timing?
-- `docs/audit/2026-11-20-readings/read_detail.py`: The failure reading of rule C7 from the saved tables of rolling arms (2026-11-20; arm I, BR1, M3).
-- `docs/audit/2026-11-20-v1rep-i2/drop_channels.py`: Write a contract artifact with a SUBSET of the input channels of another one (hypothesis I2 of i1-001: channel
 - `docs/audit/2026-11-21-independent-review/a1_reproduce.py`: 
 - `docs/audit/2026-11-21-independent-review/a2_trim_fairness.py`: Is 'mean day without the best 5 % of days' a fair test? Apply it to benchmarks and to a placebo (random books).
 - `docs/audit/2026-11-21-independent-review/a3_portfolio.py`: Real money view: two 8 h sub-books (phases 0/8/16 and 4/12/20), each holds half the capital, equal weight on the
@@ -380,17 +340,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-11-21-independent-review/a5_placebo_fees.py`: 
 - `docs/audit/2026-11-21-independent-review/a6_timing.py`: The model's breadth (share of coins with mu >= VAL q90) used as the EXPOSURE of one instrument: BTC, or the
 - `docs/audit/2026-11-21-independent-review/load.py`: Shared loader: the 7 TEST folds of one seed of rolling-dw1-r-001 (arm R), each with its VAL 90th pct of mu.
-- `docs/audit/2026-11-22-dy1-daily/build_daily.py`: DY1: build the daily contract artifact (1d bars, window 32, horizon 2 days) from the public Binance archive.
-- `docs/audit/2026-11-22-dy1-daily/failure_read.py`: DY1 failure reading (rule C7, docs/PHILOSOPHY.md section 3) from the saved TEST / VAL tables of one arm and seed.
-- `docs/audit/2026-11-22-dy1-daily/model_free.py`: DY1 model-free bound (ROADMAP N3 at the daily frame): ridge and trivial rules on the folds of the rolling entry.
-- `docs/audit/2026-11-22-dy1-daily/own_returns.py`: DY1 amendment 1: copies of an M3 arm's fold tables with y_ret replaced by the coin's OWN 2-day return.
-- `docs/audit/2026-11-22-dy1-daily/read_dy1.py`: DY1 reading: the pre-registered account of each arm and seed, plus the secondary rows of PREREGISTERED.md.
-- `docs/audit/2026-11-22-dy1-daily/summary_table.py`: DY1: one markdown row per arm (both seeds) from read_dy1.txt lines.  python summary_table.py READ_DY1_TXT
-- `docs/audit/2026-11-22-dy1-daily/timing_baselines.py`: DY1 look (NOT pre-registered; written after the dy1-vm long books were read as timing): does a trivial timing
-- `docs/audit/2026-11-22-dy1-daily/vol_universe.py`: DY1 amendment 1 (owner 2026-11-22): a universe of coins with similar volatility, chosen on the TRAIN era only.
-- `docs/audit/2026-11-22-n8-account/atr_and_charts.py`: Take-profit at k x ATR on the saved battery tables, and consistency charts of the model and its predictions.
-- `docs/audit/2026-11-22-n8-account/scan.py`: N8 account scan: the ACCOUNT section (eval/account.py) of every run folder on Drive that holds battery tables.
-- `docs/audit/2026-11-22-n8-account/timing.py`: Is the account's profit market TIMING skill, or a market move the book happened to sit in?
 - `docs/audit/2026-12-06-mx-real-4h/readers/account.py`: Round 17j (PREREGISTERED.md, "Round 17j"): the account curve of each line saved by netted.py: moving-block
 - `docs/audit/2026-12-06-mx-real-4h/readers/agedecay.py`: Round AGEDECAY (PREREGISTERED.md): does E5 know the market only for a while after its newest training day?
 - `docs/audit/2026-12-06-mx-real-4h/readers/alphaattr.py`: Round ALPHAATTR (PREREGISTERED.md): which coins and trades carried E5's alpha, and which broke. Book only.
