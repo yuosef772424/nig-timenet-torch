@@ -1,7 +1,7 @@
 """The R-REVIEW counter (rule F3) derived from the merge history instead of kept by hand.
 
 PURPOSE:  Count the PRs merged on the first-parent history of HEAD after the highest PR number the last section of
-  docs/reviews.md covers ("covers #48-#73"); `--write` puts the number on the "PRs since last R-REVIEW" line of STATUS.
+  docs/reviews.md covers ("covers #48-#73") and print it. No file holds the number, so a merge cannot make it wrong.
 TAGS:     tools, review, r-review, counter, reviews, merged, prs, first-parent
 PITFALLS: A merge is a "Merge pull request #N ..." commit or a squash commit ending in "(#N)"; a PR merged inside
   another merge PR (MG4 style) has no commit of its own, so it is counted only through the review's "covers" range.
@@ -20,8 +20,6 @@ from tools._git import ToolError, git
 
 ROOT = Path(__file__).resolve().parent.parent
 REVIEWS_REL = "docs/reviews.md"
-STATUS_REL = "docs/STATUS.md"
-COUNTER_LINE = re.compile(r"(PRs since last R-REVIEW: )(\d+)")
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+)\b")
 SQUASH_SUBJECT = re.compile(r"\(#(\d+)\)\s*$")
 
@@ -60,28 +58,11 @@ def derived_counter(root: Path = ROOT) -> int:
     return len({n for n in merged_prs(root) if n > covered})
 
 
-def write_status(root: Path, n: int) -> bool:
-    """Set the number on STATUS's counter line; False when it already holds ``n``."""
-    path = root / STATUS_REL
-    text = path.read_text(encoding="utf-8")
-    if not COUNTER_LINE.search(text):
-        raise ToolError(f"{STATUS_REL} has no 'PRs since last R-REVIEW: N' line")
-    new = COUNTER_LINE.sub(lambda m: f"{m.group(1)}{n}", text, count=1)
-    if new == text:
-        return False
-    path.write_text(new, encoding="utf-8")
-    return True
-
-
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     p = argparse.ArgumentParser(prog="python -m tools.review_counter", description=__doc__.split("\n\n")[0])
-    p.add_argument("--write", action="store_true", help="write the number to the counter line of docs/STATUS.md")
-    args = p.parse_args(argv)
+    p.parse_args(argv)
     try:
-        n = derived_counter(root)
-        print(n)
-        if args.write:
-            print("STATUS updated" if write_status(root, n) else "STATUS already holds it")
+        print(derived_counter(root))
     except ToolError as exc:
         print(f"review_counter: {exc}", file=sys.stderr)
         return 1

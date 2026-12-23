@@ -74,3 +74,185 @@ Then I1 ... H6 per `docs/hardening/PLAN.md`.
   recorded). The trainer trace switches to the representative batch set (switch, default today, D-nnn).
 - Acceptance: on E1 a correct small model passes; a planted defect fails the right check (a detached head -> A2, a
   constant confidence -> B, a zero std -> C coverage, a label leak -> canary); CPU < 60 s per test.
+
+# Moved 2026-12-23 (HC12): the plan of November
+The steps below were written for the first model (v2) and its flat split. The rounds since then (modular model, wide universe, XS1) answered or replaced them; a
+step that is still wanted gets a new row in "Now" of `docs/ROADMAP.md`.
+
+## Now: the order of work after the panel audit (owner tasks 2026-11-16; this block comes before the blocks below)
+
+Where the model stands (all exploratory, rule C5): on the flat split no arm is profitable after costs
+(`docs/results/panel-001.md`); relative inputs plus the cross-section rank term raise the close head's relative rank
+IC from 0.06 to 0.11 beyond the seed spread, and that gain does not reach the day P&L because the gross edge of a 4 h
+book is under half of its cost (B-074). We are in the build phase: an arm that does not win is read before the next one starts (what it learned, where and on
+which samples it fails, its bias, what a selection rule keeps: `docs/PHILOSOPHY.md` section 3, rule C7), and its
+hypotheses are added to this table. The steps, in order; each follows the loop of `docs/PHILOSOPHY.md` section 2:
+
+| # | Step | State | What | Done when |
+|---|---|---|---|---|
+| N1 | Read the three walk-forwards (`exp`, researcher) | done under other names (`docs/results/rolling-single-002.md`, `panel-rolling-std-001.md`; no note `walk-forward-001` was written) | `rolling-single-001` (the single-coin model), `panel-rolling-base-001` (per_coin on whole timestamps), `panel-rolling-001` (relative + rank term): 7 expanding folds x 2 seeds, the test days of all folds pooled per seed (about 1260 days). Reports on Drive `nig_timenet_runs/<job>/out` | the results note walk-forward-001 under docs/results: per fold and pooled, next to the baselines; does the IC gain hold in every fold, does any arm beat every baseline on the pooled days; for every arm that does not, the failure reading of rule C7 (it also covers `docs/results/panel-001.md`) |
+| N2 | Direction balance in the single-coin model (owner request; `exp`) | superseded by BC1 (`docs/results/balance-collapse-001.md`: the lean is the init offset plus the absolute label's market level; the relative target removes it with no penalty, so `train.direction_balance` is not needed; owner 2026-12-17: no penalty) | the look `single-balance-look-001` (E4 and the real long slice, weights 1 and 5, seeds 0 and 1; `docs/audit/2026-11-16-panel/single_coin_balance_look.py`) | read; only if the bias falls on both seeds without losing rank IC: a walk-forward arm with `train.direction_balance` on the folds of N1 |
+| N3 | The cost wall, model-free first (`exp`, researcher; B-074) | done through a daily model (DY1, `docs/results/dy1-daily-001.md`: at a 2-day label the fee costs 1.4-1.8 points a year; the panel rank-loss-alone arms pay after it on both seeds, CI across 0) | on the full artifact's TRAIN / VAL rows, a ridge on relative features at label horizons 2, 6, 12 and 42 bars and at a daily rebalance: gross edge per unit of turnover against 0.16 % | a table horizon x rebalance -> gross edge / cost; the horizon whose edge exceeds its cost (or the statement that none does) decides the label of the next training |
+| N4 | Card: a single-coin trainer that treats sudden moves differently (owner request; `docs`) | in progress (card written, `docs/cards/C-001-sudden-moves-single-coin.md`; its step 0 not run) | pumps, crashes and news bars are a small share of rows and a large share of the loss; a card (hypothesis, measurement that separates the cases, arms, accept rule) BEFORE any code; one uniform penalty is the thing to avoid (owner) | the card is written (`docs/cards/C-001-sudden-moves-single-coin.md`); next: its step 0 (S1-S4), a measurement, not a switch |
+| N5 | More than one timeframe for the panel model (owner request; `feat` then `exp`) | done (`docs/results/two-frames-001.md`, PS1 merged #67) | the run steps refuse an artifact with more than one timeframe (`input_key` in `workflow/run_common.py`); the data preset `hourly_4h_closed` exists | builder: the run steps read a two-timeframe artifact (default unchanged); then look arms one vs two timeframes on E3p, 2 seeds |
+| N6 | Encoders with relative inputs and the rank term (owner request; `exp`) | done under another name (AI1 architecture look, `docs/audit/2026-11-19-arch-indicators/`) | the look of 2026-11-16 (conv_transformer, transformer without ffn, tcn, itransformer against gru) was lost with the runtime | the look rerun with its outputs on Drive, 2 seeds, E4 and the real long slice |
+| N7 | Close PN1 (`docs`) | todo (reports A and B still hold placeholders) | reports A and B of `docs/audit/2026-11-16-panel/` still hold table placeholders (their look outputs are lost) | placeholders filled from a rerun or replaced by the panel-001 numbers; the PR of PN1 merged |
+| N8 | Evaluation in a capital account (`feat` + `test`, builder; from `docs/results/independent-review-001.md`, owner 2026-11-21) | PR open (#78; D-050: account section, trim / drop_flat switches; on the real tables it reproduces audit a3-a6 exactly, every Drive run read in `docs/results/n8-account-001.md`) | the battery judges rows by the equal-weight mean of a day's trades (E2), its verdict drops only the BEST 5 % of days and puts no benchmark through the same test (E1, `eval/battery_scorecard.py::scorecard_verdict`), every 8 h row pays a full round trip even when the coin is kept (E3, `battery_lib.round_trip`), and TEST drops `dir_true == 0` rows chosen by the outcome (E5, `battery_lib._scored`) | each a switch whose default reproduces today (rule B1), with a test: an `account` section (fixed slot per coin, cash for unused slots, fee on turnover, compounding; CAGR / Sharpe / max drawdown / per year) beside always-long, BTC buy-and-hold and a random-coin timing placebo at the same timestamps and counts; a symmetric trim (best AND worst 5 % of days) and the median day, printed for the benchmark too; the audit scripts a3-a6 of `docs/audit/2026-11-21-independent-review/` reproduce through the section on the saved rolling-dw1-r-001 tables |
+| N9 | Market timing as the target (`exp`, researcher; after N8) | todo (deferred by the owner until DY1 was read; DY1 read 2026-11-22: the daily absolute-loss arms' money is timing, basket x breadth Sharpe 1.34 vs trivial timing rules <= 0.82, hypothesis H1 of `dy1-daily-001.md`) | the audit reads the long book's money as timing, not coin choice (a random-coin placebo earns the same; the breadth = share of coins with mu above the VAL q90 times the equal-weight basket: +18 % CAGR, Sharpe ~1.1, two seeds, not pre-registered), and it does not beat BTC buy-and-hold (+45 % CAGR, drawdown -52 %) | pre-registration first (rule C5 / PHILOSOPHY section 2): the breadth gate fitted on VAL and a market head (next 8 h - 3 d move of the equal-weight basket) on a FRESH walk-forward, seeds 2 and 3, read in the N8 account against BTC and the placebo; long only until a short rule passes (`short-side-001.md`) |
+| N10 | Daily: rank-loss coin choice x absolute-loss timing, hedged (`exp`, researcher; from `docs/results/dy1-daily-001.md` H2, H3) | todo | DY1: the rank-alone panel (pk) picks coins (beats the placebo on both seeds, per-pick excess +0.12 % CI > 0 on seed 0) but has no timing; the absolute-loss arms time the market but do not pick coins; the worst picks are high-beta alts on crash days | pre-registration first: on the saved dy1-vm tables pk's picks with p-def's breadth as the exposure, and the pk book hedged with beta x basket; only what beats both components' placebos on both seeds goes to a fresh walk-forward (seeds 2, 3) |
+| N11 | A modular model: towers with their own losses, routed experts, a Bayesian layer (owner task 2026-12-06; plan `docs/plans/2026-12-06-modular-model.md`) | in progress (MX1-MX3, MX5, MX6, MX8 merged; the model trains through every workflow path; MX7 E5 rounds; real-data job files written; steps MX0-MX9; speed-up deferred by the owner, its research in the plan's appendix A) | the model built like the data processor (strict settings tree, stage registries, a Flow view, presets), a clean new model with no compatibility obligation to v2 (owner 2026-12-06); towers and a gradient-routing table so uncertainty, confidence, class and regression each train their own layers; DeepSeek-style shared + routed experts with a regime router; a Bayesian last layer against NIG, MC dropout and the seed ensemble | each MX step's own 'done when' in the plan; owner decisions O-8 (4 h horizon) and O-9 (trunk objective: sample difficulty), closed 2026-12-06 |
+
+State: `todo` / `in progress` / `done (where)`. N1..N11 here are ROADMAP steps; hypothesis labels inside a results note are local to that note (new notes use H1, H2, ...).
+
+N3 is the step that decides T-profit; N2, N5 and N6 change the IC, which the cost wall currently hides. N8 changes how every later arm is judged (the audit found the day metric and the one-sided trim, not the signal, behind part of the "no profit after cost" readings), so it comes before the next arm is read; N9 follows it. The hardening campaign 2026-11b (`docs/hardening/PLAN-2026-11b.md`) runs beside them: HB2 (run identity) before the next Colab run, HB3 (one implementation per trading rule) before N8. Steps of the
+blocks below that no N step needs stay parked until an R-REVIEW or the owner reorders them.
+
+## Block 1 (hardening, done 2026-11-07) and the merged steps T4b, T5r, T3b, G1, G2: their specs are in `docs/roadmap_archive.md` (PRs: `docs/status_archive.md`)
+
+## Block 2 — read the baseline, then build the gates
+Fourth R-REVIEW (2026-11-08, `docs/reviews.md`): H7 added after G2; order proposals that need the manager or the owner
+are listed there and not applied here.
+
+### H7 — register and review tooling (`test` + small `fix`, S, builder; added by the fourth R-REVIEW, no model behaviour)
+- From `docs/suggestions.csv` (fourth review decisions): derive the R-REVIEW counter from the last review's `covers #a-#b`
+  line and the highest PR link in STATUS (row 131); every register row has the header's column count (row 149);
+  `check-job --results-branch` refuses a job_id already on `colab-results` (row 135, B-047); the notebook's metric names
+  exist in `target_report` (row 139); a ratchet on `shutil.rmtree` in `colab/` (row 145, B-050 class); one cross-machine
+  float32 tolerance used by every float32 parity test (friction row 114); `defaults_pin` exempts only CALLABLE defaults
+  of injection-point names (row 130); `notebooks/data_pipeline.ipynb` TORCH_REF = main (row 140); bootstrap card note (row 141).
+  From the review's own rows: a superseded-number check over the live docs (row 162) and the STATUS state check for every
+  step id (row 163).
+- Acceptance: each new check fails on a planted case and passes on main; no default or model output changes.
+
+### TR1 — trainer switches (`feat`, M, builder)
+Registered options in `FitSettings` / `Trainer`, defaults reproduce today (D-nnn), each with a fixture test (default
+= outputs unchanged; on = changes what it should):
+1. `grad_clip_norm` (None; TF used 1.0, B-018).
+2. weight-decay groups: `all` (today) vs `exclude_norm_bias_embedding`, and the decay value as a setting (today's
+   1e-4 x lr 1e-3 is a no-op, H-M6).
+3. EMA of weights (`ema_decay` None); evaluation, selection and the checkpoint's best weights use the EMA copy when on.
+4. init registry: `torch` (today) vs `keras` (glorot uniform for Linear / Conv, orthogonal recurrent, zero bias; B-007).
+5. LR warmup + cosine via the existing `LrSettings` exposed in the job settings (no new formula).
+6. log-only: train / val / trace seconds split (HF-37), and an eval()-mode metric on a fixed train subset per epoch
+   (the train / val gap the memorization study needs, H-M8).
+- Acceptance: resume parity test still green with each switch on; pins + decision file.
+
+### G3r — gates on the baseline configuration (`exp`, S-M, researcher)
+- Run the `gates` job on today's default (E1 -> E2 -> E3, seeds 0-2; CPU for E1, GPU for E3). Read: which checks fail,
+  on which seeds; for each failure the fix of the protocol table becomes a card (switch from TR1 or an architecture
+  card for T6c). Output: docs/results/gates-baseline.md. Also run E1 at `reg_target_scale` 100 (a D-018 generator
+  parameter, CPU) next to the default 1.0: the evidence the owner needs for the B-052 route (fourth R-REVIEW).
+- Acceptance: every gate check has a value per env x seed; every failure has a named next action.
+
+## Block 3 — explain the memorization (protocol section 5)
+
+### M1 — memorization study, CPU part (`exp`, M, researcher)
+- Card first. On the real artifact and the T5r checkpoint (`baseline-002-s0` on Drive): H-M8 (eval-mode train metric vs val; defines the effect
+  size), H-M1 counts (distinct timestamps, label autocorrelation, cross-coin correlation, ESS), H-M2 (timestamp R^2,
+  gap decomposition, month-id probe), H-M3 probes (coin id from inputs / tokens / embedding), H-M5 (boundary overlap,
+  B-020), H-M9 (duplicate / stale windows). Re-runnable code goes into a tool with a test (not a notebook).
+- Output: docs/results/memorization-m1.md, one bottleneck row per hypothesis (verified / rejected / open).
+- Acceptance: every hypothesis tested here has its number and the expected-if-true value next to it.
+
+### M2r — memorization study, short GPU arms (`exp` + small `feat`, M, researcher)
+- A coin-split option in `SplitPlan` (default off, D-nnn, own `feat` commit). Short arms (fractional epochs, one
+  change each, seeds where it decides): H-M1 stride-h subsample, H-M3 `level_passthrough=False`, H-M4 coin split vs
+  time split + ridge baseline, H-M6 weight decay 1e-2 / 1e-1 with exclusions and LR 3e-4, H-M7 shuffled-label curve and
+  d_model 16 / 32 / 64, 1 vs 2 layers.
+- Output: the verified cause(s) and the switch each implies (input to T6c); failed ideas get a TF failure-registry row.
+- Acceptance: the M1 effect size is explained (or the remaining unexplained part stated), each claim with seed spread.
+
+### ST1 — staged training (`feat` + `exp`, M, builder then researcher; owner 2026-11-15)
+- Spec, definitions, baselines, tests and the accept rule: `docs/audit/2026-11-14-model-first/cards/F_iterative_training.md`.
+  Train on a part of the data until the eval-mode train / validation gap shows memorisation, add rows, lower the lr,
+  repeat; compare against equal-step baselines (all rows constant lr; all rows with the same lr decay).
+- Acceptance: the card's section 6 tests green; the per-stage table and the B1 / B2 / B3 comparison on >= 2 seeds.
+- Builder half (merged #58, D-030): `trainer/staged.py` (`StageSettings`, `GROWTH`, `SignDetector`, `staged_fit` through the
+  one `Trainer`), `TrainSettings.staged` (None = today), `run.train_staged`, `workflow/staged_study.py` (staged arm + B1 / B2
+  / B3 at equal steps, accept rule), entry `staged`, jobs `staged-smoke-001` then `staged-001`. Researcher half: run them,
+  read `study.md`, write the results note under docs/results (the CPU smoke `docs/results/staged-cpu-smoke-001.md` is not a result).
+
+### TR2 — input pipeline and step time (`feat`, S-M, builder)
+- Switches, default today with equal outputs proven (same batches, same order): pinned memory + non-blocking copy,
+  a one-batch prefetch, the whole training tensor on the GPU when it fits, AMP fp16 with GradScaler (default off).
+- A GPU timing job: steps / s with each switch, train time without validation (HF-37). Output: B-008 closed.
+- Acceptance: a test shows identical losses for 2 epochs on the fixture with each equal-output switch on vs off (CPU).
+
+### T5r-s1 — baseline seed 1 (`exp`, S, builder)
+- Job `baseline-001-s1` (exists in `docs/jobs/`) on the post-hardening commit with TR2's fastest equal-output pipeline;
+  the baseline arm is exempt from the gates (protocol section 2) but its gate report is attached. Output: seed spread
+  added to `docs/results/baseline-001.md`. Acceptance: both seeds on one commit (C4), spread per target stated.
+
+## Block 4 — improve the model (switches, then one comparison, then ablation)
+
+### T6a — switches 1-3 (`feat`, M, builder)
+1. `input_path="direct_wide"` in the input-variant registry (H3): no decomposition and no learned projection before
+   the deep blocks; inputs lifted to d_model by a fixed information-preserving map (B-002; check with the probe).
+2. Selection metrics (C3): a profit-based selection metric (battery profit of the close / limit / sigma-sized uses on
+   VAL, with its baselines) is a T6a candidate (T-profit); not built in I5. `val_rank_ic_close` (close-head within-timestamp rank IC) and `val_t_skill_excess` (mean
+   per-head rank IC minus its trivial baseline: shuffled for close, last range for high / low); T-conf / T-sharp as
+   tie-breakers. Default stays `val_raw_loss` (B-003). High / low direction never enters (rule D).
+3. Confidence methods registry: today's loss; ranking loss on own |error| within coin without the diversity penalty
+   (B-005); a dedicated error-predictor head on detached residuals. Batches stratified by coin when a ranking method is on.
+- Acceptance (T6a, T6b, T6c alike): per switch on the fixture, default = parity outputs unchanged and switch on = runs
+  and changes what it should; the E1 gate run (CPU, 3 seeds) recorded per switch; pins + D-nnn for every new default.
+
+### T6b — switches 4-6 (`feat`, M, builder)
+4. NIG floor: tail treatment of the standardised target + a smooth beta floor (B-001); report the `unc_max=20` cap.
+5. Interval scale: `eval/calibrator.py` fitted on a calibration half of val, measured on the other half and on test.
+6. Regression loss option `czar` (bounded / Cauchy-type loss harvested from PR #25, BRANCH_AR_STREAM section 4),
+   default the NIG NLL; quantile heads as a confidence / interval method (protocol section 4).
+- Inputs: G3r and M1 / M2r results (which switches the evidence asks for first). From T5r: B-052 (switch 4 is one of
+  the two routes the owner chooses between), B-058 (mu shrinks to the mean, slope 1.4-1.8: test on bias slope = 1),
+  B-056 (a skewed / quantile interval for high / low). Acceptance: as T6a.
+
+### T6c — architecture switches named by the evidence (`feat`, M, builder after a researcher card; skip with a reason)
+- Only changes that G3r, M1 / M2r or the doctor named (e.g. `linear_path` / level passthrough gated or off if they
+  dominate; LayerNorm GRU if the hidden state saturates; a separate scale trunk if gate A6 shows mu / scale conflict;
+  removing the leak path H-M3 finds). One switch per finding, default today, card first. Named by T5r: HAR inputs or a
+  HAR-residual target codec for high / low (B-057), cross-coin day context (B-059, needs an artifact with the
+  `data/context.py` families).
+
+### T7r — gates, then baseline vs all switches on (`exp`, M, researcher)
+- Gates on the all-on configuration (must pass, protocol section 2). Card first: predicted movement per target,
+  accept rule. Job `all-001`: 3 seeds per arm (C4 minimum 2; owner decision O-5), one commit, health / doctor report.
+- Acceptance (to call it improved): T-profit (battery, with baselines and CI) first; then T-conf and T-sharp (high, low; the close head's T-sharp is
+  informational, O-1) closer to target on every seed,
+  T-skill not below the baseline beyond seed spread, close direction never claimed without its trivial baselines.
+
+### T8 — read T7r, ablate or diagnose, fix, propose the default (`exp`, M, researcher)
+- Improved: all-on minus one switch, 1 seed each, to rank them; then 2 seeds for the final set. Not improved: the
+  same ablation plus the doctor, a fix as a new switch, gates, re-run. Output: `docs/decisions/D-nnn` proposing the new
+  default to the owner.
+
+## Block 5 — the model doctor
+
+### D1 — doctor part 1: activations, heads, training history (`feat`, M, builder)
+`eval/doctor/` (one module per check family, a `DOCTOR_CHECKS` registry, G8): dead units (forward hooks on activation
+layers), GRU hidden saturation, class-head saturation, attention entropy (transformer encoder only), NIG floors and the
+`unc_max` cap (extends `eval/nig_floor.py`), prediction collapse (std pred / std label per head), Kendall
+log-variance drift and train / val gap per epoch (from the TR1 history columns), per-coin coverage spread and
+calibration per head (coverage at 50 / 80 / 95 %, PIT histogram, class ECE). Each check: value, threshold (protocol
+section 6), verdict, trivial reference. Builds on `workflow/health_report.py`, `model/probe.py`, `eval/nig_floor.py`,
+`eval/target_report.py`, `trainer/trace.py`. Acceptance: each check fires on a model with a planted defect (e.g. a
+zeroed layer -> dead units, a huge logit bias -> class saturation) and stays quiet on the fixture default.
+
+### D2 — doctor part 2: attribution, ablation, battery; run it (`feat` + `exp`, M, builder)
+Passthrough dominance (share of readout variance and gradient from `linear_path` + level passthrough vs the encoder),
+layer ablation importance (zero / permute a layer's output -> delta val loss and delta T-skill per head), input
+permutation importance (per feature and per time block), gradient flow and update / weight ratios per layer (reuses
+`trainer/grad_report.py`), the
+per-layer probe (`model/probe.py`) and the I5 battery through its adapter; `doctor_report.json` / `.md` written by every
+full training, called from `workflow/health_report.py` (one call, as T4). Run it on the T8 model (and the T7r
+checkpoints); each finding -> a bottleneck row and, if it names a fix, a T6c switch (back through the gates).
+Acceptance: every protocol section 6 check has a value and verdict on the T8 model; a planted-defect test per check.
+
+### F2 — walk-forward stability on pre-seal data (`feat` + `exp`, M, builder then researcher; owner decision O-2)
+- The rolling half of I4 (rolling folds over the run steps, through the one `Trainer`), then the T8 model over >= 4
+  expanding folds before the time seal: does skill / T-conf / T-sharp hold across folds (seed spread per fold)?
+- Builder half (merged #58, D-031): `workflow/rolling_run.py` (`run_rolling`: per fold x seed one `Run`, fold split through
+  `purge_embargo_split` + `check_split_purity`, scalers fitted on the fold's train rows, `retrain_every_k`, seeds, per-fold
+  tables, mean / spread per fold and across folds), `RollingSettings.val_share` (a fold's validation = the last 15 % of its
+  train window, purged; the test window is never read before the report), entry `rolling`, `main.ipynb` section 13b, jobs
+  `rolling-smoke-001` then `rolling-001` (spans are placeholders: check them against the artifact's date range).
+  Researcher half: the T8 model over >= 4 folds once T8 exists, then the results note under docs/results.

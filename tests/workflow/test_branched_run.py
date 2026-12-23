@@ -44,6 +44,8 @@ def test_branched_training_runs_and_the_trunk_is_reached_only_by_its_objective(a
                      "train.selection_metric": "val_rank_ic_min_reg"})
     s = updated(RunSettings(run_dir=str(tmp_path / "run"), data=LoaderSettings(name=str(art_path))), over)
     run = steps.build(steps.prepare(s, tmp_path / "out"))
+    names = ["trunk_without_direction", *(["payoff_on_raw_move"] if cross_section else []), "epoch_on_another_head"]
+    assert run.extra["design_warnings"] == names
     steps.train(run)
     audit = run.trainer.audit_report
     assert {"mean.close", "uncertainty.close", "trunk", "decision"} <= set(audit["objectives"])

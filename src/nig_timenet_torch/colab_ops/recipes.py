@@ -1,5 +1,5 @@
 """PURPOSE: Pure builders of the shell text a Colab runtime runs: setup (code + deps + artifact copy), a job
-    start line, the doctor line; no network, no secrets, testable on any machine.
+    start line, the doctor line, the runtime release; no network, no secrets, testable on any machine.
 TAGS: colab recipes, setup script, shell builders, git clone private, artifact copy, doctor command
 PITFALLS: the GitHub token is read from a Drive file on the runtime (``TOKEN_FILE``) and handed to git through
     environment variables for ONE command (never written to .git/config); every builder is idempotent so a re-run after
@@ -20,6 +20,7 @@ __all__ = [
     "env_script",
     "arms_line",
     "doctor_line",
+    "release_line",
 ]
 
 ARTIFACT_LOCAL = "/content/art1"
@@ -125,4 +126,23 @@ def doctor_line(
         f". {ENV_SH} && cd {shlex.quote(repo)} && python -u -m nig_timenet_torch.doctor {ARTIFACT_LOCAL} --run-dir "
         f"{shlex.quote(run_dir)} --trained --max-rows {int(rows)} --batch-size {int(batch_size)} "
         f"--seed {int(seed)} --model {shlex.quote(model)} --train {shlex.quote(train)} --out {shlex.quote(out)}"
+    )
+
+
+def release_line() -> str:
+    """Flush Drive and give the runtime back. ``runtime.unassign()`` works only inside the notebook's kernel (from any
+    other process it raises), so the code is sent to the newest kernel; the bridge stops answering soon after."""
+    return "\n".join(
+        [
+            "python - <<'PY'",
+            "import glob, os, jupyter_client",
+            "files = glob.glob(os.path.expanduser('~/.local/share/jupyter/runtime/kernel-*.json'))",
+            "client = jupyter_client.BlockingKernelClient(connection_file=max(files, key=os.path.getmtime))",
+            "client.load_connection_file()",
+            "client.start_channels()",
+            "client.execute('from google.colab import drive, runtime; '",
+            "               'drive.flush_and_unmount(); runtime.unassign()')",
+            "print('release sent')",
+            "PY",
+        ]
     )

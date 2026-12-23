@@ -31,7 +31,7 @@ def _live_docs() -> tuple[str, ...]:
 LIVE_DOCS = _live_docs()
 PATH_IN_BACKTICKS = re.compile(r"`((?:docs|tests|tools|src|reference|notebooks|\.github)/[^`\s]*)`")
 
-_MODULAR_PLANNED = ("planned by docs/plans/2026-11-30-modular-experiments.md; the open handoff of 2026-11-30 "
+_MODULAR_PLANNED = ("planned by docs/plans/2026-11-30-modular-experiments.md; docs/handoff/2026-12-23-open-points.md "
                     "lists it as still to write (remove the entry when it lands)")
 #: quoted paths that are legitimately absent today -> the reason (remove the entry the day the file exists; the
 #: test below fails on a stale entry)
@@ -107,7 +107,8 @@ def test_status_states_are_the_documented_ones():
     listed = " / ".join(f"`{s}`" for s in STATES)
     assert f"States: {listed} / `skipped (reason)`." in text
     rows = status_rows(text)
-    assert len(rows) >= 5, f"only {len(rows)} STATUS rows were checked: did the table layout change?"
+    lines = [ln for ln in text.splitlines() if ln.startswith("| ") and not ln.startswith("| Step |")]
+    assert len(rows) == len(lines) > 0, f"{len(rows)} of {len(lines)} STATUS rows were checked: did the layout change?"
     for _, cells in rows:
         assert valid_state(cells[2]), f"{cells[0]}: unknown state {cells[2]!r}"
 
@@ -123,33 +124,46 @@ def test_status_holds_open_rows_only():
 
 
 def test_review_counter_is_derived_from_the_merge_history():
-    """E-13: the 'PRs since last R-REVIEW' line of STATUS equals the number of PRs merged (first-parent history of
-    HEAD) after the last PR the newest section of docs/reviews.md covers, and stays within the review interval of
-    rule F3 plus the open PRs allowed to wait."""
+    """E-13: the PRs merged (first-parent history of HEAD) after the last PR the newest section of docs/reviews.md
+    covers stay within the review interval of rule F3 plus the open PRs allowed to wait. STATUS names the command and
+    holds no number: a stored count was wrong on main after every merge (friction 2026-12-13)."""
     import pytest
 
     from tools import review_counter as rc
 
-    stated = int(re.search(r"PRs since last R-REVIEW: (\d+)", _read("docs/STATUS.md")).group(1))
+    status = _read("docs/STATUS.md")
+    assert "`python -m tools.review_counter`" in status and not re.search(r"R-REVIEW[^\n]*: \d+\b", status)
     interval = int(re.search(r"R-REVIEW every (\d+) merged PRs", _read("docs/RULES.md")).group(1))
-    assert stated <= interval + OPEN_PR_ALLOWANCE, (f"{stated} PRs since the last R-REVIEW (docs/reviews.md): run it "
-                                                    "before more merges")
     covered = rc.last_covered(_read("docs/reviews.md"))
-    prs = rc.merged_prs(ROOT)
-    if not rc.history_reaches(prs, covered):
+    if not rc.history_reaches(rc.merged_prs(ROOT), covered):
         pytest.skip(f"the git history does not reach back past PR #{covered} (shallow clone): CI checks out "
                     "fetch-depth 0")
-    derived = len({n for n in prs if n > covered})
-    assert stated == derived, (f"STATUS says {stated} PRs since the last R-REVIEW, git history says {derived}: run "
-                               "`python -m tools.review_counter --write`")
+    derived = rc.derived_counter(ROOT)
+    assert derived <= interval + OPEN_PR_ALLOWANCE, (f"{derived} PRs since the last R-REVIEW (docs/reviews.md): run it "
+                                                     "before more merges")
+
+
+def _bottleneck_ids() -> tuple[list[str], list[str]]:
+    """(ids of the open rows, ids of the closed rows) of the bottleneck register (rule F2)."""
+    import csv
+    closed = csv.DictReader(_read("docs/registers_closed.csv").splitlines())
+    return ([r["id"] for r in csv.DictReader(_read("docs/bottlenecks.csv").splitlines())],
+            [r["id"] for r in closed if r["register"] == "bottlenecks"])
 
 
 def test_register_ids_are_unique():
-    """docs/bottlenecks.csv ids (B-nnn) are unique; B-041 was used twice once."""
-    import csv
-    ids = [r["id"] for r in csv.DictReader(_read("docs/bottlenecks.csv").splitlines())]
+    """A bottleneck id (B-nnn) is used once over the open and the closed rows; B-041 was used twice once."""
+    ids = sum(_bottleneck_ids(), [])
     dup = sorted({i for i in ids if ids.count(i) > 1})
-    assert not dup, f"duplicate ids in docs/bottlenecks.csv: {dup}"
+    assert not dup, f"duplicate bottleneck ids: {dup}"
+
+
+def test_bottleneck_ids_named_in_the_code_exist():
+    """A B-nnn in src/ leads somewhere: to an open row or to a closed one with its reason."""
+    known = set(sum(_bottleneck_ids(), []))
+    named = {i: p.name for p in (ROOT / "src").rglob("*.py")
+             for i in re.findall(r"\bB-\d{3}\b", p.read_text(encoding="utf-8"))}
+    assert named and not set(named) - known, {i: f for i, f in named.items() if i not in known}
 
 
 def test_quoted_paths_exist():

@@ -18,8 +18,11 @@ export COLAB_BRIDGE_TOKEN=<BRIDGE_TOKEN of the cell>
 | doctor on a finished run's best weights | `colab_ops doctor <run_dir>/ckpt /content/doc --encoder gru --lr 3e-4` |
 | run one command and wait (default timeout 120 s) | `colab_ops exec '<command>' [--timeout N]` |
 | start a background process, get its pid | `colab_ops start '<command>' <name>` |
-| follow a started process | `colab_ops wait <pid> --limit 400` / `colab_ops out <pid>` |
+| follow a started process | `colab_ops wait <pid> --limit 400` (prints the newest log line while it waits; `--quiet`) / `colab_ops out <pid>` |
+| the whole log of a process, or of an `exec` whose output was cut | `colab_ops out <pid> --all [--save <local file>]` |
 | copy a small file to the runtime | `colab_ops put <local> <remote>` |
+| copy a file from the runtime (any size, checked) | `colab_ops get <remote> <local>` |
+| give the runtime back (flushes Drive; refused while a process runs) | `colab_ops release [--force]` |
 
 ## Queue route (the owner presses Run all; summary of `docs/PLANNER_HANDOFF.md` "How to queue a Colab job")
 
@@ -89,9 +92,11 @@ of the entry runs first, on the same commit (rule E5).
   `run_dir`: start the SAME command again after a cut; a gate run never resumes (rerun it with a larger limit).
 - A rolling `out` holds one study: every `fold_row.json` carries its `study_hash` and a row of other settings (or
   one written before D-042) stops the summary with `StudyMismatchError`; use a fresh `out` per configuration.
-- A cut job resumes ONLY on the commit it started on: the run identity in its checkpoints holds the code commit
-  (`trainer/identity.py:check_resume` raises `ResumeMismatchError` on any other). After pushing new commits, resume
-  from a second checkout pinned at the job's commit (`git_sha` in its `out/manifest.json`, or the commit of the
-  first run): `git -C /content/nig-timenet-torch worktree add -f /content/nig_old <sha>`, then start the job with
-  `NIG_REPO_DIR=/content/nig_old` and `PYTHONPATH` pointing to `/content/nig_old/src` instead of the main checkout's
-  `src` (`two_frames_chain.sh` does this for `panel-rolling-ls-001`, 2026-11-18).
+- A cut job resumes on another commit when `src/nig_timenet_torch` is the same at both (git compares the two trees, so a
+  docs or tests commit does not matter). When the source changed, `ResumeMismatchError` stops it: resume from a second
+  checkout pinned at the job's commit (`git_sha` in its `out/manifest.json`, or the commit of the first run):
+  `git -C /content/nig-timenet-torch worktree add -f /content/nig_old <sha>`, then start the job with
+  `NIG_REPO_DIR=/content/nig_old` and `PYTHONPATH` pointing to `/content/nig_old/src`. `NIG_RESUME_ALLOW_CODE_SHA=1` is
+  for a checkout where git cannot compare (a shallow clone).
+- One `run_dir` belongs to one process: a second run started on it takes it over (`writer.json`), and the first stops at
+  its next save with `RunFolderTakenError`. Two runtimes see each other only as fast as Drive syncs that file.

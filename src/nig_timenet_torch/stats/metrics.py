@@ -36,13 +36,28 @@ def average_ranks(x: np.ndarray) -> np.ndarray:
     x = np.asarray(x, dtype=np.float64)
     order = np.argsort(x, kind="mergesort")
     xs = x[order]
-    ranks = np.empty(x.shape[0], dtype=np.float64)
-    boundaries = np.flatnonzero(np.diff(xs) != 0) + 1
+    boundaries = np.flatnonzero(xs[1:] != xs[:-1]) + 1
     starts = np.concatenate([[0], boundaries])
     ends = np.concatenate([boundaries, [x.shape[0]]])
-    for s, e in zip(starts, ends, strict=True):
-        ranks[order[s:e]] = 0.5 * (s + e - 1) + 1.0
+    ranks = np.empty(x.shape[0], dtype=np.float64)
+    ranks[order] = np.repeat(0.5 * (starts + ends - 1) + 1.0, ends - starts)
     return ranks
+
+
+def _ranks_in_groups(x: np.ndarray, starts: np.ndarray, sizes: np.ndarray) -> np.ndarray:
+    """``average_ranks`` of every run ``x[starts[i] : starts[i] + sizes[i]]`` in one sort (the runs tile ``x``)."""
+    if x.shape[0] == 0:
+        return np.empty(0, dtype=np.float64)
+    code = np.repeat(np.arange(starts.shape[0]), sizes)
+    order = np.lexsort((x, code))                        # stable, and the runs keep their place
+    xs = x[order]
+    new = xs[1:] != xs[:-1]
+    new[starts[1:] - 1] = True
+    first = np.concatenate([[0], np.flatnonzero(new) + 1])
+    last = np.concatenate([first[1:], [x.shape[0]]])
+    ranks = np.empty(x.shape[0], dtype=np.float64)
+    ranks[order] = np.repeat(0.5 * (first + last - 1) + 1.0, last - first)
+    return ranks - np.repeat(starts, sizes)
 
 
 def spearman_matrix(a: np.ndarray) -> np.ndarray:
@@ -106,14 +121,24 @@ def _group_split(g: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
 
 
 def _group_spearman_items(a, b, groups) -> tuple[list, list[float]]:
-    """(group ids, values) of the defined (non-NaN) Spearman of ``a`` vs ``b`` inside each group."""
+    """(group ids, values) of the defined (non-NaN) Spearman of ``a`` vs ``b`` inside each group: ``spearman`` of every
+    group, in one pass. Bit-equal to the loop: average ranks are multiples of 1/2, so every sum below is exact."""
     y = np.asarray(a, dtype=np.float64).reshape(-1)
     p = np.asarray(b, dtype=np.float64).reshape(-1)
     g = np.asarray(groups).reshape(-1)
     if not (y.shape == p.shape == g.shape):
         raise ValueError("y_true, y_pred and groups must have the same length")
-    items = [(k, spearman(y[ix], p[ix])) for k, ix in zip(*_group_split(g), strict=True)]
-    return [k for k, v in items if not math.isnan(v)], [v for _, v in items if not math.isnan(v)]
+    keep = ~(np.isnan(y) | np.isnan(p))
+    order = np.flatnonzero(keep)[np.argsort(g[keep], kind="stable")]
+    if order.shape[0] == 0:
+        return [], []
+    keys, starts = np.unique(g[order], return_index=True)
+    n = np.diff(np.append(starts, order.shape[0]))
+    mid = np.repeat((n + 1) / 2.0, n)
+    ry, rp = (_ranks_in_groups(v[order], starts, n) - mid for v in (y, p))
+    cov, vy, vp = (np.add.reduceat(v, starts) for v in (ry * rp, ry * ry, rp * rp))
+    ok = (vy > 0) & (vp > 0)                             # one row or a constant side: undefined
+    return list(keys[ok]), (cov[ok] / np.sqrt(vy[ok] * vp[ok])).tolist()
 
 
 def calibration_slope(y_true: np.ndarray, y_pred: np.ndarray, groups: np.ndarray | None = None) -> float:
@@ -416,13 +441,20 @@ def _partial_items(y_true, y_pred, baseline, groups) -> tuple[list, list[float]]
     if not (y.shape[0] == p.shape[0] == b.shape[0] == g.shape[0] and y.ndim == p.ndim == 1):
         raise ValueError("y_true, y_pred, baseline and groups must have the same length")
     keep = ~(np.isnan(y) | np.isnan(p) | (np.isnan(b) if b.ndim == 1 else np.isnan(b).any(axis=1)))
-    y, p, b, g = y[keep], p[keep], b[keep], g[keep]
+    order = np.flatnonzero(keep)[np.argsort(g[keep], kind="stable")]
+    if order.shape[0] == 0:
+        return [], []
+    ids, starts = np.unique(g[order], return_index=True)
+    n = np.diff(np.append(starts, order.shape[0]))
+    ry, rp = (_ranks_in_groups(v[order], starts, n) for v in (y, p))
+    rb = (_ranks_in_groups(b[order], starts, n) if b.ndim == 1
+          else np.column_stack([_ranks_in_groups(c, starts, n) for c in b[order].T]))
     keys, vals = [], []
-    for k, ix in zip(*_group_split(g), strict=True):
-        if ix.shape[0] < 4:
+    for k, s, m in zip(ids, starts, n, strict=True):
+        if m < 4:
             continue
-        rb = average_ranks(b[ix]) if b.ndim == 1 else np.column_stack([average_ranks(c) for c in b[ix].T])
-        v = pearson(_residual(average_ranks(y[ix]), rb), _residual(average_ranks(p[ix]), rb))
+        ix = slice(s, s + m)
+        v = pearson(_residual(ry[ix], rb[ix]), _residual(rp[ix], rb[ix]))
         if not math.isnan(v):
             keys.append(k)
             vals.append(v)

@@ -29,6 +29,7 @@ VAL = folds 0-2, TEST = folds 3-6 pooled (180-day windows, disjoint). No model i
 to other folds' models: this is a pooled read, not a per-fold walk-forward.
 
 ## Files
+The raw report folders (`reports/`, `maker/`, `hold5/`: 585 files, 36 MB) left the tree on 2026-12-23: `docs/RESTORE.md`. The lines below say what they hold.
 - `SUMMARY_hold1_taker.md`: the main table (hold 1 bar, cost 0.08 % per side, the battery's default).
 - `SUMMARY_hold1_maker.md`: the same at the lab's own maker cost 0.04 % per side.
 - `SUMMARY_hold5_taker.md`: the lab's 5-bar hold read from the 1-bar score (mu x 5, sd x sqrt 5: an iid reading, not a forecast).

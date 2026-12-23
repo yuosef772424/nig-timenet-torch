@@ -98,6 +98,26 @@ def selective_evaluation(val, test, cost: float, quantiles: tuple = (0.25, 0.50,
                     "a VAL-only rise is the split flattering itself.")
 
 
+def _period_spreads(df, quantiles: tuple) -> dict:
+    """{q: mean y_ret of the top q minus the bottom q coins by mu, per period in time order}; periods with fewer than
+    4 coins are left out. One sort per period serves every q (NaN mu ranks last, as pandas' ``sort_values``)."""
+    code = df.groupby("end_time").ngroup().to_numpy()
+    mu, y = df["mu"].to_numpy(), df["y_ret"].to_numpy()
+    order = np.flatnonzero(code >= 0)[np.argsort(code[code >= 0], kind="stable")]
+    out = {q: [] for q in quantiles}
+    for ix in np.split(order, np.flatnonzero(np.diff(code[order])) + 1) if len(order) else []:
+        n = len(ix)
+        if n < 4:
+            continue
+        nan = np.isnan(mu[ix])
+        known = ix[~nan]
+        ranked = y[np.concatenate([known[np.argsort(mu[known])], ix[nan]])]
+        for q in quantiles:
+            k = max(1, int(n * q))
+            out[q].append(ranked[-k:].mean() - ranked[:k].mean())
+    return {q: np.asarray(v, dtype=np.float64) for q, v in out.items()}
+
+
 def market_neutral(val, test, cost: float, quantiles: tuple = (0.2, 0.3, 0.4)) -> dict:
     """Section 14: the old project's market-neutral portfolio - rank the coins by mu each period,
     long the top q against shorting the bottom q, so the market's whole move cancels and only the
@@ -112,22 +132,14 @@ def market_neutral(val, test, cost: float, quantiles: tuple = (0.2, 0.3, 0.4)) -
                         [f"  (only {test['coin'].nunique()} coins: a cross-section needs >= 4)"],
                         "Run the panel notebook over more coins to enable this section.")
 
-    def _period_pnl(df, q):
-        rets = []
-        for _, g in df.groupby("end_time"):
-            if len(g) < 4:
-                continue
-            k = max(1, int(len(g) * q))
-            ranked = g.sort_values("mu")["y_ret"].values
-            rets.append(ranked[-k:].mean() - ranked[:k].mean())
-        return np.asarray(rets) - 2 * round_trip(cost)  # two legs: each leg pays its own round trip
-
-    best = max(quantiles, key=lambda q: float(_period_pnl(val, q).mean()))
+    val_pnl = _period_spreads(val, quantiles)
+    best = max(quantiles, key=lambda q: float((val_pnl[q] - 2 * round_trip(cost)).mean()))
+    test_pnl = _period_spreads(test, quantiles)
     rows = [HEADER]
     for q in quantiles:
         mark = " (VAL choice)" if q == best else ""
         rows.append(format_row(f"long top{int(q * 100)}% / short bottom{int(q * 100)}%{mark}",
-                         trade_stats(_period_pnl(test, q))))
+                         trade_stats(test_pnl[q] - 2 * round_trip(cost))))  # each leg pays its own round trip
     return section("MARKET-NEUTRAL PORTFOLIO (TEST)", rows,
                     "Each period pays the full round trip on BOTH legs (4 sides: 4x the per-side cost) - the "
                     "harshest cost assumption; the cross-section is ranked by mu (a ranking, not a direction); a "

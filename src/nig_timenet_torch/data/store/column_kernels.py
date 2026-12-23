@@ -14,7 +14,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 EPS = 1e-12
 CHUNK_BYTES = 64_000_000
 
-__all__ = ["roll", "roll_mean", "roll_var", "roll_sum", "roll_spread", "variance_ratio", "hurst", "jump_ratio",
+__all__ = ["roll", "roll_mean", "roll_var", "roll_spread", "variance_ratio", "hurst", "jump_ratio",
            "rank_rows", "rank_residual", "EPS"]
 
 
@@ -36,10 +36,6 @@ def roll(x: np.ndarray, w: int, reducer) -> np.ndarray:
 
 def roll_mean(x, w):
     return roll(x, w, lambda v: v.mean(axis=1))
-
-
-def roll_sum(x, w):
-    return roll(x, w, lambda v: v.sum(axis=1))
 
 
 def roll_var(x, w):

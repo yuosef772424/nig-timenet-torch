@@ -435,6 +435,7 @@ class _Loop:
             self._load(ckpt)
         else:
             apply_init(self.fit.init, self.t.model)
+        checkpoint.claim(self.run_dir)
         longest, t0 = 0.0, time.monotonic()
         while self.s < len(self.stages):
             if not self.started:

@@ -6,7 +6,7 @@ PITFALLS: the defaults ("torch", "all_params", no EMA) reproduce the trainer bef
     are built from the model, and a parameter the model does not own (the Kendall log-variances) is never decayed by
     ``exclude_norm_bias`` but is decayed by ``all_params`` (as before).
 
-Why these exist (docs/bottlenecks.csv): B-007 (torch default init, TF used glorot / orthogonal), B-018 (no gradient
+Why these exist (docs/registers_closed.csv): B-007 (torch default init, TF used glorot / orthogonal), B-018 (no gradient
 clipping, no weight-decay exclusions, no EMA in the torch trainer), B-061 (dead units, init candidate).
 """
 

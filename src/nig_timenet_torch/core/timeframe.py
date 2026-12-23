@@ -11,7 +11,7 @@ import re
 
 import pandas as pd
 
-__all__ = ["normalize_tf", "tf_timedelta", "smallest_tf"]
+__all__ = ["normalize_tf", "tf_timedelta"]
 
 _UNITS = {"m": "min", "min": "min", "h": "h", "d": "D", "w": "W"}
 _PATTERN = re.compile(r"^\s*(\d*)\s*([A-Za-z]+)\s*$")
@@ -31,8 +31,3 @@ def normalize_tf(tf: str) -> str:
 
 def tf_timedelta(tf: str) -> pd.Timedelta:
     return pd.Timedelta(normalize_tf(tf))
-
-
-def smallest_tf(tfs) -> str:
-    """The shortest of the given frames (the base frame whenever `base_tf` is not given)."""
-    return min(tfs, key=tf_timedelta)

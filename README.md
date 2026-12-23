@@ -36,7 +36,7 @@ TensorFlow reference. It then grew into a research platform with:
 | **Independent backtester** | `src/nig_backtest/` reads only the model's outputs and candles. It has no import of the model package, and tests check that both ways. Strategies are data (JSON rules) and run from the command line (`nig-backtest`). |
 | **Reproducible GPU runs** | Jobs are JSON files queued on a git branch. A Colab runner checks out the pinned commit, asserts the device, runs the job under a wall-clock guard and publishes the results back to git (`src/nig_timenet_torch/colab/`). |
 | **Paper-trading bot** | `src/nig_timenet_torch/trade/` runs the frozen model once per closed 4 h bar on Binance futures data. It plans and fills orders, has a kill switch, and journals every step. Its live data chain reproduces the training-time predictions exactly. It runs in paper or testnet mode; live mode needs an explicit flag and an environment variable (`docs/trading/RUNBOOK.md`). |
-| **Engineering discipline** | 1,400+ tests (fast suite under 5 minutes on CPU, enforced). Ruff lint. Ratchets in CI that stop bad patterns from growing. Pinned defaults: changing one needs a written decision record. Every module carries a card, and the code map (`docs/MAP.md`) is generated from those cards. |
+| **Engineering discipline** | 1,800+ tests, 2,300+ cases with their parameters (the fast suite must stay under 5 minutes on CPU). Ruff lint. Ratchets in CI that stop bad patterns from growing. Pinned defaults: changing one needs a written decision record. Every module carries a card, and the code map (`docs/MAP.md`) is generated from those cards. |
 
 ---
 
@@ -96,7 +96,7 @@ git clone https://github.com/yuosef772424/nig-timenet-torch.git && cd nig-timene
 pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu"
 pip install -e ".[dev,data]"
 
-# 1. The fast test suite (about 2 minutes on a laptop CPU)
+# 1. The fast test suite (under 5 minutes on 4 CPU cores)
 pytest -q
 
 # 2. Train the model on a synthetic market whose true answer is known (about 2 minutes on CPU).
@@ -139,13 +139,22 @@ and the reading of why it failed.
    not the main cause. The edge that every arm shared in 2023 to 2026 went away, and the long leg bought the coins
    that had just risen most, which then reversed.
 
-These last two points are the kind of result this project is built to produce. A strategy looked good in walk-forward.
-Its test on unseen data was fixed in writing before the data was read. When it failed, the failure was recorded and
-explained instead of tuned away.
+6. **A blind audit then found out why the model was weak.** An auditor who saw only the code, the job file and candles named
+   four design faults. The largest: no loss about direction reached most of the network, so a planted signal 12 bars
+   back was recovered at 0.05 where a ridge reached 0.41 (`docs/audit/2026-12-22-blind-audit/REPORT.md`). A run that
+   still uses one of these designs now prints the evidence against it
+   (`src/nig_timenet_torch/workflow/design_warnings.py`).
+7. **The repaired model ranks coins on new data, and still does not pay.** On about 197 coins a day its rank IC is 0.066
+   to 0.076 on three seeds, above a ridge on the same inputs (0.052), and its return after costs and funding is about
+   zero or below (`docs/results/directw-001.md`). A published cross-section model is being tested next. No claim is made
+   about it before its registered reading.
 
-Later experiments in `lab/` (small fast models, including a DeepSeek-style token language model, tried with
-reinforcement learning) have not yet found a candidate that pays after costs. Each one is recorded with its
-pre-registration.
+Points 4 to 7 are the kind of result this project is built to produce. A strategy looked good in walk-forward. Its test
+on unseen data was fixed in writing before the data was read. When it failed, the failure was recorded, its causes were
+found and repaired, and the repair was tested as strictly.
+
+Smaller experiments in `lab/` (fast models, including a DeepSeek-style token language model tried with reinforcement
+learning) have not found a candidate that pays after costs either. Each one is recorded with its pre-registration.
 
 ---
 
@@ -170,11 +179,13 @@ The project is run like a small research team with written, machine-checked rule
 
   Gradient, confidence and uncertainty gates must pass on synthetic data before any full training.
 - **`docs/decisions/`.** Every change to a default has its decision record. **`docs/results/`** holds one note per
-  experiment. **`docs/bottlenecks.csv`** is the register of what limits the project.
+  experiment. **`docs/bottlenecks.csv`** is the register of what limits the project now; solved rows
+  move to `docs/registers_closed.csv` with the reason.
 - **AI-assisted development.** The owner sets the direction and makes the research decisions. Most of the
   implementation is written by AI coding agents (Claude Code) working under these rules. The rules, ratchets and
   generated docs exist partly so that many short agent sessions still add up to one coherent, verified codebase. The
   commit history shows this openly.
 
-Where to read next: `docs/MAP.md` (where each module is), `docs/ROADMAP.md` (the plan, "Now" at the top),
+To find code, `python -m tools.find <words>` names the best modules, `--users <file>` lists what imports one, and
+`--tests` prints the test command for your change. Where to read next: `docs/MAP.md` (where each module is), `docs/ROADMAP.md` (the plan, "Now" at the top),
 `docs/STATUS.md` (the current state) and `docs/BACKTEST.md` (the backtester).

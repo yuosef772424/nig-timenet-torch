@@ -1,3 +1,10 @@
 # One line ending in the repository (a branch that saved whole files as CRLF made every merge conflict).
 * text=auto eol=lf
 *.ipynb text eol=lf
+# Append-only or generated: a merge keeps the lines of both sides instead of stopping. After a merge, regenerate the
+# two generated pages (`python -m tests.build_map`, `python -m tools.build_index`); a test fails while they are stale.
+# tests/pins/defaults.json is NOT here on purpose: two branches changing one default must be looked at.
+docs/MAP.md merge=union
+docs/INDEX.md merge=union
+docs/friction_log.csv merge=union
+docs/suggestions.csv merge=union

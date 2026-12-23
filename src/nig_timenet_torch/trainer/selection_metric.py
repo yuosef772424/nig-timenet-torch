@@ -29,7 +29,8 @@ from nig_timenet_torch.model.heads import head_spec
 from nig_timenet_torch.stats import metrics
 from nig_timenet_torch.trainer.objectives import PATH_KEY, risk_weight
 
-__all__ = ["SELECTION_METRICS", "compute_selection_metric", "check_selectable", "NOT_SELECTABLE", "GROUP_KEY"]
+__all__ = ["SELECTION_METRICS", "compute_selection_metric", "check_selectable", "reads_decision_head",
+           "NOT_SELECTABLE", "GROUP_KEY"]
 
 #: direction metrics of the high / low heads: suspended by the owner (never evidence, never used for selection); they
 #: stay registered for reporting
@@ -139,7 +140,7 @@ def _val_decision_loss(outputs, labels, logs) -> float:
 
 
 SELECTION_METRICS.register("val_decision_loss", _val_decision_loss, version=1, higher_is_better=False,
-                           selectable=True)
+                           selectable=True, decision_head=True)
 for _t in TARGET_COLUMNS:
     SELECTION_METRICS.register(f"val_auc_{_t}_class", _auc_fn(_t), version=1, higher_is_better=True,
                                selectable=f"val_auc_{_t}_class" not in NOT_SELECTABLE)
@@ -154,6 +155,11 @@ def check_selectable(name: str) -> None:
         raise ValueError(f"selection metric {name!r} is registered for reporting only: the direction of the high / low "
                          f"heads is suspended (never evidence, never used for selection). Selectable: "
                          f"{sorted(n for n in SELECTION_METRICS if SELECTION_METRICS.entry(n).meta['selectable'])}")
+
+
+def reads_decision_head(name: str) -> bool:
+    """True for a metric that scores the decision head (registered with ``decision_head=True``)."""
+    return "decision_head" in SELECTION_METRICS.entry(name).meta
 
 
 def compute_selection_metric(name: str, outputs, labels, logs) -> float:

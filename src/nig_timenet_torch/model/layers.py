@@ -134,7 +134,7 @@ class PatchEmbedding(nn.Module):
     Left-pads by repeating the first step (``num_patches`` pad), Conv1d(in, d_model, patch_len, stride, valid), then
     ``+ pos`` of shape (1, n_tokens, d_model). ``pos`` depends on seq_len, which the BUILD_PLAN P10 interface does not
     take: pass ``seq_len=`` to build eagerly (needed before creating an optimizer / loading weights), otherwise it is
-    built on the first forward like Keras' build() (see docs/friction_log.csv, P10).
+    built on the first forward like Keras' build() (friction row of step P10, git history).
     """
 
     def __init__(self, in_features: int, d_model: int, patch_len: int = 4, stride: int = 2,

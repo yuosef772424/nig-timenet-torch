@@ -33,7 +33,7 @@ from nig_timenet_torch.model.scalers import fit_scalers
 from nig_timenet_torch.model.target_norm import fit_target_norm
 from nig_timenet_torch.trainer.channel_batches import fit_inputs
 from nig_timenet_torch.trainer.groups import BATCH_ORDERS
-from nig_timenet_torch.workflow import flat_run, run_common
+from nig_timenet_torch.workflow import design_warnings, flat_run, run_common
 from nig_timenet_torch.workflow.battery_run import battery_step
 from nig_timenet_torch.workflow.run_eval import TEST_REPORT, health_step, stage_report, test_step
 from nig_timenet_torch.workflow.run_restore import RESTORE_WEIGHTS, restore
@@ -103,6 +103,9 @@ def build(run: Run) -> Run:
     run.ms = flat_run.model_settings(s.model, run.targets)
     run.trainer = flat_run.make_trainer(s, run.ms, run.targets, run.x["train"].shape[1], run.x["train"].shape[2],
                                         run.device)
+    warned = design_warnings.report(s, run.trainer.model, run.x["train"].shape[1])
+    if warned:
+        run.extra["design_warnings"] = warned
     if BATCH_ORDERS.entry(s.train.batch_order).meta["needs_times"]:      # the TRAIN rows' timestamp ids (no channel)
         for attr, stage in (("row_times", "train"), ("val_times", "val")):
             ids = run.times_of(stage)
