@@ -38,7 +38,7 @@ from nig_timenet_torch.core.timeframe import tf_timedelta
 from nig_timenet_torch.data.settings import SourceSettings
 
 __all__ = ["CSV_HEADER", "Http", "VISION_MONTHLY", "archive_tag", "monthly_url", "daily_url", "unzip_first",
-           "kline_row", "fmt_dt", "raw_path", "fetch_symbol", "fetch_all", "update_registry", "file_stats",
+           "kline_row", "fmt_dt", "raw_path", "fetch_all", "update_registry", "file_stats",
            "read_registry", "vision_klines", "recent_klines", "vision_months", "archive_symbols", "s3_list"]
 
 CSV_HEADER = ["timestamp", "datetime_utc", *OHLCV_COLUMNS, QUOTE_VOLUME_COL, "trades",
@@ -327,11 +327,6 @@ def _fetch_symbol(s: SourceSettings, name: str, http: Http) -> tuple[int, int | 
     if rows:
         _append(path, rows)
     return len(rows), (rows[0][0] if rows else None), (rows[-1][0] if rows else None), listed
-
-
-def fetch_symbol(s: SourceSettings, name: str, http: Http | None = None) -> int:
-    """Download `name` (resuming after the last stored row); returns how many rows were added."""
-    return _fetch_symbol(s, name, http or Http())[0]
 
 
 def file_stats(path: Path, interval_ms: int) -> dict:

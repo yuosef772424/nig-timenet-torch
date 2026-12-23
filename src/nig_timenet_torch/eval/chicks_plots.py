@@ -17,7 +17,7 @@ import pandas as pd
 from nig_timenet_torch.eval.chicks_outputs import DEFAULT_OUTPUT_DIR, save_figure, show_figure
 
 __all__ = ["plot_calibration_curve", "plot_confidence_vs_error", "plot_error_distribution", "plot_actual_vs_predicted",
-           "plot_lag_correlation", "plot_confusion_matrix_heatmap", "plot_feature_importance", "plot_clusters_2d",
+           "plot_lag_correlation", "plot_feature_importance", "plot_clusters_2d",
            "plot_equity_curve", "plot_batch_performance"]
 
 _WIN, _IMPORTANCE, _FEATURE = "نسبة_نجاح", "الأهمية", "الخاصية"
@@ -133,27 +133,6 @@ def plot_lag_correlation(lags, corrs, best_lag: int, title: str = "Cross-Correla
     ax.set_ylabel("Correlation")
     ax.grid(True, alpha=0.3, linestyle="--")
     return _finish(plt, fig, filename or f"lag_correlation_{title}".replace(" ", "_"), save_dir)
-
-
-def plot_confusion_matrix_heatmap(cm, class_names, title: str = "Confusion Matrix", save_dir: str = DEFAULT_OUTPUT_DIR,
-                                  filename: str | None = None) -> str:
-    """Heat map of a confusion matrix (categorical targets)."""
-    plt = _pyplot()
-    fig, ax = plt.subplots(figsize=(1.2 * len(class_names) + 2, 1.2 * len(class_names) + 2))
-    im = ax.imshow(cm, cmap="Blues")
-    ax.set_xticks(range(len(class_names)))
-    ax.set_yticks(range(len(class_names)))
-    ax.set_xticklabels(class_names, rotation=45, ha="right")
-    ax.set_yticklabels(class_names)
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel("True")
-    ax.set_title(title, fontweight="bold")
-    thresh = cm.max() / 2.0 if cm.max() > 0 else 0.5
-    for i in range(cm.shape[0]):
-        for j in range(cm.shape[1]):
-            ax.text(j, i, str(cm[i, j]), ha="center", va="center", color="white" if cm[i, j] > thresh else "black")
-    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    return _finish(plt, fig, filename or f"confusion_matrix_{title}".replace(" ", "_"), save_dir)
 
 
 def plot_feature_importance(importance_df: pd.DataFrame, top_n: int = 15, save_dir: str = DEFAULT_OUTPUT_DIR,
