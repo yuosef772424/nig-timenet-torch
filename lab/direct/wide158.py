@@ -2,7 +2,8 @@
 Qlib's 158 features over 8 days, scaled as for MASTER. Everything else is ``wide_direct.py``.
 
 ``python lab/direct/wide158.py ROOT OUT --seeds 0 [--spans early,judged]``   (resumes finished quarters)
-``... --plant L|N --strength 0.05``: known-answer run on one quarter."""
+``... --plant L|N --strength 0.05``: known-answer run on one quarter. ``--loss day_mse``: MASTER's objective in place of
+this model's own (``lab/xs/xs_loss.py``), saved as ``direct158mse_s*``."""
 import argparse
 import json
 import sys
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "xs"))
 sys.path.insert(0, str(Path(__file__).parent))
 import wide_direct as W  # noqa: E402
 import xs_data as X  # noqa: E402
+import xs_loss  # noqa: E402
 import xs_run as R  # noqa: E402
 
 W.BARS = 8                                                         # xs_master.BACK
@@ -61,19 +63,21 @@ def main() -> None:
     ap.add_argument("--quarters", type=int, default=8)
     ap.add_argument("--plant", default="", choices=["", "L", "N"])
     ap.add_argument("--strength", type=float, default=0.05)
+    ap.add_argument("--loss", default="own", choices=["own", "day_mse"])
     a = ap.parse_args()
     pan = Panel158(a.root, "cuda" if torch.cuda.is_available() else "cpu", a.plant, a.strength)
     first = pd.Period(R.JUDGED[0], "Q")
+    name, change = ("direct158", None) if a.loss == "own" else ("direct158mse", xs_loss.use_day_mse)
     for seed in map(int, a.seeds.split(",")):
         for span in a.spans.split(","):
-            out = a.out / span / (f"direct158_s{seed}" + (f"_{a.plant}{a.strength}" if a.plant else ""))
+            out = a.out / span / (f"{name}_s{seed}" + (f"_{a.plant}{a.strength}" if a.plant else ""))
             out.mkdir(parents=True, exist_ok=True)
             folds = [f for f in R.folds(pan.index) if (f[0] < first) == (span == "early")]
             for q, tr, va, te in folds[:a.quarters]:
                 if (out / f"{q}.npy").exists():
                     continue
                 pan.fold(tr)
-                s, info = W.fit_net(pan, q, tr, va, te, a.depth, seed, a.epochs, out / f"{q}.pt")
+                s, info = W.fit_net(pan, q, tr, va, te, a.depth, seed, a.epochs, out / f"{q}.pt", change)
                 if a.plant:
                     k = np.isfinite(s)
                     info["planted_ic"] = W.day_ic(s[k], pan.signal[k], np.nonzero(k)[0])

@@ -119,7 +119,8 @@ def day_ic(p: np.ndarray, y: np.ndarray, d: np.ndarray) -> float:
 
 
 def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int,
-            keep: Path | None = None) -> tuple[np.ndarray, dict]:
+            keep: Path | None = None, change=None) -> tuple[np.ndarray, dict]:
+    """``change(trainer)``: called once before the fit, after the scalers (another loss; None = this model's own)."""
     (d1, c1), (d2, c2), (d3, c3) = pan.rows(tr, True), pan.rows(va, True), pan.rows(te, False)
     rs = settings(depth, seed, pan.dev, epochs)
     seed_everything(seed)
@@ -127,6 +128,8 @@ def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int,
     trainer = flat_run.make_trainer(rs, ModelSettings("modular", rs.model.overrides), TARGETS, BARS, x1.shape[2],
                                     torch.device(pan.dev))
     fit_scalers(trainer.model, x1[..., :-1], y1, groups=x1[:, -1, -1].round().long())
+    if change is not None:
+        change(trainer)
     t0 = time.time()
     res = trainer.fit(x1, y1, pan.inputs(d2, c2), pan.labels(d2, c2), flat_run.fit_settings_of(rs))
     trainer.model.eval()
