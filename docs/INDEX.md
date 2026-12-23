@@ -192,11 +192,11 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-blind-audit/`: Blind audit of the trainer and of `lab/hf` (2026-12-22) (`REPORT.md`), 2 files
 - `docs/audit/2026-12-22-direct/`: Round DIRECT (2026-12-22): the design repaired after the blind audit, and how deep it should be (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-hf1/`: Round HF1 (2026-12-22, written before any number was computed): can about ten short trades a day pay their cost? (`PREREGISTERED.md`), 1 files
-- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
 - `docs/audit/2026-12-23-direct158/`: Round DIRECT158 (2026-12-23 19:42 UTC): our repaired model on MASTER's inputs. Written before any number of the round (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 
 ## Handoffs
 
@@ -299,7 +299,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-164 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+165 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -463,5 +463,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-xs1/readers/shuf_read.py`: 
 - `docs/audit/2026-12-22-xs1/readers/simple_check.py`: Is MASTER a simple signal in disguise? ranks of MASTER against ~35 simple signals; the book on what they explain and on what is left.
 - `docs/audit/2026-12-23-direct158/readers/why.py`: Why DIRECT158 does not pay (information, after its one reading): ``python why.py ROOT RUNS158 RUNSMASTER`` from the
+- `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

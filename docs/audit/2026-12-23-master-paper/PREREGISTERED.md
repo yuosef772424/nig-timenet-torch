@@ -31,3 +31,8 @@ one third. **A few months cannot settle it.** Two looks also raise the chance th
 ## Later models
 A developed model gets its own frozen folder, registration, first day and ledger beside this one, and is compared day by day with MASTER over their common days, because the
 difference of two similar books is less noisy than either. Every model started here is counted when a winner is judged.
+
+## Known answer before the first day (2026-12-23 21:09 UTC)
+On November 2026, read in the exam, the runner gives the same tradable coins on every day, ranks that differ from the exam's by at most one place, and -0.28 % for book (b)
+against the exam's -0.3 % (`readers/parity.py`). A second run changed no recorded row. December was downloaded; no result of it was computed.
+The runner is started every Tuesday 10:17 UTC.
