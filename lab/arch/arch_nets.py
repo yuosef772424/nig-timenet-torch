@@ -81,9 +81,9 @@ class Many(nn.Module):
     small vectors on each layer. Each member has its own loss; the score is their mean."""
 
     def __init__(self, use=("own", "dev", "z", "mkt"), days: int = BACK, k: int = 16, width: int = 64,
-                 drop: float = 0.1):
+                 drop: float = 0.1, centre: bool = False):
         super().__init__()
-        self.use, self.days = use, days
+        self.use, self.days, self.centre = use, days, centre
         d = len(use) * days * FEATS
         self.r = nn.Parameter(torch.randint(0, 2, (k, d)).float() * 2 - 1)
         self.l1, self.l2 = nn.Linear(d, width), nn.Linear(width, width)
@@ -93,11 +93,13 @@ class Many(nn.Module):
 
     def forward(self, b: dict, g: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
         x = torch.cat([b[k][:, -self.days:] for k in self.use], dim=2).flatten(1)
-        # (rows, k, width) = x * r_k @ W: one product of the member's own masked matrix, without a copy of x a member
-        h = torch.einsum("bd,kd,wd->bkw", x, self.r, self.l1.weight) + self.l1.bias
+        # (rows, k, width) = (x * r_k) @ W, computed as x @ (r_k * W): one product, no copy of x a member
+        w = (self.r[:, None] * self.l1.weight).flatten(0, 1)
+        h = (x @ w.T).unflatten(1, (len(self.r), -1)) + self.l1.bias
         h = self.drop(F.gelu(h * self.s1))
         h = h + self.drop(F.gelu(self.l2(h) * self.s2))
-        return (h * self.fc).sum(-1) + self.bias
+        s = (h * self.fc).sum(-1) + self.bias
+        return s - day_mean(s, g, n)[g] if self.centre else s
 
 
 ARMS = {
@@ -107,4 +109,8 @@ ARMS = {
     "indrop": lambda: Flat(in_drop=0.5),                           # as strong a dropout as MASTER's, on the inputs
     "token": lambda: Token(),
     "many": lambda: Many(days=1),
+    # stage 2: the combinations of the three that went on
+    "last_centre": lambda: Flat(use=("own", "z"), days=1, centre=True),
+    "many_centre": lambda: Many(use=("own", "z"), days=1, centre=True),
+    "many_days": lambda: Many(use=("own", "z"), centre=True),
 }

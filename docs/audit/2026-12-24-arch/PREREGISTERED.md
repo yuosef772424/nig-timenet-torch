@@ -39,3 +39,25 @@ comparison with `base` stays inside a device.
 ## Amendment 2 (2026-12-24 20:35 UTC, no P&L of any arm read)
 The T4 went away with 78 of the 96 score files of seeds 0 and 1 written; seeds 2 and 3 are complete. Seeds 0 and 1 are trained again from the start on this session's CPU, and the T4's files are not
 used or read, so all four seeds come from one device. Nothing else changes.
+
+## Stage 1, read once (2026-12-24 21:45 UTC; E only, mean of seeds 0 to 3, net % a day; `less_ref` = less `base`)
+```
+E ('2022-07-01', '2024-06-30') change from base
+         net    lo    hi  sr_year  maxdd     q    ic  long  short   jump  turn  seeds  least  most  less_ref   d_lo  d_hi  corr
+base   0.053 0.017 0.088    1.794  6.423 6.000 0.052 0.047  0.045  0.004 0.269  0.039  0.026 0.052     0.000  0.000 0.000 1.000
+last   0.061 0.022 0.100    1.938  9.737 7.000 0.053 0.040  0.052  0.007 0.239  0.055  0.048 0.060     0.009 -0.032 0.051 0.573
+centre 0.062 0.028 0.097    2.095  6.885 5.000 0.053 0.048  0.048  0.001 0.263  0.048  0.044 0.051     0.010 -0.011 0.031 0.842
+indrop 0.044 0.008 0.080    1.476  8.735 6.000 0.060 0.044  0.040 -0.006 0.253  0.049  0.038 0.060    -0.008 -0.033 0.016 0.791
+token  0.051 0.015 0.086    1.646  7.963 7.000 0.049 0.038  0.041 -0.005 0.219  0.036  0.016 0.052    -0.002 -0.039 0.038 0.590
+many   0.075 0.033 0.116    2.299  7.954 6.000 0.055 0.033  0.060  0.004 0.212  0.074  0.070 0.081     0.022 -0.025 0.071 0.431
+MASTER 0.041 0.006 0.077    1.330  6.650 7.000 0.054 0.031  0.038  0.002 0.240  0.043  0.036 0.054    -0.011 -0.058 0.038 0.328
+```
+`base` lands on LONGTRAIN's E level (+0.052), so the harness is right. **Go on:** `many` (+0.075, single seeds 0.074), `centre` (+0.062, 0.048), `last` (+0.061, 0.055). **Stop:** `indrop` (+0.044) and
+`token` (+0.051), both under `base`. No paired change has its CI95 off 0: this is a choice of what to grow, not a finding.
+
+## Stage 2, registered before it is trained
+The three that went on, combined, on E with seeds 0 to 3: `last_centre` (last day, blocks own and z, centred score), `many_centre` (the same with 16 members), `many_days` (16 members, centred, all
+eight days: does the last day alone still suffice when the members average the noise away?).
+- A combination replaces its best parent only when its net is above the parent's AND its rank IC or single-seed mean is above too; otherwise the simpler parent stays.
+- **Finalist 1** is the arm with the highest net on E left after that rule; the verdict of the round is its verdict. **Finalist 2** is the next highest and is reported as secondary.
+- `many` holds 16 members in one training, so its single seeds are steadier by construction; it is judged with four seeds as MASTER is, and its single seeds are reported beside.

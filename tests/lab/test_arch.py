@@ -51,3 +51,22 @@ def test_batches_hold_whole_days_once():
     got = T.day_batches(np.arange(5), size, np.random.default_rng(0))
     assert sorted(sum(got, [])) == list(range(5))
     assert all(sum(size[d] for d in b) <= 1024 for b in got)
+
+
+def test_many_is_each_member_on_its_own_signed_inputs():
+    x, g, n = _rows()
+    net, b = N.ARMS["many"]().eval(), N.blocks(x, g, n)
+    flat = torch.cat([b[k][:, -1:] for k in net.use], dim=2).flatten(1)
+    with torch.no_grad():
+        p = net(b, g, n)
+        for k in (0, 7):
+            h = torch.nn.functional.gelu(net.l1(flat * net.r[k]) * net.s1[k])
+            h = h + torch.nn.functional.gelu(net.l2(h) * net.s2[k])
+            assert torch.allclose(p[:, k], h @ net.fc[k] + net.bias[k], atol=1e-5)
+
+
+@pytest.mark.parametrize("arm", ["centre", "last_centre", "many_centre", "many_days"])
+def test_a_centred_arm_has_no_level_of_the_day(arm):
+    x, g, n = _rows()
+    p = N.ARMS[arm]().eval()(N.blocks(x, g, n), g, n)
+    assert N.day_mean(p, g, n).abs().max() < 1e-5
