@@ -22,3 +22,8 @@ The finalist with fresh seeds 20 to 23, 16 quarters, against MASTER.
 
 ## What this cannot show
 Seeds are fresh, the days are not: three arms are chosen on the days that judge them. Even ABOVE is a candidate for a paper book and no proof. The sealed coins and the days from 2026-07-01 on stay closed.
+
+## Device and futility look (22:45 UTC, before any training)
+The Kaggle machine went away before the round started, so stage A trains on this session's CPU, about five hours in place of half an hour. Seeds 0 and 1 first. **Look**, once both have all 16
+quarters: an arm whose two-seed net is under `many`'s on both halves stops; if all three stop, the round ends. The look never passes an arm. If a card comes back, what is finished stays unread and all of
+stage A trains there from the start, so that the arms share a device.
