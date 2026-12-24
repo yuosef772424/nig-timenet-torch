@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-154 notes (rule C7: the failure reading is inside each).
+155 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -149,6 +149,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/panel-001.md`: panel-001: the panel study on the full artifact, flat split (exploratory, rule C5)
 - `docs/results/panel-rolling-std-001.md`: panel-rolling-std-001: the panel model with std target normalisation, walk-forward (owner task 2026-11-18)
 - `docs/results/pbo-001.md`: PBO: choosing the in-sample best arm is weakly informative (PBO 0.28, ARM; 0.29, ALL); no arm loses out-of-sample inside folds 0-6, so the failures of fold 7 and the sealed period are not selection but a shared edge that left
+- `docs/results/pick-001.md`: PICK: the risk filter with a 3 ATR target raises the replay from 16 to 23 % a year and halves the fall; choosing filters honestly gives about 20 %, and the gain over the plain book is not shown
 - `docs/results/r1-relative-decision-001.md`: R1: the decision head trained on the relative move drops its long lean but fails on drawdown; the mean centre teaches it to short against single-coin pumps
 - `docs/results/r2-median-decision-001.md`: R2: the median-centred decision payoff ranks coins the right way for the first time (margin IC +0.032, 7/7 folds) but goes long on everything, and fails the book rule
 - `docs/results/r3-robust-decision-001.md`: R3: the robust relative payoff gives the best coin ranking yet (margin IC +0.054, 7/7) and loses the book: the clip hid the tails, and E5 trades only the tails
@@ -186,7 +187,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-52 audit folders.
+54 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -237,6 +238,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-entry-filters/`: Round ENTRYFILTER (2026-12-24, before any number exists): eight entry filters on MASTER's trades (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
+- `docs/audit/2026-12-24-pick/`: Round PICK (2026-12-24, before any number of this round exists): apply the suitable filters, and what that is honestly worth (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-pick-paper/`: PICK on paper (2026-12-24, before any day of the book exists): the filtered shorts with a target of 3 ATR (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
@@ -329,7 +332,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-148 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+149 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -469,6 +472,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-master-age/readers/after.py`: After the registered reading (information): what storing float16 costs, and the rank IC by age with its CI.
 - `docs/audit/2026-12-24-master-age/readers/read.py`: Round MASTERAGE, the registered reading: ``python read.py ROOT SCORES`` (SCORES written by ``score.py``).
 - `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository
+- `docs/audit/2026-12-24-pick/readers/pick.py`: Round PICK (../PREREGISTERED.md): ``python pick.py ROOT SCORES.npz CACHE`` from the repository root.
 - `docs/audit/2026-12-24-take-profit/readers/filtered.py`: Round TAKEPROFIT, part 2 (../PREREGISTERED.md): ``python filtered.py ROOT SCORES.npz CACHE`` from the repository root
 - `docs/audit/2026-12-24-take-profit/readers/take_profit.py`: Round TAKEPROFIT (../PREREGISTERED.md). ``python take_profit.py ROOT SCORES.npz`` from the repository root.
 - `docs/audit/2026-12-24-when-fails/readers/expected.py`: Round WHENFAILS, amendment 1 (../PREREGISTERED.md): the EXPECTED yardstick and three checks.

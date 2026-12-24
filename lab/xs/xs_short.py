@@ -4,6 +4,7 @@ No money, no orders.
 
 ``python lab/xs/xs_short.py ROOT [--ledger docs/paper/shortrisk] [--start 2026-12-25] [--end DAY] [--no-fetch]``
 ROOT may be the one ``xs_paper.py`` has just filled (then ``--no-fetch``).
+The same run keeps the third book, PICK (``xs_pick.py``, ledger ``--pick docs/paper/pick``), from the same day's trades.
 ``... ROOT --freeze`` trained ``frozen_shortrisk/up_shock.txt`` once; it refuses to do it again."""
 import argparse
 import json
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import xs_book as B  # noqa: E402
 import xs_data as X  # noqa: E402
 import xs_fetch as F  # noqa: E402
+import xs_pick as K  # noqa: E402
 import xs_run as R  # noqa: E402
 
 MODEL = Path(__file__).parent / "frozen_shortrisk" / "up_shock.txt"
@@ -67,7 +69,7 @@ def books(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, risk: np.ndarray, share
     raw = B.weights(sig, m, uni, share, hold=1)
     cut, out = filtered(raw, risk)
     return {"base": raw.rolling(B.HOLD, min_periods=1).mean(), "short": cut.rolling(B.HOLD, min_periods=1).mean(),
-            "raw": raw, "out": out}
+            "raw": raw, "cut": cut, "out": out}
 
 
 def freeze(root: str) -> None:
@@ -130,6 +132,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("root", type=Path)
     ap.add_argument("--ledger", type=Path, default=Path("docs/paper/shortrisk"))
+    ap.add_argument("--pick", type=Path, default=Path("docs/paper/pick"))
     ap.add_argument("--start", default="2026-12-25")
     ap.add_argument("--end", default=str((pd.Timestamp.now("UTC").tz_localize(None).normalize() - X.DAY).date()))
     ap.add_argument("--no-fetch", action="store_true")
@@ -150,6 +153,8 @@ def main() -> None:
     risk, pos, picks = predict(m, uni, free, first), [], []
     for u, k in (("all", uni), ("open", uni & free)):
         b = books(sig, m, k, risk, P.SHARES[u])
+        if u == "all":
+            new = K.entries(b["raw"], b["cut"], m, start)
         for name in ("base", "short"):
             w = b[name].loc[start:].stack().rename("w").rename_axis(["day", "coin"]).reset_index()
             pos.append(w[w["w"].round(8) != 0].assign(book=f"{u}_{name}", w=lambda t: t["w"].round(8)))
@@ -157,15 +162,22 @@ def main() -> None:
         picks.append(pd.DataFrame({"day": uni.index[d], "book": u, "coin": uni.columns[j], "risk": risk[d, j].round(6),
                                    "dropped": b["out"][d, j].astype(int)}))
     a.ledger.mkdir(parents=True, exist_ok=True)
+    a.pick.mkdir(parents=True, exist_ok=True)
     pos = record(a.ledger / "positions.csv", pd.concat(pos, ignore_index=True)[["day", "book", "coin", "w"]],
                  ["day", "book", "coin"])
     picks = record(a.ledger / "shorts.csv", pd.concat(picks, ignore_index=True), ["day", "book", "coin"])
+    new = record(a.pick / "entries.csv", new, ["day", "book", "coin"])
     if a.positions_only:
         return
     paid = [p.stem.rsplit("-fundingRate-", 1)[1] for p in (a.root / "zip").glob("BTCUSDT-fundingRate-*.zip")]
     res = P.results(pos, m, max(map(pd.Period, paid)))
     res.to_csv(a.ledger / "days.csv", index=False)
     report(res, picks, m, uni)
+    res, trades = K.results(new, m, a.root, max(map(pd.Period, paid)))
+    res.to_csv(a.pick / "days.csv", index=False)
+    trades.to_csv(a.pick / "trades.csv", index=False)
+    print("\nPICK, the third book")
+    K.report(res, trades)
 
 
 if __name__ == "__main__":
