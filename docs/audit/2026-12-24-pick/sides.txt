@@ -1,0 +1,10 @@
+year from July | buys raw | sells raw | buys less basket | sells less basket | mean 5-day move of the basket
+2022 | +24.2 | -6.4 | +16.3 | +6.2 | +0.31 %
+2023 | +20.1 | -3.7 | -5.0 | +24.6 | +0.78 %
+2024 | +6.1 | +29.0 | +7.0 | +30.6 | +0.02 %
+2025 | -12.6 | +35.7 | +7.9 | +18.3 | -0.61 %
+quarters 16: buys gain in 10, beat the basket in 9; basket up 9: buys gain in 9; basket down 7: buys gain in 1
+       size  mean  <lambda_0>
+side                         
+buy   23938  0.30       47.31
+sell  18521  0.73       55.77

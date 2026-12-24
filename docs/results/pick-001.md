@@ -44,3 +44,15 @@ PICK's trades with equal amounts, only the strongest `k` a side each day; rows i
 
 The size of the whole book decides the risk, not the leverage number of a trade: with cross margin a high leverage only holds back less margin. So the desk takes the highest leverage and the smallest order, always with
 cross margin, and caps the whole book at 3 times the capital (1 to 5 by the owner).
+
+## Do the buys lose by nature? (information; owner 2026-12-24)
+No: they follow the market. `docs/audit/2026-12-24-pick/sides.txt`, % of capital after cost, years from July; the basket is all judged coins, without cost.
+
+| year | buys | sells | buys less basket | sells less basket |
+|---|---|---|---|---|
+| 2022 | +24.2 | -6.4 | +16.3 | +6.2 |
+| 2023 | +20.1 | -3.7 | -5.0 | +24.6 |
+| 2024 | +6.1 | +29.0 | +7.0 | +30.6 |
+| 2025 | -12.6 | +35.7 | +7.9 | +18.3 |
+
+The buys gained in 9 of 9 quarters with a rising basket and in 1 of 7 with a falling one. Against the basket the sells are the stronger side; the buys mainly pay for the hedge.
