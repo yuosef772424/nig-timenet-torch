@@ -1,0 +1,125 @@
+CHECK net, four years: {'MASTER': np.float64(0.053), 'OWNMSE': np.float64(0.031), 'DIRECT158': np.float64(0.02)} (recorded 0.053, 0.031, 0.020)
+
+PART 1
+             trades  hit%  median bp  mean bp  median win%  median loss%  worst1% trade%  wins erased by one  worst1% of loss%  best1% of gain%
+MASTER      48232.0  52.2       32.1     31.1          4.4          -3.9           -64.8                14.7              13.7             11.6
+OWNMSE      48232.0  51.8       27.4     19.3          4.5          -4.1           -69.8                15.5              14.0             11.9
+DIRECT158   48232.0  51.5       22.8     11.6          4.5          -4.0           -75.0                16.7              15.3             11.0
+DIRECTW     28692.0  51.4       20.6     -5.8          4.6          -4.2           -86.6                18.7              16.6             11.5
+MOM30       48228.0  50.8       14.4     19.8          5.1          -5.6           -72.0                14.0              12.5             13.9
+LOWVOL      48232.0  50.7       10.6    -38.4          4.6          -4.1           -95.4                20.9              18.7             13.4
+RANDOM mean 48232.0  48.7      -16.1    -15.9          3.5          -3.6           -51.5                14.6              13.0             13.6
+RANDOM max  48232.0  49.2       -9.3     -7.2          3.6          -3.5           -49.6                15.6              13.8             14.6
+
+yardsticks, net % a day
+             money 2022-24  money 2024-26  FAIR 2022-24  FAIR 2024-26  ONESIDED 2022-24  ONESIDED 2024-26
+MASTER               0.045          0.063         0.043         0.077             0.064             0.133
+OWNMSE               0.044          0.023         0.047         0.059             0.064             0.118
+DIRECT158            0.039          0.001         0.052         0.062             0.065             0.116
+DIRECTW              0.000         -0.010         0.000         0.037             0.000             0.084
+MOM30               -0.003          0.070        -0.017         0.041             0.015             0.195
+LOWVOL              -0.023         -0.094        -0.011         0.012             0.002             0.072
+RANDOM mean         -0.030         -0.029        -0.029        -0.029            -0.012             0.014
+RANDOM max          -0.010         -0.011        -0.012        -0.014             0.007             0.031
+
+PART 2 AUC inside the day, model against volatility alone
+  up: base rate 2.48 %  AUC 0.746  volatility 0.714
+  down: base rate 0.64 %  AUC 0.865  volatility 0.809
+                                     MASTER  OWNMSE  DIRECT158
+base 2022-24                          0.041   0.045      0.043
+kept 2022-24                          0.031   0.045      0.035
+rand 2022-24                          0.040   0.043      0.037
+diff 2022-24                         -0.009   0.002     -0.002
+base 2024-26                          0.064   0.018     -0.003
+kept 2024-26                          0.064   0.036      0.014
+rand 2024-26                          0.064   0.017     -0.003
+diff 2024-26                          0.000   0.020      0.017
+base four years                       0.053   0.031      0.020
+kept four years                       0.048   0.041      0.025
+rand four years                       0.052   0.030      0.017
+diff four years                      -0.004   0.011      0.008
+diff lo                              -0.021  -0.006     -0.010
+diff hi                               0.012   0.027      0.026
+long: % trades with a shock           0.933   0.522      0.477
+long: % of shock loss in top fifth   18.848  33.016     41.853
+long: % of leg profit in top fifth   50.494  32.037     44.907
+long: shock cost %/day               -0.007  -0.003     -0.006
+long: all others %/day                0.043   0.044      0.031
+short: % trades with a shock          4.093   5.192      5.718
+short: % of shock loss in top fifth  51.055  46.307     45.139
+short: % of leg profit in top fifth   7.667 -10.846      1.958
+short: shock cost %/day              -0.078  -0.102     -0.117
+short: all others %/day               0.133   0.134      0.154
+SQUEEZE: FAILS
+
+PART 3 when: MASTER, bp a trade, top less bottom third
+                          low four years  top four years  four years  z four years  2022-24  2024-26  OWNMSE diff  OWNMSE z  DIRECT158 diff  DIRECT158 z verdict
+long | age                          44.1            13.4       -30.7          -0.9      6.3    -70.9          8.9       0.3            -3.3         -0.1        
+long | turnover                     16.6            28.1        11.5           0.4     15.8      7.1         35.0       1.4            24.2          1.1        
+long | vol60                         3.2            60.4        57.2           1.6     65.3     53.4         40.6       1.3             3.1          0.1        
+long | ret5                         34.8            32.0        -2.8          -0.1      7.4    -13.4         46.5       1.8            23.6          1.0        
+long | ret30                        24.1            49.9        25.8           0.7      5.1     45.6         41.3       1.4            48.4          1.7        
+long | funding                      52.7           -15.0       -67.6          -2.6    -27.9   -107.9        -44.9      -2.0           -70.6         -3.1    HINT
+long | vol_spike                     9.0            43.0        34.0           1.6     43.2     25.3         25.1       1.1            42.5          2.1        
+long | maxmove30                   -33.4            84.8       118.2           4.2    157.6     77.8         89.4       3.6            74.1          3.0    REAL
+long | disagreement                 28.4            32.6         4.1           0.2    -37.2     46.0          9.0       0.5            -3.5         -0.2        
+short | age                         34.5            52.9        18.4           0.6    -17.3     53.5         15.6       0.4            57.4          1.6        
+short | turnover                    46.5            58.1        11.6           0.5     14.9      9.9        -15.4      -0.5            10.5          0.3        
+short | vol60                       54.9           -22.0       -76.9          -2.2    -38.1   -117.3        -99.2      -2.6          -124.0         -3.1    HINT
+short | ret5                        52.7            32.6       -20.1          -0.7      9.3    -48.9        -71.0      -2.2           -42.6         -1.2        
+short | ret30                       31.2            51.9        20.7           0.7    -24.6     65.0        -30.5      -0.9            -9.3         -0.2        
+short | funding                     48.5            41.0        -7.5          -0.3     -2.6    -14.0        -51.9      -1.6           -25.7         -0.7        
+short | vol_spike                   29.5            43.4        13.9           0.5      0.8     26.7         -8.8      -0.3            50.6          1.5        
+short | maxmove30                   53.8            23.5       -30.2          -1.0    -11.6    -49.1        -55.9      -1.7           -63.3         -1.9        
+short | disagreement                70.3            46.6       -23.7          -1.2    -52.9      5.3        -33.8      -1.4             8.1          0.3        
+book | basket30                     46.0            21.6       -24.4          -1.0    -81.6     34.7        -10.3      -0.4           -10.5         -0.4        
+book | basketvol20                  14.1            57.0        42.9           1.7     59.6     26.0         29.1       1.2            23.9          1.0        
+book | dispersion                   28.8            32.7         4.0           0.2     -2.0     16.6        -12.1      -0.6           -23.1         -1.0        
+book | shocks7                      22.4            36.3        13.9           0.6     28.2      3.5         -7.6      -0.3           -15.6         -0.7        
+book | funding_mean                 23.1            33.4        10.3           0.4    -22.3     48.6         19.3       0.8            10.6          0.4        
+book | disagreement_mean            40.7            20.7       -20.0          -0.8      0.2    -35.4          1.2       0.1            37.5          1.5        
+book | own20                        28.3            41.4        13.2           0.5      9.9     17.5          1.4       0.1           -63.2         -2.7        
+
+PART 3 when_fair: MASTER, bp a trade, top less bottom third (information only)
+                          low four years  top four years  four years  z four years  2022-24  2024-26  OWNMSE diff  OWNMSE z  DIRECT158 diff  DIRECT158 z verdict
+long | age                          -3.9             1.4         5.3           0.2     20.9    -11.7         40.0       1.5            18.8          0.7        
+long | turnover                    -24.4            17.2        41.6           2.0     41.0     42.2         56.1       2.6            39.8          2.0        
+long | vol60                        -3.8             3.9         7.7           0.3     34.4    -20.1          4.4       0.2           -11.9         -0.4        
+long | ret5                         -1.9             6.2         8.1           0.4    -10.1     26.2         42.5       1.9            29.2          1.3        
+long | ret30                       -14.8            25.6        40.3           1.4      8.8     71.8         44.3       1.7            54.2          2.1        
+long | funding                      24.4           -40.7       -65.2          -2.9    -28.8   -102.7        -52.1      -2.5           -70.0         -3.5    HINT
+long | vol_spike                   -10.6             6.1        16.6           1.0     26.9      5.9         15.8       0.8            36.6          2.0        
+long | maxmove30                   -40.4            31.7        72.2           3.1    136.5      5.0         59.2       2.7            56.7          2.6    REAL
+long | disagreement                  4.9            -3.1        -7.9          -0.5    -32.8     16.3         -0.2      -0.0            -4.5         -0.3        
+short | age                         89.1            73.6       -15.5          -0.6    -17.1    -14.5        -20.0      -0.7            29.7          1.0        
+short | turnover                    84.1            88.7         4.6           0.2     13.7     -0.6        -28.6      -1.1             2.9          0.1        
+short | vol60                       68.1            65.7        -2.3          -0.1    -19.9     21.2        -21.3      -0.7           -21.9         -0.7        
+short | ret5                        73.0           104.9        31.9           1.3     37.7     29.3        -18.6      -0.7            24.6          0.8        
+short | ret30                       73.4           102.2        28.8           1.1     -4.0     63.9         -9.8      -0.4            21.6          0.8        
+short | funding                     84.1            96.5        12.4           0.5      0.3     26.7        -22.6      -0.8             7.5          0.3        
+short | vol_spike                   54.3           109.6        55.3           2.4     28.6     83.6         31.2       1.2            87.2          3.1    HINT
+short | maxmove30                   67.9           100.9        33.1           1.4     15.1     56.3          4.2       0.2             9.5          0.4        
+short | disagreement               118.8            76.6       -42.2          -2.6    -58.0    -24.8        -33.0      -1.7            -5.2         -0.2    HINT
+book | basket30                     56.2            21.2       -35.0          -1.6    -79.8     17.6        -13.4      -0.6            -6.4         -0.3        
+book | basketvol20                  21.3            58.1        36.8           1.7     56.6     12.0         16.7       0.7             7.2          0.3        
+book | dispersion                   32.5            36.6         4.1           0.2     -4.7      9.6         -2.9      -0.2             3.4          0.2        
+book | shocks7                      21.6            41.4        19.7           0.9     24.1     10.4          9.6       0.5            20.0          1.0        
+book | funding_mean                 26.3            32.6         6.3           0.3    -18.8     49.4         14.4       0.7             4.4          0.2        
+book | disagreement_mean            50.1            21.6       -28.5          -1.3     -7.7    -46.6         -1.8      -0.1            27.5          1.3        
+book | own20                        39.2            35.4        -3.8          -0.2      1.7     -8.2         -3.6      -0.2           -63.7         -3.1        
+
+Afterwards only, MASTER: net % a day by the basket's 5-day move
+               days   long  short
+(-inf, -10.0]   167  0.247  0.046
+(-10.0, -3.0]   296  0.101  0.031
+(-3.0, 3.0]     468  0.013  0.016
+(3.0, 10.0]     366 -0.066  0.036
+(10.0, inf]     164 -0.141  0.067
+
+Afterwards only, OWNMSE: net % a day by the basket's 5-day move
+               days   long  short
+(-inf, -10.0]   167  0.239  0.008
+(-10.0, -3.0]   296  0.110 -0.020
+(-3.0, 3.0]     468  0.034  0.006
+(3.0, 10.0]     366 -0.078  0.027
+(10.0, inf]     164 -0.142  0.025

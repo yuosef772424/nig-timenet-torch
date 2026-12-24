@@ -40,3 +40,17 @@ Also printed, and not usable by a rule because it is known only afterwards: the 
 
 ## Expected by the lead
 Part 1: ONE-SIDED fails as predicted (95 %). Part 2: shocks are partly foreseeable, AUC 0.70 to 0.80, mostly through volatility; SQUEEZE works 20 %. Part 3: 0 to 2 REAL.
+
+## Amendment 1 (2026-12-24, after `reading.txt`, before the numbers below exist): a yardstick that is fair, and three checks
+**Why.** FAIR is not fair. It turns LOWVOL from -0.094 into +0.012 on 2024-26, though LOWVOL knows nothing: clipping forgives whoever shorts dangerous coins the price of the
+danger. And the last table of `reading.txt` (by the basket's move) counts returns over the basket, while the book is neutral in beta and not in dollars, so it is misleading.
+
+**EXPECTED** charges a trade for the danger it chose and not for the draw. The part of a daily move beyond 20 % over the basket is taken out of the trade and replaced by the mean
+of the same part over the other coins of its risk class: the same day, the same tenth of the predicted risk (part 2, up and down apart). RISK-BLIND luck is money less EXPECTED.
+- **Valid** if the RANDOM mean and LOWVOL each stay within 0.010 % a day of their money number over four years. If not, no model is read with it.
+- A model whose money less EXPECTED has its CI95 below 0 **picks the wrong coins inside the risk class: a fault, not luck.** If the CI95 holds 0, the difference is called luck.
+- Skill: EXPECTED less the mean of the 20 RANDOM signals, CI95 above 0.
+
+**Checks.** (a) The REAL finding, longs in coins with a large move in the last 30 days: the same contrast for the RANDOM longs. If they show it too, it is a fact of the market and
+not a skill. (b) The book's real net by the basket's move, and the seven market variables on that net. (c) SHORT-ONLY SQUEEZE: the rule of part 2 on the short leg alone.
+It was chosen after seeing that the riskiest fifth of the longs earns half of the long leg, so its number is a hypothesis for a paper book and gets no verdict.
