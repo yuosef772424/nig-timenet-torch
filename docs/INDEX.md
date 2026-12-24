@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-139 notes (rule C7: the failure reading is inside each).
+140 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -156,6 +156,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/toknorm-001.md`: TOKNORM: per-coin logret_std tokens leave the 80 k DeepSeek model where it was; its small, steady rank IC (in every normalisation) is the low-volatility effect, which a one-line rule ranks better
 - `docs/results/tokrl-001.md`: TOKRL: reinforcement learning (R1's GRPO and its exact control) on the DeepSeek LM leaves the ranking where the base had it and teaches the policy to stay flat: the expected reward of trading is below cost
 - `docs/results/train-val-gap-reading-001.md`: train-val-gap-reading-001: why does training improve while validation does not?
+- `docs/results/trendls-001.md`: TRENDLS: the trained market timer, long and short at 20 %, is worth a paper book beside our daily model; the plain trend rule is not
 - `docs/results/trio-001.md`: Round TRIO: sizing by the predicted range adds nothing over E5's own size; the model beats the model-free baselines on folds 0-6; funding costs about 3 % of the profit
 - `docs/results/two-frames-001.md`: two-frames-001: the panel model with a 1h window beside the 4h window, walk-forward (owner 2026-11-18)
 - `docs/results/v1rep-i2-001.md`: v1rep-i2-001: V1 on two new seeds, and M3 without its residual indicator channels (owner 2026-11-20; exploratory, C5)
@@ -216,7 +217,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 - `docs/audit/2026-12-24-markettime/`: MARKETTIME (2026-12-24, before any number of it): a model trained to say WHEN to hold the market (`PREREGISTERED.md`), 3 files
-- `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 2 files
 
 ## Handoffs
 

@@ -42,6 +42,6 @@ worse than a constant at every number of epochs (-0.13 of the variance at best, 
 
 ## Next hypotheses
 - **TIMEPAPER:** `own` and the 30-day trend rule side by side on paper, registered before the first day. Refuted if `own` is not above the rule on the same new days. Costs nothing, answers slowly.
-- **TRENDLS:** the timing centred (long above its usual level, short below), 20 % beside the daily book: +0.059, Sharpe 1.65, max DD 13.0 % here, seen after the fact and centred with the mean of all
+- **TRENDLS (answered the same day, `trendls-001.md`: worth a paper book):** the timing centred (long above its usual level, short below), 20 % beside the daily book: +0.059, Sharpe 1.65, max DD 13.0 % here, seen after the fact and centred with the mean of all
   four years. To be registered with a causal centre and the trend rule as its control; refuted if it does not raise the Sharpe of the daily book above the control's.
 - Not proposed: more epochs, seeds or layers on the same target. They cannot add market moves.
