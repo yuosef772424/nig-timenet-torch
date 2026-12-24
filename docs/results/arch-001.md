@@ -45,6 +45,20 @@ Coin-days of 2024-26 that cost `many` most against MASTER, in % of capital:
 
 The ten worst days take 17.5 % of capital and the whole gap is 17.7 %, so the gap hangs on a handful of jumps: MASTER may simply have been lucky in them.
 
+### Without the worst 5 % and the best 5 % of trades (the owner's question, after the verdict)
+A trade is one coin on one side, opened by one day's scores and held five days; each model loses its own 5 % at either end. `trim.txt`, `readers/trim.py`. Net in % a day:
+
+| | MASTER | `many` | `last_centre` | `base` | `many` less MASTER, CI95 |
+|---|---|---|---|---|---|
+| four years, all trades | 0.053 | 0.058 | 0.050 | 0.041 | |
+| four years, trimmed | 0.056 | **0.061** | 0.052 | 0.039 | +0.005 [-0.009, 0.019] |
+| 2022-24, trimmed | 0.045 | **0.059** | 0.049 | 0.029 | +0.015 [-0.006, 0.034] |
+| 2024-26, all trades | 0.064 | 0.042 | 0.036 | 0.043 | |
+| 2024-26, trimmed | **0.068** | 0.064 | 0.056 | 0.051 | -0.004 [-0.024, 0.018] |
+
+Four fifths of `many`'s gap to MASTER on 2024-26 sits in the extreme trades (0.022 becomes 0.004). In the ordinary nine tenths the two are level, and `many` has 15 of 16 quarters above 0 against 13. No profit
+here comes from a few lucky trades: every model keeps its net without them. The verdict stays LEVEL: the extreme trades are real money, and avoiding the bad ones is part of the job.
+
 ## Bias
 It leans against volatility: the daily rank correlation of the score with the 60-day volatility is -0.32, MASTER -0.24, `base` -0.08. A coin about to rise more than 40 % in five days has the mean rank 0.444
 (MASTER 0.471, `base` 0.489). On 2022-24 such days were 800 and the lean paid; on 2024-26 they were 1869 and it cost.
