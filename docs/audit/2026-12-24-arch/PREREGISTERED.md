@@ -29,3 +29,7 @@ The score of LONGTRAIN depends on one tower alone (the close mean), so only that
 ## What this cannot show
 These years have been read by many rounds and the choice of stage 1 uses E, so a win is a better candidate for a paper book, not proof that it earns. Days from 2026-07-01 on and the sealed coins stay
 closed. The paired CI95 of two different nets is about +-0.035 a day, so a proven win needs a gain of two thirds of MASTER's whole profit: expected chance below 5 %.
+
+## Amendment 1 (2026-12-24 19:00 UTC, no number of any arm read)
+The owner lent a T4. Stage 1 is trained there from the start with FOUR seeds (0 to 3) in the place of two; the unfinished CPU run was stopped unread. Stage 2 keeps the same four seeds. The
+stages, the spans and the rules are unchanged; the judged seeds stay 10 to 13.
