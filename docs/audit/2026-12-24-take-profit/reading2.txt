@@ -1,0 +1,42 @@
+MASTER, the traded tenth a side; book in % of capital a day, CI95
+no filter none        trades  48056 hit 51.4 %  a trade +0.313 (short +0.361)  worst 1 % -72  book +0.0439 [+0.0106, +0.0748] by half +0.031 +0.056  max fall 12.5 %
+SHORTS    none        trades  42619 hit 50.7 %  a trade +0.418 (short +0.616)  worst 1 % -54  book +0.0539 [+0.0231, +0.0837] by half +0.038 +0.070  max fall 7.1 %
+BOTH      none        trades  37183 hit 51.1 %  a trade +0.333 (short +0.616)  worst 1 % -54  book +0.0413 [+0.0120, +0.0675] by half +0.024 +0.059  max fall 9.0 %
+no filter target  0.5 trades  48056 hit 72.6 %  a trade +0.248 (short +0.513)  worst 1 % -58  book +0.0279 [+0.0012, +0.0539] by half +0.041 +0.015  max fall 10.4 %  less none -0.0159 CI99 [-0.0600, +0.0269] halves +0.009 -0.042 -
+SHORTS    target  0.5 trades  42619 hit 72.0 %  a trade +0.247 (short +0.586)  worst 1 % -47  book +0.0311 [+0.0047, +0.0571] by half +0.046 +0.016  max fall 11.4 %  less none -0.0228 CI99 [-0.0670, +0.0189] halves +0.008 -0.054 -
+BOTH      target  0.5 trades  37183 hit 72.2 %  a trade +0.235 (short +0.586)  worst 1 % -46  book +0.0252 [-0.0017, +0.0522] by half +0.039 +0.011  max fall 13.0 %  less none -0.0161 CI99 [-0.0562, +0.0251] halves +0.016 -0.048 -
+no filter target  1.0 trades  48056 hit 58.9 %  a trade +0.344 (short +0.591)  worst 1 % -64  book +0.0421 [+0.0112, +0.0721] by half +0.050 +0.034  max fall 9.1 %  less none -0.0018 CI99 [-0.0443, +0.0395] halves +0.019 -0.022 -
+SHORTS    target  1.0 trades  42619 hit 58.2 %  a trade +0.342 (short +0.660)  worst 1 % -52  book +0.0434 [+0.0129, +0.0729] by half +0.050 +0.037  max fall 9.4 %  less none -0.0105 CI99 [-0.0534, +0.0320] halves +0.012 -0.033 -
+BOTH      target  1.0 trades  37183 hit 58.3 %  a trade +0.291 (short +0.660)  worst 1 % -52  book +0.0332 [+0.0027, +0.0634] by half +0.039 +0.027  max fall 11.9 %  less none -0.0081 CI99 [-0.0483, +0.0327] halves +0.015 -0.032 -
+no filter target  1.5 trades  48056 hit 54.2 %  a trade +0.374 (short +0.577)  worst 1 % -68  book +0.0479 [+0.0168, +0.0783] by half +0.048 +0.048  max fall 8.6 %  less none +0.0041 CI99 [-0.0325, +0.0393] halves +0.017 -0.009 -
+SHORTS    target  1.5 trades  42619 hit 53.5 %  a trade +0.434 (short +0.773)  worst 1 % -53  book +0.0558 [+0.0263, +0.0845] by half +0.053 +0.058  max fall 8.0 %  less none +0.0019 CI99 [-0.0354, +0.0391] halves +0.016 -0.012 -
+BOTH      target  1.5 trades  37183 hit 53.7 %  a trade +0.367 (short +0.773)  worst 1 % -53  book +0.0429 [+0.0129, +0.0721] by half +0.038 +0.048  max fall 10.0 %  less none +0.0016 CI99 [-0.0312, +0.0356] halves +0.014 -0.011 -
+no filter target  2.0 trades  48056 hit 52.5 %  a trade +0.380 (short +0.570)  worst 1 % -69  book +0.0496 [+0.0180, +0.0779] by half +0.043 +0.057  max fall 9.0 %  less none +0.0058 CI99 [-0.0236, +0.0338] halves +0.011 +0.000 -
+SHORTS    target  2.0 trades  42619 hit 51.8 %  a trade +0.444 (short +0.774)  worst 1 % -54  book +0.0574 [+0.0289, +0.0837] by half +0.047 +0.068  max fall 6.4 %  less none +0.0036 CI99 [-0.0265, +0.0326] halves +0.010 -0.002 -
+BOTH      target  2.0 trades  37183 hit 52.0 %  a trade +0.374 (short +0.774)  worst 1 % -53  book +0.0444 [+0.0151, +0.0719] by half +0.030 +0.059  max fall 9.2 %  less none +0.0031 CI99 [-0.0225, +0.0299] halves +0.006 +0.000 -
+no filter target  3.0 trades  48056 hit 51.7 %  a trade +0.391 (short +0.510)  worst 1 % -70  book +0.0531 [+0.0222, +0.0812] by half +0.040 +0.066  max fall 8.4 %  less none +0.0093 CI99 [-0.0091, +0.0253] halves +0.009 +0.010 -
+SHORTS    target  3.0 trades  42619 hit 51.0 %  a trade +0.478 (short +0.743)  worst 1 % -54  book +0.0631 [+0.0352, +0.0890] by half +0.047 +0.080  max fall 6.5 %  less none +0.0093 CI99 [-0.0091, +0.0258] halves +0.009 +0.010 -
+BOTH      target  3.0 trades  37183 hit 51.3 %  a trade +0.414 (short +0.743)  worst 1 % -54  book +0.0513 [+0.0228, +0.0770] by half +0.031 +0.072  max fall 7.0 %  less none +0.0100 CI99 [-0.0058, +0.0241] halves +0.007 +0.013 -
+no filter stop    0.5 trades  48056 hit 29.9 %  a trade +0.041 (short +0.186)  worst 1 % -18  book -0.0055 [-0.0373, +0.0260] by half -0.017 +0.006  max fall 20.4 %  less none -0.0494 CI99 [-0.0905, -0.0096] halves -0.049 -0.050 HURTS
+SHORTS    stop    0.5 trades  42619 hit 29.6 %  a trade +0.049 (short +0.249)  worst 1 % -16  book -0.0043 [-0.0353, +0.0265] by half -0.019 +0.010  max fall 19.7 %  less none -0.0582 CI99 [-0.0987, -0.0210] halves -0.056 -0.060 HURTS
+BOTH      stop    0.5 trades  37183 hit 29.9 %  a trade +0.012 (short +0.249)  worst 1 % -14  book -0.0107 [-0.0413, +0.0177] by half -0.024 +0.003  max fall 21.6 %  less none -0.0520 CI99 [-0.0931, -0.0129] halves -0.048 -0.056 HURTS
+no filter stop    1.0 trades  48056 hit 43.7 %  a trade +0.170 (short +0.348)  worst 1 % -28  book +0.0098 [-0.0258, +0.0442] by half -0.015 +0.034  max fall 22.9 %  less none -0.0341 CI99 [-0.0703, +0.0017] halves -0.046 -0.022 -
+SHORTS    stop    1.0 trades  42619 hit 43.4 %  a trade +0.198 (short +0.465)  worst 1 % -25  book +0.0132 [-0.0221, +0.0478] by half -0.015 +0.042  max fall 22.1 %  less none -0.0406 CI99 [-0.0763, -0.0055] halves -0.053 -0.029 HURTS
+BOTH      stop    1.0 trades  37183 hit 43.8 %  a trade +0.149 (short +0.465)  worst 1 % -22  book +0.0056 [-0.0280, +0.0379] by half -0.022 +0.033  max fall 22.5 %  less none -0.0357 CI99 [-0.0713, -0.0004] halves -0.046 -0.026 HURTS
+no filter stop    1.5 trades  48056 hit 48.5 %  a trade +0.210 (short +0.372)  worst 1 % -36  book +0.0220 [-0.0132, +0.0560] by half +0.010 +0.034  max fall 18.1 %  less none -0.0219 CI99 [-0.0535, +0.0092] halves -0.022 -0.022 -
+SHORTS    stop    1.5 trades  42619 hit 48.1 %  a trade +0.256 (short +0.525)  worst 1 % -32  book +0.0274 [-0.0064, +0.0615] by half +0.011 +0.044  max fall 16.0 %  less none -0.0265 CI99 [-0.0562, +0.0048] halves -0.026 -0.026 -
+BOTH      stop    1.5 trades  37183 hit 48.5 %  a trade +0.197 (short +0.525)  worst 1 % -29  book +0.0174 [-0.0150, +0.0488] by half +0.002 +0.033  max fall 14.9 %  less none -0.0239 CI99 [-0.0544, +0.0078] halves -0.022 -0.026 -
+no filter stop    2.0 trades  48056 hit 50.2 %  a trade +0.228 (short +0.355)  worst 1 % -43  book +0.0275 [-0.0051, +0.0598] by half +0.022 +0.034  max fall 14.0 %  less none -0.0163 CI99 [-0.0426, +0.0119] halves -0.010 -0.023 -
+SHORTS    stop    2.0 trades  42619 hit 49.7 %  a trade +0.295 (short +0.545)  worst 1 % -37  book +0.0352 [+0.0027, +0.0664] by half +0.027 +0.044  max fall 10.8 %  less none -0.0187 CI99 [-0.0430, +0.0075] halves -0.011 -0.027 -
+BOTH      stop    2.0 trades  37183 hit 50.1 %  a trade +0.228 (short +0.545)  worst 1 % -35  book +0.0253 [-0.0050, +0.0543] by half +0.018 +0.033  max fall 12.7 %  less none -0.0160 CI99 [-0.0405, +0.0105] halves -0.006 -0.026 -
+no filter stop    3.0 trades  48056 hit 51.1 %  a trade +0.206 (short +0.238)  worst 1 % -54  book +0.0270 [-0.0042, +0.0574] by half +0.027 +0.027  max fall 13.2 %  less none -0.0169 CI99 [-0.0359, +0.0022] halves -0.005 -0.029 -
+SHORTS    stop    3.0 trades  42619 hit 50.5 %  a trade +0.312 (short +0.489)  worst 1 % -45  book +0.0379 [+0.0071, +0.0683] by half +0.034 +0.042  max fall 8.1 %  less none -0.0160 CI99 [-0.0325, -0.0004] halves -0.004 -0.028 HURTS
+BOTH      stop    3.0 trades  37183 hit 50.9 %  a trade +0.229 (short +0.489)  worst 1 % -44  book +0.0260 [-0.0034, +0.0530] by half +0.022 +0.031  max fall 11.3 %  less none -0.0153 CI99 [-0.0320, +0.0014] halves -0.002 -0.028 -
+
+filter less no filter, held to the end; and with the 3 ATR target
+  MASTER      SHORTS  +0.0100 [-0.0017, +0.0226]   3 ATR: +0.0100 [-0.0008, +0.0216]
+  MASTER      BOTH    -0.0026 [-0.0179, +0.0131]   3 ATR: -0.0018 [-0.0155, +0.0121]
+  MASTER       books held to the end: no filter +0.0439, SHORTS +0.0539, BOTH +0.0413; SHORTS with 3 ATR +0.0631, less no filter and no target +0.0193 [+0.0032, +0.0358]
+  RANDOM x 10 SHORTS  +0.0060 [+0.0003, +0.0120]   3 ATR: +0.0058 [+0.0001, +0.0116]
+  RANDOM x 10 BOTH    -0.0003 [-0.0047, +0.0047]   3 ATR: +0.0002 [-0.0046, +0.0058]
+  RANDOM x 10  books held to the end: no filter -0.0274, SHORTS -0.0215, BOTH -0.0278; SHORTS with 3 ATR -0.0132, less no filter and no target +0.0142 [+0.0029, +0.0254]

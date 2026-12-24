@@ -236,7 +236,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
-- `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
 
 ## Handoffs
@@ -327,7 +327,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-146 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+147 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -466,6 +466,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-master-age/readers/after.py`: After the registered reading (information): what storing float16 costs, and the rank IC by age with its CI.
 - `docs/audit/2026-12-24-master-age/readers/read.py`: Round MASTERAGE, the registered reading: ``python read.py ROOT SCORES`` (SCORES written by ``score.py``).
 - `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository
+- `docs/audit/2026-12-24-take-profit/readers/filtered.py`: Round TAKEPROFIT, part 2 (../PREREGISTERED.md): ``python filtered.py ROOT SCORES.npz CACHE`` from the repository root
 - `docs/audit/2026-12-24-take-profit/readers/take_profit.py`: Round TAKEPROFIT (../PREREGISTERED.md). ``python take_profit.py ROOT SCORES.npz`` from the repository root.
 - `docs/audit/2026-12-24-when-fails/readers/expected.py`: Round WHENFAILS, amendment 1 (../PREREGISTERED.md): the EXPECTED yardstick and three checks.
 - `docs/audit/2026-12-24-when-fails/readers/path_label.py`: Owner's question 2026-12-24: the label sees only the price five days later. How much of what happens on the way does it

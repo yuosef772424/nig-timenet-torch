@@ -26,3 +26,25 @@ Failure reading: not applicable (exit rules on recorded trades of one model; no 
 
 ## What was not verified
 Targets with a maker order (cheaper), a freed place filled at once by a new trade (at 0.5 ATR a trade lasts 2.5 days and not 5), a trailing stop, and a target and a stop together.
+
+# Part 2: the same exits with the dangerous trades left out
+Registered as part 2 of the same file before its numbers; rows in `reading2.txt`. SHORTS drops the riskiest fifth of the shorts each day by the walk-forward risk, BOTH the riskiest fifth of each leg.
+
+**With the filter on, no target is shown to help** (rule: SHORTS with a target less SHORTS without). Stops at 0.5, 1 and 3 ATR HURT.
+
+| MASTER, SHORTS filter | trades | hit % | net a trade % | book, % a day | largest fall % | less no target [CI99] |
+|---|---|---|---|---|---|---|
+| no filter, no target | 48,056 | 51.4 | +0.313 | +0.0439 | 12.5 | |
+| filter, no target | 42,619 | 50.7 | +0.418 | +0.0539 | 7.1 | |
+| 0.5 ATR | 42,619 | 72.0 | +0.247 | +0.0311 | 11.4 | -0.0228 [-0.0670, 0.0189] |
+| 1 ATR | 42,619 | 58.2 | +0.342 | +0.0434 | 9.4 | -0.0105 [-0.0534, 0.0320] |
+| 1.5 ATR | 42,619 | 53.5 | +0.434 | +0.0558 | 8.0 | +0.0019 [-0.0354, 0.0391] |
+| 2 ATR | 42,619 | 51.8 | +0.444 | +0.0574 | 6.4 | +0.0036 [-0.0265, 0.0326] |
+| 3 ATR | 42,619 | 51.0 | +0.478 | +0.0631 | 6.5 | +0.0093 [-0.0091, 0.0258] |
+
+- **The filter:** +0.0100 a day [-0.0017, 0.0226] for MASTER and +0.0060 [0.0003, 0.0120] for the mean of ten RANDOM books. The net of a short goes from +0.361 to +0.616 %, its worst trades from -72 to -54 %
+  (all trades, worst 1 %). These are the days on which the filter was first read, so this repeats a known result and adds no evidence.
+- **On the longs it does not help:** BOTH gives -0.0026 [-0.0179, 0.0131]. The dangerous longs are also the ones that rise most.
+- **Filter and 3 ATR together:** +0.0193 [0.0032, 0.0358] over the plain book. This is the best of many rows, picked after the reading, and the RANDOM books gain +0.0142 [0.0029, 0.0254] from the same two
+  steps. So most of it is a property of the coins (jumps up that hurt shorts, falls that bounce) and not of MASTER. It is a real candidate for how to trade, and only new days can judge it.
+- With the target the RANDOM books still lose (-0.0132): the exits and the filter do not make a book by themselves.
