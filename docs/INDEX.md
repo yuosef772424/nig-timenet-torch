@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-134 notes (rule C7: the failure reading is inside each).
+135 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -80,6 +80,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
 - `docs/results/gru7-001.md`: Round GRU0 amendment (GRU7): on the same seeds and 7 folds the GRU trunk earns the same (E5 +0.139 % a day against +0.134 %) but is LESS stable than the transformer (fold sd 1.69 x, one fold lost, maxDD 52 % against 29 %, Calmar 0.97 against 1.66); the transformer stays
 - `docs/results/h8-gate-001.md`: H8: 4 h candles with an 8 h target. The signal is there and the cost is larger. No training
+- `docs/results/h8timing-001.md`: H8TIMING: letting the 8 h forecast choose the hour of the daily trades adds nothing
 - `docs/results/har-range-h3-001.md`: H3: the HAR range terms as a readout input (owner 2026-11-18) — refuted, a partial gain on the low head
 - `docs/results/hf1-001.md`: Rounds HF1 / HF2 / HF3: about ten short trades a day do not pay. 14 trials on 5 m candles, none passes; the models find a gross edge of about the size of the cost, and the holdout stays closed
 - `docs/results/hlb-001.md`: Round HLB: the range head knows more than a trailing range: it ranks the coming range better than the coin's 30-day mean (IC 0.69 vs 0.65), adds a partial IC of 0.38 given it, and forecasts changes in a coin's volatility (time-series IC 0.47). It under-predicts the range by about 14 %
@@ -206,7 +207,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
-- `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 4 files
 
 ## Handoffs

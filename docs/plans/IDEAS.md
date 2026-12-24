@@ -32,7 +32,6 @@ until a review checks it (32 such rows).
 | MORESEEDS | Seeds 3, 4, 5 of LONGTRAIN | longtrain-001: the seeds lie 0.036 apart, the one bar it missed | train | about 50 min L4 | running, `docs/audit/2026-12-24-longtrain/MORESEEDS.md` | lead 2026-12-24 |
 | HALFHALF | Half of the capital in MASTER, half in our model | longtrain-001: same net, daily correlation 0.46, Sharpe 1.78 against 1.51 and 1.54, found after the fact | paper | minutes | open: only new days can test it | lead 2026-12-24 |
 | ICPICK | Earlier refused arms that chose their epoch by the validation rank IC, read again without the choice | longtrain-001: the IC peaks at epoch 7 while the profit still grows | train | per arm | open: only arms whose answer still matters | lead 2026-12-24 |
-| H8TIMING | The 8 h forecast decides when the trades of the daily model are made | h8-gate-001: the forecast is real (0.15 a day before cost) and too dear to trade alone; these trades are paid for already | book | CPU minutes | open, register first | lead 2026-12-24 |
 | OWNPAPER | Our model of OWNMSE frozen as a second paper book beside MASTER | ownmse-001 passed the nine rules on years read many times; only new days can test it | paper | minutes a week on a CPU | open: after MORESEEDS | lead 2026-12-24 |
 | VOLFREE | Frozen MASTER less its daily tilt to volatility | +0.053 becomes +0.073 on the four years, found after the fact | paper | minutes | open: only a paper book on new days can test it | research agent 2026-12-23 |
 | LASTEPOCH | DIRECT158 always trained for 8 epochs | the best epoch was the first in 29 of 48 nets | train | about 1.3 h T4 | superseded by LONGTRAIN (OWNMSE was supported) | research agent 2026-12-23 |
@@ -217,6 +216,7 @@ until a review checks it (32 such rows).
 | OWNMSE | Our model with MASTER's objective: squared error on the day's z-scored raw return | cause SUPPORTED | jump part +0.017 [0.009, 0.026], net +0.031 passes the nine rules, still under MASTER's +0.053: `docs/results/ownmse-001.md` |
 | NOCOINS | MASTER trained without attention between coins | SIMPLER BASE | +0.050, less MASTER -0.002 [-0.019, 0.015], but each single seed about 0.009 weaker: `docs/results/nocoins-001.md` |
 | H8 | MASTER on 4 h candles with an 8 h target | GATE CLOSED | ridge 0.152 a day before cost, cost 0.283; not trained: `docs/results/h8-gate-001.md` |
+| H8TIMING | The 8 h forecast decides when the trades of the daily model are made | NOT WORTH IT | MASTER -0.0014 [-0.0064, 0.0039], 16 of 40 placebos beaten: `docs/results/h8timing-001.md` |
 | LONGTRAIN | OWNMSE for 24 epochs with the last weights, no choice by validation | UNDECIDED | +0.053, as MASTER; passes the nine rules, less OWNMSE +0.022 [-0.013, 0.056], seeds 0.036 apart: `docs/results/longtrain-001.md` |
 | DIRECT158 | Our repaired model on MASTER's 158 features | FAIL | +0.043 then -0.003; same rank IC as MASTER, the means not in order, so the inputs are not the difference |
 | X3FWD | Read the crowding book X3 once on 2026-06-24 .. 2026-12-21 | UNDECIDED: +0.022 % a day, CI from -0.131 to +0.179; the period is spent for X3 | `docs/results/x3fwd-001.md` |
