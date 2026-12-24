@@ -1,0 +1,30 @@
+data ended at 2023-03-07 08:00:00: largest change of 158 features x 76 coins 0.0e+00, same gaps True, 63 market inputs 0.0e+00, universe unchanged True
+data ended at 2025-02-11 16:00:00: largest change of 158 features x 76 coins 0.0e+00, same gaps True, 63 market inputs 0.0e+00, universe unchanged True
+data ended at 2026-05-20 00:00:00: largest change of 158 features x 76 coins 0.0e+00, same gaps True, 63 market inputs 0.0e+00, universe unchanged True
+{'candle shape': 13, 'volume': 40, 'price, 5 to 10 candles': 42, 'price, 20 to 60 candles': 63}
+
+2022Q3: training 2020-01-01 08:00:00 .. 2021-12-25 16:00:00 (the last label ends 8 h later), test from 2022-07-01 00:00:00
+  scores again against saved: largest gap 7.1e-06 of a spread of 7.2e-02, smallest rank correlation 1.000000
+  rank IC {'all inputs': 0.042, 'without candle shape': 0.0439, 'without volume': 0.0082, 'without price, 5 to 10 candles': 0.0164, 'without price, 20 to 60 candles': 0.0449, 'without the market gate': 0.0372}
+
+2023Q4: training 2020-01-01 08:00:00 .. 2023-03-27 16:00:00 (the last label ends 8 h later), test from 2023-10-01 00:00:00
+  scores again against saved: largest gap 5.6e-06 of a spread of 7.7e-02, smallest rank correlation 0.999995
+  rank IC {'all inputs': 0.0629, 'without candle shape': 0.058, 'without volume': 0.0331, 'without price, 5 to 10 candles': 0.0204, 'without price, 20 to 60 candles': 0.0534, 'without the market gate': 0.0518}
+
+2024Q4: training 2020-01-01 08:00:00 .. 2024-03-27 16:00:00 (the last label ends 8 h later), test from 2024-10-01 00:00:00
+  scores again against saved: largest gap 7.5e-06 of a spread of 6.9e-02, smallest rank correlation 0.999998
+  rank IC {'all inputs': 0.05, 'without candle shape': 0.041, 'without volume': 0.0284, 'without price, 5 to 10 candles': 0.0119, 'without price, 20 to 60 candles': 0.0529, 'without the market gate': 0.047}
+
+2026Q2: training 2020-01-01 08:00:00 .. 2025-09-25 16:00:00 (the last label ends 8 h later), test from 2026-04-01 00:00:00
+  scores again against saved: largest gap 4.2e-05 of a spread of 8.5e-02, smallest rank correlation 0.999997
+  rank IC {'all inputs': 0.0606, 'without candle shape': 0.0336, 'without volume': 0.0403, 'without price, 5 to 10 candles': 0.0228, 'without price, 20 to 60 candles': 0.0558, 'without the market gate': 0.0569}
+
+mean of the four quarters
+all inputs                         0.0539
+without candle shape               0.0441
+without volume                     0.0275
+without price, 5 to 10 candles     0.0179
+without price, 20 to 60 candles    0.0517
+without the market gate            0.0483
+
+labels against the 15 min candles: 721,737 labels, 99.9986 % equal within 1e-6; 721,974 prices, largest gap 0.74 %

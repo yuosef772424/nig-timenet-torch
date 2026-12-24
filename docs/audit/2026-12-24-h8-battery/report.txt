@@ -1,0 +1,165 @@
+BATTERY v2 on 8 h rows, % of capital a day unless said. 165 coins a moment, 2022-07-01 .. 2026-06-30, seeds 2
+
+[MONEY] 2022-24
+                            net     lo     hi  sr_year  maxdd     q
+8 h, fee 0                0.120  0.072  0.166    2.958 13.863 7.000
+8 h, fee 0.16 %          -0.136 -0.184 -0.090   -3.337 65.656 0.000
+band, fee 0               0.094  0.048  0.137    2.448 10.708 7.000
+band, fee 0.16 %         -0.038 -0.084  0.005   -0.970 36.987 4.000
+daily MASTER, fee 0       0.061  0.025  0.097    1.946  6.303 7.000
+daily MASTER, fee 0.16 %  0.041  0.006  0.077    1.330  6.650 7.000
+
+[MONEY] 2024-26
+                            net     lo     hi  sr_year  maxdd     q
+8 h, fee 0                0.118  0.059  0.179    2.237 18.738 6.000
+8 h, fee 0.16 %          -0.142 -0.201 -0.081   -2.711 69.864 1.000
+band, fee 0               0.073  0.009  0.135    1.358 26.409 6.000
+band, fee 0.16 %         -0.059 -0.123  0.003   -1.093 55.054 1.000
+daily MASTER, fee 0       0.085  0.042  0.129    2.203 10.552 7.000
+daily MASTER, fee 0.16 %  0.064  0.022  0.108    1.671 12.259 7.000
+
+[MONEY] four years
+                            net     lo     hi  sr_year  maxdd      q
+8 h, fee 0                0.119  0.078  0.157    2.532 18.738 13.000
+8 h, fee 0.16 %          -0.139 -0.180 -0.102   -2.962 89.521  1.000
+band, fee 0               0.084  0.043  0.123    1.791 26.409 13.000
+band, fee 0.16 %         -0.048 -0.088 -0.009   -1.029 66.461  5.000
+daily MASTER, fee 0       0.073  0.046  0.101    2.076 10.552 14.000
+daily MASTER, fee 0.16 %  0.053  0.026  0.081    1.510 12.259 14.000
+
+[PARTS]
+      gross   fund  turnover  break-even a side %  break-even a trade %   beta
+8 h   0.141 -0.022     3.226                0.037                 0.074 -0.012
+band  0.105 -0.021     1.646                0.051                 0.102 -0.009
+
+[LATE]
+                  at the decision  first 15 min  first hour  1 h late  4 h late
+8 h, fee 0                  0.119         0.082       0.088     0.051     0.019
+8 h, fee 0.16 %            -0.139        -0.176      -0.170    -0.207    -0.239
+band, fee 0                 0.084         0.059       0.068     0.046     0.039
+band, fee 0.16 %           -0.048        -0.072      -0.064    -0.086    -0.092
+
+[NEAR]
+8 h, fee 0: {'5 % a side': np.float64(0.12), '20 % a side': np.float64(0.081), 'held 16 h': np.float64(0.05), 'held 24 h': np.float64(0.03)}
+8 h, fee 0.16 %: {'5 % a side': np.float64(-0.094), '20 % a side': np.float64(-0.15), 'held 16 h': np.float64(-0.099), 'held 24 h': np.float64(-0.075)}
+band, fee 0: {'5 % a side': np.float64(0.067), '20 % a side': np.float64(0.068), 'stay 20 %': np.float64(0.103), 'stay 40 %': np.float64(0.061)}
+band, fee 0.16 %: {'5 % a side': np.float64(-0.02), '20 % a side': np.float64(-0.099), 'stay 20 %': np.float64(-0.073), 'stay 40 %': np.float64(-0.041)}
+
+[TURNOVER]
+                    low  middle   high
+8 h, fee 0        0.054   0.040  0.084
+8 h, fee 0.16 %  -0.097  -0.108 -0.056
+band, fee 0       0.012   0.037  0.061
+band, fee 0.16 % -0.070  -0.042 -0.013
+
+[VOLATILITY]
+                    low  middle   high
+8 h, fee 0        0.018   0.101  0.082
+8 h, fee 0.16 %  -0.131  -0.061 -0.075
+band, fee 0       0.012   0.086  0.084
+band, fee 0.16 % -0.070  -0.004 -0.002
+
+[AGE]
+                    low  middle   high
+8 h, fee 0        0.081   0.047  0.069
+8 h, fee 0.16 %  -0.067  -0.067 -0.098
+band, fee 0       0.039   0.013  0.074
+band, fee 0.16 % -0.039  -0.046 -0.015
+
+[DAYS]
+                  above 0  without best 10  without best 5 %  both 5 % cut  rolling years above 0  worst year
+8 h, fee 0          0.575            0.098             0.017         0.131                  1.000       5.082
+8 h, fee 0.16 %     0.440           -0.160            -0.241        -0.127                  0.000     -90.927
+band, fee 0         0.580            0.062            -0.017         0.098                  0.965     -12.176
+band, fee 0.16 %    0.490           -0.069            -0.148        -0.033                  0.000     -61.564
+
+[COINS]
+                      sum  without best 10  above 0
+8 h, fee 0        173.933          122.348    0.619
+8 h, fee 0.16 %  -203.166         -236.969    0.442
+band, fee 0       122.291           61.399    0.600
+band, fee 0.16 %  -70.036         -121.110    0.530
+
+[RANDOM]
+                   mean   95 %  above
+8 h, fee 0        0.000  0.021  1.000
+8 h, fee 0.16 %  -0.260 -0.240  1.000
+band, fee 0       0.002  0.026  1.000
+band, fee 0.16 % -0.129 -0.106  1.000
+
+[LUCK AND REFERENCES]
+                  deflated Sharpe  left alpha  left lo  left hi  left r2  REV8H  REV24H  MOM30  LOWVOL  CARRY  basket
+8 h, fee 0                  0.998       0.101    0.065    0.138    0.154  0.093   0.068  0.051  -0.016 -0.024   0.024
+8 h, fee 0.16 %             0.000      -0.085   -0.122   -0.050    0.153 -0.267  -0.160 -0.002  -0.024 -0.057   0.024
+band, fee 0                 0.905       0.070    0.031    0.107    0.136  0.086   0.032  0.035  -0.014 -0.053   0.024
+band, fee 0.16 %            0.000      -0.010   -0.047    0.025    0.134 -0.203  -0.110  0.025  -0.017 -0.064   0.024
+
+[POSITIONS of 8 h, over the basket]
+                           n  hit %  mean %  median %  win %  loss %  profit factor  both 5 % cut
+all, fee 0        144608.000 52.871   0.045     0.102  1.908  -2.044          1.047         0.136
+long, fee 0        72306.000 47.172   0.045    -0.080  1.690  -1.424          1.059        -0.036
+short, fee 0       72302.000 58.571   0.046     0.390  2.083  -2.835          1.039         0.282
+all, fee 0.16 %   144608.000 48.388  -0.115    -0.058  1.917  -2.020          0.890        -0.024
+long, fee 0.16 %   72306.000 41.580  -0.115    -0.240  1.746  -1.440          0.863        -0.196
+short, fee 0.16 %  72302.000 55.196  -0.114     0.230  2.046  -2.776          0.908         0.122
+
+[ORDER]
+ic_by_8h_step: {-24: -0.0197, -16: -0.0808, -8: -0.165, 0: 0.0565, 8: 0.0286, 16: 0.0259, 24: 0.0223, 32: 0.023, 40: 0.0235, 48: 0.0247}
+ic_whole_horizon: {8: 0.0565, 16: 0.0569, 24: 0.0577, 48: 0.0555, 120: 0.0561, 240: 0.0548}
+ic_ci: [0.0533 0.0596]
+rows_above_0: 0.6737
+ic_by_hour: {0: 0.0688, 8: 0.0611, 16: 0.0395}
+ic_by_year: {2022: 0.042, 2023: 0.0583, 2024: 0.0582, 2025: 0.0589, 2026: 0.059}
+deciles: {1: -0.0719, 2: -0.0186, 3: -0.0174, 4: -0.0101, 5: 0.0122, 6: 0.0207, 7: 0.0064, 8: 0.0145, 9: 0.0206, 10: 0.0402}
+
+[QUARTERS]
+        8 h, fee 0  8 h, fee 0.16 %  band, fee 0  band, fee 0.16 %
+2022Q3        23.2             -1.5         15.2               1.4
+2022Q4        12.3            -11.1         19.1               7.1
+2023Q1        -9.8            -32.2         -8.2             -19.6
+2023Q2        10.4            -12.0          5.1              -6.7
+2023Q3        15.0             -8.1         13.1               1.9
+2023Q4        17.1             -6.9         16.6               4.4
+2024Q1        15.6             -8.8          7.5              -5.0
+2024Q2         4.1            -18.8          0.6             -11.0
+2024Q3        15.3             -8.2         10.3              -1.2
+2024Q4        12.8            -12.2         12.2              -0.5
+2025Q1        -0.1            -24.7         -3.4             -16.4
+2025Q2        11.3            -12.5          6.9              -5.8
+2025Q3        10.9            -12.5          6.2              -5.6
+2025Q4        -6.0            -29.4         -4.8             -16.3
+2026Q1        10.6            -11.7          1.7              -8.7
+2026Q2        31.0              7.4         23.9              11.8
+
+[CORRELATION of the daily net]
+                          basket  8 h, fee 0  8 h, fee 0.16 %  band, fee 0  band, fee 0.16 %  daily MASTER, fee 0  daily MASTER, fee 0.16 %
+basket                      1.00       -0.05            -0.05        -0.04             -0.04                 0.12                      0.12
+8 h, fee 0                 -0.05        1.00             1.00         0.83              0.83                 0.04                      0.04
+8 h, fee 0.16 %            -0.05        1.00             1.00         0.83              0.83                 0.04                      0.04
+band, fee 0                -0.04        0.83             0.83         1.00              1.00                 0.08                      0.08
+band, fee 0.16 %           -0.04        0.83             0.83         1.00              1.00                 0.08                      0.08
+daily MASTER, fee 0         0.12        0.04             0.04         0.08              0.08                 1.00                      1.00
+daily MASTER, fee 0.16 %    0.12        0.04             0.04         0.08              0.08                 1.00                      1.00
+
+[CHECKS] (12, every seed above 0, cannot be tested with one seed)
+                               8 h, fee 0 8 h, fee 0.16 % band, fee 0 band, fee 0.16 %
+1 CI90 above 0                       pass            FAIL        pass             FAIL
+2 both spans above 0                 pass            FAIL        pass             FAIL
+3 at least 11 of 16 quarters         pass            FAIL        pass             FAIL
+4 pays with 0.02 % a side more       pass            FAIL        pass             FAIL
+5 four hours late keeps half         FAIL            FAIL        FAIL             FAIL
+6 without its 10 best days           pass            FAIL        pass             FAIL
+7 without its 10 best coins          pass            FAIL        pass             FAIL
+8 every turnover third               pass            FAIL        pass             FAIL
+9 above 99 % of random               pass            pass        pass             pass
+10 left after the references         pass            FAIL        pass             FAIL
+11 neighbour settings                pass            FAIL        pass             FAIL
+13 deflated Sharpe 0.95              pass            FAIL        FAIL             FAIL
+14 fall at most 15 %                 FAIL            FAIL        FAIL             FAIL
+15 rolling years 90 % above 0        pass            FAIL        pass             FAIL
+
+[VERDICT]
+8 h, fee 0: 12 of 14, PROMISING
+8 h, fee 0.16 %: 1 of 14, WEAK
+band, fee 0: 11 of 14, PROMISING
+band, fee 0.16 %: 1 of 14, WEAK

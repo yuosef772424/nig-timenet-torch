@@ -27,8 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-155 notes (rule C7: the failure reading is inside each).
-138 notes (rule C7: the failure reading is inside each).
+158 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -94,6 +93,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
 - `docs/results/gru7-001.md`: Round GRU0 amendment (GRU7): on the same seeds and 7 folds the GRU trunk earns the same (E5 +0.139 % a day against +0.134 %) but is LESS stable than the transformer (fold sd 1.69 x, one fold lost, maxDD 52 % against 29 %, Calmar 0.97 against 1.66); the transformer stays
+- `docs/results/h8-battery-001.md`: Battery on H8TRAIN at the fees 0 and 0.16 %: a sound model with a real signal, worth 0.07 % a trade, so it dies at the usual fee
 - `docs/results/h8-gate-001.md`: H8: 4 h candles with an 8 h target. The signal is there and the cost is larger. No training
 - `docs/results/h8timing-001.md`: H8TIMING: letting the 8 h forecast choose the hour of the daily trades adds nothing
 - `docs/results/h8train-001.md`: H8TRAIN: a net trained for the next 8 hours finds the signal, no more of it than a ridge, and the cost is twice its profit. Stopped at the look
@@ -190,8 +190,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-52 audit folders.
-44 audit folders.
+54 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -241,11 +240,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-h8-battery/`: Battery on H8TRAIN at two fees (the owner's order, 2026-12-24) (`PREREGISTERED.md`), 10 files
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
-- `docs/audit/2026-12-24-xs-battery/`: Battery v2 for the wide daily book (2026-12-24, written before any of its numbers) (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-markettime/`: MARKETTIME (2026-12-24, before any number of it): a model trained to say WHEN to hold the market (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-xs-battery/`: Battery v2 for the wide daily book (2026-12-24, written before any of its numbers) (`PREREGISTERED.md`), 23 files
 
 ## Handoffs
 
@@ -335,8 +335,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-138 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
-175 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+155 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -474,9 +473,22 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
 - `docs/audit/2026-12-24-conf158/same_coins.py`: After CONF158 (no rule): how many of BASE's coins the surer half of the fifth holds. ``same_coins.py ROOT SCORES NPZ``
 - `docs/audit/2026-12-24-h8/k.py`: K of the gate: the gross of daily MASTER (mean of four seeds) over that of the daily ridge, same book, four years.
+- `docs/audit/2026-12-24-h8-battery/readers/chart.py`: The pictures of the 8 h battery for the owner (Arabic labels). ``python chart.py BATTERY_FOLDER OUT_FOLDER``
+- `docs/audit/2026-12-24-h8-battery/readers/check_model.py`: The model itself: do the saved weights give the saved scores, does any input see the future, what does it use?
+- `docs/audit/2026-12-24-h8-battery/readers/classic.py`: The old battery (``eval/battery.py``) on H8TRAIN at the two fees. ``python classic.py ROOT RUNS OUT``. As lab/xs/xs_classic.py: the model gives only an order, so
+- `docs/audit/2026-12-24-h8-battery/readers/fill.py`: What a real order pays: the mean price of the first 15 minutes and of the first hour after each 8 h decision, and the price one hour later, over the open at the
 - `docs/audit/2026-12-24-h8train/readers/maker.py`: H8TRAIN at 0.02 % a side (the owner's question, no rule). ``maker.py ROOT RUNS MASTER_RUNS``
 - `docs/audit/2026-12-24-h8train/readers/trim.py`: H8TRAIN without its ends (the owner's question, no rule). ``trim.py ROOT RUNS MASTER_RUNS``
 - `docs/audit/2026-12-24-h8train/readers/why.py`: After the look of H8TRAIN (no rule): what the net learned and why it does not pay. ``why.py ROOT RUNS RIDGE.pkl``
 - `docs/audit/2026-12-24-longtrain/likeness.py`: After LONGTRAIN was read: how alike are our model and MASTER? No rule; found after the fact.
+- `docs/audit/2026-12-24-xs-battery/readers/panel_long_audit.py`: Can the long book of the panel walk-forward be trusted (owner 2026-12-24, information and no rule)?
+- `docs/audit/2026-12-24-xs-battery/readers/panel_long_chart.py`: The picture of ``panel_long_audit.py`` for the owner (Arabic labels). ``python panel_long_chart.py JSON CSV_FOLDER OUT.png [LATE1H]``
+- `docs/audit/2026-12-24-xs-battery/readers/panel_long_hour.py`: The account of ``panel_long_audit.py`` with the entry and the exit one, two and three hours late (Binance 1 h futures candles).
+- `docs/audit/2026-12-24-xs-battery/readers/panel_mix.py`: PANELMIX (PREREGISTERED_PANELMIX.md): 80 % MASTER + 20 % of the panel's long book. ``python panel_mix.py ROOT RUNS OUT`` from
+- `docs/audit/2026-12-24-xs-battery/readers/panel_mix_chart.py`: The picture of PANELMIX for the owner (Arabic labels). ``python panel_mix_chart.py DAYS.csv OUT.png``
+- `docs/audit/2026-12-24-xs-battery/readers/trim.py`: Owner's question 2026-12-24, information and no rule: is the book still above 0 without the best and the worst 5 % of its
+- `docs/audit/2026-12-24-xs-battery/readers/trim_history.py`: Owner's question 2026-12-24, information and no rule: the cut of ``trim.py`` on the leading model of every stage since
+- `docs/audit/2026-12-24-xs-battery/readers/trim_history_chart.py`: The picture of ``trim_history.py`` for the owner (Arabic labels). ``python trim_history_chart.py FOLDER OUT.png`` from the
+- `docs/audit/2026-12-24-xs-battery/readers/trim_wide.py`: The cuts of ``trim.py`` on the two wide models before OWNMSE (owner's question 2026-12-24, information and no rule):
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

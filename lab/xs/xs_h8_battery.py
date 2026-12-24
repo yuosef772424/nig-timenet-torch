@@ -75,7 +75,7 @@ def rules(m: dict) -> dict[str, pd.DataFrame]:
 
 
 def positions(sig: pd.DataFrame, m: dict, uni: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
-    """Every 8 h position of the traded tenth with the same weight, over the basket, after funding and before the fee."""
+    """Every 8 h position of the traded tenth with the same weight, over the basket, after funding."""
     w = B.weights(sig, m, uni, hold=1, window=H.WINDOW, known=G["risk"]).loc[T.BOTH]
     y = H.label(m, uni)
     r = np.sign(w) * (y.sub(y.mean(axis=1), axis=0) - m["fund"]).loc[T.BOTH]
@@ -303,7 +303,8 @@ def main() -> None:
         jobs = {(k, i): ((i, span[k]), o) for k, o in WAYS.items() for i in range(a.draws)}
         rnd = dict(zip(jobs, ex.map(book, jobs.values(), chunksize=4), strict=True))
     res = {
-        "about": f"{uni.loc[T.BOTH].sum(axis=1).mean():.0f} coins a moment, {own['8 h'].index[0].date()} .. {own['8 h'].index[-1].date()}, "
+        "about": f"{uni.loc[T.BOTH].sum(axis=1).mean():.0f} coins a moment, "
+        f"{own['8 h'].index[0].date()} .. {own['8 h'].index[-1].date()}, "
         f"seeds {a.seeds}",
         "books": {},
         "master": {},
