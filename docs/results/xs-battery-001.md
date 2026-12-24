@@ -57,6 +57,41 @@ Net without the best and the worst 5 %, each cut made in hindsight. In brackets 
   away what pays for that leg, as `takeprofit-001` found.
 - **Cut only the best 5 % and nothing is left** (days -0.031, trades -1.384 for MASTER). That holds for almost any book, so it is no charge against this one.
 
+## The same cut on every leading model since panel-001 (owner's question 2026-12-24, no rule; `trim_history.csv`, `trim_wide.txt`)
+Net a day, %, before and after the best and the worst 5 % of days go. Each model has the book and the cost it was judged by, so the size of the numbers
+is not comparable between rows (8 h, 20 h and 5-day holds); the sign, the interval and the distance to random coins are. `random` = the same sides and
+counts at the same times on random coins, after the cut.
+
+| stage | book | all | cut [CI90] | random | trades cut, % |
+|---|---|---|---|---|---|
+| panel-001 (99 days) | top / bottom 20 %, taker | -0.091 | -0.077 [-0.137, -0.034] | -0.160 | +0.013 |
+| panel walk-forward | the same | -0.117 | -0.110 [-0.122, -0.096] | -0.160 | -0.043 |
+| panel walk-forward | long, VAL top 10 %, taker | +0.296 | +0.304 [0.231, 0.373] | +0.242 | +0.186 |
+| GRU one coin (R) | the same | +0.202 | +0.212 [0.127, 0.293] | +0.171 | +0.132 |
+| IR | the same | +0.287 | +0.287 [0.220, 0.352] | +0.257 | +0.021 |
+| V1 (beta rebuilt) | the same | +0.258 | +0.274 [0.172, 0.381] | +0.236 | +0.114 |
+| daily panel pk-def | the same, 2 days | -0.084 | +0.008 [-0.342, 0.357] | -0.117 | +0.122 |
+| W2 | top 5 % margin, maker | +0.101 | +0.025 [-0.033, 0.083] | -0.040 | -0.102 |
+| Y365 | split, maker | +0.150 | +0.064 [0.003, 0.129] | -0.043 | -0.000 |
+| e8 | E5, maker | +0.162 | +0.059 [-0.010, 0.130] | -0.046 | -0.000 |
+| WD (production recipe) | E5, maker | +0.230 | +0.105 [0.034, 0.181] | -0.048 | +0.033 |
+| WD, unread 2026-06-24 .. 09-25 | E5, maker | -0.203 | -0.224 [-0.524, 0.088] | -0.062 | -0.162 |
+| production, sealed 2026-10 .. 12 | E5, maker, funding | -0.349 | -0.310 [-0.607, 0.011] | -0.018 | -0.293 |
+| centred GQA (RW control) | top / bottom 20 %, 2 bars, taker | -0.141 | -0.141 [-0.153, -0.129] | -0.159 | -0.128 |
+| DIRECT depth 2 | 1 + 1 a bar, taker | -0.105 | -0.089 [-0.130, -0.047] | -0.157 | -0.079 |
+| DIRECTW depth 2 (2024-26) | wide book | -0.006 | +0.003 [-0.034, 0.042] | -0.021 | +0.428 |
+| DIRECT158 | wide book | +0.020 | +0.035 [0.005, 0.062] | -0.02 | +0.469 |
+| OWNMSE | wide book | +0.031 | +0.038 [0.010, 0.065] | -0.020 | not run |
+
+- **The E5 line lived on its extremes:** the cut takes 54 to 75 % of its profit (WD 54, Y365 57, e8 64, W2 75), and at the taker cost of 0.16 % nothing is left
+  (WD -0.015, Y365 -0.056, e8 -0.061, W2 -0.095). MASTER loses 9 %, OURS6 8 %. The unread days then lost with and without the extremes.
+- **The long-only books pass, and most of it is not coin choice:** random coins at the same hours keep 80 to 90 % of the cut result. It is the time of
+  buying (`n8-account-001.md`), in days that hold coins only; days without a trade are not counted.
+- **The cut does not separate a real edge from a lucky one:** WD passed it on seven folds (+0.105, interval above 0) and lost on the next six months.
+- Checked against the records: panel -0.117 (-0.118), IR +0.287 (+0.231 / +0.331), WD +0.230, -0.203 and -0.349 (the same), DIRECT158 +0.020, MASTER +0.064
+  on 2024-26. V1 is +0.258 against +0.289 / +0.272, because its beta channel was lost and is rebuilt from other prices. Funding is charged only on the
+  sealed row and the wide books.
+
 ## The old battery beside it
 It judges single five-day trades of 2024-26: MASTER MARGINAL (best line: shorts, 5 %, Sharpe a trade 0.069), OURS6 NOT TRADEABLE (0.037). It is not a fair judge here: it picks its best line on TEST, its Sharpe is of one
 trade in a market where a coin can rise 28 times in five days, and it does not know the hedge. Its sections on size, sigma and take-profit judge numbers that were derived from the order and are no opinion of the model.
