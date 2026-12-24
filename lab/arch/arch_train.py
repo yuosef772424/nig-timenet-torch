@@ -63,7 +63,8 @@ def loss_of(p: torch.Tensor, y: torch.Tensor, g: torch.Tensor) -> torch.Tensor:
     return xs_loss.day_mse(p.T.reshape(-1), y.repeat(k), gg)
 
 
-def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, dict]:
+def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, dict, dict]:
+    """The scores of the test days, the notes and the averaged weights of each arm."""
     nets, ema, opts, ics = {}, {}, {}, {a: [] for a in arms}
     for a in arms:
         torch.manual_seed(seed)
@@ -103,7 +104,7 @@ def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, di
         for d, v in p.items():
             s[d, data.ok[d]] = v
         grids[a] = s[data.te]
-    return grids, {a: {"val_ic": ics[a], "s": round(spent[a]), "steps": total} for a in arms}
+    return grids, {a: {"val_ic": ics[a], "s": round(spent[a]), "steps": total} for a in arms}, ema
 
 
 def data_y(data: Data, d: int) -> pd.Series:
@@ -147,7 +148,7 @@ def main() -> None:
             if not todo:
                 continue
             data = data or Data(a.root, q, dev)
-            grids, info = train(data, todo, seed, a.epochs)
+            grids, info, _ = train(data, todo, seed, a.epochs)
             for k in todo:
                 where[k].mkdir(parents=True, exist_ok=True)
                 (where[k] / f"{q}.json").write_text(json.dumps(info[k]), encoding="utf-8")

@@ -195,7 +195,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-59 audit folders.
+60 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -256,6 +256,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-n9/`: N9 (2026-12-24, before any number of the new target): the old model that earned from timing, trained on timing (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-n9beside/`: N9BESIDE (2026-12-24, before its run): does the 3-day timer of N9 improve our daily book? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 
 ## Handoffs
 
@@ -345,7 +346,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-149 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+150 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -494,5 +495,6 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-markettime/readers/why.py`: After the verdict of MARKETTIME, no rule: what the exposure follows, when it is wrong, what it adds to our book.
 - `docs/audit/2026-12-24-n9/readers/why.py`: After the reading of Round N9, information only: is it the target or the holding time, and what is left after
 - `docs/audit/2026-12-24-n9beside/readers/drawdown.py`: After the reading of N9BESIDE, information only: where the drawdown grew, and the same book at the daily book's risk.
+- `docs/audit/2026-12-25-manyvol-paper/readers/parity.py`: Known answer of the paper runner of ``many_vol``: 2026Q2 on the open coins, read in Round ARCH3, must come back.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

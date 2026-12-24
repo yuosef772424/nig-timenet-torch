@@ -3,12 +3,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 
 LAB = Path(__file__).parents[2] / "lab"
 sys.path[:0] = [str(LAB / "arch"), str(LAB / "xs")]
 import arch_nets as N  # noqa: E402
+import arch_paper as Q  # noqa: E402
 import arch_train as T  # noqa: E402
 import xs_loss  # noqa: E402
 
@@ -89,3 +91,32 @@ def test_half_of_many_two_sees_the_last_day_alone():
     with torch.no_grad():
         p, q = net(N.blocks(x, g, n), g, n), net(N.blocks(far, g, n), g, n)
     assert torch.allclose(p[:, :8], q[:, :8], atol=1e-5) and (p[:, 8:] - q[:, 8:]).abs().max() > 1e-3
+
+
+def test_the_frozen_model_scores_a_day_as_the_trainer_does_and_sees_no_later_day():
+    rng, z = np.random.default_rng(0), np.load(Q.FROZEN)
+    days, coins = pd.date_range("2026-01-01", periods=90), [f"C{i}" for i in range(30)]
+    m = {"c": pd.DataFrame(np.exp(rng.normal(0, 0.03, (90, 30)).cumsum(axis=0)), days, coins)}
+    uni = pd.DataFrame(True, days, coins)
+    uni.iloc[80, 3] = False
+    x = z["med"] + z["mad"] * rng.normal(size=(90, 30, N.FEATS)).astype(np.float32)
+    got = Q.signal(m, uni, x, list(z["names"]), np.array([80]))
+    later, m2 = x.copy(), {"c": m["c"].copy()}
+    later[81:], m2["c"].iloc[81:] = 0.0, 1.0
+    for a, b in zip(got, Q.signal(m2, uni, later, list(z["names"]), np.array([80])), strict=True):
+        assert a.iloc[80].notna().sum() == 29 and np.isnan(a.iloc[80, 3]) and a.iloc[80].equals(b.iloc[80])
+    c = [i for i in range(30) if i != 3]
+    net = N.ARMS["many_vol"]()
+    net.load_state_dict({k[4:]: torch.from_numpy(z[k]) for k in z.files if k.startswith("s20/")})
+    w = torch.from_numpy(np.clip((x[73:81][:, c] - z["med"]) / z["mad"], -3, 3).astype(np.float16)).float()
+    vol = np.log(m["c"]).diff().rolling(60, min_periods=40).std().iloc[80, c].rank(pct=True).to_numpy(np.float32)
+    g, n = torch.zeros(29, dtype=torch.long), torch.tensor([29.0])
+    with torch.no_grad():
+        p = net.eval()(N.blocks(w.transpose(0, 1), g, n) | {"vol": torch.from_numpy(vol)}, g, n).mean(1)
+    assert np.allclose(got[0].iloc[80, c], pd.Series(p.numpy()).rank(pct=True))
+
+
+def test_the_paper_runner_refuses_another_first_day(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["arch_paper.py", "root", "--start", "2026-07-01"])
+    with pytest.raises(SystemExit, match="starts on"):
+        Q.main()
