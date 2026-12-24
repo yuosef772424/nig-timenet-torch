@@ -40,6 +40,23 @@ Not tried here: the sureness of the model is the question of CONF158, the risk f
 same daily results would have to go on for about 15 years in all (HALF: 6). No more reading of these days can repair that; new days or fewer choices can. It agrees with the exam: +0.010 on the sealed coins.
 Also: without its 40 best days of 1,459 MASTER earns nothing (-0.002).
 
+## Without the extremes (owner's question 2026-12-24, after the reading, no rule; `trim.txt`, `trim_ci.txt`)
+Net without the best and the worst 5 %, each cut made in hindsight. In brackets the mean of 20 random signals under the same cut.
+
+| | MASTER all | MASTER cut | OURS6 all | OURS6 cut |
+|---|---|---|---|---|
+| a trade, % (market left in) | +0.336 | **+0.506** (-0.169) | +0.423 | **+0.387** (-0.169) |
+| long trades | +0.270 | **-0.329** (-0.850) | +0.497 | **-0.434** (-0.850) |
+| short trades | +0.403 | **+1.313** (+0.511) | +0.349 | **+1.194** (+0.511) |
+| coins, % of capital a day | +0.053 | **+0.042** (-0.014) | +0.051 | **+0.042** (-0.014) |
+| days, % of capital a day | +0.053 | **+0.048** (-0.020) | +0.051 | **+0.047** (-0.020) |
+| the largest 5 % of the winning and of the losing days | +0.053 | **+0.046** (-0.017) | +0.051 | **+0.043** (-0.017) |
+
+- **The profit is not made by the extremes when both ends go:** trades, coins and days all stay above 0.
+- **The two legs live on opposite tails.** The longs need their few large winners (cut on both sides they lose); the shorts earn steadily and pay it back in a few jumps. A near profit target on longs would take
+  away what pays for that leg, as `takeprofit-001` found.
+- **Cut only the best 5 % and nothing is left** (days -0.031, trades -1.384 for MASTER). That holds for almost any book, so it is no charge against this one.
+
 ## The old battery beside it
 It judges single five-day trades of 2024-26: MASTER MARGINAL (best line: shorts, 5 %, Sharpe a trade 0.069), OURS6 NOT TRADEABLE (0.037). It is not a fair judge here: it picks its best line on TEST, its Sharpe is of one
 trade in a market where a coin can rise 28 times in five days, and it does not know the hedge. Its sections on size, sigma and take-profit judge numbers that were derived from the order and are no opinion of the model.

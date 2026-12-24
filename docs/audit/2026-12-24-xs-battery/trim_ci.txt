@@ -1,0 +1,10 @@
+days without the best and the worst 5 %: mean net a day %, CI90 (5-day blocks drawn from all days, then cut)
+MASTER four years  all +0.053  cut +0.048 [+0.024, +0.073]
+MASTER 2022-24     all +0.041  cut +0.032 [-0.000, +0.065]
+MASTER 2024-26     all +0.064  cut +0.062 [+0.026, +0.098]
+OURS6  four years  all +0.051  cut +0.047 [+0.021, +0.072]
+OURS6  2022-24     all +0.052  cut +0.046 [+0.013, +0.077]
+OURS6  2024-26     all +0.051  cut +0.046 [+0.006, +0.084]
+HALF   four years  all +0.054  cut +0.049 [+0.027, +0.070]
+HALF   2022-24     all +0.048  cut +0.042 [+0.015, +0.068]
+HALF   2024-26     all +0.059  cut +0.054 [+0.018, +0.087]
