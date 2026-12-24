@@ -50,7 +50,7 @@ def main() -> None:
         quarters = sorted(set.intersection(*done))
         print("quarters read:", len(quarters))
         inside = days.to_period("Q").astype(str).isin(quarters)
-        four = days[inside]
+        four = days[:-1][inside[:-1]]                              # the last day has no next price yet
 
     def level_of(arm: str, s: int):
         def level(q, mask: np.ndarray) -> np.ndarray:
