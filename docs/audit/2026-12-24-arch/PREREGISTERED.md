@@ -35,3 +35,7 @@ The owner lent a T4. Stage 1 is trained there from the start with FOUR seeds (0 
 stages, the spans and the rules are unchanged; the judged seeds stay 10 to 13.
 The T4 is shared with the running Round ABSRANK, so seeds 0 and 1 train there and seeds 2 and 3 on this session's CPU. All arms of a seed share one device and one order of batches, so every
 comparison with `base` stays inside a device.
+
+## Amendment 2 (2026-12-24 20:35 UTC, no P&L of any arm read)
+The T4 went away with 78 of the 96 score files of seeds 0 and 1 written; seeds 2 and 3 are complete. Seeds 0 and 1 are trained again from the start on this session's CPU, and the T4's files are not
+used or read, so all four seeds come from one device. Nothing else changes.
