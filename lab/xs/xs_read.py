@@ -24,14 +24,14 @@ def deciles(sig: pd.DataFrame, y: pd.DataFrame, n: int = 10) -> pd.DataFrame:
                          "median": {k: v.median(axis=1).mean() * 100 for k, v in day.items()}}).T
 
 
-def gpu_arms(folder: Path, index: pd.DatetimeIndex, columns: pd.Index) -> dict[str, pd.DataFrame]:
-    """The finished GPU arms of ``folder``; a MASTER seed counts only with all eight judged quarters."""
+def gpu_arms(folder: Path, index: pd.DatetimeIndex, columns: pd.Index, name: str = "master") -> dict[str, pd.DataFrame]:
+    """The finished GPU arms of ``folder``; a seed (folders ``<name>_s*``) counts only with all eight quarters."""
     arms = {}
     for p in sorted(folder.glob("K*.npz")):
         z = np.load(p)
         arms[p.stem] = pd.DataFrame(z["pct"], index, columns)
         arms[p.stem + "_published"] = pd.DataFrame(z["z"], index, columns)
-    for d in sorted(folder.glob("master_s*")):
+    for d in sorted(folder.glob(f"{name}_s*")):
         parts = {pd.Period(p.stem, "Q"): np.load(p) for p in d.glob("*.npy")}
         if len(parts) == 8:
             s = np.full((len(index), len(columns)), np.nan)

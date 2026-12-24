@@ -131,3 +131,85 @@ def test_the_ensemble_is_not_read_before_every_seed_is_complete(tmp_path):
     (tmp_path / "judged" / "master_s5" / "2026Q2.npy").unlink()
     with pytest.raises(SystemExit, match="judged"):
         E.seeds(tmp_path, uni)
+
+
+def test_the_exam_scales_as_the_training_did_and_judges_by_the_amendment():
+    pytest.importorskip("torch")
+    import xs_exam as Q
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(60, 6, 3)).astype(np.float32)
+    x[5, 2, 1] = np.nan
+    train, days = np.arange(60) < 40, np.arange(45, 60)
+    everyone = np.ones(6, bool)
+    assert np.allclose(Q.scale(x, train, everyone, days), R.robust_z(x, train)[45:], atol=1e-5)
+    shifted = x.copy()
+    shifted[:, 5] += 50                                            # a sealed coin must not move the scaling
+    free = np.arange(6) < 5
+    assert np.allclose(Q.scale(shifted, train, free, days)[:, :5], Q.scale(x, train, free, days)[:, :5])
+    good, thin, bad = {"net": 0.03, "lo": 0.01}, {"net": 0.03, "lo": -0.01}, {"net": -0.01, "lo": -0.04}
+    assert [Q.verdict(*v) for v in ((good, good), (good, bad), (thin, good), (bad, good))] == [
+        "PASS", "UNDECIDED", "UNDECIDED", "FAIL"]
+
+
+def test_the_paper_book_never_rewrites_a_day_and_pays_its_entry():
+    pytest.importorskip("torch")
+    import xs_paper as P
+    days = pd.date_range("2026-12-30", periods=5, freq="D")
+    old = pd.DataFrame({"day": days[:2], "book": "all", "coin": "A", "w": [0.5, 0.5]})
+    new = pd.DataFrame({"day": days[:4], "book": "all", "coin": "A", "w": [0.1, 0.1, 0.4, 0.4]})
+    pos = P.add_days(old, new)
+    assert pos["w"].tolist() == [0.5, 0.5, 0.4, 0.4]
+    index = pd.date_range("2026-12-20", days[3], freq="D")
+    m = {"px": pd.DataFrame({"A": 100 * 1.01 ** np.arange(len(index))}, index),
+         "fund": pd.DataFrame({"A": 0.0}, index)}
+    r = P.results(pos, m, pd.Period("2026-12", "M"))
+    assert r["day"].tolist() == list(days[:3])                     # the last day has no exit price yet
+    assert np.allclose(r["net"], [0.5 * 0.01 - 0.5 * B.COST, 0.005, 0.004 - 0.1 * B.COST])
+    assert r["final"].tolist() == [True, False, False]             # the last funding of 12-31 is paid in January
+
+
+def test_the_frozen_paper_model_is_the_registered_one():
+    import hashlib
+    raw = (ROOT / "lab/xs/frozen_masterens/weights.npz").read_bytes()
+    text = (ROOT / "docs/audit/2026-12-23-master-paper/PREREGISTERED.md").read_text(encoding="utf-8")
+    assert hashlib.sha256(raw).hexdigest() in text
+
+
+def test_held_out_coins_are_split_evenly_and_scored_by_the_model_that_never_saw_them():
+    pytest.importorskip("torch")
+    import xs_hold as H
+    from xs_master import fold_of
+    coins = pd.Index([f"C{i:03d}" for i in range(747)])
+    fold = fold_of(coins)
+    assert sorted(np.bincount(fold)) == [149, 149, 149, 150, 150]
+    mixed = coins[np.random.default_rng(0).permutation(747)]       # a coin keeps its fold in any column order
+    assert dict(zip(mixed, fold_of(mixed), strict=True)) == dict(zip(coins, fold, strict=True))
+    index = pd.date_range("2026-01-01", periods=2)
+    ranks = [pd.DataFrame(float(k), index, coins) for k in range(5)]   # model k says k
+    assert (H.crossed(ranks, fold, 0).to_numpy() == fold).all()
+    assert (H.crossed(ranks, fold, 2).to_numpy() == (fold + 2) % 5).all()
+    good, flat = {"net": 0.05, "lo": 0.02}, {"net": 0.01, "lo": -0.02}
+    assert H.verdict(good, (0.0, -0.01, 0.01), 0.05) == "UNSEEN COINS PAY"
+    assert H.verdict(flat, (0.04, 0.02, 0.06), 0.05) == "SEEN COINS PAY MORE"
+    assert H.verdict(flat, (0.02, -0.01, 0.05), 0.03) == "UNDECIDED"
+
+
+def test_the_scaling_of_held_out_coins_comes_from_the_others():
+    x = np.random.default_rng(0).normal(size=(60, 6, 3)).astype(np.float32)
+    rows, coins = np.arange(60) < 40, np.arange(6) < 5
+    other = x.copy()
+    other[:, 5] += 50
+    assert np.array_equal(R.robust_z(x, rows, coins)[:, :5], R.robust_z(other, rows, coins)[:, :5])
+    assert np.array_equal(R.robust_z(x, rows, np.ones(6, bool)), R.robust_z(x, rows))
+
+
+def test_the_market_columns_do_not_see_a_held_out_coin():
+    pytest.importorskip("torch")
+    import xs_master as M
+    rng, index = np.random.default_rng(0), pd.date_range("2026-01-01", periods=80)
+    coins = ["BTCUSDT", "ETHUSDT", "A", "B"]
+    m = {k: pd.DataFrame(np.exp(rng.normal(size=(80, 4)) / 10), index, coins) for k in ("c", "qv")}
+    uni, seen = pd.DataFrame(True, index, coins), np.array([False, True, True, False])
+    other = {k: v.assign(B=v["B"] * np.arange(1, 81)) for k, v in m.items()}
+    assert np.array_equal(M.market(m, uni & seen), M.market(other, uni & seen), equal_nan=True)
+    assert np.array_equal(M.market(m, uni & np.ones(4, bool)), M.market(m, uni), equal_nan=True)

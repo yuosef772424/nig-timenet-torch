@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-144 notes (rule C7: the failure reading is inside each).
+154 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -75,6 +75,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/dir-002.md`: DIR rounds 2-3: the market-relative first-passage label shows a small direction skill (not enough); the deep side ("shooting star or hammer") trains to the base rate (a look, rule C5)
 - `docs/results/dir-003.md`: DIR round 4 (VOLBARRIER): a volatility barrier makes the relative label skewed, and the direction head trains to its base rate ("always long"); the logits still rank weakly (a look, rule C5)
 - `docs/results/direct-001.md`: Round DIRECT: the repaired model on the 23 coins. Depth 2 is right and it ranks coins on new data, but it does not pay. FAIL
+- `docs/results/direct158-001.md`: Round DIRECT158: our model on MASTER's 158 features. It pays on 2022-24 and not on 2024-26. FAIL
 - `docs/results/directw-001.md`: Round DIRECTW: the repaired model on about 197 coins a day. The best ranking of the trained models, and no profit. FAIL
 - `docs/results/dominance-look-001.md`: dominance-look-001: USDT.D / BTC.D, and BTC + ETH instead of the cross-section as the panel's reference
 - `docs/results/dw1-001.md`: dw1-001: day-balanced, failure-weighted loss (owner 2026-11-20; exploratory, C5)
@@ -91,24 +92,31 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/gates-fixes-001.md`: Gate fixes — why A5 / A6 / the beta floor fail on E1, the switches, and the new run default (FX2)
 - `docs/results/gru0-fold0-001.md`: Round GRU0: on fold 0 the GRU trunk is not more stable across seeds than the transformer (E5 day sd 1.61 x e8's, rank IC sd 0.84 x); its 8-seed ensemble is not worse (SR / day 0.093 against 0.079, both CIs straddle 0)
 - `docs/results/gru7-001.md`: Round GRU0 amendment (GRU7): on the same seeds and 7 folds the GRU trunk earns the same (E5 +0.139 % a day against +0.134 %) but is LESS stable than the transformer (fold sd 1.69 x, one fold lost, maxDD 52 % against 29 %, Calmar 0.97 against 1.66); the transformer stays
+- `docs/results/h8-gate-001.md`: H8: 4 h candles with an 8 h target. The signal is there and the cost is larger. No training
+- `docs/results/h8timing-001.md`: H8TIMING: letting the 8 h forecast choose the hour of the daily trades adds nothing
 - `docs/results/har-range-h3-001.md`: H3: the HAR range terms as a readout input (owner 2026-11-18) — refuted, a partial gain on the low head
 - `docs/results/hf1-001.md`: Rounds HF1 / HF2 / HF3: about ten short trades a day do not pay. 14 trials on 5 m candles, none passes; the models find a gross edge of about the size of the cost, and the holdout stays closed
 - `docs/results/hlb-001.md`: Round HLB: the range head knows more than a trailing range: it ranks the coming range better than the coin's 30-day mean (IC 0.69 vs 0.65), adds a partial IC of 0.38 given it, and forecasts changes in a coin's volatility (time-series IC 0.47). It under-predicts the range by about 14 %
 - `docs/results/hlb2-001.md`: Round HLB2: against fair 4 h baselines the range head is no better than an EWMA of recent bar ranges (IC 0.69 vs 0.71) and only matches NATR_14 (0.69). It keeps a small share of its own information (partial IC 0.16)
+- `docs/results/holdcoin-001.md`: HOLDCOIN: MASTER earns as much on coins it was not trained on. The exam's weak result has another cause
 - `docs/results/i1-001.md`: i1-001: the indicator channels trained like R (hypothesis I1 of arm-i-001; owner 2026-11-20; exploratory, C5)
 - `docs/results/independent-review-001.md`: independent-review-001: an outside audit of the "skill but no profit after cost" reading (owner 2026-11-21; exploratory, C5)
 - `docs/results/ir-001.md`: ir-001: arm IR of rolling-ind-001 (indicators + rank term + time blocks, lr 1e-5), the pre-registered candidate (exploratory, C5)
 - `docs/results/labf7-001.md`: LABF7: the lab's two candidates are not the momentum bet, survive seeds and deflation on folds 0-6, and are REFUTED on fold 7: in 2026 the extremes of their ranking flip
 - `docs/results/live-001.md`: Round LIVE: FAIL. On the one unread unsealed period (2026-06-24 .. 2026-09-25) the deploy candidate's E5 book loses on both 8-seed draws (maker day mean -0.20 % WD, -0.07 % FULL). The bot is built, its live chain reproduces the training predictions exactly, and it ships in paper mode only; the lead recommends no money
 - `docs/results/longhorizon-001.md`: LONGHORIZON (folds 0-2): the relative model's rank IC rises with the horizon (1 bar ~0.03, 6 bars ~0.07, 24 bars ~0.08, up to 0.14), but the quintile spread does not pay 4 sides (H6: no fold above 32 bp; H24: one of three) and is negative on folds 0-1 despite a positive IC (a look, rule C5)
+- `docs/results/longtrain-001.md`: LONGTRAIN: trained for 24 epochs without a choice by validation, our model earns as much as MASTER. UNDECIDED by the rule
 - `docs/results/lr1-cosine-001.md`: lr1-cosine-001: a cosine learning-rate decay in the walk-forward (exploratory, rule C5)
 - `docs/results/ls1-side-heads-001.md`: ls1-side-heads-001: a loss per trade side (exploratory, rule C5)
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
 - `docs/results/m3-improve-local-001.md`: m3-improve-local-001: verifying M3 and improving its information, local CPU (owner 2026-11-20; exploratory, C5)
 - `docs/results/m3-local-001.md`: m3-local-001: market residual (method 3), a local CPU look (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/masterens-001.md`: Round MASTERENS, step 1: the mean of four new MASTER trainings pays on 2022-24 and on 2024-26. All registered rules pass; the exam is closed
+- `docs/results/masterens-exam-001.md`: The exam of MASTERENS: on coins it never saw it keeps a fifth of its profit. UNDECIDED, no claim
 - `docs/results/mirror-agree-001.md`: MIRRORAGREE: on this project's relative models the rows where the model and its mirror agree (up on the chart, down on the flipped chart) are more accurate in BOTH VAL and TEST (P: +1.4 / +1.3 points, 9 of 9 seeds; IC 0.048 / 0.039 against 0.019); the absolute model only on TEST (a look, rule C5)
 - `docs/results/mirror-agree-002.md`: MIRRORFILTER: the mirror-consistent rows are about as good as the same number of strongest-/mu/ rows (accuracy 4 / 7 of 15, IC 7 / 6 of 15): the mirror filter adds no information of its own; their intersection is slightly the best (12 of 15); no 1-bar book pays (a look, rule C5)
 - `docs/results/more-data-flat-001.md`: more-data-flat-001: does more training data help? All train rows against 400k on one flat split (owner 2026-11-19)
+- `docs/results/moreseeds-001.md`: MORESEEDS: three new seeds of our 24-epoch model pass the nine rules on their own. LONGTRAIN HOLDS
 - `docs/results/mx-gates-001.md`: Gates of the modular model against the reference (N11, rule C6; Colab T4, 2026-12-06)
 - `docs/results/mx-real-4h-001.md`: The modular model on the real 4 h panel, one fold, two seeds: ordered means turn the close mean upside down (a look, rule C5)
 - `docs/results/mx-real-4h-002.md`: Branched training on the real 4 h panel, one fold, two seeds: the isolation holds, the decision head never trades, the trunk loses what the towers need (a look, rule C5)
@@ -134,7 +142,9 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
 - `docs/results/no-instance-norm-001.md`: The H3 test again without the normalisation layer (owner 2026-11-18) — refuted, the same partial gain as H
+- `docs/results/nocoins-001.md`: NOCOINS: MASTER without the comparison of the coins earns about the same. A simpler base
 - `docs/results/owner-tf-battery-001.md`: The owner's TF mirror-sample model (d_model 256, 6 layers): on REAL rows the "LONG top 5 %" profit disappears (it lived in the mirrored copies); no cross-sectional skill, a down bias that pays in a falling TEST market, inverted high / low heads (a look, rule C5)
+- `docs/results/ownmse-001.md`: OWNMSE: with MASTER's objective our model passes the nine rules for the first time, and still earns less than MASTER
 - `docs/results/p0-1-deflated-sharpe-001.md`: P0-1: E5 maker is real before selection (PSR 0.996) but does not survive the number of trials (DSR 0.33 at N = 100, 0.60-0.68 at the effective N of about 20)
 - `docs/results/p0-3-seed4-drawdown-001.md`: P0-3: seed 4's 56 % drawdown is a market period every seed lost in (Feb-Sep 2025), plus seed 4's own losses in March and June; the four-seed ensemble lost 9 % there
 - `docs/results/p0-3c-beta-hedge-001.md`: P0-3c: E5 is short the market's beta (b = -0.21, t = -13); a causal beta hedge lifts SR / day 0.073 -> 0.089 and Calmar 1.95 -> 2.51 (q0123): adopted as a book option
@@ -176,7 +186,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-41 audit folders.
+51 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -216,17 +226,27 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-blind-audit/`: Blind audit of the trainer and of `lab/hf` (2026-12-22) (`REPORT.md`), 2 files
 - `docs/audit/2026-12-22-direct/`: Round DIRECT (2026-12-22): the design repaired after the blind audit, and how deep it should be (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-hf1/`: Round HF1 (2026-12-22, written before any number was computed): can about ten short trades a day pay their cost? (`PREREGISTERED.md`), 1 files
-- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
+- `docs/audit/2026-12-23-direct158/`: Round DIRECT158 (2026-12-23 19:42 UTC): our repaired model on MASTER's inputs. Written before any number of the round (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-23-holdcoin/`: Round HOLDCOIN (2026-12-23, before any training): does MASTER earn on coins it was not trained on? (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 6 files
+- `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 
 ## Handoffs
 
 4 handoffs (each carries a `Status:` line: open or closed with a pointer).
 
 - `docs/handoff/2026-12-05-data-pipeline-v2.md`: Status: open (P1-P6 and P8a/P8b built, tested, pushed; no PR yet)
-- `docs/handoff/2026-12-22-masterens-runs.md`: Status: open
-- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: open
+- `docs/handoff/2026-12-22-masterens-runs.md`: Status: closed (64 of 64 quarters trained and read, `docs/results/masterens-001.md`; the exam waits for the owner)
+- `docs/handoff/2026-12-22-xs1-gpu-runs.md`: Status: closed (all runs read; the round fails on MASTER seed 1 and on Kronos, continued in `docs/results/masterens-001.md`)
 - `docs/handoff/2026-12-23-open-points.md`: Status: open
 
 ## Decisions
@@ -308,7 +328,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-127 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+138 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -428,6 +448,9 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-18-sigma/sigma_check.py`: SIGMACHECK (PREREGISTERED.md in this folder). Usage (Colab): python sigma_check.py ARTIFACT RUNS_ROOT OUT_JSON
 - `docs/audit/2026-12-20-relpos-width/fold_reports.py`: RELPOS / WIDE32 / SCALEDT reader (PREREGISTERED.md): one markdown report per FOLD and a summary against the rules.
 - `docs/audit/2026-12-22-blind-audit/label_check.py`: The lead's own check of the blind audit's finding 2, on other candles (4 h, 23 coins): how much of
+- `docs/audit/2026-12-22-masterens/readers/doubts.py`: Round MASTERENS, after the registered reading: what the mean of the four seeds earns from. Not registered, decides nothing.
+- `docs/audit/2026-12-22-masterens/readers/exam_power.py`: Before the exam is opened: how often would its rule pass if the edge is as large as in step 1? Random sets of 183
+- `docs/audit/2026-12-22-masterens/readers/exam_why.py`: After the exam's one reading: where the edge went on the sealed coins, and how far the number is from what step 1
 - `docs/audit/2026-12-22-x3fwd/x3_forward.py`: Round X3FWD (PREREGISTERED.md): the frozen crowding book X3 on 2026-06-24 .. 2026-12-21, read once.
 - `docs/audit/2026-12-22-xs1/readers/depth_why.py`: Why IC 0.034 does not pay: the chosen depth's score against volatility, and the legs.
 - `docs/audit/2026-12-22-xs1/readers/early_read.py`: 
@@ -435,5 +458,13 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-xs1/readers/part_read2.py`: The finished GPU arms, by the registered book (lab/xs), without touching the running jobs.
 - `docs/audit/2026-12-22-xs1/readers/shuf_read.py`: 
 - `docs/audit/2026-12-22-xs1/readers/simple_check.py`: Is MASTER a simple signal in disguise? ranks of MASTER against ~35 simple signals; the book on what they explain and on what is left.
+- `docs/audit/2026-12-23-direct158/readers/why.py`: Why DIRECT158 does not pay (information, after its one reading): ``python why.py ROOT RUNS158 RUNSMASTER`` from the
+- `docs/audit/2026-12-23-master-dev/readers/after_ownmse.py`: After OWNMSE was read: single seeds, legs, best epochs, quarters and coins (for the note, no rule).
+- `docs/audit/2026-12-23-master-dev/readers/cause.py`: Why DIRECT158 earns less than MASTER (information, saved scores only): ``python cause.py ROOT RUNS158 RUNSMASTER``
+- `docs/audit/2026-12-23-master-dev/readers/frozen.py`: Interventions on the FROZEN weights of MASTERENS (information): ``python frozen.py ROOT RUNSMASTER OUT.npz`` from the
+- `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
+- `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
+- `docs/audit/2026-12-24-h8/k.py`: K of the gate: the gross of daily MASTER (mean of four seeds) over that of the daily ridge, same book, four years.
+- `docs/audit/2026-12-24-longtrain/likeness.py`: After LONGTRAIN was read: how alike are our model and MASTER? No rule; found after the fact.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a
