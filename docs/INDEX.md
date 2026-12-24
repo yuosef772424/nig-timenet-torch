@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-129 notes (rule C7: the failure reading is inside each).
+130 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -83,6 +83,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/hf1-001.md`: Rounds HF1 / HF2 / HF3: about ten short trades a day do not pay. 14 trials on 5 m candles, none passes; the models find a gross edge of about the size of the cost, and the holdout stays closed
 - `docs/results/hlb-001.md`: Round HLB: the range head knows more than a trailing range: it ranks the coming range better than the coin's 30-day mean (IC 0.69 vs 0.65), adds a partial IC of 0.38 given it, and forecasts changes in a coin's volatility (time-series IC 0.47). It under-predicts the range by about 14 %
 - `docs/results/hlb2-001.md`: Round HLB2: against fair 4 h baselines the range head is no better than an EWMA of recent bar ranges (IC 0.69 vs 0.71) and only matches NATR_14 (0.69). It keeps a small share of its own information (partial IC 0.16)
+- `docs/results/holdcoin-001.md`: HOLDCOIN: MASTER earns as much on coins it was not trained on. The exam's weak result has another cause
 - `docs/results/i1-001.md`: i1-001: the indicator channels trained like R (hypothesis I1 of arm-i-001; owner 2026-11-20; exploratory, C5)
 - `docs/results/independent-review-001.md`: independent-review-001: an outside audit of the "skill but no profit after cost" reading (owner 2026-11-21; exploratory, C5)
 - `docs/results/ir-001.md`: ir-001: arm IR of rolling-ind-001 (indicators + rank term + time blocks, lr 1e-5), the pre-registered candidate (exploratory, C5)
@@ -196,7 +197,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
 - `docs/audit/2026-12-23-direct158/`: Round DIRECT158 (2026-12-23 19:42 UTC): our repaired model on MASTER's inputs. Written before any number of the round (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-23-holdcoin/`: Round HOLDCOIN (2026-12-23, before any training): does MASTER earn on coins it was not trained on? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-23-holdcoin/`: Round HOLDCOIN (2026-12-23, before any training): does MASTER earn on coins it was not trained on? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 1 files
