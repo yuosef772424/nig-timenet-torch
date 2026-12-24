@@ -1,4 +1,4 @@
-# Round ARCH3 (2026-12-24 23:35 UTC, before any training of its seeds): `many_vol` again with fresh seeds
+# Round ARCH3 (2026-12-24 23:28 UTC, before any training of its seeds): `many_vol` again with fresh seeds
 
 **Chosen after looking.** Round ARCH2 ended without a finalist by its own rule: every arm had to be above `many` on both halves, and all three were under it on 2022-24. One of them, `many_vol` (16 shared
 members on the last day, a score without a linear part in the day's volatility rank), was nevertheless above MASTER on both halves with every seed (`docs/audit/2026-12-24-arch2/reading_a.txt`). The rule of

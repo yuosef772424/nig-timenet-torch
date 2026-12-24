@@ -227,17 +227,18 @@ until a review checks it (32 such rows).
 | PADBATCH | Padded batches of a fixed row count (pad rows weighted 0 in every loss and term, a test that losses and gradients equal the unpadded batch), then compile + CUDA graphs | device-efficiency, reading item 4: serves both L4 and TPU. `docs/plans/2026-12-11-device-efficiency.md` | code | ? | open | lead + owner 2026-12-11 |
 | L4FAST | The fastest L4 methods in order: bf16 autocast, torch.compile of the stacked step, 2-3 arms side by side; measure the first hour with stack_bench.py and vmap_bench.py --compile | device-efficiency, reading item 3. `docs/plans/2026-12-11-device-efficiency.md` | code | ? | open | lead 2026-12-11 |
 | SPEEDA | The remaining speed-up list: fused AdamW, successive halving across arms, a scaling curve (d_model 16 / 32 / 64 / 128 at equal steps), the Muon optimizer | modular-model appendix A (deferred by the owner 2026-12-06; the data-on-device and vmap items are done). `docs/plans/2026-12-06-modular-model.md` | code | ? | open (deferred) | lead, modular-model plan 2026-12-06 |
-| MANYLR | `many` of ARCH with three times the learning rate | arch-001: small nets at the old rate look stopped early: rank IC up, jump part down | code + train | about 15 min, 2 T4 | pre-registered as ARCH2, `docs/audit/2026-12-24-arch2/PREREGISTERED.md` | lead 2026-12-24 |
-| MANYVOL | `many` whose score has no linear part in the day's volatility rank, inside the network | arch-001: its correlation with volatility is -0.32 (MASTER -0.24), and that lean cost it 2024-26 | code + train | about 15 min, 2 T4 | pre-registered as ARCH2, `docs/audit/2026-12-24-arch2/PREREGISTERED.md` | lead 2026-12-24 |
-| MANYTWO | `many` with half of the members on the last day and half on all eight | arch-001: the last day ranks better, eight days lean less against volatility | code + train | about 15 min, 2 T4 | pre-registered as ARCH2, `docs/audit/2026-12-24-arch2/PREREGISTERED.md` | lead 2026-12-24 |
-| MANYPAPER | The four `many` seeds as a paper book beside MASTER and OWNPAPER | arch-001: steadier seeds and a higher rank IC, level in profit; only new days can tell | paper | minutes a week on a CPU | open: the owner decides | lead 2026-12-24 |
 | LASTDAYS | Train up to the test day: the 180 validation days are unused once the last weights are kept | LONGTRAIN chooses nothing by validation | train | one arm | open | lead 2026-12-24 |
 | HORIZONS | The 1 to 4 day returns as auxiliary targets of the shared layers | the labels are there and cost nothing | code + train | one arm | open | lead 2026-12-24 |
+| MANYVOLPAPER | `many_vol` (16 shared members, last day, volatility-neutral score) frozen as a paper book beside MASTER | arch3-001: above MASTER on read days, +0.080 against +0.053, CI95 of the change [-0.005, 0.059]; only new days can prove it | code + train + paper | one training that saves its weights, then minutes a week | open: the owner decides | lead 2026-12-24 |
+| TWOVOL | `many_two` with the volatility-neutral score | arch2-001: the two cures act on different things, `many_two` has the smallest drawdown (9.8 %) | train | about 10 min, 2 T4 | open: would be chosen on read days | lead 2026-12-24 |
 
 ## Answered
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| MANYVOL | `many` whose score has no linear part in the day's volatility rank | ABOVE MASTER ON READ DAYS | ARCH2: under `many` on 2022-24, so no finalist; ARCH3, fresh seeds: +0.080 against MASTER +0.053 and treated MASTER +0.073: `docs/results/arch3-001.md` |
+| MANYLR | `many` with three times the learning rate | STOPPED | +0.064 over four years, 2022-24 under `many`; the lean falls from -0.32 to -0.24: `docs/results/arch2-001.md` |
+| MANYTWO | `many` with half of the members on the last day and half on all eight | STOPPED | +0.063, 2022-24 under `many`; the smallest drawdown, 9.8 %: `docs/results/arch2-001.md` |
 | ARCH `many` | Our tower on the last day with 16 members that share their matrices (TabM) | LEVEL | four years +0.058 against MASTER's +0.053, 2024-26 +0.042 against +0.064, rank IC 0.087 against 0.072, jump part -0.038: `docs/results/arch-001.md` |
 | ARCH `last_centre` | The last day, blocks own and z, the score centred by day | LEVEL | +0.050, 2024-26 +0.036: `docs/results/arch-001.md` |
 | ARCH `last`, `centre` | Only the last day; no market block and no level of the day | above `base` on 2022-24 | +0.061 and +0.062 against +0.053; grown into `last_centre`: `docs/results/arch-001.md` |
