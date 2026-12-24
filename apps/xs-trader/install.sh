@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 if command -v pkg >/dev/null; then
   pkg update -y
-  pkg install -y python python-numpy
+  pkg install -y libc++ openssl python python-numpy
 fi
 chmod +x xs
 ./xs check
