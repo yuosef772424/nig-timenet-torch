@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-153 notes (rule C7: the failure reading is inside each).
+154 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -83,6 +83,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/e1-fixes-001.md`: E1 fixes — where the mu scale and the close signal are lost, and the switches that fix it (FX1)
 - `docs/results/e5l-001.md`: Round E5L: the long leg alone (basket-hedged) wins on 2 of 4 arms and misses the other two only on Calmar, by 0.01 and 0.02 -> PROMISING; it cuts the drawdown on every arm (by 25-42 %)
 - `docs/results/enc-001.md`: Round ENC (+ ENC0): neither input encoding is promising. PLE and SLOT raise the E5 mean (+0.160 / +0.172 % a day against +0.134 %) but double the fold spread, lose fold 4 and fail Calmar (1.02 / 1.30 against 1.66). ENC0 shows the encoding's effect is not robust to the normalisation, and that per-window std normalisation is the stronger lever (Round WSTD7)
+- `docs/results/entryfilter-001.md`: ENTRYFILTER: SuperTrend and seven other entry filters are not shown to help MASTER; following BTC's trend is by far the worst
 - `docs/results/factattr-001.md`: FACTATTR + EDGEDECAY: E5 had its own edge (alpha 67 % of its mean, t 3.0) with no fading through mid 2026; it broke at once in August-September 2026, first in its own alpha, then momentum broke too
 - `docs/results/flip-001.md`: Flip the chart on real data: the model-and-mirror mean removes the lean but loses a fifth of the IC; the model reads the mirror as a different chart (a look, rule C5)
 - `docs/results/flip-002.md`: Flip rounds 2-4: the mirror is right; what the symmetrised mean loses is the volatility effect, a real mirror-invariant signal; the mirror's tails are refuted on VAL; harder or softer large-move losses do not help (a look, rule C5)
@@ -185,7 +186,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-51 audit folders.
+52 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -233,6 +234,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-entry-filters/`: Round ENTRYFILTER (2026-12-24, before any number exists): eight entry filters on MASTER's trades (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
@@ -327,7 +329,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-147 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+148 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -463,6 +465,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/readers/frozen.py`: Interventions on the FROZEN weights of MASTERENS (information): ``python frozen.py ROOT RUNSMASTER OUT.npz`` from the
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
+- `docs/audit/2026-12-24-entry-filters/readers/entry_filters.py`: Round ENTRYFILTER (../PREREGISTERED.md): ``python entry_filters.py ROOT SCORES.npz CACHE`` from the repository root.
 - `docs/audit/2026-12-24-master-age/readers/after.py`: After the registered reading (information): what storing float16 costs, and the rank IC by age with its CI.
 - `docs/audit/2026-12-24-master-age/readers/read.py`: Round MASTERAGE, the registered reading: ``python read.py ROOT SCORES`` (SCORES written by ``score.py``).
 - `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository

@@ -104,6 +104,9 @@ def main() -> None:
         eq = (1 + x / 100).cumprod()
         return 100 * (1 - eq / np.maximum.accumulate(eq)).max()
 
+    def sharpe(x: np.ndarray) -> str:                               # added after the reading: some filters use less capital
+        return f"Sharpe {x.mean() / x.std() * 365 ** 0.5:.2f} ({', '.join(f'{x[h].mean() / x[h].std() * 365 ** 0.5:.2f}' for h in (~late, late))})"
+
     rng, twin = np.random.default_rng(0), {}
     for _ in range(10):
         r = pd.DataFrame(rng.random(uni.shape), uni.index, uni.columns).where(uni)
@@ -122,7 +125,8 @@ def main() -> None:
     zb = book(z, t)
     p = lambda x: f"{100 * x.mean():+.3f}" if len(x) else "  -  "  # noqa: E731
     print(f"\nMASTER plain: trades {len(d)} hit {100 * (n > 0).mean():.1f} % a trade {p(n)} long {p(n[q > 0])} short {p(n[q < 0])}"
-          f" book {base.mean():+.4f} max fall {fall(base):.1f} %; with the SHORTS filter {zb.mean():+.4f} max fall {fall(zb):.1f} %\n")
+          f" book {base.mean():+.4f} max fall {fall(base):.1f} % {sharpe(base)};"
+          f" with the SHORTS filter {zb.mean():+.4f} max fall {fall(zb):.1f} % {sharpe(zb)}\n")
     ks = keep(w, s, spread["MASTER"].to_numpy(), sig["OWNMSE"].to_numpy())
     kz = keep(z, s, spread["MASTER"].to_numpy(), sig["OWNMSE"].to_numpy())
     for k in ("TREND", "TREND4H", "MARKET", "STRETCH", "FUNDING", "SEEDS", "SECOND", "LIQUID"):
@@ -136,7 +140,7 @@ def main() -> None:
         o = np.sort(n[g])[:g.sum() // 100]
         print(f"{k:8s} trades {g.sum():6d} hit {100 * (n[g] > 0).mean():.1f} %  a trade {p(n[g])} (long {p(n[g & (q > 0)])} short "
               f"{p(n[g & (q < 0)])}), left out {p(n[~g])} (long {p(n[~g & (q > 0)])} short {p(n[~g & (q < 0)])})  worst 1 % {100 * o.mean():+.0f}"
-              f"\n         book {x.mean():+.4f} gross {gross:.2f} max fall {fall(x):.1f} %  less plain {dif.mean():+.4f} "
+              f"\n         book {x.mean():+.4f} gross {gross:.2f} max fall {fall(x):.1f} % {sharpe(x)}  less plain {dif.mean():+.4f} "
               f"CI99.4 [{lo:+.4f}, {hi:+.4f}] halves {by[0]:+.3f} {by[1]:+.3f} -> {v}")
         if k in twin:
             a, b = T.ci(twin[k], 0.05)
@@ -145,7 +149,7 @@ def main() -> None:
                   f"{(dif - twin[k]).mean():+.4f} [{a2:+.4f}, {b2:+.4f}]")
         y = book(rebuild(z, kz[k], k != "MARKET"), t)
         a, b = T.ci(y - zb, 0.05)
-        print(f"         on top of SHORTS: book {y.mean():+.4f} max fall {fall(y):.1f} %, less SHORTS {(y - zb).mean():+.4f} "
+        print(f"         on top of SHORTS: book {y.mean():+.4f} max fall {fall(y):.1f} % {sharpe(y)}, less SHORTS {(y - zb).mean():+.4f} "
               f"CI95 [{a:+.4f}, {b:+.4f}]")
 
 
