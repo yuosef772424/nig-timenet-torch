@@ -172,7 +172,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-47 audit folders.
+48 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -220,6 +220,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 - `docs/audit/2026-12-24-markettime/`: MARKETTIME (2026-12-24, before any number of it): a model trained to say WHEN to hold the market (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-n9/`: N9 (2026-12-24, before any number of the new target): the old model that earned from timing, trained on timing (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-n9beside/`: N9BESIDE (2026-12-24, before its run): does the 3-day timer of N9 improve our daily book? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 2 files
 
 ## Handoffs
