@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-158 notes (rule C7: the failure reading is inside each).
+159 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -175,6 +175,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/toknorm-001.md`: TOKNORM: per-coin logret_std tokens leave the 80 k DeepSeek model where it was; its small, steady rank IC (in every normalisation) is the low-volatility effect, which a one-line rule ranks better
 - `docs/results/tokrl-001.md`: TOKRL: reinforcement learning (R1's GRPO and its exact control) on the DeepSeek LM leaves the ranking where the base had it and teaches the policy to stay flat: the expected reward of trading is below cost
 - `docs/results/train-val-gap-reading-001.md`: train-val-gap-reading-001: why does training improve while validation does not?
+- `docs/results/trendside-001.md`: TRENDSIDE: leaning MASTER to its longs in a rising market and to its shorts in a falling one does not raise the profit and more than doubles the drawdown
 - `docs/results/trio-001.md`: Round TRIO: sizing by the predicted range adds nothing over E5's own size; the model beats the model-free baselines on folds 0-6; funding costs about 3 % of the profit
 - `docs/results/two-frames-001.md`: two-frames-001: the panel model with a 1h window beside the 4h window, walk-forward (owner 2026-11-18)
 - `docs/results/v1rep-i2-001.md`: v1rep-i2-001: V1 on two new seeds, and M3 without its residual indicator channels (owner 2026-11-20; exploratory, C5)
@@ -190,7 +191,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-54 audit folders.
+55 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -245,6 +246,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 - `docs/audit/2026-12-24-markettime/`: MARKETTIME (2026-12-24, before any number of it): a model trained to say WHEN to hold the market (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-trendside/`: TRENDSIDE (2026-12-24, before its run): MASTER leans to its longs when the market rises and to its shorts when it falls (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-xs-battery/`: Battery v2 for the wide daily book (2026-12-24, written before any of its numbers) (`PREREGISTERED.md`), 23 files
 
 ## Handoffs
@@ -335,7 +337,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-155 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+157 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -481,6 +483,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-h8train/readers/trim.py`: H8TRAIN without its ends (the owner's question, no rule). ``trim.py ROOT RUNS MASTER_RUNS``
 - `docs/audit/2026-12-24-h8train/readers/why.py`: After the look of H8TRAIN (no rule): what the net learned and why it does not pay. ``why.py ROOT RUNS RIDGE.pkl``
 - `docs/audit/2026-12-24-longtrain/likeness.py`: After LONGTRAIN was read: how alike are our model and MASTER? No rule; found after the fact.
+- `docs/audit/2026-12-24-trendside/readers/chart.py`: The picture of TRENDSIDE for the owner (Arabic labels). ``python chart.py JSON DAILY.parquet OUT.png``
+- `docs/audit/2026-12-24-trendside/readers/trendside.py`: TRENDSIDE (PREREGISTERED.md): MASTER's legs leaned with the market's trend. ``python trendside.py ROOT RUNS OUT`` from the checkout's root.
 - `docs/audit/2026-12-24-xs-battery/readers/panel_long_audit.py`: Can the long book of the panel walk-forward be trusted (owner 2026-12-24, information and no rule)?
 - `docs/audit/2026-12-24-xs-battery/readers/panel_long_chart.py`: The picture of ``panel_long_audit.py`` for the owner (Arabic labels). ``python panel_long_chart.py JSON CSV_FOLDER OUT.png [LATE1H]``
 - `docs/audit/2026-12-24-xs-battery/readers/panel_long_hour.py`: The account of ``panel_long_audit.py`` with the entry and the exit one, two and three hours late (Binance 1 h futures candles).
