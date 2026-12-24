@@ -37,6 +37,10 @@ day's score and short below it.
 
 Before cost ALL earns +0.240, +0.143, +0.081 and +0.031: the score carries information over the whole list and the most for its ends, but only MASTER's ends clearly pay the cost.
 
+With the market left in, so that a coin that rises 3 % counts 3 % (`per_trade_raw.txt`; entry price to the price five days later): MASTER traded +0.332 [0.115, 0.566], ALL +0.098 [0.002, 0.201]; OWNMSE
++0.174 and -0.054; DIRECT158 +0.069 and -0.116; one RANDOM signal -0.043 and -0.111; buying every coin -0.168 [-1.099, 0.721]. Longs and shorts are equal in number, so the market cancels; it shows in the
+sides: MASTER's traded longs earned +0.717 on 2022-24 and -0.046 on 2024-26, its shorts -0.149 and +0.774.
+
 ## What the model learned
 To choose better than chance, all three over four years. On trades without a shock the short leg earns +0.133 to +0.154 % a day before cost, the long leg +0.031 to +0.044.
 
