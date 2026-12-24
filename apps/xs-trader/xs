@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Start the desk, or: ./xs keys testnet|live   ./xs mode paper|testnet|live   ./xs check
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+if [ $# -eq 0 ] && command -v termux-wake-lock >/dev/null; then termux-wake-lock; trap termux-wake-unlock EXIT; fi
+python -m app "$@"

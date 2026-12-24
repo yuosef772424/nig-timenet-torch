@@ -1,0 +1,249 @@
+"""Orders are never lost and never doubled, whatever the line does. ``python -m pytest tests/test_desk.py``."""
+import json
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
+from fake import COINS, KEY, SECRET, Fake  # noqa: E402
+
+from app import desk as D  # noqa: E402
+from app import server as V  # noqa: E402
+from app.candles import Candles  # noqa: E402
+from app.exchange import Unknown, cut  # noqa: E402
+
+DAY = 86400_000
+
+
+def make(tmp_path, monkeypatch, mode):
+    monkeypatch.setattr(D, "HOME", tmp_path)
+    monkeypatch.setattr(V, "HOME", tmp_path)
+    monkeypatch.setattr("app.exchange.time.sleep", lambda s: None)
+    fake = Fake()
+    monkeypatch.setenv("XS_DATA_URL", fake.url)
+    monkeypatch.setenv("XS_TRADE_URL", fake.url)
+    (tmp_path / "config.json").write_text(json.dumps({"mode": mode}))
+    (tmp_path / f"keys-{mode}.json").write_text(json.dumps({"key": KEY, "secret": SECRET}))
+    end = D.now() // DAY * DAY
+    rows = [{"coin": c, "score": 0.5, "risk": 0.1, "weight": w, "plain": w, "dropped": False, "atr": 5.0, "close": 100.0, "turnover": 1e7}
+            for c, w in zip(COINS, (0.2, 0.1, 0.1, 0, 0, -0.1, -0.1, -0.2), strict=True)]
+    day = str(np.datetime64(end, "ms").astype("datetime64[D]"))
+    (tmp_path / f"signal-{day}.json").write_text(json.dumps({"day": day, "entry": end + DAY // 6, "due": D.now() + 5 * DAY, "coins": rows}))
+    desk = D.Desk()
+    desk.set({"capital": 1000})
+    return desk, fake
+
+
+@pytest.fixture
+def real(tmp_path, monkeypatch):
+    return make(tmp_path, monkeypatch, "testnet")
+
+
+def buy(desk, *coins):
+    return desk.execute(desk.plan(list(coins))["id"])
+
+
+def flat(fake):
+    return not any(abs(q) > 1e-9 for q in fake.pos.values())
+
+
+def test_a_trade_is_entered_protected_and_closed_at_its_target(real):
+    desk, fake = real
+    out = buy(desk, "C0USDT", "C7USDT")
+    assert all(o["ok"] for o in out) and fake.pos["C0USDT"] > 0 > fake.pos["C7USDT"]
+    lot = desk.open_lots()[0]
+    assert lot["target"] == pytest.approx(lot["entry"] + 15) and lot["tp_live"]
+    fake.move("C0USDT", 116)
+    desk.watch()
+    a = next(x for x in desk.state["lots"] if x["coin"] == "C0USDT")
+    assert a["status"] == "closed" and a["reason"] == "وصلت الهدف" and desk.pnl(a) > 0
+    desk.close(desk.open_lots()[0]["id"])
+    assert flat(fake) and not desk.open_lots() and not any(o["status"] == "NEW" for o in fake.orders.values())
+
+
+def test_an_entry_whose_answer_is_lost_is_found_and_not_sent_again(real):
+    desk, fake = real
+    fake.lose = 1
+    assert buy(desk, "C0USDT")[0]["ok"] and fake.sent == 2          # the entry and its target
+    assert fake.pos["C0USDT"] == desk.open_lots()[0]["qty"]
+
+
+def test_an_entry_that_never_arrives_leaves_nothing_open(real):
+    desk, fake = real
+    fake.drop = 1
+    out = buy(desk, "C0USDT")
+    assert not out[0]["ok"] and flat(fake) and not desk.open_lots()
+
+
+def test_a_program_that_dies_after_sending_finds_the_trade_on_the_next_start(real, monkeypatch):
+    desk, fake = real
+    fake.lose = 1
+    find = D.Exchange.find
+    monkeypatch.setattr(D.Exchange, "find", lambda *a: (_ for _ in ()).throw(Unknown("offline")))
+    buy(desk, "C0USDT")
+    assert desk.open_lots()[0]["status"] == "pending"
+    monkeypatch.setattr(D.Exchange, "find", find)
+    desk = D.Desk()
+    desk.watch()
+    lot = desk.open_lots()[0]
+    assert lot["status"] == "open" and lot["qty"] == fake.pos["C0USDT"] and lot["tp_live"] and fake.sent == 2
+
+
+def test_a_part_filled_entry_is_protected_and_closed_for_that_part(real):
+    desk, fake = real
+    fake.fill = 0.4
+    buy(desk, "C0USDT")
+    lot = desk.open_lots()[0]
+    assert 0 < lot["qty"] < lot["want"] and lot["qty"] == fake.pos["C0USDT"]
+    fake.fill = 1.0
+    desk.close(lot["id"])
+    assert flat(fake)
+
+
+def test_a_lost_closing_order_is_not_sent_twice(real):
+    desk, fake = real
+    buy(desk, "C0USDT")
+    lot, fake.lose, sent = desk.open_lots()[0], 1, fake.sent
+    desk.close(lot["id"])
+    assert flat(fake) and fake.sent == sent + 1 and not desk.open_lots()
+
+
+def test_a_target_cancelled_by_hand_is_put_back(real):
+    desk, fake = real
+    buy(desk, "C0USDT")
+    next(o for o in fake.orders.values() if o["status"] == "NEW")["status"] = "CANCELED"
+    desk.watch()
+    assert sum(o["status"] == "NEW" for o in fake.orders.values()) == 1 and desk.open_lots()[0]["tp_live"]
+
+
+def test_a_position_closed_outside_is_seen_and_never_opened_the_other_way(real):
+    desk, fake = real
+    buy(desk, "C0USDT")
+    fake.pos["C0USDT"] = 0
+    assert desk.view()["differ"] == ["C0USDT"]
+    desk.close(desk.open_lots()[0]["id"])
+    assert flat(fake) and not desk.open_lots()
+
+
+def test_a_due_trade_closes_by_itself_only_if_that_is_on(real):
+    desk, fake = real
+    buy(desk, "C0USDT")
+    desk.open_lots()[0]["due"] = D.now() - 1
+    desk.settings["auto_close"] = False
+    desk.watch()
+    assert desk.open_lots()
+    desk.settings["auto_close"] = True
+    desk.watch()
+    assert flat(fake) and not desk.open_lots()
+
+
+def test_what_a_plan_refuses(real):
+    desk, fake = real
+    with pytest.raises(ValueError):
+        desk.plan(["C3USDT"])                                      # not one of the model's trades
+    p = desk.plan(["C0USDT"])
+    assert p["rows"][0]["usdt"] <= 1000 * 0.03
+    desk.execute(p["id"])
+    with pytest.raises(ValueError):
+        desk.execute(p["id"])                                      # a plan is used once
+    assert "اليوم" in desk.plan(["C0USDT"])["rows"][0]["why"]
+    desk.open_lots()[0] |= {"side": -1, "day": "x"}
+    assert "المعاكس" in desk.plan(["C0USDT"])["rows"][0]["why"]
+    fake.hedge = True
+    with pytest.raises(Exception, match="Hedge"):
+        buy(desk, "C1USDT")
+
+
+def test_the_limits_of_size_and_of_the_fall(real):
+    desk, _ = real
+    desk.set({"capital": 100})
+    assert "أقل" in desk.plan(["C0USDT"])["rows"][0]["why"]          # 3 USDT is below the exchange's 5
+    desk.set({"capital": 1000, "max_gross": 0.1, "fixed_usdt": 29})
+    p = desk.plan(COINS)
+    assert p["buy"] + p["sell"] <= 100 and any("الحد الأقصى" in r["why"] for r in p["rows"])
+    desk.state["peak"] = 250.0
+    with pytest.raises(ValueError, match="موقوف"):
+        desk.plan(["C0USDT"])
+    with pytest.raises(ValueError):
+        desk.set({"max_trade_pct": 90})
+
+
+def test_live_needs_the_word(tmp_path, monkeypatch):
+    desk, fake = make(tmp_path, monkeypatch, "live")
+    p = desk.plan(["C0USDT"])
+    with pytest.raises(ValueError):
+        desk.execute(p["id"])
+    assert not fake.orders and desk.execute(p["id"], "LIVE")[0]["ok"]
+
+
+def test_paper_sends_nothing(tmp_path, monkeypatch):
+    desk, fake = make(tmp_path, monkeypatch, "paper")
+    buy(desk, "C0USDT", "C7USDT")
+    fake.price["C7USDT"] = 80.0
+    for x in desk.open_lots():
+        x["seen"] -= 10_000
+    desk.watch()
+    assert [x["coin"] for x in desk.open_lots()] == ["C0USDT"] and not fake.orders
+    short = next(x for x in desk.state["lots"] if x["coin"] == "C7USDT")
+    assert desk.pnl(short) == pytest.approx(short["qty"] * 15, rel=0.01)
+    assert desk.view()["total"] > 0
+
+
+def test_the_page_opens_only_with_the_link_and_obeys_only_itself(real):
+    desk, fake = real
+    s = V.serve(desk, 0, "secret")
+    s.server_close()
+    port = s.server_port
+    s = V.serve(desk, port, "secret")
+    import threading
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    here = f"http://127.0.0.1:{port}"
+
+    def ask(path, data=None, **head):
+        r = urllib.request.Request(here + path, data=data, headers={k.replace("_", "-"): v for k, v in head.items()})
+        try:
+            return urllib.request.urlopen(r).status
+        except urllib.error.HTTPError as e:
+            return e.code
+    good = {"Cookie": "xs=secret"}
+    assert ask("/api/state") == 403 and ask("/api/state", Cookie="xs=wrong") == 403 and ask("/api/state", **good) == 200
+    assert ask("/api/state", Host="evil.com", **good) == 403
+    post = {"Content_Type": "application/json", **good}
+    assert ask("/api/plan", b'{"coins":["C0USDT"]}', Origin="http://evil.com", **post) == 403
+    assert ask("/api/plan", b'{"coins":["C0USDT"]}', **post) == 403
+    assert ask("/api/plan", b'{"coins":["C0USDT"]}', Origin=here, **post) == 200
+    assert SECRET not in json.dumps(desk.view()) and KEY not in json.dumps(desk.view())
+    s.shutdown()
+
+
+def test_prices_go_on_the_grid():
+    assert (cut(0.1 + 0.2, "0.1"), cut(1.239, "0.01"), cut(1.231, "0.01", True), cut(1234.5, "10"), cut(0.00001234, "0.0000010")) == (
+        "0.3", "1.23", "1.24", "1230", "0.000012")
+
+
+def test_a_day_with_a_missing_candle_is_unknown_and_funding_lands_on_its_day(tmp_path):
+    box, end = Candles(tmp_path / "c.npz"), 1000 * DAY
+    t = np.arange(end - 10 * DAY, end, DAY // 6)
+    r = np.stack([t, *[np.full(len(t), 5.0)] * 4, np.full(len(t), 9.0)], 1)
+    box.rows = {"AUSDT": r, "BUSDT": np.delete(r, -8, 0)}
+    box.save()
+    m, days, coins = Candles(box.file).daily(end, [{"symbol": "AUSDT", "fundingTime": end - DAY + DAY // 6 + 5, "fundingRate": "0.1"}])
+    assert coins == ["AUSDT", "BUSDT"] and days[-1].astype(int) == 1000
+    assert m["qv"][-1, 0] == 54 and np.isnan(m["c"][-2, 1]) and np.isfinite(m["c"][-1]).all() and m["fund"][-2, 0] == 0.1
+
+
+def test_the_candle_file_is_read_once(tmp_path):
+    box = Candles(tmp_path / "c.npz")
+    box.rows = {f"C{i}USDT": np.ones((5, 6)) for i in range(4)}
+    box.save()
+    assert len({id(r.base) for r in Candles(box.file).rows.values()}) == 1
+
+
+def test_the_state_survives_a_restart(real):
+    desk, _ = real
+    buy(desk, "C0USDT")
+    assert D.Desk().open_lots() == desk.open_lots()
