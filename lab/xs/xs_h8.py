@@ -78,6 +78,17 @@ def prepare(root: str, late: bool = False):
     return m, uni, names, x, label(m, uni)
 
 
+def cached(root: str):
+    """``prepare``, made once: the features stay on the disk, so that two trainings share them."""
+    f, g = Path(root) / "h8_x.npy", Path(root) / "h8_rest.pkl"
+    if not g.exists():
+        m, uni, names, x, y = prepare(root)
+        np.save(f, x)
+        pd.to_pickle((m, uni, names, y), g)
+    m, uni, names, y = pd.read_pickle(g)
+    return m, uni, names, np.load(f, mmap_mode="r"), y
+
+
 def daily(p: pd.DataFrame) -> pd.DataFrame:
     return p.groupby(p.index.floor("D")).sum()
 

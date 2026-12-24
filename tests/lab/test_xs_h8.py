@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "lab" / "xs"))
+import xs_book as B  # noqa: E402
 import xs_h8 as H  # noqa: E402
 import xs_run as R  # noqa: E402
 import xs_timing as T  # noqa: E402
@@ -78,3 +79,18 @@ def test_no_opinion_gives_the_wanted_book():
     want = np.random.default_rng(0).normal(size=(30, 7))
     held, share = T.timed(want, np.full((30, 7), np.nan))
     assert np.array_equal(held, want) and share == 0
+
+
+def test_a_held_coin_stays_until_it_leaves_the_wide_band():
+    n, rng = 60, np.random.default_rng(3)
+    t, co = pd.date_range("2025-01-01", periods=200, freq="8h"), [f"C{i:02d}" for i in range(n)]
+    c = pd.DataFrame(np.exp(rng.normal(0, 0.02, (200, n)).cumsum(axis=0)), t, co)
+    uni, m = pd.DataFrame(True, t, co), {"c": c}
+    s = pd.DataFrame(np.tile(np.arange(n, dtype=float), (200, 1)), t, co)
+    s.iloc[151:, 59], s.iloc[161:, 58] = 47.5, 10.5                # 59 falls to the best fifth, 58 out of the third
+    a, b = (B.weights(s, m, uni, hold=1, window=60, stay=k) > 0 for k in (0.0, 0.3))
+    assert a.iloc[150].equals(b.iloc[150]) and a.iloc[150].sum() == 6 == b.iloc[170].sum()
+    assert not a.iloc[155]["C59"] and b.iloc[155]["C59"] and b.iloc[170]["C59"]
+    assert b.iloc[155]["C58"] and not b.iloc[170]["C58"] and b.iloc[170]["C53"]
+    short = B.weights(s, m, uni, hold=1, window=60, stay=0.3) < 0
+    assert set(np.flatnonzero(short.iloc[150])) == set(range(6))

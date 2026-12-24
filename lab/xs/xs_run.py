@@ -41,14 +41,15 @@ def folds(index: pd.DatetimeIndex, start: str = "2022-07-01"):
                (index >= q.start_time) & (index <= q.end_time))
 
 
-def robust_z(x: np.ndarray, rows: np.ndarray, coins: np.ndarray | None = None) -> np.ndarray:
+def robust_z(x: np.ndarray, rows: np.ndarray, coins: np.ndarray | None = None, dtype=np.float32) -> np.ndarray:
     """Qlib's RobustZScoreNorm (clip 3, fitted on the training rows, of ``coins`` only if given) + Fillna(0)."""
-    s = x[rows][::7] if coins is None else x[rows][::7][:, coins]
+    s = x[np.flatnonzero(rows)[::7]]                               # x may lie on the disk: only these rows are read
+    s = s if coins is None else s[:, coins]
     s = s.reshape(-1, x.shape[2])
     s = s[np.isfinite(s).any(axis=1)]
     med = np.nanmedian(s, axis=0)
     mad = np.nanmedian(np.abs(s - med), axis=0) * 1.4826 + 1e-12
-    out = np.empty(x.shape, np.float32)
+    out = np.empty(x.shape, dtype)
     for j in range(x.shape[2]):                                    # one feature at a time: the whole array is 1.5 GB
         out[..., j] = np.nan_to_num(np.clip((x[..., j] - med[j]) / mad[j], -3, 3))
     return out
