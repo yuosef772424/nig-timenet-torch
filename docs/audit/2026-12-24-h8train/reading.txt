@@ -1,0 +1,58 @@
+== the registered look, seed 2, 2026-12-24 14:00 UTC
+
+2022-24  rank IC 0.0550
+       gross   fund   cost    net     lo     hi  sr_year  maxdd     q  maker  even
+8 h    0.133 -0.013 -0.256 -0.136 -0.184 -0.090   -3.337 65.656 0.000  0.056 0.038
+24 h   0.055 -0.010 -0.106 -0.061 -0.099 -0.026   -1.918 38.764 1.000  0.019 0.034
+48 h   0.044 -0.007 -0.056 -0.020 -0.050  0.011   -0.735 20.140 3.000  0.022 0.052
+120 h  0.029 -0.005 -0.024  0.000 -0.023  0.022    0.006  6.468 5.000  0.018 0.080
+band   0.106 -0.011 -0.132 -0.038 -0.084  0.005   -0.970 36.987 4.000  0.061 0.057
+
+2024-26  rank IC 0.0580
+       gross   fund   cost    net     lo     hi  sr_year  maxdd     q  maker  even
+8 h    0.150 -0.032 -0.260 -0.142 -0.201 -0.081   -2.711 69.864 1.000  0.053 0.036
+24 h   0.042 -0.027 -0.104 -0.089 -0.140 -0.043   -2.086 51.880 1.000 -0.010 0.012
+48 h   0.024 -0.020 -0.056 -0.052 -0.093 -0.016   -1.447 39.638 1.000 -0.010 0.005
+120 h  0.028 -0.016 -0.024 -0.011 -0.043  0.018   -0.422 20.067 4.000  0.006 0.042
+band   0.103 -0.030 -0.131 -0.059 -0.123  0.003   -1.093 55.054 1.000  0.040 0.044
+
+FOUR YEARS  rank IC 0.0565
+       gross   fund   cost    net     lo     hi  sr_year  maxdd     q  maker  even
+8 h    0.141 -0.022 -0.258 -0.139 -0.180 -0.102   -2.962 89.521 1.000  0.054 0.037
+24 h   0.049 -0.018 -0.105 -0.075 -0.108 -0.046   -1.994 68.570 2.000  0.004 0.023
+48 h   0.034 -0.014 -0.056 -0.036 -0.062 -0.011   -1.131 46.877 4.000  0.006 0.029
+120 h  0.028 -0.010 -0.024 -0.006 -0.025  0.013   -0.236 20.067 9.000  0.012 0.061
+band   0.105 -0.021 -0.132 -0.048 -0.088 -0.009   -1.029 66.461 5.000  0.051 0.051
+
+LOOK: STOP
+
+== readers/why.py, after the look, no rule
+rank correlation of the score with ridge              {'2022-24': 0.573, '2024-26': 0.551, 'FOUR YEARS': 0.562}
+rank correlation of the score with last 8 h           {'2022-24': -0.078, '2024-26': -0.252, 'FOUR YEARS': -0.165}
+rank correlation of the score with last 24 h          {'2022-24': -0.12, '2024-26': -0.243, 'FOUR YEARS': -0.182}
+rank correlation of the score with last 5 days        {'2022-24': -0.141, '2024-26': -0.215, 'FOUR YEARS': -0.178}
+rank correlation of the score with volatility 60 d    {'2022-24': -0.205, '2024-26': -0.235, 'FOUR YEARS': -0.22}
+rank correlation of the score with funding just paid  {'2022-24': 0.066, '2024-26': 0.022, 'FOUR YEARS': 0.044}
+
+mean 8 h return over the basket by tenth of the score, %, and the share above the basket
+2022-24 [-0.08, -0.041, -0.019, -0.013, 0.015, 0.016, 0.014, 0.026, 0.036, 0.041] [0.414, 0.468]
+2024-26 [-0.06, 0.002, -0.013, -0.008, 0.01, 0.024, 0.002, -0.0, 0.006, 0.035] [0.412, 0.476]
+FOUR YEARS [-0.068, -0.015, -0.015, -0.01, 0.012, 0.021, 0.007, 0.01, 0.018, 0.038] [0.413, 0.473]
+
+four years, gross and turnover: net trained, ridge, the mean of both ranks
+net {'8 h': {'gross': 0.141, 'fund': -0.022, 'cost': -0.258, 'net': -0.139}, '24 h': {'gross': 0.049, 'fund': -0.018, 'cost': -0.105, 'net': -0.075}, '48 h': {'gross': 0.034, 'fund': -0.014, 'cost': -0.056, 'net': -0.036}, '120 h': {'gross': 0.028, 'fund': -0.01, 'cost': -0.024, 'net': -0.006}, 'band': {'gross': 0.105, 'fund': -0.021, 'cost': -0.132, 'net': -0.048}}
+ridge {'8 h': {'gross': 0.152, 'fund': -0.032, 'cost': -0.283, 'net': -0.163}, '24 h': {'gross': 0.05, 'fund': -0.027, 'cost': -0.114, 'net': -0.091}, '48 h': {'gross': 0.029, 'fund': -0.021, 'cost': -0.06, 'net': -0.052}, '120 h': {'gross': 0.023, 'fund': -0.015, 'cost': -0.025, 'net': -0.017}, 'band': {'gross': 0.109, 'fund': -0.033, 'cost': -0.153, 'net': -0.077}}
+both {'8 h': {'gross': 0.171, 'fund': -0.029, 'cost': -0.271, 'net': -0.129}, '24 h': {'gross': 0.06, 'fund': -0.024, 'cost': -0.11, 'net': -0.074}, '48 h': {'gross': 0.034, 'fund': -0.019, 'cost': -0.058, 'net': -0.042}, '120 h': {'gross': 0.028, 'fund': -0.014, 'cost': -0.024, 'net': -0.01}, 'band': {'gross': 0.112, 'fund': -0.027, 'cost': -0.139, 'net': -0.054}}
+
+the same positions traded four hours later
+       2022-24        2024-26        FOUR YEARS       
+        gross    net   gross    net      gross    net
+8 h     0.011 -0.257   0.069 -0.220      0.040 -0.239
+24 h    0.024 -0.092  -0.000 -0.129      0.012 -0.110
+48 h    0.032 -0.032   0.014 -0.061      0.023 -0.046
+120 h   0.024 -0.005   0.019 -0.020      0.022 -0.012
+band    0.048 -0.095   0.070 -0.089      0.059 -0.092
+2022-24 gross over the basket by leg {'long': 0.057, 'short': 0.089} by hour {0: 0.06, 8: 0.067, 16: 0.019}
+2024-26 gross over the basket by leg {'long': 0.053, 'short': 0.085} by hour {0: 0.076, 8: 0.065, 16: -0.003}
+FOUR YEARS gross over the basket by leg {'long': 0.055, 'short': 0.087} by hour {0: 0.068, 8: 0.066, 16: 0.008}
+coins: best {'1000LUNCUSDT': 6.1, 'LUNA2USDT': 5.9, 'CTSIUSDT': 4.9, 'DOGEUSDT': 4.8} worst {'BNXUSDT': -6.4, 'ZEREBROUSDT': -5.6, 'ENSOUSDT': -5.3, 'MKRUSDT': -4.2} sum 207.8
