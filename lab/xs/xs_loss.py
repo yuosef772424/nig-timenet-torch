@@ -12,16 +12,25 @@ DROP = 0.025
 
 
 def day_mse(pred: torch.Tensor, ret: torch.Tensor, day: torch.Tensor, drop: float = DROP) -> torch.Tensor:
-    """``pred``, ``ret``, ``day``: one row a coin and day. A day of fewer than three kept rows is left out."""
-    parts = []
-    for d in torch.unique(day):
-        p, r = pred[day == d], ret[day == d]
-        k = int(drop * len(r))
-        keep = torch.argsort(r)[k:len(r) - k]
-        if len(keep) >= 3:
-            v = r[keep]
-            parts.append(((p[keep] - (v - v.mean()) / v.std()) ** 2).mean())
-    return torch.stack(parts).mean()
+    """``pred``, ``ret``, ``day``: one row a coin and day. A day of fewer than three kept rows is left out. All days at
+    once: a loop over them waits for the card at every day."""
+    order = torch.argsort(ret, stable=True)
+    order = order[torch.argsort(day[order], stable=True)]          # by day, inside a day by return
+    _, g, n = torch.unique_consecutive(day[order], return_inverse=True, return_counts=True)
+    p, r = pred[order], ret[order]
+    place = torch.arange(len(r), device=r.device) - (n.cumsum(0) - n)[g]
+    k = (drop * n.double()).long()
+    kept = n - 2 * k
+    w = ((place >= k[g]) & (place < (n - k)[g]) & (kept >= 3)[g]).to(r.dtype)
+    m = kept.clamp(min=3).to(r.dtype)
+
+    def total(v: torch.Tensor) -> torch.Tensor:
+        return torch.zeros(len(n), dtype=v.dtype, device=v.device).index_add(0, g, v * w)
+
+    dev = r - (total(r) / m)[g]
+    std = (total(dev ** 2) / (m - 1)).sqrt()
+    z = dev / torch.where(kept >= 3, std, torch.ones_like(std))[g]
+    return (total((p - z) ** 2) / m).sum() / (kept >= 3).sum()
 
 
 def use_day_mse(trainer, name: str = "mean.close") -> None:
