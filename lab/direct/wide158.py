@@ -64,6 +64,7 @@ def main() -> None:
     ap.add_argument("--plant", default="", choices=["", "L", "N"])
     ap.add_argument("--strength", type=float, default=0.05)
     ap.add_argument("--loss", default="own", choices=["own", "day_mse"])
+    ap.add_argument("--last", action="store_true", help="keep the last epoch, no choice by the validation days")
     a = ap.parse_args()
     pan = Panel158(a.root, "cuda" if torch.cuda.is_available() else "cpu", a.plant, a.strength)
     first = pd.Period(R.JUDGED[0], "Q")
@@ -77,7 +78,7 @@ def main() -> None:
                 if (out / f"{q}.npy").exists():
                     continue
                 pan.fold(tr)
-                s, info = W.fit_net(pan, q, tr, va, te, a.depth, seed, a.epochs, out / f"{q}.pt", change)
+                s, info = W.fit_net(pan, q, tr, va, te, a.depth, seed, a.epochs, out / f"{q}.pt", change, a.last)
                 if a.plant:
                     k = np.isfinite(s)
                     info["planted_ic"] = W.day_ic(s[k], pan.signal[k], np.nonzero(k)[0])

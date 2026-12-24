@@ -54,6 +54,16 @@ def test_our_model_recovers_a_planted_signal_with_either_loss(change, monkeypatc
     assert W.day_ic(s[k], signal[k], np.nonzero(k)[0]) > 0.6
 
 
+@pytest.mark.slow
+def test_last_trains_every_epoch_and_keeps_the_last_weights(monkeypatch):
+    monkeypatch.setattr(W, "BARS", 8)
+    pan, _, parts = _panel(0.0)                                    # nothing to learn: a choice would stop early
+    s, info = W.fit_net(pan, None, *parts, 2, 0, 5, None, L.use_day_mse, last=True)
+    best, short = W.fit_net(pan, None, *parts, 2, 0, 5, None, L.use_day_mse)
+    assert info["epochs"] == len(info["val_by_epoch"]) == 5 and "val_by_epoch" not in short
+    assert short["best_epoch"] == 5 or not np.array_equal(s, best, equal_nan=True)
+
+
 def test_only_the_close_mean_gets_the_new_loss(monkeypatch):
     from nig_timenet_torch.model.architectures import ModelSettings
     from nig_timenet_torch.model.scalers import FittedScale
