@@ -59,23 +59,30 @@ def main() -> None:
     ap.add_argument("seed", type=int)
     ap.add_argument("--epochs", type=int, default=24)
     ap.add_argument("--quarters", type=int, default=16)
+    ap.add_argument("--oldest", action="store_true", help="start at the oldest quarter (a second machine)")
     ap.add_argument("--plant", default="", choices=["", "L", "N"])
     ap.add_argument("--strength", type=float, default=0.2)
     a = ap.parse_args()
     fork, first = mp.get_context("fork"), pd.Period(R.JUDGED[0], "Q")   # the parent never touches the card
     pan = D.Panel158(a.root, "cpu", a.plant, a.strength)
-    folds = sorted(R.folds(pan.index), key=lambda f: f[0], reverse=True)[:a.quarters]
-    todo = []
-    for f in folds:
-        for loss in a.losses.split(","):
-            out = a.out / ("early" if f[0] < first else "judged") / f"direct158{loss.replace('_', '')}_s{a.seed}"
-            out.mkdir(parents=True, exist_ok=True)
-            if not (out / f"{f[0]}.npy").exists():
-                todo.append((f, loss, out))
-    quarters = [[t for t in todo if t[0][0] == f[0]] for f in folds]
-    quarters, ready, bad = [q for q in quarters if q], None, 0
-    for i, jobs in enumerate(quarters):
-        x = scaled(pan, jobs[0][0][1]) if ready is None else ready
+    folds = sorted(R.folds(pan.index), key=lambda f: f[0], reverse=not a.oldest)[:a.quarters]
+
+    def upcoming():
+        """The next quarter with missing nets and its scaled inputs; what another machine finished is not repeated."""
+        for f in folds:
+            jobs = []
+            for loss in a.losses.split(","):
+                out = a.out / ("early" if f[0] < first else "judged") / f"direct158{loss.replace('_', '')}_s{a.seed}"
+                out.mkdir(parents=True, exist_ok=True)
+                if not (out / f"{f[0]}.npy").exists():
+                    jobs.append((f, loss, out))
+            if jobs:
+                yield jobs, scaled(pan, f[1])
+
+    bad, line = 0, upcoming()
+    now = next(line, None)
+    while now is not None:
+        jobs, x = now
         turn, over = fork.Semaphore(1), fork.Semaphore(0)
         runs = [fork.Process(target=child, args=(pan, x, f, loss, a.seed, a.epochs, out, turn, over))
                 for f, loss, out in jobs]
@@ -83,7 +90,8 @@ def main() -> None:
             r.start()
         for _ in runs:
             over.acquire(timeout=WAIT)                             # the next quarter waits until the peaks are over
-        ready = scaled(pan, quarters[i + 1][0][0][1]) if i + 1 < len(quarters) else None
+        del x, now
+        now = next(line, None)
         for r in runs:
             r.join()
             bad += r.exitcode != 0

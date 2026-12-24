@@ -21,6 +21,10 @@ The XS1 book: beta-neutral, 10 % a side, five overlapping fifths, 0.08 % a side 
 - Information: rank IC, the link of the score with volatility, the mean forecast by volatility fifth, the share of forecasts above 0, and whether the mean forecast of a day knows the market's next move.
 - **The look** (futility only), after seed 0 of the three arms is whole: an arm whose net is at or below 0 stops. A good number there is not a pass.
 
+## Check before the run
+`wide_many.py` trains the three losses side by side on a T4. With a planted linear signal (strength 0.2, one quarter, 8 epochs) the forecasts hold it with a rank correlation of 0.70 (NONE) and 0.65
+(OWN); REAL is noted in the results. By hand and by known answer: `tests/lab/test_xs_dev.py`.
+
 ## Expected
 NONE no better than NOW 75 %: 39 % of the variance of the absolute move is the whole market, which tells no coin from another, and wild days count more. REAL leans to wild coins on the long side, OWN does
 not. OWN above NONE 55 %, REAL above NONE 35 %. Any arm better than NOW 25 %, proven 3 %. These years have been read many times, so a win leads to paper and not to money.
