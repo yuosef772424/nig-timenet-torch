@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-130 notes (rule C7: the failure reading is inside each).
+131 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -122,6 +122,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
 - `docs/results/no-instance-norm-001.md`: The H3 test again without the normalisation layer (owner 2026-11-18) — refuted, the same partial gain as H
+- `docs/results/ownmse-001.md`: OWNMSE: with MASTER's objective our model passes the nine rules for the first time, and still earns less than MASTER
 - `docs/results/p0-1-deflated-sharpe-001.md`: P0-1: E5 maker is real before selection (PSR 0.996) but does not survive the number of trials (DSR 0.33 at N = 100, 0.60-0.68 at the effective N of about 20)
 - `docs/results/p0-3-seed4-drawdown-001.md`: P0-3: seed 4's 56 % drawdown is a market period every seed lost in (Feb-Sep 2025), plus seed 4's own losses in March and June; the four-seed ensemble lost 9 % there
 - `docs/results/p0-3c-beta-hedge-001.md`: P0-3c: E5 is short the market's beta (b = -0.21, t = -13); a causal beta hedge lifts SR / day 0.073 -> 0.089 and Calmar 1.95 -> 2.51 (q0123): adopted as a book option
@@ -198,7 +199,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
 - `docs/audit/2026-12-23-direct158/`: Round DIRECT158 (2026-12-23 19:42 UTC): our repaired model on MASTER's inputs. Written before any number of the round (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-holdcoin/`: Round HOLDCOIN (2026-12-23, before any training): does MASTER earn on coins it was not trained on? (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 1 files
 
@@ -303,7 +304,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-168 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+169 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -467,6 +468,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-xs1/readers/shuf_read.py`: 
 - `docs/audit/2026-12-22-xs1/readers/simple_check.py`: Is MASTER a simple signal in disguise? ranks of MASTER against ~35 simple signals; the book on what they explain and on what is left.
 - `docs/audit/2026-12-23-direct158/readers/why.py`: Why DIRECT158 does not pay (information, after its one reading): ``python why.py ROOT RUNS158 RUNSMASTER`` from the
+- `docs/audit/2026-12-23-master-dev/readers/after_ownmse.py`: After OWNMSE was read: single seeds, legs, best epochs, quarters and coins (for the note, no rule).
 - `docs/audit/2026-12-23-master-dev/readers/cause.py`: Why DIRECT158 earns less than MASTER (information, saved scores only): ``python cause.py ROOT RUNS158 RUNSMASTER``
 - `docs/audit/2026-12-23-master-dev/readers/frozen.py`: Interventions on the FROZEN weights of MASTERENS (information): ``python frozen.py ROOT RUNSMASTER OUT.npz`` from the
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
