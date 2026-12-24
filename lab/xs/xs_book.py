@@ -5,17 +5,22 @@ import pandas as pd
 SHARE, CAP, COST, HOLD = 0.10, 0.05, 0.0008, 5
 
 
-def weights(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, share: float = SHARE, hold: int = HOLD,
-            window: int = 60, stay: float = 0.0) -> pd.DataFrame:
-    """``window``: the rows of the volatility and the beta (60 = 60 days of a daily signal). ``stay``: a coin that is
-    held leaves only when it falls out of the best (or worst) ``stay`` of the coins; its place goes to the best one
-    not held. 0 = every row starts anew."""
+def risk(m: dict, uni: pd.DataFrame, window: int = 60) -> tuple[np.ndarray, np.ndarray]:
+    """Volatility and beta to the basket of every coin on every row."""
     least = window * 2 // 3
     r = np.log(m["c"]).diff()
     vol = r.rolling(window, min_periods=least).std().to_numpy()
     basket = r.where(uni).mean(axis=1)
     beta = r.rolling(window, min_periods=least).cov(basket)
-    beta = beta.div(basket.rolling(window, min_periods=least).var(), axis=0).to_numpy()
+    return vol, beta.div(basket.rolling(window, min_periods=least).var(), axis=0).to_numpy()
+
+
+def weights(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, share: float = SHARE, hold: int = HOLD,
+            window: int = 60, stay: float = 0.0, known: tuple | None = None) -> pd.DataFrame:
+    """``window``: the rows of the volatility and the beta (60 = 60 days of a daily signal). ``stay``: a coin that is
+    held leaves only when it falls out of the best (or worst) ``stay`` of the coins; its place goes to the best one
+    not held. 0 = every row starts anew. ``known``: the output of ``risk`` for the same ``uni``, to compute it once."""
+    vol, beta = known or risk(m, uni, window)
     s = sig.where(uni).to_numpy()
     out, had = np.zeros(s.shape), [np.array([], int)] * 2
     for d in range(len(s)):
