@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-137 notes (rule C7: the failure reading is inside each).
+138 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -62,6 +62,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/competitive-experts-012.md`: Competitive experts, round 12b: the same long-book check on the GRU without experts fails more clearly: the relative edge is small, inside the noise, and 74-87 % of the gross is the market's drift (a look, rule C5)
 - `docs/results/competitive-experts-013.md`: Competitive experts, round 12c: the long-book check on the transformer arms: the model WITHOUT experts is the best book of the four and passes three of the four conditions; the experts' advantage seen with the GRU does not carry over (a look, rule C5)
 - `docs/results/competitive-experts-014.md`: Competitive experts, round 13: a cap of 1-3 trades per bar on the transformer without experts: the relative edge per trade does not grow with the cap, conditions 1-3 hold at k = 3 on both seeds, condition 4 fails everywhere, no value of k passes: no training (a look, rule C5)
+- `docs/results/conf158-001.md`: CONF158: our model's confidence is not a filter for its trades. The agreement of its seeds knows something, and the ranking uses it already
 - `docs/results/cs-hl-001.md`: Rounds CS / HL on Y365: keeping the confident / low-sigma half of E5's trades FAILS on all four measures (the seeds agree); the edge sits in the LOW-confidence trades, which win less often but win bigger. The high / low heads rank the coming range (IC about 0.7) but do not help E5 (F_asym FAILS)
 - `docs/results/cs-hl-002.md`: Rounds CS / HL printed on 27 other models, and Round BAT (partial): the Y365 pattern holds. Keeping the "sure" half of E5 loses on 23-25 of 27 models; keeping the other half matches E5 on about half of them, with half the trades. The range head ranks the coming range on every model (IC 0.58-0.70). Under its own rules (mu, 4 h hold, taker cost) the battery calls almost every fold-seed of the four finished models "not tradable".
 - `docs/results/deep-side-001.md`: Deep side — is "the side where price goes deeper" predicted? (`baseline-002-s0`, seed 0)
@@ -208,7 +209,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
-- `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
@@ -315,7 +316,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-174 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+175 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -484,6 +485,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/readers/frozen.py`: Interventions on the FROZEN weights of MASTERENS (information): ``python frozen.py ROOT RUNSMASTER OUT.npz`` from the
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
+- `docs/audit/2026-12-24-conf158/same_coins.py`: After CONF158 (no rule): how many of BASE's coins the surer half of the fifth holds. ``same_coins.py ROOT SCORES NPZ``
 - `docs/audit/2026-12-24-h8/k.py`: K of the gate: the gross of daily MASTER (mean of four seeds) over that of the daily ridge, same book, four years.
 - `docs/audit/2026-12-24-h8train/readers/maker.py`: H8TRAIN at 0.02 % a side (the owner's question, no rule). ``maker.py ROOT RUNS MASTER_RUNS``
 - `docs/audit/2026-12-24-h8train/readers/trim.py`: H8TRAIN without its ends (the owner's question, no rule). ``trim.py ROOT RUNS MASTER_RUNS``
