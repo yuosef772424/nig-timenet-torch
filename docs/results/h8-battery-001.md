@@ -5,7 +5,7 @@ Code: `lab/xs/xs_h8_battery.py`. Model: `h8train-001`, one seed, 2022-07 .. 2026
 
 Status: fee 0 PROMISING (12 of 14 checks), fee 0.16 % WEAK (1 of 14). No training.
 
-Failure reading: `docs/results/h8train-001.md` holds it; what this battery adds is below.
+Failure reading: not applicable (a second look at one trained model; its failure reading is `docs/results/h8train-001.md`)
 
 ## The numbers
 Net in % a day of capital, funding charged, CI90, traded at the moment of the decision.
