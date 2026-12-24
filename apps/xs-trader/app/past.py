@@ -16,7 +16,7 @@ from . import engine as E
 from . import older as O
 from .candles import BAR, DAY, KEEP, Candles, funding
 from .exchange import Api
-from .sizing import STRATEGIES, choose, size, table
+from .sizing import SPAN, STRATEGIES, TIMING, choose, size, table
 
 FIRST = "2026-07-01"                                               # the models learned from days before: a test there flatters
 LONGEST, COST = 180, 0.0008
@@ -28,6 +28,10 @@ def ms(day: str) -> int:
 
 def name(t: int) -> str:
     return str(np.datetime64(int(t), "ms").astype("datetime64[D]"))
+
+
+def moment(t: int) -> str:
+    return str(np.datetime64(int(t), "ms").astype("datetime64[m]")).replace("T", " ")
 
 
 class Fees:
@@ -66,15 +70,16 @@ class Fees:
         self.rows = [*self.rows, *got]
 
 
-def outcome(rows: np.ndarray, fees: tuple[np.ndarray, np.ndarray], side: int, atr: float, start: int, end: int) -> dict | None:
+def outcome(rows: np.ndarray, fees: tuple[np.ndarray, np.ndarray], side: int, atr: float, start: int, end: int,
+            hold: int = E.HOLD * DAY) -> dict | None:
     """One trade entered at ``start`` whatever its size. ``rows``: the coin's traded candles that closed by ``end``. None: no
-    price then. ``marks``: the net result so far, each day at 04:00."""
+    price then. ``marks``: the net result so far, each day at 04:00. ``hold``: how long; ``atr`` 0: without a target."""
     i = int(np.searchsorted(rows[:, 0], start))
     if i == len(rows) or rows[i, 0] != start:
         return None
-    entry, due = rows[i, 1], start + E.HOLD * DAY
-    path, target = rows[i:int(np.searchsorted(rows[:, 0], due))], rows[i, 1] + side * E.TARGET * atr
-    hit = np.flatnonzero(path[:, 2] >= target if side > 0 else path[:, 3] <= target)
+    entry, due = rows[i, 1], start + hold
+    path, target = rows[i:int(np.searchsorted(rows[:, 0], due))], rows[i, 1] + side * E.TARGET * atr if atr else 0.0
+    hit = np.flatnonzero(path[:, 2] >= target if side > 0 else path[:, 3] <= target) if atr else ()
     if len(hit):
         out, price, why = int(path[hit[0], 0]) + BAR, target, "target"
     elif due > end:
@@ -105,28 +110,31 @@ def replay(days: list[dict], box: dict[str, np.ndarray], fees: list[tuple], rule
         paid.setdefault(c, []).append((round(t / 3600_000) * 3600_000, v))
     paid = {c: tuple(np.array(x) for x in zip(*sorted(v), strict=True)) for c, v in paid.items()}
     none, traded = (np.empty(0), np.empty(0)), {}
-    cap, trades = set_["capital"], []
+    cap, trades, live, timed = set_["capital"], [], [], set_["strategy"] == TIMING
+    parts = SPAN if timed else E.HOLD
     for s in days:
-        start, day, offer, quotes, got = ms(s["day"]) + BAR, s["day"], {}, {}, {}
-        offer = {r["coin"]: r for r in choose(s["coins"], set_["strategy"]) if r["weight"]}
+        start, day, quotes, got = s["start"] if timed else ms(s["day"]) + BAR, s["day"], {}, {}
+        offer = {r["coin"]: r for r in (s["coins"] if timed else choose(s["coins"], set_["strategy"])) if r["weight"]}
         for c, r in offer.items():
             if c not in traded:
                 x = box.get(c, np.empty((0, 6)))
                 traded[c] = x[(x[:, 5] > 0) & (x[:, 0] + BAR <= end)]
-            got[c] = outcome(traded[c], paid.get(c, none), 1 if r["weight"] > 0 else -1, r["atr"], start, end)
+            got[c] = outcome(traded[c], paid.get(c, none), 1 if r["weight"] > 0 else -1, r["atr"], start, end,
+                             SPAN * BAR if timed else E.HOLD * DAY)
             if got[c]:
                 quotes[c] = (got[c]["entry"],) * 2
-        lots = [{"coin": x["coin"], "day": x["day"], "side": x["side"], "usdt": x["usdt"], "used": x["usdt"]}
-                for x in trades if x["usdt"] and x["closed"] > start]
+        live = [x for x in live if x["closed"] > start]
+        lots = [{"coin": x["coin"], "day": x["day"], "side": x["side"], "usdt": x["usdt"], "used": x["usdt"]} for x in live]
         for r in size(offer, list(offer), day, cap, lots, quotes, rules, set_)["rows"] if quotes else []:
             c = r["coin"]
             if got[c]:
                 trades.append({"day": day, "coin": c, "side": r["side"], "usdt": 0.0 if r["why"] else r["usdt"], "why": r["why"],
                                "weight": abs(offer[c]["weight"]), "by": offer[c]["by"], **got[c]})
-    return {"trades": trades, **summary(trades, cap)}
+                live += trades[-1:] if not r["why"] else []
+    return {"trades": trades, **summary(trades, cap, parts)}
 
 
-def summary(trades: list[dict], cap: float) -> dict:
+def summary(trades: list[dict], cap: float, parts: int = E.HOLD) -> dict:
     """The result by day in USDT, and what is worth knowing about the trades that were entered."""
     mine = [x for x in trades if x["usdt"]]
     times = sorted({t for x in mine for t, _ in x["marks"]} | {x["opened"] for x in mine})
@@ -149,7 +157,7 @@ def summary(trades: list[dict], cap: float) -> dict:
             "by": {n: {"n": len(v), "won": int(sum(x["net"] > 0 for x in v)), "pct": float(np.mean([x["net"] for x in v])) * 100,
                        "usdt": float(sum(x["net"] * x["usdt"] for x in v))} for n, v in each.items() if v},
             "cost": sum(2 * COST * x["usdt"] for x in mine), "funding": sum(x["funding"] * x["usdt"] for x in mine),
-            "fall": float(((top - own) / top).max() * 100), "model": sum(x["weight"] / E.HOLD * x["net"] for x in trades) * 100}
+            "fall": float(((top - own) / top).max() * 100), "model": sum(x["weight"] / parts * x["net"] for x in trades) * 100}
 
 
 class Past:
@@ -182,7 +190,28 @@ class Past:
                 tmp.replace(file(d))
         return [kept(d) for d in days]
 
+    def timings(self, a: int, b: int, end: int, box: Candles) -> list[dict]:
+        """PANEL's own rule every four hours from the day ``a`` to the day ``b``; a whole day is judged once and kept."""
+        out, net, days = [], O.load(), range(a, b + 1, DAY)
+        for n, d in enumerate(days):
+            f = self.home / f"panel-{name(d)}.json"
+            if f.exists():
+                out += json.loads(f.read_text())
+                continue
+            self.say(f"تشغيل PANEL على يوم {n + 1} من {len(days)}")
+            got = [{"day": moment(t), "start": t,
+                    "coins": [r for r in O.timing(box.rows, t, BAR, net)[0] if r["weight"]]}
+                   for t in range(d, d + DAY, BAR) if t + BAR <= end]
+            if len(got) == DAY // BAR:
+                tmp = f.with_suffix(".tmp")
+                tmp.write_text(json.dumps(got))
+                tmp.replace(f)
+            out += got
+        return out
+
     def run(self, first: str, last: str, set_: dict, now: int) -> dict:
+        if set_["strategy"] == TIMING:
+            return self.run_timing(first, last, set_, now)
         end = now // BAR * BAR
         a, b = check(first, last, now)
         box, own = Candles(self.home / "candles.npz"), self.home.parent / "candles.npz"
@@ -195,6 +224,18 @@ class Past:
         fees = Fees(self.home / "funding.npz")
         fees.update(self.api, a - 10 * DAY, end, self.say)
         days = self.signals([name(d) for d in range(a, b + 1, DAY)], box, fees)
+        return self.finish(days, box, fees, set_, (first, last, a, end, now))
+
+    def run_timing(self, first: str, last: str, set_: dict, now: int) -> dict:
+        end = now // BAR * BAR
+        a, b = check(first, last, now)
+        box, fees = Candles(self.home / "panel-candles.npz"), Fees(self.home / "funding.npz")
+        box.update(self.api, end, lambda n, of: self.say(f"جلب أسعار العملات {n} من {of}"), first=a - 24 * DAY, only=set(O.load()[1]))
+        fees.update(self.api, a, end, self.say)
+        return self.finish(self.timings(a, b, end, box), box, fees, set_, (first, last, a, end, now))
+
+    def finish(self, days: list[dict], box: Candles, fees: Fees, set_: dict, span: tuple) -> dict:
+        first, last, a, end, now = span
         self.say("حساب نتيجة كل صفقة")
         out = replay(days, box.rows, fees.rows, self.api.rules(every=True), set_, end)
         x = box.rows.get("BTCUSDT", np.empty((0, 6)))

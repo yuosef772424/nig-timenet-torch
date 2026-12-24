@@ -22,6 +22,11 @@ def main() -> None:
             got = pd.Series(O.forecast(x, net[0][k]), names)
             gap, order = (got - want).abs().max(), got.corr(want.reindex(got.index), method="spearman")
             bad += len(got) != len(want) or gap > 2e-4 or order < .999
+            line = O.LINES[int(k[-1])] if k.startswith("panel") else None
+            if line:
+                a, b = set(got.index[got >= line]), set(want.index[want >= line])
+                bad += len(a ^ b) > 1
+                print(t, k, "bought by PANEL's own rule", len(a), "of", len(b), "different", len(a ^ b))
             print(t, k, "coins", len(got), "of", len(want), f"largest gap {gap:.1e} order {order:.4f}")
     raise SystemExit(bool(bad or not seen))
 

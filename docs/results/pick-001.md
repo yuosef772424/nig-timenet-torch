@@ -84,3 +84,11 @@ whole book loses. So the phone desk offers MASTER's top 5 % (`strategy: buy5`: t
 At their own 8-hour horizon both lose after cost (-0.14 and -0.17 %, the same as all coins). Agreement with MASTER does not beat MASTER's own top 5 %. The phone desk offers each list alone and the union (`nominees`), shows
 every model's standing for a coin, and in a past test the result by nominator. MASTER stays the strongest nominator; IR has no evidence for it. The desk runs the last fold's weights, trained on candles up to about December 2025; its port
 gives the recorded forecasts (12 comparisons, order 1.0000, largest gap 9.2e-05; IR's seed 1 had no separate table to compare with).
+
+### PANEL's own rule in the desk (owner 2026-12-24, who asked whether the desk gives the tested result)
+The daily top 5 % above is not the rule that earned in PANEL's walk-forward. That rule buys every coin whose forecast reaches the 90th percentile of the fold's validation forecasts, every 4 hours, for 8 hours, no target; the audit of it
+(`docs/audit/2026-12-24-xs-battery` on the branch `claude/intelligent-cerf-xafuox`) gives +0.15 % a trade after cost and, as an account, about +17 % a year with a fall of 15 %, by year (seed 0 / 1) 2023 +14 / +18, 2024 +39 / +44, 2025 +8 / +4,
+2026 to June -3 / -4. It earns by when it buys: random coins at its hours keep +0.040 of its +0.047 a day. Entering one hour late takes about two fifths of the profit. Signals of more than 30 coins made +0.31 / +0.34 % a trade, all others -0.10 %.
+
+The desk has it as `panel8`: each seed buys above its own line, half the amount each. The lines (0.001625 and 0.000956) are rebuilt by `readers/panel_line.py` because the recorded validation table is over the connector's size limit; with them fold 6 gives
+-2.84 / -4.06 % as an account where the record has -2.79 / -3.93 %. The desk's past test on 2026-02-01 .. 02-12 enters 1694 of the 1702 recorded trades and 11 others at the edge of the line; the middle gap in the net is 0.017 % (next open against last close).

@@ -30,12 +30,15 @@ class Candles:
                  rows=np.concatenate(list(self.rows.values())))
         tmp.replace(self.file)
 
-    def update(self, api: Api, end: int, say=lambda done, of: None, first: int = 0) -> int:
+    def update(self, api: Api, end: int, say=lambda done, of: None, first: int = 0,
+               only: set[str] | None = None, keep: int = KEEP) -> int:
         """Candles that closed by ``end`` (ms, the end of a candle). Returns how many trading coins lack the last one.
-        ``first``: from here on, also the coins that have stopped trading (for past days); 0: the last ``KEEP`` days."""
+        ``first``: from here on, also the coins that have stopped trading (for past days); 0: the last ``keep`` days.
+        ``only``: these coins alone."""
         past, had = first > 0, self.since or end
-        first = max(min(first, had), end - MOST * DAY) if past else end - KEEP * DAY
-        listed = {c: r["live"] for c, r in api.rules(past).items() if re.fullmatch(r"[A-Z0-9]+USDT", c) and c not in NOT_COINS}
+        first = max(min(first, had), end - MOST * DAY) if past else end - keep * DAY
+        listed = {c: r["live"] for c, r in api.rules(past).items() if re.fullmatch(r"[A-Z0-9]+USDT", c) and c not in NOT_COINS
+                  and (only is None or c in only)}
         coins = list(listed)
 
         def one(c: str) -> None:

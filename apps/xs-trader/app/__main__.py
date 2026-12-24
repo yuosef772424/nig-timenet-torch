@@ -25,6 +25,8 @@ WARNING = """
 
 def check() -> None:
     """The models on this phone against the answers of the original code (PANEL and IR: of this code where it was compared with it)."""
+    if not (E.MODEL / "weights.npz").exists():
+        raise SystemExit("ملف نموذج MASTER غير موجود (model/weights.npz). فك الملف المضغوط فوق المجلد القديم، ولا تحذفه.")
     z, net = np.load(E.MODEL / "check.npz"), E.load_model()
     gap = max(float(np.abs(E.master(z["x"], w) - y).max()) for w, y in zip(net["nets"], z["y"], strict=True))
     risk = float(np.abs(E.jump_risk(z["risk_x"], net["trees"]) - z["risk_y"]).max())
@@ -69,7 +71,8 @@ def main() -> None:
     except OSError:
         raise SystemExit(f"المنفذ {PORT} مستخدم: البرنامج يعمل في نافذة أخرى") from None
     link = f"http://127.0.0.1:{PORT}/?k={key}"
-    threading.Thread(target=desk.loop, daemon=True).start()
+    for work in (desk.loop, desk.quick):
+        threading.Thread(target=work, daemon=True).start()
     print(f"\nالوضع: {desk.mode}\nافتح هذا الرابط في المتصفح:\n\n{link}\n\nللإيقاف: Ctrl+C", flush=True)
     if shutil.which("termux-open-url"):
         subprocess.run(["termux-open-url", link], check=False)

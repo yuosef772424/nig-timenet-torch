@@ -290,3 +290,58 @@ def test_the_state_survives_a_restart(real):
     desk, _ = real
     buy(desk, "C0USDT")
     assert D.Desk().open_lots() == desk.open_lots()
+
+
+def timed(desk, monkeypatch, end=None):
+    """A desk that follows PANEL's rule, with a list made at the last closed candle."""
+    desk.set({"strategy": "panel8"})
+    coins = COINS[:3]
+    bar = DAY // 6
+    t = D.now() // bar * bar
+    monkeypatch.setattr(Candles, "update", lambda self, *a, **k: 0)
+    row = {"weight": .1, "atr": 0.0, "close": 100.0, "by": ["panel"], "score": None, "turn": 1.0, "seeds": 2, "mu": .01}
+    monkeypatch.setattr(D.O, "timing", lambda *a: ([row | {"coin": c} for c in coins], 3))
+    return t, bar
+
+
+def test_panels_list_is_made_once_a_candle_and_its_trades_have_no_target(real, monkeypatch):
+    desk, fake = real
+    t, bar = timed(desk, monkeypatch)
+    told = []
+    monkeypatch.setattr(D, "tell", lambda *a: told.append(a))
+    desk.timed["tried"] = 0
+    monkeypatch.setattr(D, "now", lambda: t + 60_000)
+    desk.tick()
+    desk.tick()
+    s = desk.offered()
+    assert len(told) == 1 and (s["start"], s["due"], s["until"], s["wide"]) == (t, t + 2 * bar, t + bar, 3)
+    p = desk.plan(["C0USDT"])
+    monkeypatch.undo()                                             # orders are signed with the true time
+    assert p["rows"][0]["target"] == 0 and not p["rows"][0]["why"]
+
+
+def test_a_trade_of_panels_rule_is_closed_when_due_and_never_gets_a_target(real, monkeypatch):
+    desk, fake = real
+    timed(desk, monkeypatch)
+    desk.scan()
+    assert all(r["ok"] for r in buy(desk, "C0USDT", "C1USDT"))
+    desk.watch()
+    assert not [o for o in fake.orders.values() if o["type"] == "LIMIT" and o["status"] == "NEW"]
+    lots = desk.open_lots()
+    assert len(lots) == 2 and all(x["target"] == 0 and not x["tp_live"] for x in lots)
+    lots[0]["due"] = D.now() - 1
+    desk.tick()
+    assert [x["status"] for x in lots] == ["closed", "open"] and lots[0]["reason"] == "انتهت المدة"
+
+
+def test_a_failed_look_of_panels_rule_is_shown_and_tried_again_later(real, monkeypatch):
+    desk, _ = real
+    t, _ = timed(desk, monkeypatch)
+    monkeypatch.setattr(Candles, "update", lambda self, *a, **k: 9)
+    monkeypatch.setattr(D, "now", lambda: t + 60_000)
+    with pytest.raises(ValueError):
+        desk.tick()
+    assert desk.timed["error"] and not desk.timed["busy"]
+    desk.tick()                                                    # within the minute: no second try
+    with pytest.raises(ValueError):
+        desk.plan(["C0USDT"])

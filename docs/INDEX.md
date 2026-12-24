@@ -238,7 +238,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-entry-filters/`: Round ENTRYFILTER (2026-12-24, before any number exists): eight entry filters on MASTER's trades (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
-- `docs/audit/2026-12-24-pick/`: Round PICK (2026-12-24, before any number of this round exists): apply the suitable filters, and what that is honestly worth (`PREREGISTERED.md`), 11 files
+- `docs/audit/2026-12-24-pick/`: Round PICK (2026-12-24, before any number of this round exists): apply the suitable filters, and what that is honestly worth (`PREREGISTERED.md`), 13 files
 - `docs/audit/2026-12-24-pick-paper/`: PICK on paper (2026-12-24, before any day of the book exists): the filtered shorts with a target of 3 ATR (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 5 files
@@ -332,7 +332,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-153 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+154 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -474,6 +474,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository
 - `docs/audit/2026-12-24-pick/readers/buys.py`: Information (owner 2026-12-24: the best model for buys, the top 5 %): MASTER's highest-ranked coins bought alone, 2022-07-01 ..
 - `docs/audit/2026-12-24-pick/readers/nominate.py`: Information (owner 2026-12-24: several models as nominators, the owner chooses): the buys PANEL, IR and MASTER propose at 00:00 UTC,
+- `docs/audit/2026-12-24-pick/readers/panel_line.py`: The buying line of PANEL's own rule for the phone desk (owner 2026-12-24): the 90th percentile of the validation forecasts of
 - `docs/audit/2026-12-24-pick/readers/pick.py`: Round PICK (../PREREGISTERED.md): ``python pick.py ROOT SCORES.npz CACHE`` from the repository root.
 - `docs/audit/2026-12-24-pick/readers/sides.py`: Information (owner 2026-12-24: do the buys lose by nature?): PICK's buys and sells apart, in the raw and against the basket
 - `docs/audit/2026-12-24-pick/readers/small.py`: Information for the phone desk (owner 2026-12-24: a small capital, the smallest orders, the highest leverage): PICK's trades with

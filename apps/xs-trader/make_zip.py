@@ -1,4 +1,5 @@
-"""Builds xs-trader.zip for the phone: this folder and the frozen models of the project. ``python make_zip.py [OUT]``."""
+"""Builds xs-trader.zip for the phone: this folder and the frozen models of the project. ``python make_zip.py [OUT] [--update]``;
+``--update``: without MASTER's large file, to be unpacked over an installed folder that has it."""
 import json
 import sys
 import zipfile
@@ -19,12 +20,13 @@ def fill() -> None:
 
 
 def main() -> None:
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else HERE / "xs-trader.zip")
+    out, update = Path(next((a for a in sys.argv[1:] if a[0] != "-"), HERE / "xs-trader.zip")), "--update" in sys.argv
     fill()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(HERE.rglob("*")):
             r = f.relative_to(HERE)
-            if f.is_file() and f != out and "__pycache__" not in r.parts and not any(p.startswith(".") for p in r.parts):
+            hidden = "__pycache__" in r.parts or any(p.startswith(".") for p in r.parts)
+            if f.is_file() and f != out and not hidden and not (update and f.name == "weights.npz"):
                 i = zipfile.ZipInfo.from_file(f, f"xs-trader/{r}")
                 i.compress_type = zipfile.ZIP_DEFLATED
                 i.external_attr = (0o755 if r.name in ("xs", "install.sh") else 0o644) << 16

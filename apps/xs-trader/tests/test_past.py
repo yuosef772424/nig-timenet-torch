@@ -15,7 +15,7 @@ from app import older as O  # noqa: E402
 from app import past as P  # noqa: E402
 from app.candles import BAR, DAY, KEEP, Candles  # noqa: E402
 from app.exchange import Refused  # noqa: E402
-from app.sizing import STRATEGIES, choose  # noqa: E402
+from app.sizing import RULES, STRATEGIES, choose  # noqa: E402
 
 T = P.ms("2026-08-03") + BAR
 NONE = (np.empty(0), np.empty(0))
@@ -103,7 +103,7 @@ def test_every_model_nominates_and_the_owner_sees_who():
     by = {r["coin"][0]: r for r in choose(rows, "nominees")}
     assert (by["A"]["by"], by["G"]["by"], by["C"]["by"]) == (["master", "ir"], ["panel", "ir"], [])
     assert by["F"]["against"] and not by["A"]["against"]
-    assert set(want) | {"both"} == set(STRATEGIES) and rows == rows_of_three()
+    assert set(want) | {"both", "panel8"} == set(RULES) == set(STRATEGIES) | {"panel8"} and rows == rows_of_three()
 
 
 def test_a_small_capital_takes_from_every_model_in_turn():
@@ -132,6 +132,46 @@ def test_the_older_models_see_only_closed_whole_candles_and_rank_the_coins():
     box[gap], box[dead] = np.delete(box[gap], 60, 0), box[dead][:-8]
     assert len(O.standing(box, end, BAR, net)) == 28 and not {gap, dead} & set(O.standing(box, end, BAR, net))
     assert O.standing(dict(list(box.items())[:15]), end, BAR, net) == {}
+
+
+def test_panels_rule_buys_only_above_its_line_and_half_for_one_seed(monkeypatch):
+    net, n, end = O.load(), O.BARS + O.WARM + 1, T
+    box = {c: np.c_[end + (np.arange(n + 3) - n) * BAR, np.full((n + 3, 4), 50.0), np.ones(n + 3)] for c in net[1][:25]}
+    mu = {0: np.full(25, -.001), 1: np.full(25, -.001)}
+    mu[0][:3], mu[1][:2], mu[1][2] = O.LINES[0], .01, O.LINES[1] - 1e-9
+    seen = []
+
+    def forecast(x, w):
+        seen.append(x.shape)
+        return mu[0] if w is net[0]["panel0"] else mu[1]
+
+    monkeypatch.setattr(O, "forecast", forecast)
+    rows, wide = O.timing(box, end, BAR, net)
+    got = {r["coin"]: r["weight"] * len(net[1]) for r in rows if r["weight"]}
+    assert got == dict(zip(net[1][:3], (1, 1, .5), strict=True)) and wide == 3 and len(rows) == 25 and seen == [(25, 32, 3)] * 2
+
+
+def test_the_quick_reading_of_panel_is_the_full_one():
+    net, rng, n = O.load(), np.random.default_rng(2), O.BARS + O.WARM + 1
+    p = 100 * np.exp(np.cumsum(rng.normal(0, .02, (25, n)), 1))
+    box = {c: np.c_[T + (np.arange(n) - n) * BAR, q, q * 1.01, q * .99, q, np.ones(n)] for c, q in zip(net[1], p, strict=False)}
+    a, b = (O.windows(box, net[1], T, BAR, quick)[1] for quick in (True, False))
+    assert np.allclose(a, b[..., :3]) and np.allclose(*(O.forecast(x, net[0]["panel0"]) for x in (a, b)))
+
+
+def test_panels_trades_last_eight_hours_without_a_target_and_overlap():
+    box = {"AUSDT": flat(90), "BUSDT": flat(90)}
+    box["AUSDT"][14:, 1:5], box["AUSDT"][12, 2] = 110, 900         # two candles after the first entry; a spike no target may catch
+    coin = {"atr": 0.0, "by": ["panel"], "turn": 2.0, "close": 100.0, "score": None}
+    day = [coin | {"coin": "AUSDT", "weight": .1}, coin | {"coin": "BUSDT", "weight": .05}]
+    days = [{"day": P.moment(T + k * BAR), "start": T + k * BAR, "coins": day} for k in range(3)]
+    rules = dict.fromkeys(box, RULE)
+    out = P.replay(days, box, [], rules, SET | {"capital": 1000, "max_trade_pct": 10, "strategy": "panel8"}, T + 3 * DAY)
+    a = [x for x in out["trades"] if x["coin"] == "AUSDT"]
+    assert [x["usdt"] for x in a] == pytest.approx([50] * 3, abs=.2) and [x["closed"] - x["opened"] for x in a] == [2 * BAR] * 3
+    assert [x["net"] for x in a] == pytest.approx([.1 - .0016, .1 - .0016, -.0016]) and {x["reason"] for x in a} == {"time"}
+    assert out["trades"][1]["usdt"] == 25 and out["model"] == pytest.approx(sum(x["weight"] / 2 * x["net"] for x in out["trades"]) * 100)
+    assert out["net"] == pytest.approx(out["curve"][-1][1], abs=1e-3)
 
 
 def test_a_day_only_master_had_judged_is_judged_again(tmp_path, monkeypatch):

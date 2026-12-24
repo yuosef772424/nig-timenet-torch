@@ -9,6 +9,9 @@ import numpy as np
 
 MODEL = Path(__file__).parents[1] / "model" / "older.npz"
 NAMES, SEEDS, BARS, WARM, KERNELS = ("panel", "ir"), (0, 1), 32, 100, (3, 5, 9, 17)
+# PANEL's own rule: buy every coin whose forecast reaches the line of the seed (the 90th percentile of its validation forecasts,
+# 2025-01-30 .. 2025-12-14, rebuilt by ``docs/audit/2026-12-24-pick/readers/panel_line.py``), every four hours, for eight hours
+LINES, SPAN = (0.001625, 0.000956), 2
 TOP = 0.95                                                         # a standing from here on is a nomination: the top 5 %
 
 
@@ -51,16 +54,17 @@ def channels(r: np.ndarray) -> np.ndarray:
                      2 * sliding(k, 3).mean(1)[1:] - 1, vol[1:]], axis=1)
 
 
-def windows(rows: dict, coins: list[str], end: int, bar: int) -> tuple[list[str], np.ndarray]:
-    """The last 32 candles closed by ``end`` of every coin that has them all, with the candles its averages need."""
+def windows(rows: dict, coins: list[str], end: int, bar: int, moves: bool = False) -> tuple[list[str], np.ndarray]:
+    """The last 32 candles closed by ``end`` of every coin that has them all, with the candles its averages need.
+    ``moves``: only the three channels of PANEL."""
     names, out = [], []
     for c in coins:
         r = rows.get(c, np.empty((0, 6)))
-        r = r[(r[:, 0] < end) & (r[:, 0] >= end - (BARS + WARM + 1) * bar)]
+        r = r[np.searchsorted(r[:, 0], end - (BARS + WARM + 1) * bar):np.searchsorted(r[:, 0], end)]
         if len(r) == BARS + WARM + 1 and (np.diff(r[:, 0]) == bar).all() and r[-1, 5] > 0:
             names.append(c)
-            out.append(channels(r)[-BARS:])
-    return names, np.array(out, np.float32).reshape(-1, BARS, 7)
+            out.append(np.log(r[-BARS:, 2:5] / r[-BARS - 1:-1, 4:5]) if moves else channels(r)[-BARS:])
+    return names, np.array(out, np.float32).reshape(-1, BARS, 3 if moves else 7)
 
 
 # ---------------------------------------------------------------- the network
@@ -153,3 +157,20 @@ def standing(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> dic
         for i, c in enumerate(sorted(mu, key=lambda c: mu[c])):
             out.setdefault(c, {})[n] = round((i + .5) / len(mu), 4)
     return out
+
+
+def timing(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> tuple[list[dict], int]:
+    """PANEL's own rule at ``end``: all judged coins, the strongest forecast first, and how many the broader seed buys. ``weight``: the
+    share of half the capital (two groups of trades are open at a time): one place a known coin, half of it from each seed."""
+    names, x = windows(rows, net[1], end, bar, moves=True)
+    if len(names) < 20:
+        return [], 0
+    mu = np.stack([forecast(x, net[0][f"panel{s}"]) for s in SEEDS])
+    over = mu >= np.array(LINES)[:, None]
+    power = (mu / np.array(LINES)[:, None]).mean(0)
+    last = [float(rows[c][np.searchsorted(rows[c][:, 0], end) - 1, 4]) for c in names]
+    out = [{"coin": names[j], "mu": float(mu[:, j].mean()), "seeds": int(over[:, j].sum()),
+            "weight": float(over[:, j].mean() / len(net[1])), "score": None, "risk": None, "plain": 0.0, "dropped": False, "atr": 0.0,
+            "close": last[j], "turn": float(power[j]), "by": ["panel"] if over[:, j].any() else []}
+           for j in np.argsort(-power, kind="stable")]
+    return out, int(over.sum(1).max())
