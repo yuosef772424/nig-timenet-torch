@@ -32,9 +32,9 @@ def test_every_arm_scores_a_coin_without_looking_at_the_order_of_rows(arm):
     x, g, n = _rows()
     net = N.ARMS[arm]().eval()
     with torch.no_grad():
-        p = net(N.blocks(x, g, n), g, n)
-        order = torch.randperm(len(g))
-        q = net(N.blocks(x[order], g[order], n), g[order], n)
+        vol, order = torch.rand(len(g)), torch.randperm(len(g))
+        p = net(N.blocks(x, g, n) | {"vol": vol}, g, n)
+        q = net(N.blocks(x[order], g[order], n) | {"vol": vol[order]}, g[order], n)
     assert p.shape[0] == len(g)
     assert torch.allclose(p[order], q, atol=1e-5)
 
@@ -70,3 +70,22 @@ def test_a_centred_arm_has_no_level_of_the_day(arm):
     x, g, n = _rows()
     p = N.ARMS[arm]().eval()(N.blocks(x, g, n), g, n)
     assert N.day_mean(p, g, n).abs().max() < 1e-5
+
+
+def test_many_vol_has_no_linear_part_in_volatility_and_keeps_the_rest():
+    x, g, n = _rows()
+    u, free = torch.rand(len(g)), torch.randn(len(g))
+    p = N.ARMS["many_vol"]().eval()(N.blocks(x, g, n) | {"vol": u}, g, n)
+    c = u - N.day_mean(u, g, n)[g]
+    assert N.day_mean(p * c[:, None], g, n).abs().max() < 1e-5
+    once = N.unlean(free, u, g, n)
+    assert torch.allclose(N.unlean(once + 3 * u + 1, u, g, n), once, atol=1e-3)
+
+
+def test_half_of_many_two_sees_the_last_day_alone():
+    x, g, n = _rows()
+    net, far = N.ARMS["many_two"]().eval(), x.clone()
+    far[:, :-1] += torch.randn_like(far[:, :-1])
+    with torch.no_grad():
+        p, q = net(N.blocks(x, g, n), g, n), net(N.blocks(far, g, n), g, n)
+    assert torch.allclose(p[:, :8], q[:, :8], atol=1e-5) and (p[:, 8:] - q[:, 8:]).abs().max() > 1e-3

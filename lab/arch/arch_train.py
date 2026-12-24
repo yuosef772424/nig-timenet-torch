@@ -30,6 +30,8 @@ class Data:
         self.full = m["full"]
         self.z = torch.from_numpy(np.load(f / f"{q}.npy", mmap_mode="c")).to(dev)
         self.y = torch.from_numpy(self.path[..., -1]).to(dev)
+        vol = pd.DataFrame(np.where(self.ok, m["vol"], np.nan))    # the 60-day volatility, as its rank of the day
+        self.vol = torch.from_numpy(vol.rank(axis=1, pct=True).to_numpy(np.float32)).to(dev)
 
     def batch(self, days, mask: np.ndarray):
         """The rows of whole days: the four blocks, the day group, its size, the label."""
@@ -39,7 +41,7 @@ class Data:
         g, d, c = torch.from_numpy(at).to(self.dev)
         n = torch.from_numpy(size).to(self.dev, torch.float32)
         x = self.z[d[:, None] - torch.arange(N.BACK - 1, -1, -1, device=self.dev), c[:, None]].float()
-        return N.blocks(x, g, n), g, n, self.y[d, c]
+        return N.blocks(x, g, n) | {"vol": self.vol[d, c]}, g, n, self.y[d, c]
 
 
 def day_batches(days: np.ndarray, size: np.ndarray, rng, rows: int = 1024) -> list[list[int]]:
@@ -67,7 +69,7 @@ def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, di
         torch.manual_seed(seed)
         nets[a] = N.ARMS[a]().to(data.dev)
         ema[a] = {k: v.detach().clone() for k, v in nets[a].state_dict().items()}
-        opts[a] = torch.optim.AdamW(nets[a].parameters(), 1e-4, weight_decay=0.01)
+        opts[a] = torch.optim.AdamW(nets[a].parameters(), N.LR.get(a, 1e-4), weight_decay=0.01)
     live = {a: list(nets[a].parameters()) for a in arms}           # no buffers in these nets
     kept = {a: [ema[a][k] for k, _ in nets[a].named_parameters()] for a in arms}
     days = np.flatnonzero(data.tr & (data.full.sum(1) >= 5))
@@ -78,11 +80,11 @@ def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, di
         for days_ in batches:
             b, g, n, y = data.batch(days_, data.full)
             step += 1
-            lr = 0.5e-4 * (1 + math.cos(math.pi * (step - 1) / total))
+            part = 0.5 * (1 + math.cos(math.pi * (step - 1) / total))
             d = min(0.999, (1 + step) / (10 + step))
             for a in arms:
                 t = time.time()
-                opts[a].param_groups[0]["lr"] = lr
+                opts[a].param_groups[0]["lr"] = N.LR.get(a, 1e-4) * part
                 opts[a].zero_grad()
                 loss_of(nets[a](b, g, n), y, g).backward()
                 torch.nn.utils.clip_grad_norm_(nets[a].parameters(), 1.0)

@@ -19,6 +19,14 @@ def blocks(x: torch.Tensor, g: torch.Tensor, n: torch.Tensor) -> dict[str, torch
     return {"own": x, "dev": dev, "z": dev / sd, "mkt": mean[g]}
 
 
+def unlean(s: torch.Tensor, u: torch.Tensor, g: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
+    """The scores (rows, or rows by members) less their day's mean and their day's linear part in ``u``."""
+    u = (u - day_mean(u, g, n)[g]).view(-1, *[1] * (s.dim() - 1))
+    s = s - day_mean(s, g, n)[g]
+    slope = day_mean(s * u, g, n) / (day_mean(u * u, g, n) + 1e-6)
+    return s - slope[g] * u
+
+
 class SkipMlp(nn.Module):
     """Linear(x) + out(mlp(x)), the mlp path zero at the start, then one output."""
 
@@ -81,11 +89,15 @@ class Many(nn.Module):
     small vectors on each layer. Each member has its own loss; the score is their mean."""
 
     def __init__(self, use=("own", "dev", "z", "mkt"), days: int = BACK, k: int = 16, width: int = 64,
-                 drop: float = 0.1, centre: bool = False):
+                 drop: float = 0.1, centre: bool = False, novol: bool = False, near: int = 0):
         super().__init__()
-        self.use, self.days, self.centre = use, days, centre
+        self.use, self.days, self.centre, self.novol = use, days, centre, novol
         d = len(use) * days * FEATS
         self.r = nn.Parameter(torch.randint(0, 2, (k, d)).float() * 2 - 1)
+        if near:                                                   # the first ``near`` members see the last day alone
+            see = torch.ones(k, days, len(use) * FEATS)
+            see[:near, :-1] = 0
+            self.register_buffer("see", see.flatten(1))
         self.l1, self.l2 = nn.Linear(d, width), nn.Linear(width, width)
         self.s1, self.s2 = nn.Parameter(torch.ones(k, width)), nn.Parameter(torch.ones(k, width))
         self.fc = nn.Parameter(torch.randn(k, width) / width ** 0.5 / 3)
@@ -94,11 +106,14 @@ class Many(nn.Module):
     def forward(self, b: dict, g: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
         x = torch.cat([b[k][:, -self.days:] for k in self.use], dim=2).flatten(1)
         # (rows, k, width) = (x * r_k) @ W, computed as x @ (r_k * W): one product, no copy of x a member
-        w = (self.r[:, None] * self.l1.weight).flatten(0, 1)
+        r = self.r * self.see if hasattr(self, "see") else self.r
+        w = (r[:, None] * self.l1.weight).flatten(0, 1)
         h = (x @ w.T).unflatten(1, (len(self.r), -1)) + self.l1.bias
         h = self.drop(F.gelu(h * self.s1))
         h = h + self.drop(F.gelu(self.l2(h) * self.s2))
         s = (h * self.fc).sum(-1) + self.bias
+        if self.novol:
+            return unlean(s, b["vol"], g, n)
         return s - day_mean(s, g, n)[g] if self.centre else s
 
 
@@ -113,4 +128,9 @@ ARMS = {
     "last_centre": lambda: Flat(use=("own", "z"), days=1, centre=True),
     "many_centre": lambda: Many(use=("own", "z"), days=1, centre=True),
     "many_days": lambda: Many(use=("own", "z"), centre=True),
+    # Round ARCH2: three cures for the lean against volatility
+    "many_lr": lambda: Many(days=1),
+    "many_vol": lambda: Many(days=1, novol=True),
+    "many_two": lambda: Many(near=8),
 }
+LR = {"many_lr": 3e-4}                                             # every other arm: 1e-4
