@@ -1,0 +1,17 @@
+equal weight to every trade, 5-day hold, return over the basket, % of the trade; CI95 from blocks of days
+MASTER    traded: 10 % a side  trades   48134  before cost +0.541  NET +0.323 [+0.108, +0.548]  median +0.291  hit 52.0 %  long +0.352  short +0.292  mean win +7.00  mean loss -6.90
+MASTER    20 % a side          trades   96327  before cost +0.434  NET +0.225 [+0.059, +0.388]  median +0.155  hit 51.1 %  long +0.227  short +0.222  mean win +6.48  mean loss -6.32
+MASTER    30 % a side          trades  144398  before cost +0.343  NET +0.144 [+0.013, +0.281]  median +0.091  hit 50.7 %  long +0.156  short +0.133  mean win +6.19  mean loss -6.07
+MASTER    ALL coins            trades  240683  before cost +0.240  NET +0.054 [-0.029, +0.143]  median +0.011  hit 50.1 %  long +0.079  short +0.029  mean win +5.90  mean loss -5.81
+OWNMSE    traded: 10 % a side  trades   48128  before cost +0.384  NET +0.132 [-0.107, +0.374]  median +0.239  hit 51.6 %  long +0.355  short -0.103  mean win +7.14  mean loss -7.34
+OWNMSE    20 % a side          trades   96358  before cost +0.264  NET +0.040 [-0.144, +0.224]  median +0.136  hit 51.0 %  long +0.142  short -0.065  mean win +6.46  mean loss -6.64
+OWNMSE    30 % a side          trades  144413  before cost +0.213  NET +0.002 [-0.140, +0.149]  median +0.083  hit 50.6 %  long +0.065  short -0.063  mean win +6.14  mean loss -6.29
+OWNMSE    ALL coins            trades  240651  before cost +0.143  NET -0.054 [-0.163, +0.058]  median +0.003  hit 50.0 %  long -0.029  short -0.080  mean win +5.80  mean loss -5.91
+DIRECT158 traded: 10 % a side  trades   48138  before cost +0.280  NET +0.010 [-0.245, +0.262]  median +0.211  hit 51.4 %  long +0.075  short -0.059  mean win +7.03  mean loss -7.41
+DIRECT158 20 % a side          trades   96292  before cost +0.182  NET -0.056 [-0.240, +0.135]  median +0.105  hit 50.8 %  long +0.007  short -0.122  mean win +6.41  mean loss -6.72
+DIRECT158 30 % a side          trades  144416  before cost +0.141  NET -0.080 [-0.222, +0.073]  median +0.054  hit 50.4 %  long -0.050  short -0.110  mean win +6.08  mean loss -6.34
+DIRECT158 ALL coins            trades  240651  before cost +0.081  NET -0.121 [-0.227, -0.009]  median -0.030  hit 49.8 %  long -0.096  short -0.147  mean win +5.76  mean loss -5.95
+RANDOM    traded: 10 % a side  trades   48121  before cost +0.121  NET -0.034 [-0.121, +0.052]  median -0.165  hit 48.7 %  long -0.054  short -0.013  mean win +5.96  mean loss -5.72
+RANDOM    20 % a side          trades   96369  before cost +0.100  NET -0.057 [-0.121, +0.009]  median -0.150  hit 48.8 %  long -0.011  short -0.104  mean win +5.93  mean loss -5.76
+RANDOM    30 % a side          trades  144419  before cost +0.046  NET -0.111 [-0.165, -0.057]  median -0.158  hit 48.7 %  long -0.062  short -0.162  mean win +5.90  mean loss -5.82
+RANDOM    ALL coins            trades  240683  before cost +0.031  NET -0.127 [-0.173, -0.080]  median -0.159  hit 48.7 %  long -0.102  short -0.153  mean win +5.88  mean loss -5.84

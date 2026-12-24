@@ -24,6 +24,19 @@ Partly right, and the obvious repair is wrong.
 
 This measures knowledge, not profit: about 0.030 of it only pays the costs.
 
+## The profit of one trade (owner's question, `per_trade.txt`)
+Mean of a five-day trade over the basket after 0.16 % cost and funding, % of the trade [CI95], every trade with the same weight. ALL: every coin on every day, long above the middle of the
+day's score and short below it.
+
+| | trades | traded: 10 % a side | ALL coins (240,000 trades) |
+|---|---|---|---|
+| MASTER | 48,134 | **+0.323** [0.108, 0.548] | +0.054 [-0.029, 0.143] |
+| OWNMSE | 48,128 | +0.132 [-0.107, 0.374] | -0.054 [-0.163, 0.058] |
+| DIRECT158 | 48,138 | +0.010 [-0.245, 0.262] | -0.121 [-0.227, -0.009] |
+| one RANDOM signal | 48,121 | -0.034 [-0.121, 0.052] | -0.127 [-0.173, -0.080] |
+
+Before cost ALL earns +0.240, +0.143, +0.081 and +0.031: the score carries information over the whole list and the most for its ends, but only MASTER's ends clearly pay the cost.
+
 ## What the model learned
 To choose better than chance, all three over four years. On trades without a shock the short leg earns +0.133 to +0.154 % a day before cost, the long leg +0.031 to +0.044.
 
@@ -69,7 +82,7 @@ All three are better on both halves. The other two share about 39 % of their tra
 one fifth of the shorts that earns next to nothing. The other half is spread over the rest and is the price of being short.
 
 ## Next hypotheses
-1. **SHORTRISK:** the shorts-only filter, frozen, as one more paper book beside MASTERPAPER from a registered first day. Refuted if it does not beat the unfiltered book there. No training.
+1. **SHORTRISK:** the shorts-only filter, frozen, as one more paper book beside MASTERPAPER (registered: `docs/audit/2026-12-24-shortrisk-paper/PREREGISTERED.md`, first day 2026-12-25). Refuted if it does not beat the unfiltered book there. No training.
 2. **RISKHEAD:** a second output of our model for the chance of an up shock, used only on the short leg. Refuted if its AUC inside the day is not above the 0.75 of the small LightGBM; that is known before any P&L.
 3. Every results note reports money, money less RANDOM, and the shock part of the short leg, in the place of one number.
 
