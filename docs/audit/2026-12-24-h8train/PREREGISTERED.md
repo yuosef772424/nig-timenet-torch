@@ -1,4 +1,4 @@
-# Round H8TRAIN (2026-12-24 12:25 UTC, before any training): the 8 h target, trained after all
+# Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all
 
 The gate of Round H8 was closed: on a guess of the net's advantage (1.82 times the ridge) the cost eats the profit (`docs/results/h8-gate-001.md`). The owner orders the training on
 2026-12-24, on a Colab T4. It is worth one thing the gate cannot give: the real advantage of a net at 8 hours in the place of a guess carried over from daily data.
@@ -25,3 +25,8 @@ PAYS would lead to a paper book and to nothing else: these years were read many 
 
 ## Expected
 Stopped at the look 65 %, does not pay 20 %, undecided 8 %, pays 7 %.
+
+## Change before any quarter was finished (12:31 UTC): at most 24 epochs
+The stop rule (training loss 0.95) was made for the 5-day target. Here the loss falls much more slowly (0.983 after 16 epochs of 2022Q3), so every quarter would run to the cap of 60 epochs.
+The cap is now 24, the length at which our own model did best (`docs/results/longtrain-001.md`); the loss rule stays. Seen until now: the training loss and the validation rank IC of the
+first epochs of two quarters, no test day. Both quarters start again. Adam runs in its fused form and the validation rank IC, which chooses nothing, is printed every sixth epoch.

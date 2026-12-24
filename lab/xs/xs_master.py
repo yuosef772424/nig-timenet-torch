@@ -95,7 +95,7 @@ def main() -> None:
                      gate_input_start_index=158, gate_input_end_index=221, beta=5).to(dev)
         if a.group > 1 and "forward" not in vars(net.layers[3]):
             raise SystemExit("--group mixes the coins of several moments: only for xs_dev.py nocoins")
-        opt = torch.optim.Adam(net.parameters(), 1e-5)
+        opt = torch.optim.Adam(net.parameters(), 1e-5, fused=True if a.h8 and dev == "cuda" else None)
 
         def day(d: int, coins: np.ndarray, z=z, zm=zm) -> torch.Tensor:
             v = z[d - BACK + 1:d + 1][:, coins].transpose(0, 1)
@@ -125,11 +125,15 @@ def main() -> None:
                 torch.nn.utils.clip_grad_value_(net.parameters(), 3.0)
                 opt.step()
                 tot += loss.detach()
+            over = tot / len(steps) <= 0.95 or epoch == a.epochs - 1
+            if a.h8 and epoch % 6 and not over:                    # printed only, never used to choose: spare the time
+                print(f"{q} epoch {epoch} train {tot / len(steps):.4f} {time.time() - t0:.0f} s", flush=True)
+                continue
             ic = np.mean([pd.Series(p).corr(pd.Series(lab[d][np.flatnonzero(u[d])].numpy()), method="spearman")
                           for d, p in predict(np.flatnonzero(va)).items()])
             print(f"{q} epoch {epoch} train {tot / len(steps):.4f} val rank IC {ic:.4f} "
                   f"{time.time() - t0:.0f} s", flush=True)
-            if tot / len(steps) <= 0.95:
+            if over:
                 break
         s = np.full(y.shape, np.nan, np.float32)
         for d, p in predict(np.flatnonzero(te)).items():
