@@ -23,6 +23,10 @@ Per cent of capital a day, 10 % a side, 0.08 % a side. "Best model" is the ridge
 - It is fragile. Traded four hours later the gross falls from 0.152 to 0.062. Part of the kind number is a price no order gets.
 - The closest call is 120 hours: it missed the bar by 0.003, and after funding nothing would be left.
 
+## The same inputs with the 5-day target
+Also closed: gross 0.043 a day with the kind price and 0.044 four hours later, where the daily ridge has 0.045 and that was the bar. The rank IC is higher than the daily ridge's (0.062
+against 0.048) and the profit is not: 0.072 on 2022-24, 0.015 on 2024-26. Faster candles do not improve the slow forecast.
+
 ## What could change the answer
 - Orders that wait in the book (maker, about 0.02 % a side) would cut the cost to about 0.07. Whether they are filled, and against whom, needs minute or trade data; 4 h candles cannot tell.
 - H8TIMING: use the 8 h forecast to choose WHEN the daily model's trades are made. Those trades are paid for already, so the forecast costs nothing extra.

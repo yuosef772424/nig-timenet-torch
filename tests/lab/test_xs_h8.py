@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[2] / "lab" / "xs"))
 import xs_h8 as H  # noqa: E402
 import xs_run as R  # noqa: E402
+import xs_timing as T  # noqa: E402
 
 COINS = ("AUSDT", "BUSDT", "CUSDT")
 
@@ -61,3 +62,19 @@ def test_the_folds_leave_a_week_between_training_and_test():
     for _, tr, va, te in R.folds(index):
         assert min(index[te][0] - index[va][-1], index[va][0] - index[tr][-1]) > pd.Timedelta(days=6)
         assert te.sum() % 3 == 0
+
+
+def test_a_trade_waits_while_the_forecast_is_against_it_and_not_longer_than_a_day():
+    want = np.array([[0.1, -0.1, 0.1]] * 5)
+    score = np.array([[0.2, 0.2, np.nan]] * 5)                     # against the buy, for the sale, unknown
+    held, share = T.timed(want, score)
+    assert held[:, 0].tolist() == [0, 0, 0, 0.1, 0.1] and (held[:, 1] == -0.1).all() and (held[:, 2] == 0.1).all()
+    assert share == pytest.approx(1 / 3)
+    held, _ = T.timed(want, np.array([[0.2] * 3, [0.8] * 3, [0.2] * 3, [0.2] * 3, [0.2] * 3]))
+    assert held[:, 0].tolist() == [0, 0.1, 0.1, 0.1, 0.1] and held[0, 1] == -0.1
+
+
+def test_no_opinion_gives_the_wanted_book():
+    want = np.random.default_rng(0).normal(size=(30, 7))
+    held, share = T.timed(want, np.full((30, 7), np.nan))
+    assert np.array_equal(held, want) and share == 0

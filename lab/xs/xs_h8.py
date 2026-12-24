@@ -1,5 +1,6 @@
 """Round H8 (docs/audit/2026-12-24-h8/PREREGISTERED.md): 4 h candles, a decision every 8 h, the return of the next 8 h.
-``python lab/xs/xs_h8.py ROOT [--late] [--five-days]`` = the gate on the CPU: a ridge's profit before and after cost.
+``python lab/xs/xs_h8.py ROOT [--late] [--five-days] [--save FILE]`` = the gate on the CPU: a ridge's profit before
+and after cost; ``--save``: only its forecasts.
 
 Row ``t`` (00:00, 08:00, 16:00 UTC) holds what was known at ``t``: the 158 features on the 4 h candles that closed by
 then. It is traded at the open of the candle that starts at ``t``; ``late=True``: one candle later, a hard check. The
@@ -104,6 +105,9 @@ def main() -> None:
     print("rows", len(y), y.index[0], y.index[-1], "coins", y.shape[1], "coins a row",
           round(float(uni.loc[R.JUDGED[0]:].sum(axis=1).mean())), "features", len(names), flush=True)
     s = pd.DataFrame(R.ridge_signal(x, R.cs_z(y), uni, y.index), y.index, y.columns)
+    if "--save" in sys.argv:
+        s.astype(np.float32).to_pickle(sys.argv[sys.argv.index("--save") + 1])
+        return
     ic = B.rank_ic(s, y)
     for n, span in SPANS.items():
         t = pd.DataFrame({f"held {8 * h} h": table(s, m, uni, span, h) for h in (1, 3, 6, 15)}).T

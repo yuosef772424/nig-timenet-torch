@@ -31,3 +31,6 @@ K = 1.82. No holding time meets the rule (`gate.txt`, `docs/results/h8-gate-001.
 ## Second gate (02:24 UTC, before its number): the same 4 h inputs, the 5-day target of the daily models
 Row, inputs, universe and book as above, held 120 hours; only the ridge's target changes (`xs_h8.py ROOT --five-days`). It opens a GPU round if the ridge's gross over the four years, held
 120 hours, is at least that of the daily ridge (0.045 a day) both with the kind price and with the price four hours later. Expected: opens 25 %.
+
+## Second gate, read 2026-12-24 02:35 UTC: CLOSED
+Held 120 hours the ridge's gross is 0.043 (kind price) and 0.044 (four hours later); 0.045 was asked. On 2024-26 it is 0.015 and 0.019. No GPU round.
