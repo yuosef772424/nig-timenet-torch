@@ -4,19 +4,21 @@ Nothing is traded that was not picked in the browser. After that the desk alone 
 days if ``auto_close`` is on."""
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
 import threading
 import time
-from itertools import zip_longest
 from pathlib import Path
 
 import numpy as np
 
 from . import engine as E
 from .candles import BAR, DAY, Candles, funding
-from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut, smallest
+from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut
+from .past import Past
+from .sizing import size
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
@@ -78,7 +80,7 @@ class Desk:
         self.mode = config()["mode"]
         if self.mode not in MODES:
             raise SystemExit(f"unknown mode {self.mode}")
-        self.lock, self.job = threading.RLock(), {"busy": False, "text": "", "error": ""}
+        self.lock, self.job = threading.RLock(), {"busy": False, "text": "", "error": "", "kind": ""}
         self.data = Api(data_url or os.environ.get("XS_DATA_URL", LIVE))
         self.file = HOME / f"state-{self.mode}.json"
         self.state = {"settings": {}, "lots": [], "peak": 0.0} | read(self.file, {})
@@ -91,6 +93,7 @@ class Desk:
                 raise SystemExit(f"لا توجد مفاتيح. شغّل:  ./xs keys {self.mode}")
             self.api = Api(os.environ.get("XS_TRADE_URL", LIVE if self.mode == "live" else TESTNET), keys["key"], keys["secret"])
             self.broker = Exchange(self.api, self.settings["slip_pct"] / 100)
+        self.past = Past(HOME, self.data, lambda text: self.job.update(text=text))
         self.plans, self.notes, self._rules, self._rules_at, self.tried = {}, [], {}, 0, 0
 
     # ------------------------------------------------------------ small things
@@ -138,6 +141,32 @@ class Desk:
         self.plans.clear()
         self.save()
 
+    def begin(self, kind: str, text: str) -> None:
+        """One long job at a time: both fetch many candles."""
+        with self.lock:
+            if self.job["busy"]:
+                raise ValueError("يوجد حساب آخر جارٍ. انتظر حتى ينتهي")
+            self.job = {"busy": True, "text": text, "error": "", "kind": kind}
+
+    # ------------------------------------------------------------ past days
+    def look_back(self, first: str, last: str) -> None:
+        """What the desk would have done from ``first`` to ``last`` with the present settings. Touches no trade of yours."""
+        error = ""
+        try:
+            self.past.run(first, last, dict(self.settings), now())
+        except Exception as e:
+            error = str(e) or type(e).__name__
+        self.job = {"busy": False, "text": "", "error": error, "kind": "past"}
+        if not error:
+            tell("الاختبار التاريخي جاهز", f"{first} إلى {last}")
+
+    def chart(self, coin: str, start: int, end: int) -> list[list[float]]:
+        """The four-hour candles of a trade and a few days around it: time, open, high, low, close."""
+        if not re.fullmatch(r"[A-Z0-9]{2,20}USDT", coin) or not 0 < end - start < 60 * DAY:
+            raise ValueError("?")
+        k = self.data.get("/fapi/v1/klines", symbol=coin, interval="4h", startTime=start, endTime=end, limit=400)
+        return [[float(r[i]) for i in range(5)] for r in k]
+
     # ------------------------------------------------------------ the signal
     def signal(self) -> dict | None:
         files = sorted(HOME.glob("signal-*.json"))
@@ -150,9 +179,7 @@ class Desk:
         have = self.signal()
         if have and have["day"] == day:
             return have
-        if self.job["busy"]:
-            raise ValueError("الحساب جارٍ")
-        self.job = {"busy": True, "text": "جلب أسعار العملات", "error": ""}
+        self.begin("signal", "جلب أسعار العملات")
         try:
             box = Candles(HOME / "candles.npz")
             missing = box.update(self.data, end, lambda a, b: self.job.update(text=f"جلب أسعار العملات {a} من {b}"))
@@ -169,11 +196,11 @@ class Desk:
             write(HOME / f"signal-{day}.json", s)
             for old in sorted(HOME.glob("signal-*.json"))[:-30]:
                 old.unlink()
-            self.job = {"busy": False, "text": "", "error": ""}
+            self.job = {"busy": False, "text": "", "error": "", "kind": "signal"}
             tell("توقعات اليوم جاهزة", f"{sum(r['weight'] != 0 for r in rows)} صفقة مقترحة")
             return s
         except Exception as e:
-            self.job = {"busy": False, "text": "", "error": str(e)}
+            self.job = {"busy": False, "text": "", "error": str(e), "kind": "signal"}
             raise
 
     # ------------------------------------------------------------ picking trades
@@ -194,55 +221,9 @@ class Desk:
             fall = (self.state["peak"] - self.total(quotes)) / cap * 100
             if fall > set_["stop_fall_pct"]:
                 raise ValueError(f"الدخول موقوف: الهبوط {fall:.1f}% تجاوز الحد {set_['stop_fall_pct']:g}%")
-            top, rows, slip = cap * set_["max_trade_pct"] / 100, [], set_["slip_pct"] / 100
-            can = [c for c in offer if c in rules and min(quotes.get(c, (0,)))]
-            floor = {c: smallest(rules[c], quotes[c][0], slip) * quotes[c][0] for c in can}
-            # a small capital: the model's own amounts are too small for the exchange in more than one trade of ten
-            few = np.mean([cap / E.HOLD * abs(offer[c]["weight"]) < v for c, v in floor.items()] or [0]) > 0.1
-            small = bool(set_["small"] and not set_["fixed_usdt"] and few)
-            if small:
-                top = max(top, 2 * min(floor.values()))            # not the few coins whose smallest order is large
-            for side in (1, -1):
-                leg = [c for c in picks if offer[c]["weight"] * side > 0]
-                whole = sum(abs(r["weight"]) for r in offer.values() if r["weight"] * side > 0)
-                mine = sum(abs(offer[c]["weight"]) for c in leg)
-                for c in leg:
-                    r, why, quote = offer[c], "", quotes.get(c)
-                    usdt = min(top, set_["fixed_usdt"] or cap / E.HOLD * abs(r["weight"]) * whole / mine)
-                    row = {"coin": c, "side": side, "usdt": 0.0, "price": 0.0, "target": 0.0, "qty": 0.0, "why": ""}
-                    if c not in rules or not quote or not min(quote):
-                        why = "غير متاحة للتداول الآن"
-                    elif any(x["coin"] == c and x["day"] == s["day"] for x in lots):
-                        why = "دخلتها اليوم"
-                    elif any(x["coin"] == c and x["side"] != side for x in lots):
-                        why = "لديك صفقة مفتوحة بالاتجاه المعاكس"
-                    else:
-                        price, least = quote[1] if side > 0 else quote[0], smallest(rules[c], quote[0], slip)
-                        qty = least if small else float(cut(min(usdt / price, rules[c]["max_qty"]), rules[c]["step"]))
-                        target = price + side * E.TARGET * r["atr"]
-                        row |= {"usdt": qty * price, "price": price, "target": target, "qty": qty, "moved": (price / r["close"] - 1) * 100}
-                        if small and qty * price > top:
-                            why = f"أقل مبلغ لها ({qty * price:.0f} USDT) كبير على رأس مالك"
-                        elif qty < least:
-                            why = f"المبلغ {usdt:.1f} أقل من حد المنصة ({least * price:.1f} USDT)"
-                        elif target <= 0:
-                            why = "هدف الربح غير ممكن"
-                    rows.append(row | {"why": why})
-            good = [r for r in rows if not r["why"]]
-            used = sum(self.left(x) * x["entry"] for x in lots if x["status"] == "open")
-            gross = set_["small_gross"] if small else set_["max_gross"]
-            room, order = cap * gross - used, sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"]))
-            if small:                                              # a fifth of it each day: the strongest, in turn from both sides
-                mine = [x for x in lots if x["day"] == s["day"]]
-                room = min(room, cap * gross / E.HOLD - sum(x["want"] * (x["entry"] or x.get("price", 0)) for x in mine))
-                strong = [sorted((r for r in good if r["side"] == q), key=lambda r, q=q: -q * offer[r["coin"]]["score"])
-                          for q in (1, -1)]
-                order = [r for pair in zip_longest(*strong) for r in pair if r]
-            for r in order:
-                if r["usdt"] > room:
-                    r["why"] = "خارج ميزانية اليوم" if small else "تتجاوز الحد الأقصى للحجم الكلي"
-                else:
-                    room -= r["usdt"]
+            held = [x | {"usdt": x["want"] * (x["entry"] or x.get("price", 0)), "used": self.left(x) * x["entry"]} for x in lots]
+            got = size(offer, picks, s["day"], cap, held, quotes, rules, set_)
+            rows, small, gross, used = got["rows"], got["small"], got["gross"], got["used"]
             good = [r for r in rows if not r["why"]]
             pid, buy, sell = secrets.token_hex(8), *(sum(r["usdt"] for r in good if r["side"] == q) for q in (1, -1))
             self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"], "small": small}}

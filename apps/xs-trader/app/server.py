@@ -7,10 +7,11 @@ import threading
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlsplit
 
-from .desk import HOME, Desk, read, write
+from .desk import HOME, Desk, now, read, write
 from .exchange import Refused, Unknown
+from .past import check
 
 PAGE = Path(__file__).parent / "web" / "index.html"
 
@@ -63,6 +64,14 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
                 return self.say(desk.view())
             if u.path == "/api/signal":
                 return self.say(desk.signal())
+            if u.path == "/api/past":
+                return self.say(desk.past.result())
+            if u.path == "/api/chart":
+                try:
+                    q = dict(parse_qsl(u.query))
+                    return self.say(desk.chart(q["coin"], int(q["from"]), int(q["to"])))
+                except (ValueError, KeyError, Refused, Unknown) as e:
+                    return self.say({"error": str(e)}, 400)
             self.say({"error": "?"}, 404)
 
         def do_POST(self) -> None:
@@ -79,6 +88,12 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
         def act(self, path: str, d: dict):
             if path == "/api/refresh":
                 threading.Thread(target=quiet, args=(desk.make_signal,), daemon=True).start()
+                return {}
+            if path == "/api/past":
+                first, last = str(d["first"]), str(d["last"])
+                check(first, last, now())
+                desk.begin("past", "بدء الاختبار")
+                threading.Thread(target=desk.look_back, args=(first, last), daemon=True).start()
                 return {}
             if path == "/api/plan":
                 return desk.plan([str(c) for c in d["coins"]])

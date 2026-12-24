@@ -89,12 +89,14 @@ class Api:
     def get(self, path: str, **p):
         return self.call("GET", path, **p)
 
-    def rules(self) -> dict[str, dict]:
+    def rules(self, every: bool = False) -> dict[str, dict]:
+        """The perpetuals that trade now; ``every``: also those that have stopped but are still listed."""
         out = {}
         for s in self.get("/fapi/v1/exchangeInfo")["symbols"]:
-            if s["contractType"] == "PERPETUAL" and s["quoteAsset"] == "USDT" and s["status"] == "TRADING":
+            live = s["status"] == "TRADING"
+            if s["contractType"] == "PERPETUAL" and s["quoteAsset"] == "USDT" and (live or every):
                 f = {x["filterType"]: x for x in s["filters"]}
-                out[s["symbol"]] = {"tick": f["PRICE_FILTER"]["tickSize"], "step": f["LOT_SIZE"]["stepSize"],
+                out[s["symbol"]] = {"live": live, "tick": f["PRICE_FILTER"]["tickSize"], "step": f["LOT_SIZE"]["stepSize"],
                                     "min_qty": float(f["LOT_SIZE"]["minQty"]),
                                     "market_step": f["MARKET_LOT_SIZE"]["stepSize"],
                                     "max_qty": float(f["MARKET_LOT_SIZE"]["maxQty"]),

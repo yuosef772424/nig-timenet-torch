@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مكتب التداول</title>
 <style>
-:root{--bg:#f4f5f2;--card:#fff;--ink:#1a2420;--soft:#5d6b64;--line:#dde2dc;--main:#0f5c4a;--on:#fff;--up:#0a7a4b;--down:#b3372b;--warn:#8a5a00;--warnbg:#fff3d6;--badbg:#fde8e4;--bar:#cfe3da}
+:root{color-scheme:light dark;--bg:#f4f5f2;--card:#fff;--ink:#1a2420;--soft:#5d6b64;--line:#dde2dc;--main:#0f5c4a;--on:#fff;--up:#0a7a4b;--down:#b3372b;--warn:#8a5a00;--warnbg:#fff3d6;--badbg:#fde8e4;--bar:#cfe3da}
 @media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211e;--ink:#e8eeea;--soft:#9aa8a1;--line:#2c3632;--main:#4fc3a1;--on:#0b1a15;--up:#5fd39b;--down:#ff8d7e;--warn:#f0c264;--warnbg:#35290f;--badbg:#3a1c18;--bar:#28483d}}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans Arabic","Segoe UI",sans-serif;padding-bottom:150px}
@@ -51,6 +51,16 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:12px 0}dd{tex
 label.f{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
 label.f span{display:block;color:var(--soft);font-size:14px}
 input[type=number],input[type=text]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%;margin-top:6px;direction:ltr;text-align:left}
+input[type=date]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%;margin-top:6px}
+.tap{width:100%;text-align:start;cursor:pointer!important}
+.day{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--line);text-align:start}.day .n{margin-inline-start:auto}
+.day::before{content:"";border:5px solid transparent;border-inline-start-color:var(--soft);border-inline-end:0}.day[aria-expanded=true]::before{transform:rotate(90deg)}
+.in-day{padding-inline-start:14px}.off{opacity:.6}
+svg.c{display:block;width:100%;height:auto;direction:ltr;touch-action:pan-y;margin:6px 0;user-select:none}
+svg.c text{font-size:11px;fill:var(--ink);font-family:inherit}svg.c .t{fill:var(--soft)}svg.c .g{stroke:var(--line);stroke-width:1}
+svg.c .rise{fill:var(--card);stroke:var(--up)}svg.c .fall{fill:var(--down);stroke:var(--down)}svg.c .hold{fill:var(--main);opacity:.09}
+svg.c .lv{stroke-width:1.5;stroke-dasharray:5 3}svg.c .cross{stroke:var(--soft);stroke-width:1}
+.read{min-height:24px;font-size:14px;color:var(--soft)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,18 +68,18 @@ input[type=number],input[type=text]{font:inherit;color:inherit;background:var(--
 <header><div class="in"><b>مكتب التداول</b><span class="chip" id="mode"></span><span class="sum" id="sum"></span></div></header>
 <main id="view" aria-live="off"></main>
 <div id="pick" hidden><div class="in"><span id="count"></span><button class="line" id="none">إلغاء الاختيار</button><button class="go" id="review">مراجعة</button></div></div>
-<nav><div class="in"><button data-tab="signal">التوقعات</button><button data-tab="lots">صفقاتي</button><button data-tab="set">الإعدادات</button></div></nav>
+<nav><div class="in"><button data-tab="signal">التوقعات</button><button data-tab="lots">صفقاتي</button><button data-tab="past">اختبار</button><button data-tab="set">الإعدادات</button></div></nav>
 <dialog id="box"><div></div></dialog>
 <script>
 "use strict";
 const $=s=>document.querySelector(s),view=$("#view"),box=$("#box");
-const st={tab:"signal",list:"buy",sig:null,s:null,picks:new Set(),down:"",saved:0};
+const st={tab:"signal",list:"buy",sig:null,s:null,picks:new Set(),down:"",saved:0,past:undefined,view:"day",open:new Set(),span:null,key:""};
 const MODE={paper:"ورقي",testnet:"تجريبي",live:"أموال حقيقية"};
 // text always goes in as text, never as HTML
 function h(tag,props,...kids){const e=document.createElement(tag);
   for(const[k,v]of Object.entries(props||{})){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);
     else if(k==="style")e.style.cssText=v;else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
-  e.append(...kids.flat().filter(k=>k!=null&&k!==false));return e}
+  e.append(...kids.flat(3).filter(k=>k!=null&&k!==false));return e}
 const num=(x,d=2)=>h("bdi",{dir:"ltr"},x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}));
 const signed=(x,d=2,u="")=>h("bdi",{dir:"ltr",class:x>0?"up":x<0?"down":""},(x>0?"+":x<0?"−":"")+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+u);
 const plain=(x,d,u)=>{const e=signed(x,d,u);e.className="";return e};
@@ -82,15 +92,17 @@ const now=c=>{const q=st.s&&st.s.quotes[c];return q?(q[0]+q[1])/2:0};
 const today=()=>st.sig&&st.sig.day===new Date(st.s.now).toISOString().slice(0,10);
 
 async function load(){try{const old=st.sig&&st.sig.made;const[s,g]=await Promise.all([api("/api/state"),api("/api/signal")]);st.s=s;st.sig=g;st.down="";
-    if(g&&old&&g.made!==old)st.picks.clear()}
+    if(g&&old&&g.made!==old)st.picks.clear();
+    if(st.tab==="past"&&(st.past===undefined||st.ran&&!s.job.busy)){if(st.past===undefined)st.span=null;st.past=await api("/api/past");st.key=""}st.ran=s.job.busy&&s.job.kind==="past"}
   catch(e){st.down="البرنامج متوقف في Termux، أو الرابط قديم. شغّل ‎./xs‎ وافتح الرابط من جديد."}
-  if(!box.open&&!(document.activeElement&&document.activeElement.matches("input[type=number]")))draw()}
+  const key=JSON.stringify([st.down,st.s&&[st.s.job,st.s.error]]),same=st.tab==="past"&&key===st.key;st.key=key;
+  if(!same&&!box.open&&!(document.activeElement&&document.activeElement.matches("input[type=number],input[type=date]")))draw()}
 
 function draw(){const y=scrollY,s=st.s;
   document.querySelectorAll("nav button").forEach(b=>b.dataset.tab===st.tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   if(s){const m=$("#mode");m.textContent=MODE[s.mode];m.className="chip "+s.mode;$("#sum").replaceChildren(s.total==null?"":signed(s.total,2," USDT"))}
   view.replaceChildren(...[st.down&&h("div",{class:"msg bad",role:"alert"},st.down),s&&s.error&&h("div",{class:"msg bad"},"لا تصل الأسعار: "+s.error),
-    ...(s?({signal,lots,set})[st.tab]():[h("p",{class:"s",style:"margin-top:24px"},"جارٍ التحميل…")])].filter(Boolean));
+    ...(s?({signal,lots,past,set})[st.tab]():[h("p",{class:"s",style:"margin-top:24px"},"جارٍ التحميل…")])].filter(Boolean));
   const n=st.picks.size;$("#pick").hidden=!(n&&st.tab==="signal");
   if(n&&st.sig){const w=st.sig.coins.filter(c=>st.picks.has(c.coin)),b=w.filter(c=>c.weight>0).length;$("#count").textContent=`شراء ${b}، بيع ${n-b}`}
   scrollTo(0,y)}
@@ -98,8 +110,8 @@ function draw(){const y=scrollY,s=st.s;
 function signal(){const g=st.sig,j=st.s.job,out=[];
   const fresh=today();
   out.push(h("h1",null,g?["توقعات ",new Date(g.day+"T12:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long",numberingSystem:"latn"})]:"لا توجد توقعات بعد"));
-  if(j.busy)out.push(h("div",{class:"msg",role:"status"},j.text+"… أول مرة تستغرق عدة دقائق."));
-  else{if(j.error)out.push(h("div",{class:"msg bad"},"فشل حساب التوقعات: "+j.error));
+  if(j.busy)out.push(h("div",{class:"msg",role:"status"},j.text+(j.kind==="past"?"… (اختبار تاريخي)":"… أول مرة تستغرق عدة دقائق.")));
+  else{if(j.error&&j.kind!=="past")out.push(h("div",{class:"msg bad"},"فشل حساب التوقعات: "+j.error));
     if(!fresh)out.push(h("p",{class:"s"},g?"هذه توقعات يوم سابق، ولا يمكن الدخول بها.":"يجلب البرنامج أسعار كل العملات ثم يشغّل النموذج على هاتفك."),
       h("button",{class:"go",style:"margin-top:10px",onclick:async()=>{await api("/api/refresh",{}).catch(e=>alert(e.message));setTimeout(load,400)}},"حساب توقعات اليوم"))}
   if(!g)return out;
@@ -134,12 +146,92 @@ function lots(){const s=st.s,o=s.lots.filter(x=>x.status==="open"||x.status==="p
   if(s.differ.length)out.push(h("div",{class:"msg bad"},"مراكز Binance لا تطابق السجل هنا: ",s.differ.map(x=>x.replace("USDT","")).join("، "),". ربما عدّلتها من التطبيق."));
   out.push(h("h2",null,`المفتوحة (${o.length})`));
   if(!o.length)out.push(h("p",{class:"s"},"لا توجد صفقات مفتوحة. اختر من صفحة التوقعات."));
-  out.push(h("ul",null,o.map(x=>h("li",{class:"row flat"},h("b",null,name(x.coin)," ",h("span",{class:"s"},x.side>0?"شراء":"بيع")),h("span",{class:"n"},x.status==="open"?signed(x.pnl,2," USDT"):"قيد التحقق"),
+  out.push(h("ul",null,o.map(x=>h("li",{class:"row flat"},h("b",null,name(x.coin)," ",h("span",{class:"s"},x.side>0?"شراء":"بيع"),x.status==="open"&&h("button",{class:"s",style:"text-decoration:underline;padding:0 10px",onclick:()=>trade(x)},"الشارت")),h("span",{class:"n"},x.status==="open"?signed(x.pnl,2," USDT"):"قيد التحقق"),
     h("span",{class:"s"},x.status==="open"?["دخول ",price(x.entry)," · الآن ",x.price?price(x.price):"—"," · الهدف ",price(x.target),h("br"),"تُغلق ",when(x.due)]:x.why,x.why&&x.status==="open"?h("span",{class:"down"},h("br"),x.why):""),
     x.status==="open"&&h("button",{class:"line",onclick:()=>closing(x)},"إغلاق")))));
-  if(c.length)out.push(h("h2",null,`المغلقة (${c.length})`),h("ul",null,c.slice(0,60).map(x=>h("li",{class:"row flat"},h("b",null,name(x.coin)," ",h("span",{class:"s"},x.side>0?"شراء":"بيع")),h("span",{class:"n"},signed(x.pnl,2," USDT")),h("span",{class:"s"},x.reason," · ",when(x.closed)),h("span")))));
+  if(c.length)out.push(h("h2",null,`المغلقة (${c.length})`),h("ul",null,c.slice(0,60).map(x=>h("li",null,h("button",{class:"row flat tap",onclick:()=>trade(x)},h("b",null,name(x.coin)," ",h("span",{class:"s"},x.side>0?"شراء":"بيع")),h("span",{class:"n"},signed(x.pnl,2," USDT")),h("span",{class:"s"},x.reason," · ",when(x.closed)),h("span"))))));
   if(f.length)out.push(h("h2",null,"لم تُنفَّذ"),h("ul",null,f.map(x=>h("li",{class:"row flat"},h("b",null,name(x.coin)),h("span"),h("span",{class:"s"},x.why)))));
   return out}
+
+// ---- past days
+const DAY=864e5,FIRST="2026-07-01",iso=t=>new Date(t).toISOString().slice(0,10),long=d=>new Date(d+"T12:00").toLocaleDateString("ar",{weekday:"short",day:"numeric",month:"long",numberingSystem:"latn"});
+const WHY={target:"وصلت الهدف",time:"انتهت 5 أيام",open:"ما زالت مفتوحة"};
+function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار تاريخي")],top=iso(s.now-288e5);
+  if(!st.span)st.span=p?[p.first,p.last]:[iso(Math.max(Date.parse(top)-29*DAY,Date.parse(FIRST))),top];
+  const quick=(t,n)=>h("button",{class:"line",onclick:()=>{st.span=[iso(Math.max(Date.parse(top)-(n-1)*DAY,Date.parse(FIRST))),top];draw()}},t);
+  const day=(t,i)=>h("label",{style:"flex:1"},t,h("input",{type:"date",value:st.span[i],min:FIRST,max:top,onchange:e=>{st.span[i]=e.target.value}}));
+  out.push(h("p",{class:"s"},"يشغّل النموذج على كل يوم من الماضي بالأسعار المعروفة وقتها فقط، ثم يحسب نتيجة كل صفقة. رأس المال والأحجام من إعداداتك الحالية."),
+    h("div",{class:"two"},day("من",0),day("إلى",1)),h("div",{class:"two"},quick("أسبوع",7),quick("شهر",30),quick("3 أشهر",90)),
+    h("button",{class:"go",style:"margin-top:12px;width:100%",disabled:j.busy,onclick:async e=>{e.target.disabled=true;try{await api("/api/past",{first:st.span[0],last:st.span[1]});st.ran=true}catch(x){open(h("h1",null,"لم يبدأ الاختبار"),h("p",null,x.message),h("div",{class:"two"},shut()))}st.key="";load()}},"ابدأ الاختبار"));
+  if(j.busy)out.push(h("div",{class:"msg",role:"status"},j.text+(j.kind==="past"?"… أول مرة تستغرق عدة دقائق. اترك Termux يعمل.":"…")));
+  else if(j.error&&j.kind==="past")out.push(h("div",{class:"msg bad",role:"alert"},"لم يكتمل الاختبار: "+j.error));
+  if(!p)return out;
+  const mine=p.trades.filter(x=>x.usdt),pct=x=>x/p.capital*100;
+  out.push(h("h2",null,"النتيجة من ",long(p.first)," إلى ",long(p.last)));
+  if(!mine.length)return out.push(h("p",null,"لم تدخل أي صفقة بهذه الإعدادات.")),out;
+  out.push(h("p",{style:"font-size:28px;font-weight:700"},signed(p.net,2," USDT")),h("p",{class:"s"},signed(pct(p.net),1,"%")," من رأس مال ",num(p.capital,0)," USDT"),curve(p),
+    h("dl",null,h("dt",null,"الصفقات"),h("dd",null,num(p.entered,0),p.entered>p.closed?[" (منها ",num(p.entered-p.closed,0)," مفتوحة)"]:""),
+      h("dt",null,"الرابحة من المغلقة"),h("dd",null,num(p.won,0)," من ",num(p.closed,0)," (",num(p.closed?p.won/p.closed*100:0,0),"%)"),
+      h("dt",null,"متوسط الصفقة الرابحة"),h("dd",null,signed(p.win,1,"%")),h("dt",null,"متوسط الصفقة الخاسرة"),h("dd",null,signed(p.loss,1,"%")),
+      h("dt",null,"وصلت الهدف"),h("dd",null,num(p.target,0)),h("dt",null,"أكبر هبوط من القمة"),h("dd",null,num(p.fall,1),"%"),
+      h("dt",null,"ربح الشراء"),h("dd",null,signed(p.buy,2," USDT")),h("dt",null,"ربح البيع"),h("dd",null,signed(p.sell,2," USDT")),
+      h("dt",null,"التكلفة (رسوم وانزلاق 0.16%)"),h("dd",null,signed(-p.cost,2," USDT")),h("dt",null,"التمويل (funding)"),h("dd",null,signed(-p.funding,2," USDT")),
+      h("dt",null,"كل صفقات النموذج بأوزانه، بلا رافعة"),h("dd",null,signed(p.model,1,"%"))),
+    p.fall>p.limit&&h("div",{class:"msg bad"},"تجاوز الهبوط حدك (",num(p.limit,0),"%). في التداول الفعلي كان الدخول سيتوقف، والاختبار هنا يكمل."),
+    h("div",{class:"msg"},"مدة قصيرة لا تثبت ربحًا ولا خسارة: صفقات الأيام المتقاربة تتحرك معًا. والعملات التي حذفتها Binance من القائمة لا تظهر هنا."));
+  const V={day:"حسب اليوم",best:"الأفضل",worst:"الأسوأ"};
+  out.push(h("h2",null,"الصفقات"),h("p",{class:"s"},"اضغط على أي صفقة لترى الشارت."),h("div",{class:"seg",role:"tablist"},Object.keys(V).map(k=>h("button",{role:"tab","aria-selected":String(st.view===k),onclick:()=>{st.view=k;draw()}},V[k]))));
+  const row=(x,d)=>h("li",null,h("button",{class:"row flat tap"+(x.usdt?"":" off"),onclick:()=>trade(x)},h("b",null,name(x.coin)," ",h("span",{class:"s"},x.side>0?"شراء":"بيع")),h("span",{class:"n"},signed(x.net*100,1,"%")),
+    h("span",{class:"s"},x.usdt?[d?[long(x.day)," · "]:"",WHY[x.reason]]:["لم تدخل: ",x.why]),h("span",{class:"n s"},x.usdt?signed(x.net*x.usdt,2," USDT"):"")));
+  if(st.view!=="day"){const a=[...mine].sort((x,y)=>(y.net-x.net)*(st.view==="best"?1:-1)).slice(0,40);out.push(h("ul",null,a.map(x=>row(x,true))));return out}
+  const days=new Map();for(const x of p.trades)days.has(x.day)?days.get(x.day).push(x):days.set(x.day,[x]);
+  for(const[d,a]of[...days].reverse()){const e=a.filter(x=>x.usdt),on=st.open.has(d);
+    out.push(h("button",{class:"day","aria-expanded":String(on),onclick:()=>{on?st.open.delete(d):st.open.add(d);draw()}},h("span",null,h("b",null,long(d)),h("br"),h("span",{class:"s"},`${e.length} صفقة، رابحة ${e.filter(x=>x.net>0).length}`)),h("span",{class:"n"},signed(e.reduce((t,x)=>t+x.net*x.usdt,0),2," USDT"))));
+    if(on)out.push(h("ul",{class:"in-day"},[...a].sort((x,y)=>(y.usdt>0)-(x.usdt>0)||y.net-x.net).map(x=>row(x))))}
+  return out}
+
+// ---- charts: the numbers under the finger are read out above the plot
+const SVG="http://www.w3.org/2000/svg",W=360;
+const g=(tag,a,...kids)=>{const e=document.createElementNS(SVG,tag);for(const k in a)e.setAttribute(k,a[k]);e.append(...kids);return e};
+const ticks=(a,b,n=3)=>{const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),q=[1,2,2.5,5,10].find(k=>k*m>=r)*m,o=[];for(let v=Math.ceil(a/q)*q;v<=b;v+=q)o.push(Math.abs(v)<q/1e6?0:v);return o};
+const dm=t=>{const d=new Date(t);return d.getDate()+"/"+(d.getMonth()+1)};
+function plot(label,H,n,x,read,first){const s=g("svg",{class:"c",viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":label}),line=g("line",{class:"cross",y1:0,y2:H-18,visibility:"hidden"}),out=h("div",{class:"read"},first);
+  const at=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let k=0;for(let i=1;i<n;i++)if(Math.abs(x(i)-px)<Math.abs(x(k)-px))k=i;line.setAttribute("x1",x(k));line.setAttribute("x2",x(k));line.setAttribute("visibility","visible");out.replaceChildren(...read(k))};
+  s.addEventListener("pointermove",at);s.addEventListener("pointerdown",at);s.addEventListener("pointerleave",()=>{line.setAttribute("visibility","hidden");out.replaceChildren(first)});
+  return{s,line,box:h("div",null,out,s)}}
+function curve(p){const c=p.curve,H=170,v=c.map(a=>a[1]),lo=Math.min(0,...v),hi=Math.max(0,...v),pad=(hi-lo||1)*.08,a=lo-pad,b=hi+pad,R=W-8,x=i=>6+(R-6)*(c.length>1?i/(c.length-1):1),y=u=>6+(H-28)*(1-(u-a)/(b-a));
+  const{s,line,box}=plot("الربح المتراكم مع الوقت",H,c.length,x,i=>[when(c[i][0]),": ",signed(c[i][1],2," USDT")],"الربح المتراكم (USDT). المس الخط لترى أي يوم.");
+  for(const t of ticks(a,b))s.append(g("line",{class:"g",x1:0,x2:W,y1:y(t),y2:y(t),...(t===0?{style:"stroke:var(--soft)"}:{})}),g("text",{class:"t",x:2,y:y(t)-3},t.toLocaleString("en-US")));
+  const st_=Math.max(1,Math.ceil(c.length/5));c.forEach((q,i)=>{if(i%st_===0&&x(i)<W-20)s.append(g("text",{class:"t",x:x(i),y:H-3,"text-anchor":i?"middle":"start"},dm(q[0])))});
+  s.append(g("polyline",{points:c.map((q,i)=>x(i)+","+y(q[1])).join(" "),fill:"none",stroke:"var(--main)","stroke-width":2,"stroke-linejoin":"round"}),g("circle",{cx:x(c.length-1),cy:y(v[v.length-1]),r:4,fill:"var(--main)"}),line);
+  return box}
+function candles(k,t){const H=290,B=H-20,R=W-86,lv=[["الهدف",t.target,"var(--up)"],["الدخول",t.entry,"var(--main)"]];if(t.exit&&t.reason!=="target")lv.push([t.live?"الآن":"الخروج",t.exit,"var(--ink)"]);
+  const all=[...k.flatMap(c=>[c[2],c[3]]),...lv.map(l=>l[1])],lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.05,w=R/k.length,x=i=>(i+.5)*w,y=v=>4+(B-8)*(1-(v-lo+pad)/(hi-lo+2*pad));
+  const idx=u=>{let i=0;while(i+1<k.length&&k[i+1][0]<=u)i++;return i},i0=idx(t.opened),i1=idx(t.reason==="target"||t.live?t.closed-1:t.closed);
+  const{s,line,box}=plot(`شارت ${t.coin}`,H,k.length,x,i=>[when(k[i][0]),h("br"),"فتح ",price(k[i][1])," · أعلى ",price(k[i][2])," · أدنى ",price(k[i][3])," · إغلاق ",price(k[i][4])],h("span",null,"كل شمعة 4 ساعات. المنطقة المظللة مدة الصفقة.",h("br"),"المس الشارت لترى الأسعار."));
+  for(const v of ticks(lo-pad,hi+pad,4))s.append(g("line",{class:"g",x1:0,x2:R,y1:y(v),y2:y(v)}),y(v)>14?g("text",{class:"t",x:2,y:y(v)-3},String(+v.toPrecision(5))):"");
+  s.append(g("rect",{class:"hold",x:i0*w,y:0,width:Math.max(w,(i1-i0+1)*w),height:B}));
+  k.forEach((c,i)=>{const up=c[4]>=c[1],q=up?"rise":"fall",a=y(Math.max(c[1],c[4])),b=y(Math.min(c[1],c[4])),bw=Math.max(2,w-2);
+    s.append(g("line",{class:q,x1:x(i),x2:x(i),y1:y(c[2]),y2:y(c[3])}),g("rect",{class:q,x:x(i)-bw/2,y:a,width:bw,height:Math.max(1,b-a)}));
+    if(new Date(c[0]).getHours()<4&&i>1&&i*w<R-12&&(Math.round((c[0]-k[0][0])/DAY)%2===0))s.append(g("text",{class:"t",x:x(i),y:H-4,"text-anchor":"middle"},dm(c[0])))});
+  lv.sort((a,b)=>y(a[1])-y(b[1]));const pos=lv.map(l=>Math.max(y(l[1])+4,12));for(let i=1;i<pos.length;i++)pos[i]=Math.max(pos[i],pos[i-1]+27);
+  for(let i=pos.length-1,m=B-12;i>=0;m=pos[i]-27,i--)pos[i]=Math.min(pos[i],m);
+  for(const[i,[n,v,col]]of lv.entries()){const at=pos[i];
+    s.append(g("line",{class:"lv",x1:i0*w,x2:R,y1:y(v),y2:y(v),stroke:col}),g("line",{x1:R,x2:R+6,y1:y(v),y2:at-4,stroke:col,"stroke-width":1.5}),g("text",{x:W,y:at,"text-anchor":"end"},n),g("text",{class:"t",x:W,y:at+12,"text-anchor":"end"},String(+v.toPrecision(5))))}
+  const e=y(t.entry),d=t.side>0?1:-1,ex=x(i1),ey=y(t.exit||t.entry);
+  s.append(g("path",{d:`M${x(i0)} ${e+d*3}l-6 ${d*11}h12z`,fill:"var(--main)",stroke:"var(--card)","stroke-width":1.5}),g("circle",{cx:ex,cy:ey,r:5,fill:"var(--ink)",stroke:"var(--card)","stroke-width":2}),line);
+  return box}
+async function trade(x){const sim=x.net!==undefined,live=sim?x.reason==="open":x.status==="open",t=sim?{...x,live}:{coin:x.coin,side:x.side,entry:x.entry,target:x.target,opened:x.opened,live,reason:x.reason==="وصلت الهدف"?"target":"",
+      closed:live?st.s.now:x.closed,exit:live?x.price:(f=>f.length?f.reduce((a,b)=>a+b[0]*b[1],0)/f.reduce((a,b)=>a+b[0],0):0)(Object.values(x.fills))};
+  const pct=sim?x.net*100:x.qty?x.pnl/(x.qty*x.entry)*100:0,usd=sim?x.net*x.usdt:x.pnl,slot=h("div",{class:"read",role:"status"},"جارٍ جلب الشارت…");
+  open(h("h1",null,name(x.coin)," ",x.side>0?"شراء":"بيع"),h("p",{style:"font-size:22px;font-weight:700"},signed(pct,1,"%"),(!sim||x.usdt>0)&&[" ",h("span",{class:"s"},signed(usd,2," USDT"))]),
+    sim&&!x.usdt&&h("div",{class:"msg"},"لم تدخل في الاختبار: ",x.why,". النسبة لو دخلت."),slot,
+    h("dl",null,h("dt",null,"الدخول"),h("dd",null,price(t.entry)),h("dt",null),h("dd",{class:"s"},when(t.opened)),h("dt",null,live?"السعر الآن":"الخروج"),h("dd",null,t.exit?price(t.exit):"—"),h("dt",null),h("dd",{class:"s"},live?"ما زالت مفتوحة":when(t.closed)),
+      h("dt",null,"الهدف"),h("dd",null,price(t.target)),!live&&[h("dt",null,"سبب الخروج"),h("dd",null,sim?WHY[x.reason]:x.reason)],
+      h("dt",null,"حركة السعر"),h("dd",null,t.exit?plain((t.exit/t.entry-1)*100,1,"%"):"—"),sim&&[h("dt",null,"التكلفة والتمويل"),h("dd",null,signed(-.16-x.funding*100,2,"%")),x.usdt>0&&[h("dt",null,"حجم الصفقة"),h("dd",null,num(x.usdt)," USDT")]]),
+    h("div",{class:"two"},shut()));
+  try{const k=await api(`/api/chart?coin=${encodeURIComponent(t.coin)}&from=${t.opened-4*DAY}&to=${Math.min(t.closed+1.5*DAY,st.s.now)}`);k.length?slot.replaceWith(candles(k,t)):slot.textContent="لا توجد أسعار لهذه العملة الآن."}
+  catch(e){slot.textContent="تعذر جلب الشارت: "+e.message}}
 
 const F={capital:["رأس المال (USDT)","يُحسب منه حجم كل صفقة. ضع فقط المبلغ المخصص لهذا الدفتر."],fixed_usdt:["مبلغ ثابت لكل صفقة (USDT)","صفر: يوزّع النموذج المبلغ، خُمس رأس المال كل يوم."],
   max_trade_pct:["أقصى حجم للصفقة (% من رأس المال)","حد لا تتجاوزه أي صفقة."],max_gross:["أقصى حجم كلي (مضاعف رأس المال)","1 يعني أن مجموع الصفقات لا يتجاوز رأس المال."],
@@ -159,7 +251,7 @@ function set(){const s=st.s,out=[h("h1",null,"الإعدادات")];
   if(s.notes.length)out.push(h("h2",null,"آخر الأحداث"),h("ul",{class:"s"},s.notes.slice().reverse().map(n=>h("li",null,when(n.t)," · ",n.text))));
   return out}
 
-function open(...kids){box.firstElementChild.replaceChildren(...kids.flat().filter(Boolean));if(!box.open)box.showModal();box.scrollTop=0}
+function open(...kids){box.firstElementChild.replaceChildren(...kids.flat(3).filter(Boolean));if(!box.open)box.showModal();box.scrollTop=0}
 const shut=(t="رجوع")=>h("button",{class:"line",onclick:()=>{box.close();load()}},t);
 async function review(){const b=$("#review");b.disabled=true;open(h("p",{class:"s",role:"status"},"جارٍ حساب المبالغ بالأسعار الحالية…"));let p;try{p=await api("/api/plan",{coins:[...st.picks]})}catch(e){b.disabled=false;return open(h("h1",null,"لا يمكن المتابعة"),h("p",null,e.message),h("div",{class:"two"},shut()))}
   b.disabled=false;const good=p.rows.filter(r=>!r.why),bad=p.rows.filter(r=>r.why),all=p.buy+p.sell,live=p.mode==="live";
@@ -182,7 +274,7 @@ async function review(){const b=$("#review");b.disabled=true;open(h("p",{class:"
 function closing(x){const go=h("button",{class:"go red",onclick:async()=>{go.disabled=true;go.textContent="جارٍ الإغلاق…";try{await api("/api/close",{id:x.id});box.close();load()}catch(e){open(h("h1",null,"لم تُغلق"),h("p",null,e.message),h("div",{class:"two"},shut()))}}},"إغلاق الآن");
   open(h("h1",null,"إغلاق ",name(x.coin),"؟"),h("p",null,"تُغلق بسعر السوق. النتيجة الآن ",signed(x.pnl,2," USDT"),"."),h("div",{class:"two"},shut(),go))}
 $("#review").onclick=review;$("#none").onclick=()=>{st.picks.clear();draw()};
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;scrollTo(0,0);draw()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;scrollTo(0,0);draw();if(st.tab==="past"&&st.past===undefined)load()});
 load();setInterval(()=>{if(!document.hidden)load()},8000);
 </script>
 </body>
