@@ -1,0 +1,251 @@
+BATTERY v2, % of capital a day unless said. 744 coins, 165 a day, 2022-07-01 .. 2026-06-29
+
+[MONEY] 2022-24
+           net     lo     hi  sr_year  maxdd     q
+MASTER   0.041  0.006  0.077    1.330  6.650 7.000
+OURS6    0.052  0.019  0.084    1.766  7.376 6.000
+NOCOINS  0.044  0.011  0.075    1.493  7.342 7.000
+OWNMSE   0.045  0.011  0.077    1.497  7.415 7.000
+HALF     0.048  0.020  0.077    1.897  5.613 8.000
+REV5    -0.048 -0.095 -0.005   -1.168 35.354 1.000
+MOM30   -0.009 -0.054  0.042   -0.201 20.380 4.000
+LOWVOL   0.023 -0.018  0.066    0.661 15.358 5.000
+CARRY   -0.025 -0.063  0.015   -0.770 25.746 3.000
+
+[MONEY] 2024-26
+           net     lo     hi  sr_year  maxdd     q
+MASTER   0.064  0.022  0.108    1.671 12.259 7.000
+OURS6    0.051  0.004  0.095    1.338 12.767 6.000
+NOCOINS  0.057  0.016  0.099    1.638  8.167 7.000
+OWNMSE   0.018 -0.028  0.062    0.417 15.562 5.000
+HALF     0.059  0.019  0.098    1.754 10.545 7.000
+REV5    -0.067 -0.126 -0.002   -1.306 45.621 2.000
+MOM30    0.082 -0.002  0.161    1.221 33.689 5.000
+LOWVOL  -0.070 -0.143 -0.001   -1.173 52.583 3.000
+CARRY   -0.116 -0.193 -0.036   -1.696 68.169 1.000
+
+[MONEY] four years
+           net     lo     hi  sr_year  maxdd      q
+MASTER   0.053  0.026  0.081    1.510 12.259 14.000
+OURS6    0.051  0.023  0.080    1.513 12.767 12.000
+NOCOINS  0.050  0.026  0.076    1.566  8.167 14.000
+OWNMSE   0.031  0.002  0.061    0.854 15.562 12.000
+HALF     0.054  0.030  0.078    1.799 10.545 15.000
+REV5    -0.057 -0.096 -0.019   -1.238 61.977  3.000
+MOM30    0.036 -0.014  0.084    0.639 33.689  9.000
+LOWVOL  -0.024 -0.064  0.020   -0.478 52.583  8.000
+CARRY   -0.070 -0.113 -0.028   -1.315 68.169  4.000
+
+[PARTS]
+         gross   fund   cost   net  turnover  exposure  beta  scored
+MASTER   0.082 -0.009 -0.020 0.053     0.248     0.854 0.017   1.000
+OURS6    0.081 -0.009 -0.022 0.051     0.270     0.854 0.009   1.000
+NOCOINS  0.079 -0.009 -0.020 0.050     0.250     0.846 0.019   1.000
+OWNMSE   0.064 -0.013 -0.020 0.031     0.249     0.850 0.003   1.000
+HALF     0.082 -0.009 -0.019 0.054     0.239     0.815 0.013   1.000
+
+[ORDER rank IC by days ahead]
+            1     2     3     5    10    20  days IC > 0
+MASTER  0.042 0.052 0.058 0.063 0.065 0.062        0.684
+OURS6   0.038 0.047 0.052 0.055 0.055 0.050        0.646
+NOCOINS 0.043 0.053 0.059 0.063 0.063 0.062        0.673
+OWNMSE  0.043 0.053 0.057 0.063 0.066 0.070        0.679
+HALF    0.046 0.057 0.063 0.068 0.069 0.064        0.676
+
+[ORDER mean 5-day return over the basket by decile]
+            1      2      3      4      5     6      7     8     9     10
+MASTER  -0.659 -0.392 -0.209 -0.121 -0.012 0.109  0.293 0.272 0.275 0.418
+OURS6   -0.664 -0.336 -0.202 -0.162  0.097 0.243  0.069 0.092 0.205 0.633
+NOCOINS -0.633 -0.304 -0.246 -0.132 -0.028 0.182  0.181 0.201 0.300 0.459
+OWNMSE  -0.358 -0.236 -0.014 -0.062 -0.044 0.053 -0.014 0.060 0.093 0.509
+HALF    -0.768 -0.347 -0.219 -0.121 -0.094 0.120  0.245 0.271 0.340 0.528
+
+[LEGS over the basket before cost]
+         long  short
+MASTER  0.035  0.046
+OURS6   0.040  0.045
+NOCOINS 0.033  0.046
+OWNMSE  0.039  0.022
+HALF    0.036  0.047
+
+[TRADES traded tenth, %]
+                n   hit  mean  median   win   loss  profit_factor  worst_1%  best_1%
+MASTER  47944.000 0.525 0.350   0.367 6.858 -6.848          1.108   -36.146   33.179
+OURS6   47924.000 0.522 0.421   0.334 7.342 -7.132          1.124   -36.273   34.018
+NOCOINS 47934.000 0.526 0.355   0.359 6.988 -6.991          1.107   -36.477   33.305
+OWNMSE  47942.000 0.523 0.179   0.341 7.035 -7.331          1.051   -39.519   32.668
+HALF    47937.000 0.526 0.431   0.380 6.926 -6.770          1.134   -34.332   31.975
+
+[TRADES long]
+                n   hit  mean  median   win   loss  profit_factor  worst_1%  best_1%
+MASTER  23986.000 0.432 0.310  -0.905 7.660 -5.285          1.103   -22.534   40.161
+OURS6   23956.000 0.426 0.526  -1.010 8.721 -5.559          1.165   -22.655   42.965
+NOCOINS 23979.000 0.432 0.374  -0.887 7.959 -5.388          1.122   -23.855   41.025
+OWNMSE  23981.000 0.434 0.373  -0.864 7.404 -5.016          1.131   -19.385   36.591
+HALF    23976.000 0.431 0.392  -0.906 7.838 -5.249          1.131   -21.809   39.867
+
+[TRADES short]
+                n   hit   mean  median   win    loss  profit_factor  worst_1%  best_1%
+MASTER  23958.000 0.618  0.390   1.753 6.297  -9.176          1.111   -49.139   25.897
+OURS6   23968.000 0.618  0.317   1.764 6.390  -9.489          1.087   -48.465   25.941
+NOCOINS 23955.000 0.619  0.337   1.785 6.311  -9.388          1.094   -48.970   26.006
+OWNMSE  23961.000 0.612 -0.016   1.696 6.772 -10.709          0.996   -56.057   29.677
+HALF    23961.000 0.621  0.469   1.801 6.292  -9.053          1.137   -46.524   25.266
+
+[COST net by cost a side %]
+          0.0  0.05  0.08  0.12  0.15   0.2   0.25    0.3    0.4  break-even
+MASTER  0.073 0.060 0.053 0.043 0.035 0.023  0.011 -0.002 -0.026       0.293
+OURS6   0.073 0.059 0.051 0.040 0.032 0.019  0.005 -0.008 -0.035       0.270
+NOCOINS 0.070 0.058 0.050 0.040 0.033 0.020  0.008 -0.005 -0.030       0.282
+OWNMSE  0.051 0.039 0.031 0.021 0.014 0.001 -0.011 -0.024 -0.049       0.205
+HALF    0.073 0.061 0.054 0.044 0.037 0.025  0.013  0.001 -0.023       0.304
+
+[DELAY net by days late]
+            0     1     2     3     5
+MASTER  0.053 0.049 0.044 0.034 0.026
+OURS6   0.051 0.041 0.036 0.035 0.026
+NOCOINS 0.050 0.048 0.043 0.034 0.023
+OWNMSE  0.031 0.022 0.014 0.010 0.005
+HALF    0.054 0.047 0.042 0.036 0.028
+
+[DAYS]
+         without best 5  without best 10  without best 20  without best 40  above_0  cvar_5%  years_above_0  worst_year   skew  months_above_0  longest_under_water
+MASTER            0.040            0.032            0.019           -0.002    0.523   -1.454          1.000       0.671  0.381           0.688              246.000
+OURS6             0.041            0.034            0.021            0.000    0.528   -1.387          0.983      -1.690  0.229           0.688              258.000
+NOCOINS           0.040            0.033            0.020            0.001    0.529   -1.326          1.000       2.159  0.357           0.750              130.000
+OWNMSE            0.021            0.013            0.000           -0.021    0.530   -1.656          0.871      -6.899 -0.190           0.625              311.000
+HALF              0.044            0.037            0.026            0.009    0.541   -1.209          1.000       4.265  0.414           0.688              242.000
+
+[STATES of the market]
+         market rose 30 days  market fell 30 days  volatility low  volatility middle  volatility high  dispersion low  dispersion middle  dispersion high  day itself up  day itself down
+MASTER                 0.027                0.076           0.052              0.032            0.075           0.052              0.033            0.073          0.114           -0.016
+OURS6                  0.040                0.062           0.098              0.007            0.048           0.030              0.054            0.069          0.087            0.011
+NOCOINS                0.042                0.058           0.047              0.055            0.049           0.051              0.027            0.073          0.109           -0.016
+OWNMSE                 0.023                0.039           0.057              0.015            0.021           0.049              0.027            0.017          0.053            0.007
+HALF                   0.035                0.070           0.077              0.021            0.063           0.043              0.045            0.072          0.102           -0.001
+
+[COINS]
+            sum  without_best_10  traded  above_0
+MASTER  106.029           36.611 436.000    0.580
+OURS6   106.166           34.046 436.000    0.567
+NOCOINS 102.632           37.371 436.000    0.592
+OWNMSE   74.447            7.489 434.000    0.574
+HALF    106.098           43.799 438.000    0.610
+
+[GRID share a side | days held]
+         0.05|1  0.05|3  0.05|5  0.05|10  0.05|20  0.10|1  0.10|3  0.10|5  0.10|10  0.10|20  0.20|1  0.20|3  0.20|5  0.20|10  0.20|20  0.30|1  0.30|3  0.30|5  0.30|10  0.30|20
+MASTER    0.050   0.066   0.056    0.046    0.030   0.046   0.057   0.053    0.048    0.036   0.035   0.044   0.042    0.033    0.025   0.014   0.031   0.031    0.025    0.021
+OURS6     0.057   0.062   0.056    0.051    0.045   0.043   0.055   0.051    0.048    0.037   0.012   0.033   0.036    0.031    0.023   0.015   0.026   0.026    0.023    0.018
+NOCOINS   0.029   0.060   0.054    0.047    0.035   0.026   0.048   0.050    0.046    0.033   0.026   0.042   0.042    0.034    0.025   0.017   0.029   0.029    0.024    0.020
+OWNMSE    0.016   0.035   0.025    0.018    0.015   0.003   0.032   0.031    0.027    0.023  -0.001   0.022   0.020    0.019    0.019  -0.003   0.012   0.016    0.013    0.015
+HALF      0.054   0.064   0.056    0.049    0.038   0.044   0.056   0.052    0.048    0.037   0.024   0.039   0.039    0.032    0.024   0.015   0.029   0.029    0.024    0.019
+
+[SEEDS net]
+         MASTER2  MASTER3  MASTER4  MASTER5  agreement  OURS60  OURS61  OURS62  OURS63  OURS64  OURS65  NOCOINS2  NOCOINS3  NOCOINS4  NOCOINS5  OWNMSE0  OWNMSE1  OWNMSE2
+MASTER     0.053    0.052    0.054    0.046      0.639     NaN     NaN     NaN     NaN     NaN     NaN       NaN       NaN       NaN       NaN      NaN      NaN      NaN
+OURS6        NaN      NaN      NaN      NaN      0.717   0.025   0.061   0.046   0.059   0.035   0.044       NaN       NaN       NaN       NaN      NaN      NaN      NaN
+NOCOINS      NaN      NaN      NaN      NaN      0.589     NaN     NaN     NaN     NaN     NaN     NaN     0.048     0.040     0.044     0.037      NaN      NaN      NaN
+OWNMSE       NaN      NaN      NaN      NaN      0.734     NaN     NaN     NaN     NaN     NaN     NaN       NaN       NaN       NaN       NaN    0.031    0.045    0.015
+HALF       0.053    0.052    0.054    0.046      0.506   0.025   0.061   0.046   0.059   0.035   0.044       NaN       NaN       NaN       NaN      NaN      NaN      NaN
+
+[LUCK]
+         above_random  over_random  deflated_sharpe  reversed
+MASTER          1.000        0.072            0.786    -0.092
+OURS6           1.000        0.070            0.787    -0.094
+NOCOINS         1.000        0.069            0.818    -0.090
+OWNMSE          1.000        0.050            0.300    -0.071
+HALF            1.000        0.072            0.916    -0.092
+
+[LEFT after REV5, MOM30, LOWVOL, CARRY, basket]
+         alpha    lo    hi    r2
+MASTER   0.065 0.038 0.091 0.107
+OURS6    0.061 0.033 0.088 0.084
+NOCOINS  0.062 0.038 0.085 0.137
+OWNMSE   0.048 0.023 0.073 0.209
+HALF     0.065 0.041 0.086 0.113
+
+[GROUPS turnover]
+           low  middle  high
+MASTER   0.036   0.008 0.030
+OURS6    0.031   0.018 0.034
+NOCOINS  0.042   0.013 0.020
+OWNMSE  -0.004   0.007 0.016
+HALF     0.034   0.013 0.032
+
+[GROUPS volatility]
+          low  middle  high
+MASTER  0.028   0.041 0.047
+OURS6   0.025   0.044 0.032
+NOCOINS 0.031   0.044 0.043
+OWNMSE  0.021   0.027 0.002
+HALF    0.027   0.042 0.040
+
+[GROUPS age]
+          low  middle  high
+MASTER  0.040   0.029 0.027
+OURS6   0.040   0.020 0.026
+NOCOINS 0.038   0.033 0.027
+OWNMSE  0.001   0.016 0.025
+HALF    0.040   0.024 0.026
+
+[COINS best and worst]
+MASTER: best {'TRXUSDT': 7.1, 'BLZUSDT': 4.3, 'BNBUSDT': 4.2, 'DYDXUSDT': 4.0, 'RENUSDT': 3.8, 'RLCUSDT': 3.8, 'GALAUSDT': 3.4, '1000SATSUSDT': 3.4, 'BNXUSDT': 3.3, 'VOXELUSDT': 3.3}
+   worst {'MASKUSDT': -4.3, 'APTUSDT': -3.9, 'FTTUSDT': -3.7, 'FILUSDT': -3.4, 'OPUSDT': -2.8, 'DEFIUSDT': -2.7, 'AGLDUSDT': -2.4, 'LDOUSDT': -2.3, 'STORJUSDT': -2.3, 'DOGEUSDT': -2.1}
+OURS6: best {'ALPACAUSDT': 6.2, 'VOXELUSDT': 4.3, 'ALPHAUSDT': 4.2, 'LUNA2USDT': 4.1, 'FETUSDT': 4.1, 'GALAUSDT': 4.0, 'GTCUSDT': 3.8, 'HNTUSDT': 3.4, 'BNXUSDT': 3.3, 'TIAUSDT': 3.2}
+   worst {'BCHUSDT': -4.3, 'LDOUSDT': -4.1, 'LTCUSDT': -3.4, 'SIRENUSDT': -3.4, 'ALTUSDT': -3.0, 'AMBUSDT': -2.7, 'MERLUSDT': -2.5, 'WOOUSDT': -2.5, 'ARIAUSDT': -2.5, 'XVGUSDT': -2.5}
+NOCOINS: best {'TRXUSDT': 6.1, 'BNXUSDT': 3.8, 'RENUSDT': 3.8, 'BELUSDT': 3.6, 'CRVUSDT': 3.6, 'MAGICUSDT': 3.3, 'VOXELUSDT': 3.1, 'RLCUSDT': 3.0, 'OCEANUSDT': 3.0, 'MINAUSDT': 2.9}
+   worst {'MASKUSDT': -5.7, 'FTTUSDT': -3.6, 'APTUSDT': -3.6, 'STORJUSDT': -3.6, 'ENJUSDT': -3.5, 'AUCTIONUSDT': -3.3, 'ZILUSDT': -2.9, 'BLURUSDT': -2.6, 'MATICUSDT': -2.5, 'FILUSDT': -2.3}
+OWNMSE: best {'TRXUSDT': 6.1, 'XLMUSDT': 4.1, 'INJUSDT': 4.1, 'RENUSDT': 4.0, 'MTLUSDT': 3.8, 'SXPUSDT': 3.6, 'DOGEUSDT': 3.4, 'ATOMUSDT': 3.1, 'XMRUSDT': 2.9, 'BNBUSDT': 2.9}
+   worst {'KAVAUSDT': -4.5, 'BTCUSDT': -3.4, 'APTUSDT': -3.2, 'BLZUSDT': -3.1, 'BEATUSDT': -2.9, 'VETUSDT': -2.8, 'COMPUSDT': -2.8, 'LDOUSDT': -2.8, 'MERLUSDT': -2.5, 'HUSDT': -2.5}
+HALF: best {'TRXUSDT': 5.0, 'VOXELUSDT': 3.8, 'GALAUSDT': 3.7, 'RENUSDT': 3.3, 'BNXUSDT': 3.3, 'RLCUSDT': 3.2, 'DYDXUSDT': 3.1, 'BNBUSDT': 3.1, 'ALPACAUSDT': 3.0, 'INJUSDT': 3.0}
+   worst {'LDOUSDT': -3.2, 'APTUSDT': -2.8, 'FILUSDT': -2.8, 'BCHUSDT': -2.5, 'MASKUSDT': -2.4, 'AGLDUSDT': -2.1, 'SIRENUSDT': -2.0, 'BTCUSDT': -1.9, 'XVGUSDT': -1.9, 'AMBUSDT': -1.9}
+
+[PAIRED difference, CI95]
+OURS6 less MASTER: -0.002 [-0.039, +0.034]
+NOCOINS less MASTER: -0.002 [-0.019, +0.015]
+OWNMSE less MASTER: -0.022 [-0.053, +0.010]
+HALF less MASTER: +0.001 [-0.018, +0.018]
+NOCOINS less OURS6: -0.001 [-0.034, +0.034]
+OWNMSE less OURS6: -0.020 [-0.055, +0.013]
+HALF less OURS6: +0.002 [-0.015, +0.021]
+OWNMSE less NOCOINS: -0.019 [-0.051, +0.012]
+HALF less NOCOINS: +0.003 [-0.016, +0.023]
+HALF less OWNMSE: +0.022 [-0.004, +0.050]
+
+[CORRELATION of the daily net]
+         MASTER  OURS6  NOCOINS  OWNMSE  HALF  REV5  MOM30  LOWVOL  CARRY
+MASTER     1.00   0.50     0.88    0.57  0.87  0.22  -0.14    0.25   0.04
+OURS6      0.50   1.00     0.50    0.60  0.86  0.21  -0.27    0.14   0.01
+NOCOINS    0.88   0.50     1.00    0.55  0.80  0.27  -0.20    0.27   0.01
+OWNMSE     0.57   0.60     0.55    1.00  0.67  0.18  -0.18    0.42   0.14
+HALF       0.87   0.86     0.80    0.67  1.00  0.25  -0.24    0.23   0.03
+REV5       0.22   0.21     0.27    0.18  0.25  1.00  -0.55    0.07  -0.04
+MOM30     -0.14  -0.27    -0.20   -0.18 -0.24 -0.55   1.00   -0.17   0.01
+LOWVOL     0.25   0.14     0.27    0.42  0.23  0.07  -0.17    1.00   0.22
+CARRY      0.04   0.01     0.01    0.14  0.03 -0.04   0.01    0.22   1.00
+
+[CHECKS]
+                              MASTER OURS6 NOCOINS OWNMSE  HALF
+1 CI90 above 0                  pass  pass    pass   pass  pass
+2 both spans above 0            pass  pass    pass   pass  pass
+3 at least 11 of 16 quarters    pass  pass    pass   pass  pass
+4 pays at 0.15 % a side         pass  pass    pass   pass  pass
+5 one day late keeps half       pass  pass    pass   pass  pass
+6 without its 10 best days      pass  pass    pass   pass  pass
+7 without its 10 best coins     pass  pass    pass   pass  pass
+8 every turnover third          pass  pass    pass   FAIL  pass
+9 above 99 % of random          pass  pass    pass   pass  pass
+10 left after the references    pass  pass    pass   pass  pass
+11 neighbour settings           pass  pass    pass   pass  pass
+12 every seed above 0           pass  pass    pass   pass  pass
+13 deflated Sharpe 0.95         FAIL  FAIL    FAIL   FAIL  FAIL
+14 fall at most 15 %            pass  pass    pass   FAIL  pass
+15 rolling years 90 % above 0   pass  pass    pass   FAIL  pass
+
+[VERDICT]
+MASTER: 14 of 15, PROMISING
+OURS6: 14 of 15, PROMISING
+NOCOINS: 14 of 15, PROMISING
+OWNMSE: 11 of 15, WEAK
+HALF: 14 of 15, PROMISING
+best: HALF

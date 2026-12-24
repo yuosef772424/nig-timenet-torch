@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-154 notes (rule C7: the failure reading is inside each).
+155 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -182,11 +182,12 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/x3-crowd-book-001.md`: X3: a model-free crowding book passes at its threshold; the 50 / 50 mix with E5 cuts the drawdown by a third
 - `docs/results/x3fwd-001.md`: X3FWD: the crowding book X3 on 181 unread days makes +0.022 % a day [-0.131, +0.179]: UNDECIDED, about a quarter of its old mean
 - `docs/results/xe-regime-experts-001.md`: XE: regime experts in our model lower the drawdown (Calmar 1.41 against s8x4's 1.14) but miss the mean by 0.010 % a day: fails narrowly
+- `docs/results/xs-battery-001.md`: Battery v2: MASTER, our six-seed model and the half-and-half book pass 14 of 15 checks; none passes the correction for the many signals tried
 - `docs/results/xs1-001.md`: Round XS1, CPU arms: Qlib's LightGBM on about 197 coins a day does not pay. FAIL on both seeds, and its rank IC is weaker evidence than it looks; short squeezes eat half of the short leg
 
 ## Audits
 
-51 audit folders.
+52 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -239,6 +240,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
+- `docs/audit/2026-12-24-xs-battery/`: Battery v2 for the wide daily book (2026-12-24, written before any of its numbers) (`PREREGISTERED.md`), 5 files
 
 ## Handoffs
 

@@ -1,0 +1,53 @@
+# Battery v2: MASTER, our six-seed model and the half-and-half book pass 14 of 15 checks; none passes the correction for the many signals tried
+
+Pre-registration: `docs/audit/2026-12-24-xs-battery/PREREGISTERED.md`. All tables: `report.txt` there; the old battery on the same scores: `classic_MASTER.txt`, `classic_OURS6.txt`. Saved scores,
+744 open coins (165 a day over the four years), 2022-07 .. 2026-06, CPU. Pictures for the owner: `crypto/nig_timenet_runs/xs-battery-001/charts` on Drive. The recorded nets came back exactly (+0.053, +0.051, +0.050, +0.031).
+
+Status: PROMISING by the registered words, for four of the five. **These days have been read many times: this measures how the profit is built, not whether it will come again.**
+
+| four years, % of capital a day | net [CI90] | Sharpe | max DD % | quarters | below the last top, days | deflated Sharpe | checks |
+|---|---|---|---|---|---|---|---|
+| HALF (half MASTER, half OURS6) | +0.054 [0.030, 0.078] | 1.80 | 10.5 | 15 / 16 | 242 | 0.92 | 14 |
+| NOCOINS | +0.050 [0.026, 0.076] | 1.57 | 8.2 | 14 / 16 | 130 | 0.82 | 14 |
+| OURS6 (LONGTRAIN, six seeds) | +0.051 [0.023, 0.080] | 1.51 | 12.8 | 12 / 16 | 258 | 0.79 | 14 |
+| MASTER (four seeds) | +0.053 [0.026, 0.081] | 1.51 | 12.3 | 14 / 16 | 246 | 0.79 | 14 |
+| OWNMSE | +0.031 [0.002, 0.061] | 0.85 | 15.6 | 12 / 16 | 311 | 0.30 | 11, WEAK |
+
+**No model is shown to be better than another:** every paired CI95 holds 0 (HALF less MASTER +0.001 [-0.018, 0.018]). The registered order puts HALF first by its Sharpe, and HALF was found after the fact.
+
+## What the model learned
+An order of the coins that lasts: MASTER's rank IC is 0.042 for one day ahead, 0.063 for five and 0.062 for twenty. The lowest tenth falls 0.66 % behind the basket in five days, the highest gains 0.42 % (OURS6 0.63 %).
+All 200 random signals with the same turnover are below every model (best random +0.018, mean -0.019). After REV5, MOM30, LOWVOL, CARRY and the basket +0.065 [0.038, 0.091] is left of MASTER.
+
+## Where it is right and where it fails
+- **A plateau, not a peak:** all 20 settings (5 to 30 % a side, held 1 to 20 days) are above 0 for MASTER, OURS6, NOCOINS and HALF. The strongest is 5 % a side held 3 days (+0.066 MASTER, +0.062 OURS6); it was seen after the fact.
+- **Cost:** MASTER breaks even at 0.29 % a side, OURS6 at 0.27 %. One day late keeps 93 % of MASTER's net and 80 % of OURS6's.
+- **Coins:** the middle third by turnover is the weak one (MASTER +0.008, HALF +0.013). Low, middle and high volatility and age all pay.
+- **Days:** the net is made on days when the market rises (MASTER +0.114, on falling days -0.016) although beta is 0.02. OURS6 keeps +0.011 on falling days.
+
+## The samples it failed on
+2025Q4: MASTER -10.3 %, OURS6 -7.2 %. Shorts of coins that jumped: HIFI 2025-09-12 (x 5.9 in a day, MASTER -2.6 % of capital), HIPPO 2025-11-06 (-2.8 %). These jumps are real trades with hundreds of
+millions of turnover, checked in the candles, not faults of the data.
+
+## Bias
+None to the market. Longs win 43 % of the time with +7.7 against -5.3 %; shorts win 62 % with +6.3 against -9.2 %. So the hit rate (52.5 %) says little, and the short leg carries the rare large loss (worst 1 %: -49 %).
+
+## Selective use
+Not tried here: the sureness of the model is the question of CONF158, the risk filter of the shorts that of SHORTRISK.
+
+## Why it failed
+**One named cause for check 13: four years are too short for a Sharpe of 1.5 after about 60 signals have been read on them.** The deflated Sharpe of MASTER passes 0.95 for up to about 7 trials and is 0.79 for 60. The
+same daily results would have to go on for about 15 years in all (HALF: 6). No more reading of these days can repair that; new days or fewer choices can. It agrees with the exam: +0.010 on the sealed coins.
+Also: without its 40 best days of 1,459 MASTER earns nothing (-0.002).
+
+## The old battery beside it
+It judges single five-day trades of 2024-26: MASTER MARGINAL (best line: shorts, 5 %, Sharpe a trade 0.069), OURS6 NOT TRADEABLE (0.037). It is not a fair judge here: it picks its best line on TEST, its Sharpe is of one
+trade in a market where a coin can rise 28 times in five days, and it does not know the hedge. Its sections on size, sigma and take-profit judge numbers that were derived from the order and are no opinion of the model.
+What it adds: accuracy rises with the distance from the middle of the order (50.3, 51.4, 51.7, 52.6, 54.1 %), and the long-short 20 % portfolio is above 0 in its VAL-chosen form (+0.76 % a five-day period).
+
+## Next hypotheses
+- **HALFHALF** on paper beside MASTER, registered before its first day. Refuted if its Sharpe is not above MASTER's on the same new days. It gains by smaller swings and not by more profit.
+- **TIGHT:** 5 % a side held 3 days, on paper from the same scores. Refuted if it does not beat the 10 % and 5-day book on new days. It trades more, so real slippage decides.
+
+## What was not verified
+Real fills and slippage, margin, and any new day. The number of 60 trials is an estimate.
