@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-151 notes (rule C7: the failure reading is inside each).
+152 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -108,6 +108,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/m3-full-001.md`: m3-full-001: method 3 (market residual) on the full artifact, GRU, 2 seeds (owner 2026-11-19/20; exploratory, C5)
 - `docs/results/m3-improve-local-001.md`: m3-improve-local-001: verifying M3 and improving its information, local CPU (owner 2026-11-20; exploratory, C5)
 - `docs/results/m3-local-001.md`: m3-local-001: market residual (method 3), a local CPU look (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/masterage-001.md`: MASTERAGE: the oldest version of MASTER still earns four years later without a new training; the ranking gets weaker with age, and the profit is too noisy to show it
 - `docs/results/masterens-001.md`: Round MASTERENS, step 1: the mean of four new MASTER trainings pays on 2022-24 and on 2024-26. All registered rules pass; the exam is closed
 - `docs/results/masterens-exam-001.md`: The exam of MASTERENS: on coins it never saw it keeps a fifth of its profit. UNDECIDED, no claim
 - `docs/results/mirror-agree-001.md`: MIRRORAGREE: on this project's relative models the rows where the model and its mirror agree (up on the chart, down on the flipped chart) are more accurate in BOTH VAL and TEST (P: +1.4 / +1.3 points, 9 of 9 seeds; IC 0.048 / 0.039 against 0.019); the absolute model only on TEST (a look, rule C5)
@@ -183,7 +184,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-49 audit folders.
+50 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -232,6 +233,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 11 files
 
@@ -323,7 +325,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-141 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+144 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -459,6 +461,9 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/readers/frozen.py`: Interventions on the FROZEN weights of MASTERENS (information): ``python frozen.py ROOT RUNSMASTER OUT.npz`` from the
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
+- `docs/audit/2026-12-24-master-age/readers/after.py`: After the registered reading (information): what storing float16 costs, and the rank IC by age with its CI.
+- `docs/audit/2026-12-24-master-age/readers/read.py`: Round MASTERAGE, the registered reading: ``python read.py ROOT SCORES`` (SCORES written by ``score.py``).
+- `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository
 - `docs/audit/2026-12-24-when-fails/readers/expected.py`: Round WHENFAILS, amendment 1 (../PREREGISTERED.md): the EXPECTED yardstick and three checks.
 - `docs/audit/2026-12-24-when-fails/readers/path_label.py`: Owner's question 2026-12-24: the label sees only the price five days later. How much of what happens on the way does it
 - `docs/audit/2026-12-24-when-fails/readers/per_trade.py`: Owner's question 2026-12-24: the mean profit of a trade, for the traded tenth a side and for EVERY coin of every day

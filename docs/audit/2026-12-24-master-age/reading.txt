@@ -1,0 +1,36 @@
+fresh, four years +0.051 (recorded +0.053), rank IC 0.0628
+
+net % a day: rows the version, columns the test quarter; only quarters the version never saw
+       2022Q3 2022Q4 2023Q1 2023Q2 2023Q3 2023Q4 2024Q1 2024Q2 2024Q3 2024Q4 2025Q1 2025Q2 2025Q3 2025Q4 2026Q1 2026Q2
+2022Q3   0.08   0.08   0.06   0.12  -0.05  -0.05    0.1   0.08   -0.0   0.05  -0.01   0.13   0.16   0.02  -0.01   0.11
+2022Q4          0.01   0.01   0.06   -0.0  -0.01   0.08  -0.01   0.07   0.06  -0.06   0.03   0.13  -0.14   0.02   0.06
+2023Q1                 0.02   0.07  -0.01   0.02   0.03  -0.02   0.07   0.09  -0.02   0.12   0.07  -0.08   0.08   0.04
+2023Q2                        0.09   0.01   0.04   0.04  -0.01   0.04   0.11  -0.01   0.14    0.1  -0.01   0.01   0.04
+2023Q3                              -0.03   0.07   0.06  -0.03   0.04   0.15    0.0   0.08   0.13   0.01   -0.0    0.1
+2023Q4                                      0.03   0.12   0.04   0.03   0.18   0.05    0.1   0.13  -0.06   0.01   0.13
+2024Q1                                             0.04   0.05   0.01   0.21   0.03   0.08   0.12  -0.02    0.1   0.11
+2024Q2                                                    0.07   0.06   0.13   0.03   0.11   0.13   -0.0   0.11    0.1
+2024Q3                                                           0.06   0.17   0.03   0.11   0.09  -0.12   0.13   0.04
+2024Q4                                                                  0.12   0.02    0.1   0.11  -0.07   0.11   0.06
+2025Q1                                                                         0.08    0.1   0.09   -0.1    0.1   0.05
+2025Q2                                                                                0.09   0.08  -0.11   0.12   0.04
+2025Q3                                                                                       0.07  -0.11   0.14   0.01
+2025Q4                                                                                             -0.11   0.23   0.01
+2026Q1                                                                                                     0.15   0.02
+2026Q2                                                                                                            0.03
+
+by age in quarters, the same days for both
+   0- 0: days 1460, net +0.050, fresh +0.051, difference -0.002 [-0.003, +0.000], rank IC 0.0628, fresh 0.0628
+   1- 1: days 1368, net +0.065, fresh +0.049, difference +0.016 [-0.002, +0.034], rank IC 0.0582, fresh 0.0638
+   2- 3: days 1276, net +0.049, fresh +0.052, difference -0.003 [-0.021, +0.015], rank IC 0.0519, fresh 0.0631
+   4- 7: days 1095, net +0.044, fresh +0.052, difference -0.008 [-0.031, +0.014], rank IC 0.0414, fresh 0.0614
+   8-11: days 729, net +0.042, fresh +0.063, difference -0.021 [-0.061, +0.016], rank IC 0.0443, fresh 0.0716
+  12-15: days 364, net +0.047, fresh +0.037, difference +0.010 [-0.071, +0.072], rank IC 0.0329, fresh 0.0760
+
+RULE 1: 4 quarters or older less fresh -0.0140 [-0.0405, +0.0084] -> UNDECIDED
+RULE 2: the oldest version alone +0.0539 CI90 [+0.0221, +0.0813], halves +0.052 +0.055 -> HOLDS
+RULE 3: on days they were trained on, rank IC 0.2288, fresh on the same days 0.0616, memory +0.1672; net there +0.310 against fresh +0.058 (not a result)
+
+cells of a later quarter: 120, above 0: 93 (the cells of one quarter are not independent)
+each version over all later quarters, net: {'2022Q3': np.float64(0.052), '2022Q4': np.float64(0.022), '2023Q1': np.float64(0.036), '2023Q2': np.float64(0.041), '2023Q3': np.float64(0.057), '2023Q4': np.float64(0.073), '2024Q1': np.float64(0.077), '2024Q2': np.float64(0.083), '2024Q3': np.float64(0.066), '2024Q4': np.float64(0.055), '2025Q1': np.float64(0.047), '2025Q2': np.float64(0.034), '2025Q3': np.float64(0.012), '2025Q4': np.float64(0.121), '2026Q1': np.float64(0.024)}
+rank correlation with the fresh score by age: {1: 0.91, 4: 0.83, 8: 0.69, 12: 0.58, 15: 0.37}
