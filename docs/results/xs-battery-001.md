@@ -92,6 +92,26 @@ counts at the same times on random coins, after the cut.
   on 2024-26. V1 is +0.258 against +0.289 / +0.272, because its beta channel was lost and is rebuilt from other prices. Funding is charged only on the
   sealed row and the wide books.
 
+## Can the long book of the panel walk-forward be trusted? (owner's question 2026-12-24, no rule; `panel_long_audit.json`, `panel_long_hour.txt`)
+The numbers are right; the reading "+0.30 % a day" is not an account's profit. `panel-rolling-001`, seeds 0 / 1, 2023-01-07 .. 2026-06-14.
+
+- **Data and leaks:** 654,487 labels equal the raw Binance prices, all but one row (PEOPLEUSDT 2024-01-03, the label is capped lower). VAL ends days before TEST in every fold.
+- **As an account** (a slot a coin, 0.08 % a side on the turnover, funding): +16.6 / +17.0 % a year, Sharpe 0.95 / 0.99, max DD 15.6 / 14.8 %, +0.047 % a day
+  [0.007, 0.085]. +0.30 % is the mean trade of a day, on 10 % of the capital. The seeds' daily returns correlate 0.97: they are one test, not two.
+- **By year:** 2023 +14 / +18, 2024 +39 / +44, 2025 +8 / +4, 2026 (to June) -3 / -4 %. From 2025-01 the mean day is +0.009 % [-0.041, 0.065].
+- **What it does:** it buys many coins after a crash. Hours with 31 coins or more earn +0.31 / +0.34 % a trade, the other hours lose 0.10 %. Without its best 10 days of 1,255
+  +0.008 / +0.010 % a day is left.
+- **Timing, not coins:** the same hours on the whole basket earn as much or more (+0.052 % a day); the same exposure moved in time loses 0.03 %, and the own hours beat all 100 moves.
+  Random coins at its hours keep 85 % of it, and it beats all 40 draws.
+- **A one-line rule is not beaten with proof:** buy a coin whose last day is under the VAL 10th percentile: +10.5 % a year. Model less rule +0.013 / +0.014 % a day [-0.017, 0.046].
+- **It is fragile to the fill:** one hour late +9.8 / +9.3 % a year, four hours +5.7 / +3.9, eight hours -11.7 / -9.8. At 0.15 % a side +4.4 / +5.1 %.
+- **Many trials:** it is one of 41 distinct seven-fold books of the N8 scan; the deflated Sharpe is 0.54 (0.95 asked).
+- **99 later days** (2026-06-20 .. 09-26, the same arm trained on panel-001's flat split): +0.037 / +0.038 % a day, both seeds together [-0.014, 0.080]. Always long at the same mean
+  exposure made +0.026, the one-line rule +0.070. In these days it beats 70 to 75 % of the random-coin draws, so the choice of coins is not confirmed.
+
+The saved battery says "tradeable" on 10 of 14 fold-seeds, "marginal" on 2 and "no" on 2 (both on the last fold). That verdict is too kind: it takes the best of its lines on TEST, and its
+"top 5 %" is the strongest 5 % of the WHOLE test window, which nobody knows on the day. Its own strict line (T-PROFIT, every row by `p_dir`) has no CI above 0 on any of the 14.
+
 ## The old battery beside it
 It judges single five-day trades of 2024-26: MASTER MARGINAL (best line: shorts, 5 %, Sharpe a trade 0.069), OURS6 NOT TRADEABLE (0.037). It is not a fair judge here: it picks its best line on TEST, its Sharpe is of one
 trade in a market where a coin can rise 28 times in five days, and it does not know the hedge. Its sections on size, sigma and take-profit judge numbers that were derived from the order and are no opinion of the model.
