@@ -30,7 +30,7 @@ def market_move(close: pd.DataFrame, bars: int, top: int = TOP) -> pd.Series:
     age = close.notna().cumsum().where(close.notna())
     held = age.rank(axis=1, ascending=False, method="first") <= top
     ret = (close.shift(-bars) / close - 1).where(held)
-    return np.log1p(ret.mean(axis=1).where(ret.notna().sum(axis=1) >= 5))
+    return np.log1p(ret.mean(axis=1))                              # one coin is enough: the folds must start as R's do
 
 
 def build(g: dict[str, pd.DataFrame], label: int | None) -> dict:
