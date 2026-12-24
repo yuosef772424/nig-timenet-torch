@@ -18,3 +18,15 @@ The stops are read by the same rule with their own five levels. The hit rate is 
 
 ## Expected by the lead
 The hit rate rises to 70 % or more at 0.5 ATR and the mean falls. No target helps (85 %). Stops: none helps (75 %).
+
+# Part 2 (2026-12-24, after part 1, before any number of this part exists): the same with dangerous trades left out
+
+Owner, 2026-12-24: test again and add a filter that does not enter the dangerous trades.
+- **Filters**, each day, by the walk-forward risk of part 2 of WHENFAILS (refitted every quarter on earlier days only): SHORTS drops the riskiest fifth of the shorts (the rule of SHORTRISK); BOTH drops
+  the riskiest fifth of each leg. The rest of the leg is scaled up to the same gross.
+- Exits: none, the five targets, and the five stops of part 1. Weights, cost, funding and days as in part 1. Ten RANDOM signals get the same filters.
+- **What is already known:** on these same days SHORTS alone gave +0.010 a day and BOTH alone -0.004 against random drops (`docs/results/whenfails-001.md`). Seeing the filter help again is therefore no
+  new evidence. The new question is whether a target adds something **once the filter is on**.
+- **Rule:** SHORTS with a target less SHORTS without one, book, CI99 (five levels): HELPS, HURTS or NO DIFFERENCE SHOWN as in part 1. The filter less no filter is printed with a CI95 for MASTER and for the
+  mean of the RANDOM books.
+- Expected: no target helps (85 %); the filter helps the RANDOM books about as much as MASTER (60 %), because the danger belongs to the coins and not to the signal.
