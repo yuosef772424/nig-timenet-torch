@@ -3,7 +3,8 @@ Qlib's 158 features over 8 days, scaled as for MASTER. Everything else is ``wide
 
 ``python lab/direct/wide158.py ROOT OUT --seeds 0 [--spans early,judged]``   (resumes finished quarters)
 ``... --plant L|N --strength 0.05``: known-answer run on one quarter. ``--loss day_mse``: MASTER's objective in place of
-this model's own (``lab/xs/xs_loss.py``), saved as ``direct158mse_s*``."""
+this model's own (``lab/xs/xs_loss.py``), saved as ``direct158mse_s*``. ``--loss abs_none|abs_real|abs_own``: Round
+ABSRANK, the coin's own move with a rank weight, saved as ``direct158absnone_s*`` and so on."""
 import argparse
 import json
 import sys
@@ -63,12 +64,13 @@ def main() -> None:
     ap.add_argument("--quarters", type=int, default=8)
     ap.add_argument("--plant", default="", choices=["", "L", "N"])
     ap.add_argument("--strength", type=float, default=0.05)
-    ap.add_argument("--loss", default="own", choices=["own", "day_mse"])
+    ap.add_argument("--loss", default="own", choices=["own", *xs_loss.USE])
     ap.add_argument("--last", action="store_true", help="keep the last epoch, no choice by the validation days")
     a = ap.parse_args()
     pan = Panel158(a.root, "cuda" if torch.cuda.is_available() else "cpu", a.plant, a.strength)
     first = pd.Period(R.JUDGED[0], "Q")
-    name, change = ("direct158", None) if a.loss == "own" else ("direct158mse", xs_loss.use_day_mse)
+    name = {"own": "direct158", "day_mse": "direct158mse"}.get(a.loss, "direct158" + a.loss.replace("_", ""))
+    change = xs_loss.USE.get(a.loss)
     for seed in map(int, a.seeds.split(",")):
         for span in a.spans.split(","):
             out = a.out / span / (f"{name}_s{seed}" + (f"_{a.plant}{a.strength}" if a.plant else ""))

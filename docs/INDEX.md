@@ -211,7 +211,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/`: Round OWNMSE (2026-12-23, before any full training): is the objective the reason our model does not pay? (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
-- `docs/audit/2026-12-24-absrank/`: , 1 files
+- `docs/audit/2026-12-24-absrank/`: Round ABSRANK (2026-12-24, before any number of its trainings): the coin's own move, and a loss weighted by its rank (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
