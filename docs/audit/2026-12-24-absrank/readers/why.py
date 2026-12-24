@@ -68,6 +68,7 @@ for a, name in A.ARMS.items():
         blind.append((net(held.mul(f, axis=0)).loc[span] - flat).mean())
     b = day["NOW"].loc[span]
     both = net(w["NOW"] + held.mul((e - 0.5).where(e.index >= span.start, 0.0) * 0.2, axis=0)).loc[span]
-    print(f"  {a}: TIMING {d.mean():+.4f} CI95 [{lo:+.4f}, {hi:+.4f}], beats {(d.mean() > np.array(blind)).mean():.0%} of "
-          f"the moved copies; beside NOW at 20 %: Sharpe {O.sharpe(b.to_numpy()):.2f} to {O.sharpe(both.to_numpy()):.2f}",
+    win = (d.mean() > np.array(blind)).mean()
+    print(f"  {a}: TIMING {d.mean():+.4f} CI95 [{lo:+.4f}, {hi:+.4f}], beats {win:.0%} of the moved copies; beside NOW "
+          f"at 20 %: Sharpe {O.sharpe(b.to_numpy()):.2f} to {O.sharpe(both.to_numpy()):.2f}",
           pd.Series(d, x.index).groupby(x.index.year).mean().round(3).to_dict())
