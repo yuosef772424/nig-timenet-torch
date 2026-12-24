@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-152 notes (rule C7: the failure reading is inside each).
+153 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -162,6 +162,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/snapshot-panel-001.md`: Snapshot panel model ("100 x 3") against today's panel model: walk-forward on the full artifact (2026-11-18)
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
+- `docs/results/takeprofit-001.md`: TAKEPROFIT: no profit target from 0.5 to 3 ATR is shown to help MASTER; a near one raises the hit rate to 73 % and lowers the profit of the book; a stop at 0.5 ATR hurts
 - `docs/results/tf1-reference-chicks-001.md`: TF-1: the reference TF project's chicks report — a rising curve, no proven skill
 - `docs/results/tokdepth-panel-001.md`: TOKDEPTH + TOKPANEL: depth and width add nothing to the DeepSeek LM (a bigger one is worse); the panel's relative target lifts the 1-bar IC a little, its extra inputs add nothing, and the book still loses on the short leg
 - `docs/results/tokh5-001.md`: TOKH5: the book's 5-bar horizon as the DeepSeek LM's target lowers the ranking (IC5 +0.031 against PANEL-Z's +0.039); refuted
@@ -184,7 +185,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-50 audit folders.
+51 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -235,6 +236,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-longtrain/`: Round LONGTRAIN (2026-12-24 01:10 UTC, before any training): is our model cut off too early? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-master-age/`: Round MASTERAGE (2026-12-24, before any number exists): the 16 versions of MASTER on the quarters of the others (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
 
 ## Handoffs
@@ -325,7 +327,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-145 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+146 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -464,6 +466,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-master-age/readers/after.py`: After the registered reading (information): what storing float16 costs, and the rank IC by age with its CI.
 - `docs/audit/2026-12-24-master-age/readers/read.py`: Round MASTERAGE, the registered reading: ``python read.py ROOT SCORES`` (SCORES written by ``score.py``).
 - `docs/audit/2026-12-24-master-age/readers/score.py`: Round MASTERAGE: every saved version of MASTER scores every day. ``python score.py ROOT RUNS OUT`` from the repository
+- `docs/audit/2026-12-24-take-profit/readers/take_profit.py`: Round TAKEPROFIT (../PREREGISTERED.md). ``python take_profit.py ROOT SCORES.npz`` from the repository root.
 - `docs/audit/2026-12-24-when-fails/readers/expected.py`: Round WHENFAILS, amendment 1 (../PREREGISTERED.md): the EXPECTED yardstick and three checks.
 - `docs/audit/2026-12-24-when-fails/readers/path_label.py`: Owner's question 2026-12-24: the label sees only the price five days later. How much of what happens on the way does it
 - `docs/audit/2026-12-24-when-fails/readers/per_trade.py`: Owner's question 2026-12-24: the mean profit of a trade, for the traded tenth a side and for EVERY coin of every day

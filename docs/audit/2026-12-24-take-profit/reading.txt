@@ -1,0 +1,76 @@
+1456 days of decisions; net after 0.16 % and funding, the market left in
+
+== MASTER, traded: 48056 trades
+  none         net a trade +0.313 [+0.074, +0.558]  hit 51.4 %  level reached  0.0 %  days held 5.0  mean win +9.67 loss -9.59  worst 1 % -72  long +0.264 short +0.361
+         book +0.0439 % a day
+  target  0.5  net a trade +0.248 [+0.084, +0.402]  hit 72.6 %  level reached 69.6 %  days held 2.5  mean win +4.40 loss -10.76  worst 1 % -58  long -0.016 short +0.513
+         book +0.0279 % a day, less none -0.0159 CI99 [-0.0600, +0.0269], halves +0.0095 -0.0416 -> no difference shown
+  target  1.0  net a trade +0.344 [+0.152, +0.539]  hit 58.9 %  level reached 44.1 %  days held 3.8  mean win +7.44 loss -9.85  worst 1 % -64  long +0.097 short +0.591
+         book +0.0421 % a day, less none -0.0018 CI99 [-0.0443, +0.0395], halves +0.0186 -0.0223 -> no difference shown
+  target  1.5  net a trade +0.374 [+0.179, +0.593]  hit 54.2 %  level reached 27.2 %  days held 4.3  mean win +8.84 loss -9.63  worst 1 % -68  long +0.172 short +0.577
+         book +0.0479 % a day, less none +0.0041 CI99 [-0.0325, +0.0393], halves +0.0167 -0.0087 -> no difference shown
+  target  2.0  net a trade +0.380 [+0.181, +0.602]  hit 52.5 %  level reached 16.9 %  days held 4.6  mean win +9.37 loss -9.55  worst 1 % -69  long +0.189 short +0.570
+         book +0.0496 % a day, less none +0.0058 CI99 [-0.0236, +0.0338], halves +0.0112 +0.0003 -> no difference shown
+  target  3.0  net a trade +0.391 [+0.177, +0.608]  hit 51.7 %  level reached  7.2 %  days held 4.9  mean win +9.68 loss -9.54  worst 1 % -70  long +0.273 short +0.510
+         book +0.0531 % a day, less none +0.0093 CI99 [-0.0091, +0.0253], halves +0.0089 +0.0097 -> no difference shown
+  stop    0.5  net a trade +0.041 [-0.151, +0.266]  hit 29.9 %  level reached 66.8 %  days held 2.6  mean win +11.04 loss -4.65  worst 1 % -18  long -0.105 short +0.186
+         book -0.0055 % a day, less none -0.0494 CI99 [-0.0905, -0.0096], halves -0.0486 -0.0502 -> HURTS
+  stop    1.0  net a trade +0.170 [-0.068, +0.412]  hit 43.7 %  level reached 41.6 %  days held 3.8  mean win +10.05 loss -7.50  worst 1 % -28  long -0.008 short +0.348
+         book +0.0098 % a day, less none -0.0341 CI99 [-0.0703, +0.0017], halves -0.0460 -0.0220 -> no difference shown
+  stop    1.5  net a trade +0.210 [-0.025, +0.447]  hit 48.5 %  level reached 25.5 %  days held 4.4  mean win +9.73 loss -8.77  worst 1 % -36  long +0.049 short +0.372
+         book +0.0220 % a day, less none -0.0219 CI99 [-0.0535, +0.0092], halves -0.0218 -0.0220 -> no difference shown
+  stop    2.0  net a trade +0.228 [+0.004, +0.468]  hit 50.2 %  level reached 16.0 %  days held 4.6  mean win +9.66 loss -9.28  worst 1 % -43  long +0.101 short +0.355
+         book +0.0275 % a day, less none -0.0163 CI99 [-0.0426, +0.0119], halves -0.0099 -0.0228 -> no difference shown
+  stop    3.0  net a trade +0.206 [-0.021, +0.438]  hit 51.1 %  level reached  7.1 %  days held 4.8  mean win +9.64 loss -9.65  worst 1 % -54  long +0.174 short +0.238
+         book +0.0270 % a day, less none -0.0169 CI99 [-0.0359, +0.0022], halves -0.0047 -0.0292 -> no difference shown
+
+== MASTER, ALL: 239810 trades
+  none         net a trade +0.091 [-0.012, +0.193]  hit 50.1 %  level reached  0.0 %  days held 5.0  mean win +9.18 loss -9.03  worst 1 % -60  long +0.087 short +0.095
+  target  0.5  net a trade +0.063 [-0.106, +0.209]  hit 72.0 %  level reached 69.2 %  days held 2.6  mean win +4.10 loss -10.32  worst 1 % -50  long -0.153 short +0.281
+  target  1.0  net a trade +0.108 [-0.068, +0.269]  hit 58.0 %  level reached 43.9 %  days held 3.8  mean win +6.98 loss -9.39  worst 1 % -55  long -0.106 short +0.324
+  target  1.5  net a trade +0.111 [-0.042, +0.255]  hit 53.0 %  level reached 26.9 %  days held 4.3  mean win +8.31 loss -9.12  worst 1 % -58  long -0.068 short +0.291
+  target  2.0  net a trade +0.128 [-0.000, +0.257]  hit 51.3 %  level reached 16.9 %  days held 4.6  mean win +8.84 loss -9.04  worst 1 % -58  long -0.036 short +0.293
+  target  3.0  net a trade +0.127 [+0.027, +0.232]  hit 50.4 %  level reached  7.2 %  days held 4.9  mean win +9.13 loss -9.01  worst 1 % -59  long +0.008 short +0.247
+  stop    0.5  net a trade -0.088 [-0.250, +0.114]  hit 28.8 %  level reached 68.0 %  days held 2.6  mean win +10.50 loss -4.37  worst 1 % -15  long -0.224 short +0.049
+  stop    1.0  net a trade -0.028 [-0.205, +0.165]  hit 42.5 %  level reached 42.8 %  days held 3.8  mean win +9.53 loss -7.10  worst 1 % -24  long -0.182 short +0.127
+  stop    1.5  net a trade -0.004 [-0.168, +0.156]  hit 47.3 %  level reached 26.3 %  days held 4.4  mean win +9.29 loss -8.33  worst 1 % -30  long -0.132 short +0.126
+  stop    2.0  net a trade -0.010 [-0.152, +0.128]  hit 48.9 %  level reached 16.6 %  days held 4.6  mean win +9.19 loss -8.83  worst 1 % -36  long -0.110 short +0.090
+  stop    3.0  net a trade +0.012 [-0.108, +0.126]  hit 49.8 %  level reached  7.0 %  days held 4.9  mean win +9.17 loss -9.08  worst 1 % -45  long -0.042 short +0.065
+
+== RANDOM, traded: 48058 trades
+  none         net a trade -0.065 [-0.174, +0.078]  hit 49.5 %  level reached  0.0 %  days held 5.0  mean win +9.07 loss -9.02  worst 1 % -59  long -0.126 short -0.003
+         book -0.0164 % a day
+  target  0.5  net a trade -0.019 [-0.202, +0.144]  hit 71.5 %  level reached 68.6 %  days held 2.6  mean win +4.10 loss -10.32  worst 1 % -50  long -0.237 short +0.199
+         book -0.0077 % a day, less none +0.0087 CI99 [-0.0334, +0.0475], halves +0.0311 -0.0140 -> no difference shown
+  target  1.0  net a trade -0.002 [-0.187, +0.181]  hit 57.3 %  level reached 43.6 %  days held 3.8  mean win +6.98 loss -9.36  worst 1 % -54  long -0.225 short +0.222
+         book -0.0059 % a day, less none +0.0105 CI99 [-0.0330, +0.0505], halves +0.0307 -0.0100 -> no difference shown
+  target  1.5  net a trade +0.016 [-0.141, +0.188]  hit 52.4 %  level reached 26.9 %  days held 4.3  mean win +8.32 loss -9.13  worst 1 % -57  long -0.164 short +0.196
+         book -0.0065 % a day, less none +0.0099 CI99 [-0.0261, +0.0442], halves +0.0123 +0.0073 -> no difference shown
+  target  2.0  net a trade +0.029 [-0.098, +0.171]  hit 50.7 %  level reached 16.9 %  days held 4.6  mean win +8.87 loss -9.05  worst 1 % -58  long -0.122 short +0.181
+         book -0.0049 % a day, less none +0.0115 CI99 [-0.0164, +0.0380], halves +0.0054 +0.0177 -> no difference shown
+  target  3.0  net a trade -0.014 [-0.113, +0.092]  hit 49.8 %  level reached  7.1 %  days held 4.9  mean win +9.07 loss -9.01  worst 1 % -58  long -0.153 short +0.126
+         book -0.0079 % a day, less none +0.0085 CI99 [-0.0085, +0.0240], halves +0.0020 +0.0150 -> no difference shown
+  stop    0.5  net a trade -0.171 [-0.336, +0.048]  hit 28.5 %  level reached 68.3 %  days held 2.6  mean win +10.43 loss -4.39  worst 1 % -15  long -0.333 short -0.008
+         book -0.0338 % a day, less none -0.0174 CI99 [-0.0593, +0.0264], halves -0.0353 +0.0005 -> no difference shown
+  stop    1.0  net a trade -0.165 [-0.339, +0.048]  hit 42.0 %  level reached 43.1 %  days held 3.8  mean win +9.45 loss -7.14  worst 1 % -24  long -0.348 short +0.018
+         book -0.0316 % a day, less none -0.0152 CI99 [-0.0567, +0.0281], halves -0.0369 +0.0066 -> no difference shown
+  stop    1.5  net a trade -0.146 [-0.297, +0.032]  hit 46.8 %  level reached 26.3 %  days held 4.4  mean win +9.16 loss -8.34  worst 1 % -30  long -0.323 short +0.031
+         book -0.0270 % a day, less none -0.0106 CI99 [-0.0446, +0.0270], halves -0.0159 -0.0052 -> no difference shown
+  stop    2.0  net a trade -0.157 [-0.287, +0.006]  hit 48.4 %  level reached 16.5 %  days held 4.6  mean win +9.08 loss -8.82  worst 1 % -35  long -0.314 short +0.001
+         book -0.0304 % a day, less none -0.0140 CI99 [-0.0421, +0.0150], halves -0.0101 -0.0179 -> no difference shown
+  stop    3.0  net a trade -0.148 [-0.261, -0.009]  hit 49.2 %  level reached  6.9 %  days held 4.9  mean win +9.05 loss -9.07  worst 1 % -44  long -0.260 short -0.036
+         book -0.0295 % a day, less none -0.0131 CI99 [-0.0300, +0.0064], halves -0.0031 -0.0232 -> no difference shown
+
+== RANDOM, ALL: 239810 trades
+  none         net a trade -0.108 [-0.156, -0.039]  hit 49.3 %  level reached  0.0 %  days held 5.0  mean win +9.13 loss -9.09  worst 1 % -58  long -0.111 short -0.105
+  target  0.5  net a trade -0.062 [-0.234, +0.092]  hit 71.4 %  level reached 68.5 %  days held 2.6  mean win +4.08 loss -10.40  worst 1 % -49  long -0.248 short +0.126
+  target  1.0  net a trade -0.063 [-0.221, +0.101]  hit 57.2 %  level reached 43.3 %  days held 3.8  mean win +6.94 loss -9.44  worst 1 % -54  long -0.261 short +0.136
+  target  1.5  net a trade -0.079 [-0.212, +0.061]  hit 52.2 %  level reached 26.6 %  days held 4.3  mean win +8.27 loss -9.20  worst 1 % -56  long -0.243 short +0.087
+  target  2.0  net a trade -0.063 [-0.166, +0.038]  hit 50.5 %  level reached 16.8 %  days held 4.6  mean win +8.81 loss -9.11  worst 1 % -57  long -0.208 short +0.083
+  target  3.0  net a trade -0.076 [-0.139, -0.002]  hit 49.6 %  level reached  7.1 %  days held 4.9  mean win +9.08 loss -9.08  worst 1 % -58  long -0.176 short +0.025
+  stop    0.5  net a trade -0.213 [-0.366, -0.027]  hit 28.1 %  level reached 68.6 %  days held 2.6  mean win +10.43 loss -4.38  worst 1 % -15  long -0.378 short -0.047
+  stop    1.0  net a trade -0.200 [-0.368, -0.014]  hit 41.7 %  level reached 43.3 %  days held 3.8  mean win +9.48 loss -7.14  worst 1 % -24  long -0.369 short -0.029
+  stop    1.5  net a trade -0.193 [-0.342, -0.040]  hit 46.5 %  level reached 26.6 %  days held 4.3  mean win +9.22 loss -8.38  worst 1 % -30  long -0.335 short -0.051
+  stop    2.0  net a trade -0.201 [-0.312, -0.073]  hit 48.1 %  level reached 16.7 %  days held 4.6  mean win +9.13 loss -8.87  worst 1 % -35  long -0.319 short -0.084
+  stop    3.0  net a trade -0.191 [-0.267, -0.096]  hit 49.0 %  level reached  7.1 %  days held 4.9  mean win +9.11 loss -9.13  worst 1 % -43  long -0.262 short -0.120
+
