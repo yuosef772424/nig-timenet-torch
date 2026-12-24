@@ -28,3 +28,8 @@ The XS1 book: beta-neutral, 10 % a side, five overlapping fifths, 0.08 % a side 
 ## Expected
 NONE no better than NOW 75 %: 39 % of the variance of the absolute move is the whole market, which tells no coin from another, and wild days count more. REAL leans to wild coins on the long side, OWN does
 not. OWN above NONE 55 %, REAL above NONE 35 %. Any arm better than NOW 25 %, proven 3 %. These years have been read many times, so a win leads to paper and not to money.
+
+## A look at the finished parts (2026-12-24 18:00 UTC, asked for by the owner; it changes no rule and stops nothing)
+Seed 0, the seven quarters all arms had (2022Q3 .. 2023Q3, 2026Q1, 2026Q2; 638 days), against NOW seed 0 on the same days. Net % a day: NOW +0.026, REAL +0.018, OWN +0.008, NONE -0.013; every paired
+CI95 holds 0. Rank IC: NOW 0.055, NONE 0.029, REAL and OWN 0.021. REAL's profit is one quarter (2026Q2, +17.7 %). The mean forecast of a day has a rank correlation of 0.16 to 0.18 with the market's next
+5 days in all three arms: overlapping days, no control yet, to be read with moved copies at the end.
