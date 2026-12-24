@@ -64,3 +64,23 @@ eight days: does the last day alone still suffice when the members average the n
 
 Device note (22:03 UTC, nothing of stage 2 read): the owner gave a Kaggle machine with two T4; its inputs carry the same fingerprints as the CPU's and a quarter takes half a minute there against ten.
 All of stage 2 and stage 3 trains on it; what the CPU had finished of stage 2 (2024Q2) is set aside unread.
+
+## Stage 2, read once (22:08 UTC; E only, seeds 0 to 3; `less_ref` = less `many`)
+```
+E ('2022-07-01', '2024-06-30') change from many
+              net    lo    hi  sr_year  maxdd     q    ic  long  short   jump  turn  seeds  least  most  less_ref   d_lo  d_hi  corr
+base        0.053 0.017 0.088    1.794  6.423 6.000 0.052 0.047  0.045  0.004 0.269  0.039  0.026 0.052    -0.022 -0.071 0.025 0.431
+last        0.061 0.022 0.100    1.938  9.737 7.000 0.053 0.040  0.052  0.007 0.239  0.055  0.048 0.060    -0.014 -0.039 0.011 0.848
+centre      0.062 0.028 0.097    2.095  6.885 5.000 0.053 0.048  0.048  0.001 0.263  0.048  0.044 0.051    -0.013 -0.059 0.032 0.508
+many        0.075 0.033 0.116    2.299  7.954 6.000 0.055 0.033  0.060  0.004 0.212  0.074  0.070 0.081     0.000  0.000 0.000 1.000
+last_centre 0.067 0.028 0.105    2.133  6.754 7.000 0.051 0.038  0.053  0.008 0.230  0.055  0.046 0.063    -0.008 -0.029 0.013 0.864
+many_centre 0.069 0.029 0.108    2.120  7.071 5.000 0.052 0.034  0.053  0.002 0.209  0.062  0.058 0.067    -0.006 -0.019 0.007 0.959
+many_days   0.058 0.019 0.095    1.745  7.825 6.000 0.055 0.035  0.048 -0.004 0.218  0.057  0.054 0.060    -0.017 -0.048 0.013 0.784
+MASTER      0.041 0.006 0.077    1.330  6.650 7.000 0.054 0.031  0.038  0.002 0.240  0.043  0.036 0.054    -0.033 -0.077 0.009 0.512
+```
+`many_centre` (+0.069) and `many_days` (+0.058) are under their parent `many` and stop. `last_centre` (+0.067) is above both parents (its single seeds 0.055 against 0.048 and 0.055 for `last`; the rank
+IC is not above) and replaces `centre`, its best parent. **Finalist 1: `many`. Finalist 2: `last_centre`.**
+
+## Stage 3, before it is trained
+As registered: both finalists, 16 quarters, seeds 10 to 13, on the Kaggle T4s, read once with `arch_read.py` and `xs_ens.py`. `base` is trained beside with the same seeds as a reference (is a gain ours or
+the seeds'?); it is no finalist. The verdict is that of `many` against MASTER.
