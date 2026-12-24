@@ -1,7 +1,6 @@
 """The account of ``panel_long_audit.py`` with the entry and the exit one, two and three hours late (Binance 1 h futures candles).
 ``python panel_long_hour.py ROOT RUNS OUT``."""
 import io
-import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError

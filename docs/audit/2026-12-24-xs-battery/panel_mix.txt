@@ -1,0 +1,24 @@
+1224 days, 2023-01-08 .. 2026-06-14
+                          net a day %  sharpe  2023-24H1  2024H2-26  last year  volatility %  max dd %  max dd % at MASTER's volatility  both 5 % cut
+MASTER                          0.056   1.601      1.221      1.841      1.058         0.670    11.219                           11.219         0.051
+PANEL                           0.047   0.975      1.061      0.923     -0.211         0.921    15.096                           11.024         0.055
+HALF                            0.055   1.815      1.825      1.840      1.019         0.578     9.558                           11.026         0.049
+90 % MASTER + 10 % PANEL        0.055   1.716      1.362      1.942      1.016         0.615     9.968                           10.830         0.050
+80 % MASTER + 20 % PANEL        0.054   1.800      1.479      2.010      0.951         0.576     8.875                           10.289         0.050
+70 % MASTER + 30 % PANEL        0.053   1.830      1.547      2.017      0.859         0.557     8.004                            9.595         0.051
+50 % MASTER + 50 % PANEL        0.052   1.685      1.506      1.808      0.577         0.584     7.932                            9.087         0.053
+80/20 with late                 0.051   1.703      1.418      1.889      0.936         0.570     8.710                           10.207         0.045
+80/20 with dip                  0.052   1.690      1.489      1.828      1.168         0.583     8.124                            9.305         0.048
+80/20 with hours                0.055   1.815      1.539      1.997      0.936         0.581     8.674                            9.970         0.051
+
+correlation 0.056 | one day before, after [np.float64(-0.043), np.float64(-0.002)] | dip 0.033
+PANEL on MASTER's worst 5 % of days, % -0.115 on the others 0.056
+Sharpe less MASTER's, 80 % MASTER + 20 % PANEL: +0.199 [-0.065, +0.448]
+Sharpe less MASTER's, 70 % MASTER + 30 % PANEL: +0.228 [-0.200, +0.650]
+Sharpe less MASTER's, 80/20 with late: +0.101 [-0.171, +0.356]
+Sharpe less MASTER's, 80/20 with dip: +0.088 [-0.201, +0.373]
+Sharpe less MASTER's, HALF: +0.213 [-0.274, +0.749]
+moved hours: Sharpe mean 1.32 95 % 1.507 own 1.815
+
+rules 1-6 [True, False, True, True, True, True] -> PROMISING
+

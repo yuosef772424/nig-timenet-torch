@@ -112,6 +112,22 @@ The numbers are right; the reading "+0.30 % a day" is not an account's profit. `
 The saved battery says "tradeable" on 10 of 14 fold-seeds, "marginal" on 2 and "no" on 2 (both on the last fold). That verdict is too kind: it takes the best of its lines on TEST, and its
 "top 5 %" is the strongest 5 % of the WHOLE test window, which nobody knows on the day. Its own strict line (T-PROFIT, every row by `p_dir`) has no CI above 0 on any of the 14.
 
+## A small part of the panel's timing beside MASTER: PANELMIX (registered `PREREGISTERED_PANELMIX.md`; `panel_mix.txt`)
+**PROMISING, not a pass** (rules 1, 3, 4, 5, 6 hold, rule 2 does not). 1,224 days, 2023-01-08 .. 2026-06-14.
+
+| | net a day % | Sharpe | to 2024-06 | after | last year | volatility % | max DD % |
+|---|---|---|---|---|---|---|---|
+| MASTER | 0.056 | 1.60 | 1.22 | 1.84 | 1.06 | 0.670 | 11.2 |
+| **80 % MASTER + 20 % PANEL** | 0.054 | 1.80 | 1.48 | 2.01 | 0.95 | 0.576 | 8.9 |
+| HALF (no panel) | 0.055 | 1.82 | 1.83 | 1.84 | 1.02 | 0.578 | 9.6 |
+
+- **Not proven:** Sharpe +0.20 over MASTER's, CI90 [-0.065, 0.448]; one hour late +0.10 [-0.171, 0.356].
+- **No gain in net:** it steadies, it does not add. Part of the lower drawdown is only less MASTER: at MASTER's volatility it is 10.3 against 11.2 %.
+- **The timing is real:** the basket at the book's own hours gives 1.82, the hours moved in time 1.32 (95 % of them under 1.51).
+- **It helps by being unrelated** (daily correlation 0.06), not by protecting: on MASTER's worst 5 % of days PANEL loses 0.115 % a day.
+- **It hurt in the last year:** 0.95 against 1.06, since PANEL itself lost.
+- Not in the numbers: slippage and the cost of the daily rebalancing between the two books. All days were read before for each part.
+
 ## The old battery beside it
 It judges single five-day trades of 2024-26: MASTER MARGINAL (best line: shorts, 5 %, Sharpe a trade 0.069), OURS6 NOT TRADEABLE (0.037). It is not a fair judge here: it picks its best line on TEST, its Sharpe is of one
 trade in a market where a coin can rise 28 times in five days, and it does not know the hedge. Its sections on size, sigma and take-profit judge numbers that were derived from the order and are no opinion of the model.

@@ -86,7 +86,7 @@ def audit(name: str) -> dict:
     fund = funding(list(r.columns), r.index)
     late = {k: f.assign(v=v).pivot(index="time", columns="coin", values="v").reindex_like(r) for k, v in raw.items()}
     base = run(w, r - fund)
-    basket, btc = r.mean(axis=1), r["BTCUSDT"]
+    btc = r["BTCUSDT"]
     share = pick.sum(axis=1) / there.sum(axis=1)
     series = {"no funding": run(w, r), "MODEL with funding": base, "fee 0.05 %": run(w, r - fund, 0.0005),
               "fee 0.10 %": run(w, r - fund, 0.001), "fee 0.15 %": run(w, r - fund, 0.0015),
