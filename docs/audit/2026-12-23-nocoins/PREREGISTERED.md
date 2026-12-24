@@ -20,3 +20,8 @@ MASTER earned +0.046 or more there. A good number changes nothing: seeds 4 and 5
 
 ## Expected
 Stopped at the look 15 %, attention needed 15 %, simpler base 45 %, undecided 25 %.
+
+## Speed change while running (2026-12-24 00:32 UTC, before anything was read)
+The labels of each day are prepared once on the card and the loss is no longer waited for at every step (`lab/xs/xs_master.py`). On the L4 a step takes 17.6 ms instead of 22.5.
+Weights after 48 steps are equal bit for bit, and four epochs of seed 2, 2022Q3 give the same losses and rank IC as the first run. Quarters under way were finished with the old
+code. Eleven trainings run side by side, not eight. Half precision (bf16) was slower (24.0 ms) and changes the weights, so it is not used.
