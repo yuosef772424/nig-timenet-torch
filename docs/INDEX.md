@@ -26,7 +26,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-135 notes (rule C7: the failure reading is inside each).
+136 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -100,6 +100,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/masterens-001.md`: Round MASTERENS, step 1: the mean of four new MASTER trainings pays on 2022-24 and on 2024-26. All registered rules pass; the exam is closed
 - `docs/results/masterens-exam-001.md`: The exam of MASTERENS: on coins it never saw it keeps a fifth of its profit. UNDECIDED, no claim
 - `docs/results/more-data-flat-001.md`: more-data-flat-001: does more training data help? All train rows against 400k on one flat split (owner 2026-11-19)
+- `docs/results/moreseeds-001.md`: MORESEEDS: three new seeds of our 24-epoch model pass the nine rules on their own. LONGTRAIN HOLDS
 - `docs/results/mx-gates-001.md`: Gates of the modular model against the reference (N11, rule C6; Colab T4, 2026-12-06)
 - `docs/results/mx-real-4h-001.md`: The modular model on the real 4 h panel, one fold, two seeds: ordered means turn the close mean upside down (a look, rule C5)
 - `docs/results/mx-real-4h-002.md`: Branched training on the real 4 h panel, one fold, two seeds: the isolation holds, the decision head never trades, the trunk loses what the towers need (a look, rule C5)
@@ -208,7 +209,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 4 files
+- `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 
 ## Handoffs
 
