@@ -15,7 +15,7 @@ import numpy as np
 from . import engine as E
 from .candles import BAR, DAY, KEEP, Candles, funding
 from .exchange import Api
-from .sizing import size
+from .sizing import choose, size
 
 FIRST = "2026-07-01"                                               # the models learned from days before: a test there flatters
 LONGEST, COST = 180, 0.0008
@@ -106,7 +106,8 @@ def replay(days: list[dict], box: dict[str, np.ndarray], fees: list[tuple], rule
     none, traded = (np.empty(0), np.empty(0)), {}
     cap, trades = set_["capital"], []
     for s in days:
-        start, day, offer, quotes, got = ms(s["day"]) + BAR, s["day"], {r["coin"]: r for r in s["coins"]}, {}, {}
+        start, day, offer, quotes, got = ms(s["day"]) + BAR, s["day"], {}, {}, {}
+        offer = {r["coin"]: r for r in choose(s["coins"], set_["strategy"]) if r["weight"]}
         for c, r in offer.items():
             if c not in traded:
                 x = box.get(c, np.empty((0, 6)))
@@ -189,6 +190,9 @@ class Past:
         days = self.signals([name(d) for d in range(a, b + 1, DAY)], box, fees)
         self.say("حساب نتيجة كل صفقة")
         out = replay(days, box.rows, fees.rows, self.api.rules(every=True), set_, end)
+        x = box.rows.get("BTCUSDT", np.empty((0, 6)))
+        x = x[(x[:, 0] >= a + BAR) & (x[:, 0] < end)]
+        out |= {"btc": float(x[-1, 4] / x[0, 1] - 1) * 100 if len(x) else None, "strategy": set_["strategy"]}
         out |= {"first": first, "last": last, "made": now, "end": end, "limit": set_["stop_fall_pct"]}
         tmp = self.home / "result.tmp"
         tmp.write_text(json.dumps(out, ensure_ascii=False))

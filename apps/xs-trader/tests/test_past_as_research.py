@@ -36,7 +36,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as d:
         days = P.Past(Path(d), None, lambda t: None).signals([P.name(t) for t in range(a, b + 1, DAY)], box, Paid)
     rule = {"live": True, "tick": "0.00000001", "step": "0.00000001", "min_qty": 0, "max_qty": 1e15, "min_usdt": 0}
-    set_ = {"capital": 1e6, "fixed_usdt": 0, "max_trade_pct": 100, "max_gross": 9, "slip_pct": .3, "small": False, "small_gross": 3}
+    set_ = {"strategy": "both", "capital": 1e6, "fixed_usdt": 0, "max_trade_pct": 100, "max_gross": 9,
+            "slip_pct": .3, "small": False, "small_gross": 3}
     mine = pd.DataFrame(P.replay(days, box.rows, fees, dict.fromkeys(box.rows, rule), set_, end)["trades"]).set_index(["day", "coin"])
     m = R.X.load(str(root), holdout=True)
     m = {k: v.loc[:pd.Timestamp(end - DAY, unit="ms")] for k, v in m.items()}

@@ -63,7 +63,7 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
             if u.path == "/api/state":
                 return self.say(desk.view())
             if u.path == "/api/signal":
-                return self.say(desk.signal())
+                return self.say(desk.offered())
             if u.path == "/api/past":
                 return self.say(desk.past.result())
             if u.path == "/api/chart":
@@ -90,10 +90,12 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
                 threading.Thread(target=quiet, args=(desk.make_signal,), daemon=True).start()
                 return {}
             if path == "/api/past":
-                first, last = str(d["first"]), str(d["last"])
+                first, last, how = str(d["first"]), str(d["last"]), str(d.get("strategy") or "")
+                if how not in ("", "both", "buy5"):
+                    raise ValueError("طريقة غير معروفة")
                 check(first, last, now())
                 desk.begin("past", "بدء الاختبار")
-                threading.Thread(target=desk.look_back, args=(first, last), daemon=True).start()
+                threading.Thread(target=desk.look_back, args=(first, last, how), daemon=True).start()
                 return {}
             if path == "/api/plan":
                 return desk.plan([str(c) for c in d["coins"]])

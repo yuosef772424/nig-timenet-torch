@@ -7,6 +7,16 @@ from . import engine as E
 from .exchange import cut, smallest
 
 
+def choose(coins: list[dict], strategy: str) -> list[dict]:
+    """The day's trades by ``strategy``: ``both`` as the model weighs them; ``buy5``: only the stronger half of its buys (the
+    top 5 % of all judged coins) in equal amounts, a fifth of the capital in all."""
+    if strategy != "buy5":
+        return coins
+    buys = sorted((r for r in coins if r["weight"] > 0), key=lambda r: -r["score"])
+    top = {r["coin"] for r in buys[:max(1, len(buys) // 2)]}
+    return [r | {"weight": 1 / len(top) if r["coin"] in top else 0.0, "plain": 0.0, "dropped": False} for r in coins]
+
+
 def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], quotes: dict, rules: dict, set_: dict) -> dict:
     """``offer``: the day's signal by coin; ``lots``: the open trades (``coin day side usdt used``: what was wanted, what is at
     work). Returns one row for each pick, with ``why`` where it is not entered."""
@@ -46,6 +56,8 @@ def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], 
             rows.append(row | {"why": why})
     good = [r for r in rows if not r["why"]]
     used, gross = sum(x["used"] for x in lots), set_["small_gross"] if small else set_["max_gross"]
+    if set_["strategy"] == "buy5":
+        gross = min(gross, 1.0)                                    # nothing hedges it: it fell 31 % at 1 x on 2022-2026
     room, order = cap * gross - used, sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"]))
     if small:                                                      # a fifth of it each day: the strongest, in turn from both sides
         room = min(room, cap * gross / E.HOLD - sum(x["usdt"] for x in lots if x["day"] == day))

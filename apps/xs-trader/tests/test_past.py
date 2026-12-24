@@ -12,6 +12,7 @@ from app import desk as D  # noqa: E402
 from app import past as P  # noqa: E402
 from app.candles import BAR, DAY, KEEP, Candles  # noqa: E402
 from app.exchange import Refused  # noqa: E402
+from app.sizing import choose  # noqa: E402
 
 T = P.ms("2026-08-03") + BAR
 NONE = (np.empty(0), np.empty(0))
@@ -65,6 +66,31 @@ def test_the_days_add_up_and_the_desk_rules_hold():
     small = P.replay(days, box, [], dict.fromkeys(coins, RULE), SET | {"capital": 60}, T + 7 * DAY)
     got = [x["usdt"] for x in small["trades"] if x["usdt"]]
     assert got and max(got) < 5.3 and sum(x["usdt"] for x in small["trades"] if x["day"] == days[0]["day"]) <= 36
+
+
+def test_buys_only_takes_the_stronger_half_of_the_buys_in_equal_amounts():
+    coins = [{"coin": f"C{i}USDT", "score": 1 - i / 10, "weight": w, "risk": 0, "atr": 20.0, "close": 100.0}
+             for i, w in enumerate((.1, .4, .2, .2, .1, -.5, -.5))]
+    got = {r["coin"]: r["weight"] for r in choose(coins, "buy5") if r["weight"]}
+    assert got == {"C0USDT": .5, "C1USDT": .5} and choose(coins, "both") is coins
+    box = {r["coin"]: flat(90) for r in coins}
+    days = [{"day": P.name(T), "coins": coins}]
+    out = P.replay(days, box, [], dict.fromkeys(box, RULE), SET | {"capital": 1000, "max_trade_pct": 10, "strategy": "buy5"}, T + 7 * DAY)
+    assert [x["usdt"] for x in out["trades"]] == [100, 100] and out["sell"] == 0
+    low = P.replay(days, box, [], dict.fromkeys(box, RULE), SET | {"capital": 40, "strategy": "buy5"}, T + 7 * DAY)
+    assert sum(x["usdt"] for x in low["trades"]) <= 40 / 5         # never more than the capital, whatever ``small_gross`` says
+
+
+def test_the_strategy_changes_the_offer_and_not_the_signal(real):  # noqa: F811
+    desk, _ = real
+    desk.set({"strategy": "buy5"})
+    assert {r["coin"] for r in desk.offered()["coins"] if r["weight"]} == {"C0USDT"}
+    assert sum(r["weight"] != 0 for r in desk.signal()["coins"]) == 6
+    with pytest.raises(ValueError):
+        desk.plan(["C7USDT"])
+    with pytest.raises(ValueError):
+        desk.set({"strategy": "x"})
+    assert D.Desk().settings["strategy"] == "buy5"
 
 
 class Market:

@@ -18,12 +18,12 @@ from . import engine as E
 from .candles import BAR, DAY, Candles, funding
 from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut
 from .past import Past
-from .sizing import size
+from .sizing import choose, size
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
             "slip_pct": (0.3, 0.05, 2), "stop_fall_pct": (20.0, 1, 50), "auto_close": (True, 0, 1), "small": (True, 0, 1),
-            "small_gross": (3.0, 1, 5)}
+            "small_gross": (3.0, 1, 5), "strategy": ("both", "both", "buy5")}
 MODES = ("paper", "testnet", "live")
 
 
@@ -132,6 +132,11 @@ class Desk:
             if k not in SETTINGS:
                 raise ValueError(f"إعداد غير معروف: {k}")
             start, low, high = SETTINGS[k]
+            if isinstance(start, str):
+                if v not in (low, high):
+                    raise ValueError("طريقة غير معروفة")
+                self.settings[k] = v
+                continue
             v = bool(v) if isinstance(start, bool) else float(v)
             if not isinstance(start, bool) and not (low <= v <= high):
                 raise ValueError(f"القيمة خارج المسموح ({low} إلى {high:g})")
@@ -149,11 +154,11 @@ class Desk:
             self.job = {"busy": True, "text": text, "error": "", "kind": kind}
 
     # ------------------------------------------------------------ past days
-    def look_back(self, first: str, last: str) -> None:
+    def look_back(self, first: str, last: str, strategy: str = "") -> None:
         """What the desk would have done from ``first`` to ``last`` with the present settings. Touches no trade of yours."""
         error = ""
         try:
-            self.past.run(first, last, dict(self.settings), now())
+            self.past.run(first, last, self.settings | ({"strategy": strategy} if strategy else {}), now())
         except Exception as e:
             error = str(e) or type(e).__name__
         self.job = {"busy": False, "text": "", "error": error, "kind": "past"}
@@ -171,6 +176,11 @@ class Desk:
     def signal(self) -> dict | None:
         files = sorted(HOME.glob("signal-*.json"))
         return read(files[-1], None) if files else None
+
+    def offered(self) -> dict | None:
+        """The signal as the chosen strategy trades it."""
+        s = self.signal()
+        return s and s | {"coins": choose(s["coins"], self.settings["strategy"]), "strategy": self.settings["strategy"]}
 
     def make_signal(self) -> dict:
         """Fetch what is missing and run the models for the last midnight (UTC)."""
@@ -206,7 +216,7 @@ class Desk:
     # ------------------------------------------------------------ picking trades
     def plan(self, picks: list[str]) -> dict:
         """What the picked coins would become. Nothing is sent. The plan can be carried out for two minutes, once."""
-        s = self.signal()
+        s = self.offered()
         if not s or s["day"] != str(np.datetime64(now(), "ms").astype("datetime64[D]")):
             raise ValueError("لا توجد توقعات لليوم. اضغط تحديث أولًا")
         offer = {r["coin"]: r for r in s["coins"] if r["weight"]}
@@ -228,7 +238,7 @@ class Desk:
             pid, buy, sell = secrets.token_hex(8), *(sum(r["usdt"] for r in good if r["side"] == q) for q in (1, -1))
             self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"], "small": small}}
             return {"id": pid, "rows": rows, "buy": buy, "sell": sell, "capital": cap, "used": used, "mode": self.mode,
-                    "small": small, "gross": gross,
+                    "small": small, "gross": gross, "strategy": set_["strategy"],
                     "late_hours": (now() - s["entry"]) / 3600_000, "due": s["due"], "fees": (buy + sell) * self.broker.TAKER * 2}
 
     def execute(self, pid: str, word: str = "") -> list[dict]:

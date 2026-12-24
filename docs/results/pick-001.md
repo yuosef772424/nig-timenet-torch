@@ -56,3 +56,15 @@ No: they follow the market. `docs/audit/2026-12-24-pick/sides.txt`, % of capital
 | 2025 | -12.6 | +35.7 | +7.9 | +18.3 |
 
 The buys gained in 9 of 9 quarters with a rising basket and in 1 of 7 with a falling one. Against the basket the sells are the stronger side; the buys mainly pay for the hedge.
+
+## The best model for buys alone (information; owner 2026-12-24, who asked for the top 5 %)
+`docs/audit/2026-12-24-pick/buys.txt`: MASTER's highest-ranked coins, equal amounts, target 3 ATR, five days; % a trade after cost and funding, years from July.
+
+| bought | net a trade | by year | less the basket, 90 % interval | largest fall at 1 x |
+|---|---|---|---|---|
+| all coins | -0.03 | +0.23 +0.41 -0.23 -0.56 | -0.16 | 64 % |
+| top 10 % | +0.45 | +0.91 +0.73 +0.21 -0.07 | +0.32 [+0.05, +0.52] | 34 % |
+| **top 5 %** | **+0.62** | +1.25 +0.94 +0.24 +0.03 | +0.49 [+0.13, +0.77] | 31 % |
+
+Against it: arm IR (`ir-001.md`) loses 0.07 / 0.00 % a trade and 0.17 % against the market; the panel arms (`panel-001.md`) show +0.40 .. +0.63 % on their best cell of a grid on one split, with 13 to 16 winning weeks of 32 to 40, and their
+whole book loses. So the phone desk offers MASTER's top 5 % (`strategy: buy5`: the stronger half of the day's buys) and not IR. It is not hedged: the size is capped at 1 x. MASTER was chosen on these years, so the number is optimistic.
