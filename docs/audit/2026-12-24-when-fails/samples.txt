@@ -1,0 +1,76 @@
+MASTER     2022-24    money less RANDOM +0.075 [+0.028, +0.117]
+MASTER     2024-26    money less RANDOM +0.092 [+0.042, +0.140]
+MASTER     four years money less RANDOM +0.083 [+0.049, +0.117]
+OWNMSE     2022-24    money less RANDOM +0.074 [+0.032, +0.115]
+OWNMSE     2024-26    money less RANDOM +0.052 [+0.001, +0.104]
+OWNMSE     four years money less RANDOM +0.063 [+0.029, +0.097]
+DIRECT158  2022-24    money less RANDOM +0.070 [+0.026, +0.112]
+DIRECT158  2024-26    money less RANDOM +0.030 [-0.024, +0.084]
+DIRECT158  four years money less RANDOM +0.050 [+0.015, +0.084]
+
+MASTER: 11222 events, net +79 % of capital; the 1 % worst events hold 22 % of the losses; shorts among the 100 worst: 70; mean risk rank of the 100 worst 0.75, of all 0.56
+      coin  side      start  days  cost  worst  best  risk
+   TRXUSDT     1 2023-11-09   121 -3.43  -0.21  0.14  0.40
+   FTTUSDT     1 2022-11-02     5 -3.15  -1.15 -0.24  0.29
+ HIPPOUSDT    -1 2025-10-26    17 -2.89  -2.74  0.95  0.96
+PIPPINUSDT    -1 2025-11-23    16 -2.78  -1.43 -0.14  1.00
+  HIFIUSDT    -1 2025-09-11     4 -2.16  -4.14  0.08  0.99
+  MASKUSDT    -1 2023-03-03    12 -1.94  -0.67  0.06  0.85
+   ENJUSDT    -1 2026-04-10     6 -1.90  -1.26  0.13  0.94
+  TROYUSDT     1 2025-04-03    12 -1.73  -0.80  0.02  0.88
+ALPACAUSDT    -1 2025-04-25     5 -1.64  -3.98  0.10  1.00
+   APTUSDT    -1 2023-01-17     8 -1.63  -0.58 -0.28  0.98
+ LUNA2USDT    -1 2025-12-06    10 -1.63  -0.91  0.33  0.90
+   FILUSDT    -1 2022-07-18    14 -1.62  -0.63  0.09  0.56
+ VOXELUSDT     1 2025-04-15     4  4.00   2.66  2.97  0.99
+   BLZUSDT     1 2022-08-20     4  2.58   0.75  1.10  0.65
+   TRXUSDT     1 2024-06-08    54  2.53  -0.19  0.27  0.95
+  GALAUSDT     1 2022-12-28     9  1.95  -0.01  0.90  0.43
+   TRXUSDT     1 2023-04-06    59  1.90  -0.08  0.14  0.78
+   XMRUSDT     1 2024-05-25    51  1.75  -0.13  0.25  0.90
+
+OWNMSE: 12003 events, net +49 % of capital; the 1 % worst events hold 23 % of the losses; shorts among the 100 worst: 81; mean risk rank of the 100 worst 0.75, of all 0.56
+        coin  side      start  days  cost  worst  best  risk
+   SIRENUSDT    -1 2026-03-05    33 -2.55  -2.11  1.00  0.99
+  PIPPINUSDT    -1 2025-11-24     9 -2.33  -1.43 -0.33  1.00
+ ZEREBROUSDT    -1 2025-10-06    14 -2.30  -2.03  0.22  0.92
+  ALPACAUSDT    -1 2025-04-24     4 -2.18  -3.98  0.10  0.98
+   HIPPOUSDT    -1 2025-10-26    14 -2.10  -2.74  0.95  0.96
+CHILLGUYUSDT    -1 2025-04-17    30 -2.04  -0.57  0.18  0.96
+    HIFIUSDT    -1 2025-09-11    19 -1.92  -4.14  0.69  0.96
+    ARIAUSDT    -1 2026-03-24    26 -1.77  -0.91  1.28  0.98
+     FTTUSDT     1 2022-10-27     9 -1.74  -0.78  0.02  0.22
+    MASKUSDT    -1 2023-03-02    16 -1.71  -0.67  0.19  0.83
+    AGLDUSDT    -1 2024-12-13    23 -1.67  -0.64  0.21  0.90
+  PIPPINUSDT    -1 2025-10-19    21 -1.65  -1.08  0.32  0.95
+  PIPPINUSDT    -1 2026-02-27    16  2.27  -0.08  0.84  0.85
+     XLMUSDT     1 2024-10-24    21  2.20  -0.06  0.63  0.80
+     XRPUSDT     1 2022-09-12    13  2.16  -0.17  0.45  0.44
+    DOGEUSDT     1 2022-10-23     5  2.07   0.18  0.75  0.40
+     BNXUSDT    -1 2022-11-29     4  2.05   0.22  0.72  0.94
+    ATOMUSDT     1 2022-07-30    43  1.92  -0.13  0.19  0.48
+
+DIRECT158: 11036 events, net +30 % of capital; the 1 % worst events hold 24 % of the losses; shorts among the 100 worst: 84; mean risk rank of the 100 worst 0.82, of all 0.56
+        coin  side      start  days  cost  worst  best  risk
+   HIPPOUSDT    -1 2025-10-12    24 -4.07  -2.74  0.66  0.92
+     LABUSDT    -1 2026-04-18    20 -4.03  -1.75  0.22  0.99
+   SIRENUSDT    -1 2026-02-18    74 -3.99  -2.11  1.00  0.97
+  ALPACAUSDT    -1 2025-04-21     7 -3.73  -3.98  0.10  0.99
+    MASKUSDT    -1 2022-10-23    15 -2.75  -1.17  0.24  0.94
+  PEOPLEUSDT    -1 2024-01-02    11 -2.35  -1.71  0.22  0.89
+  PIPPINUSDT    -1 2025-11-24     8 -2.18  -1.43 -0.33  1.00
+    HIFIUSDT    -1 2025-09-11     9 -2.13  -4.14  0.69  1.00
+    MERLUSDT    -1 2025-11-19    21 -2.02  -0.71  0.08  0.90
+CHILLGUYUSDT    -1 2025-04-17    34 -1.97  -0.57  0.18  0.96
+    ARIAUSDT    -1 2026-03-24    10 -1.93  -0.74 -0.20  0.99
+     BASUSDT    -1 2026-04-11    18 -1.86  -1.16  0.27  0.91
+     BNBUSDT     1 2025-06-24    81  2.14  -0.15  0.25  0.19
+     TRXUSDT     1 2023-04-24    49  2.13  -0.07  0.12  0.80
+    ARPAUSDT     1 2023-05-18    12  2.07  -0.41  0.96  0.89
+    MINAUSDT     1 2023-10-19     5  1.96   0.08  0.66  0.73
+    GALAUSDT     1 2022-12-29     6  1.85   0.03  0.90  0.53
+    UNFIUSDT     1 2023-08-24    19  1.56  -0.16  0.57  0.72
+
+share of a model's trades also taken by MASTER, and of its 500 worst trades also among MASTER's 500 worst:
+  OWNMSE: 39 %, 33 %
+  DIRECT158: 38 %, 36 %

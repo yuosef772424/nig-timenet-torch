@@ -42,7 +42,8 @@ until a review checks it (32 such rows).
 | VOLFREE | Frozen MASTER less its daily tilt to volatility | +0.053 becomes +0.073 on the four years, found after the fact | paper | minutes | open: only a paper book on new days can test it | research agent 2026-12-23 |
 | LASTEPOCH | DIRECT158 always trained for 8 epochs | the best epoch was the first in 29 of 48 nets | train | about 1.3 h T4 | superseded by LONGTRAIN (OWNMSE was supported) | research agent 2026-12-23 |
 | XCOIN | Attention between the coins of a day in the repaired model, everything else equal | directw-001: MASTER pays with a lower rank IC, and this is a part the failed models lack | code + train | about 1 h T4 | open, weaker: frozen MASTER hardly uses the other coins (audit 2026-12-23-master-dev) | lead 2026-12-22 |
-| SQUEEZE | A model for the chance that a coin jumps in the hold, used only to drop or shrink shorts | xs1-001: coins up more than 30 % on a day cost about half of what the short leg earns | code + train | CPU minutes | open | lead, xs1-001 |
+| SHORTRISK | Drop the fifth of the shorts with the highest predicted chance of an up shock; the longs stay as they are | whenfails-001: that fifth holds 45-51 % of the shock losses and almost none of the profit; better on MASTER, OWNMSE and DIRECT158, but chosen after looking | paper | minutes a week on a CPU | open: only a paper book on new days can test it, register first | lead 2026-12-24 |
+| RISKHEAD | A second output of our model for the chance of an up shock, used only on the short leg | whenfails-001: the score does not say how dangerous a short is; a small LightGBM reaches AUC 0.75 inside the day, volatility alone 0.71 | code + train | about 1 h T4 | open: after LONGTRAIN; judged on AUC before any P&L | lead 2026-12-24 |
 | LONGHEDGE | Replace the long decile by the basket in the wide book | xs1-001: the long picks lose 0.01-0.02 % a day | book | CPU minutes | open | lead, xs1-001 |
 | MOMWIDE | 30-day momentum on the wide neutral book, on data it has not seen | xs1-001: best net of the references (+0.082 % a day, CI from -0.002), absent in 2022-24 | book | CPU minutes | open | lead, xs1-001 |
 | SHUFFLENULL | Judge a rank IC against many trainings on shuffled labels instead of a fixed +-0.01 | xs1-001: 76 % of random signals are outside +-0.01 on the wide universe | code | CPU | open | lead, xs1-001 |
@@ -227,6 +228,7 @@ until a review checks it (32 such rows).
 | id | idea | verdict | note |
 |---|---|---|---|
 | MASTERENS | The mean of four MASTER trainings, then one exam on unseen coins and days | UNDECIDED | step 1 passed (+0.053); sealed coins +0.010 [-0.017, 0.038], new days +0.059 [-0.023, 0.159]; goes on as MASTERPAPER |
+| SQUEEZE | A model for the chance that a coin jumps, used to drop the riskiest fifth of both legs | FAILS on both legs (MASTER -0.004, OWNMSE +0.011 against random drops); the shorts-only form lives on as SHORTRISK | `docs/results/whenfails-001.md` |
 | HOLDCOIN | Train MASTER without a random fifth of the open coins and score them | UNSEEN COINS PAY | unseen +0.039 [0.013, 0.067], seen less unseen -0.004 [-0.018, 0.011]: `docs/results/holdcoin-001.md` |
 | OWNMSE | Our model with MASTER's objective: squared error on the day's z-scored raw return | cause SUPPORTED | jump part +0.017 [0.009, 0.026], net +0.031 passes the nine rules, still under MASTER's +0.053: `docs/results/ownmse-001.md` |
 | DIRECT158 | Our repaired model on MASTER's 158 features | FAIL | +0.043 then -0.003; same rank IC as MASTER, the means not in order, so the inputs are not the difference |
