@@ -16,6 +16,15 @@ import xs_dev as V  # noqa: E402
 import xs_loss as L  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _no_day_mse_left_behind():
+    """``use_day_mse`` registers its term for the whole process, and docs/MAP.md lists the registry."""
+    yield
+    from nig_timenet_torch.trainer.objectives import OBJECTIVE_TERMS
+    if "day_mse" in OBJECTIVE_TERMS:
+        OBJECTIVE_TERMS.unregister("day_mse")
+
+
 def test_day_mse_is_the_official_loss_averaged_over_the_days():
     rng = np.random.default_rng(0)
     day = torch.tensor(np.repeat([7, 3], [100, 60]))
