@@ -1,6 +1,8 @@
 """Round MASTERENS, step 1 (docs/audit/2026-12-22-masterens/PREREGISTERED.md): the mean of the daily percentile ranks of
 MASTER seeds 2 to 5, by the registered rules. ``python lab/xs/xs_ens.py ROOT RUNS`` (RUNS holds ``early`` and
-``judged``). Refuses to read anything before all four seeds have all sixteen quarters."""
+``judged``). Refuses to read anything before all the seeds have all sixteen quarters. ``--name direct158 --seeds 0,1,2``
+reads another model by the same rules (Round DIRECT158)."""
+import argparse
 import sys
 from pathlib import Path
 
@@ -21,13 +23,13 @@ def mean_rank(ranks: list[pd.DataFrame]) -> pd.DataFrame:
     return sum(ranks) / len(ranks)
 
 
-def seeds(runs: Path, uni: pd.DataFrame) -> list[pd.DataFrame]:
-    parts = [xs_read.gpu_arms(runs / k, uni.index, uni.columns) for k in ("early", "judged")]
-    missing = [(k, s) for k, p in zip(("early", "judged"), parts, strict=True) for s in SEEDS
-               if f"MASTER_S{s}" not in p]
+def seeds(runs: Path, uni: pd.DataFrame, name: str = "master", ids: tuple[int, ...] = SEEDS) -> list[pd.DataFrame]:
+    parts = [xs_read.gpu_arms(runs / k, uni.index, uni.columns, name) for k in ("early", "judged")]
+    keys = {s: f"{name}_s{s}".upper() for s in ids}
+    missing = [(k, s) for k, p in zip(("early", "judged"), parts, strict=True) for s in ids if keys[s] not in p]
     if missing:
         raise SystemExit(f"not complete, nothing is read: {missing}")
-    whole = [parts[0][f"MASTER_S{s}"].combine_first(parts[1][f"MASTER_S{s}"]) for s in SEEDS]
+    whole = [parts[0][keys[s]].combine_first(parts[1][keys[s]]) for s in ids]
     return [s.where(uni).rank(axis=1, pct=True) for s in whole]
 
 
@@ -39,16 +41,23 @@ def line(net: pd.Series) -> dict:
 
 
 def main() -> None:
-    m = X.load(sys.argv[1])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("root")
+    ap.add_argument("runs", type=Path)
+    ap.add_argument("--name", default="master")
+    ap.add_argument("--seeds", default=",".join(map(str, SEEDS)))
+    a = ap.parse_args()
+    ids = tuple(int(s) for s in a.seeds.split(","))
+    m = X.load(a.root)
     uni = X.universe(m)
     y = X.label(m, uni)
     early, judged, both = slice(*R.EARLY), slice(*R.JUDGED), slice(R.EARLY[0], R.JUDGED[1])
-    one = seeds(Path(sys.argv[2]), uni)
-    _, _, _, x, _ = R.prepare(sys.argv[1], Path("."))
+    one = seeds(a.runs, uni, a.name, ids)
+    _, _, _, x, _ = R.prepare(a.root, Path("."))
     ridge = pd.DataFrame(R.ridge_signal(x, R.cs_z(y), uni, y.index), y.index, y.columns)
     del x
-    sig = {"ENS": mean_rank(one), **{f"seed {s}": o for s, o in zip(SEEDS, one, strict=True)},
-           **{f"without {s}": mean_rank([o for t, o in zip(SEEDS, one, strict=True) if t != s]) for s in SEEDS},
+    sig = {"ENS": mean_rank(one), **{f"seed {s}": o for s, o in zip(ids, one, strict=True)},
+           **{f"without {s}": mean_rank([o for t, o in zip(ids, one, strict=True) if t != s]) for s in ids},
            "RIDGE": ridge, **R.rules(m)}
     w = {k: B.weights(s, m, uni) for k, s in sig.items()}
     net = {k: B.pnl(v, m)["net"] for k, v in w.items()}
@@ -65,16 +74,16 @@ def main() -> None:
     qv = m["qv"].rolling(30, min_periods=25).median().where(uni)
     liquid = B.pnl(B.weights(sig["ENS"], m, uni & qv.ge(qv.median(axis=1), axis=0)), m)["net"].loc[both].mean() * 100
     dear = B.pnl(ens, m, 0.0015)["net"].loc[both].mean() * 100
-    a, b, f = t["E 2022-24"]["net"], t["J 2024-26"]["net"], t["FOUR YEARS"]
+    e, j, f = t["E 2022-24"]["net"], t["J 2024-26"]["net"], t["FOUR YEARS"]
     crowd = coin.abs().max() / abs(coin.sum())
     rules = {
-        "1a net > 0 on E and on J": a["ENS"] > 0 and b["ENS"] > 0,
+        "1a net > 0 on E and on J": e["ENS"] > 0 and j["ENS"] > 0,
         f"1b net at 0.15 % over four years > 0 ({dear:+.3f})": dear > 0,
         "2a CI90 of the four years > 0": f.loc["ENS", "lo"] > 0,
         f"2b at least 11 of 16 quarters ({f.loc['ENS', 'q']:.0f})": f.loc["ENS", "q"] >= 11,
         "2c Sharpe above every reference": f.loc["ENS", "sr_year"] > f.loc[refs, "sr_year"].max(),
-        "3 each mean without one seed > 0 on E and on J": all(min(a[f"without {s}"], b[f"without {s}"]) > 0
-                                                              for s in SEEDS),
+        "3 each mean without one seed > 0 on E and on J": all(min(e[f"without {s}"], j[f"without {s}"]) > 0
+                                                              for s in ids),
         f"4a |beta| < 0.10 ({', '.join(f'{k} {v:+.3f}' for k, v in beta.items())})":
             max(map(abs, beta.values())) < 0.10,
         f"4b top coin <= 15 % of the sum ({crowd:.3f} {coin.abs().idxmax()})": crowd <= 0.15,

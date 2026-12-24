@@ -22,3 +22,17 @@ block CI90 above 0 on (a). (b) is about six months and too short for a CI. A fai
 
 ## The lead's expectation
 Step 1: two chances in three. The exam: one in three. Expected size 0.03 to 0.05 % a day, about 10 to 18 % a year on paper before slippage, with falls of 10 to 15 %.
+
+## Amendment 1 (2026-12-23, after step 1 passed, before any sealed coin or any day from 2026-07-01 on was fetched or read)
+In force only once the owner agrees. Reason: on random sets of 183 unsealed coins the pass rule above would fail an edge as large as step 1's in 70 % of cases
+(`docs/results/masterens-001.md`), because 10 % of about 40 coins is four a side.
+1. (a) trades 20 % a side among the sealed coins. (b) keeps 10 %.
+2. Scoring: seeds 2 to 5, each quarter with its own saved weights and the input scaling of its training days; days from 2026-07-01 on use the weights of 2026Q2. Sealed and
+   unsealed coins are scored together, as they would be live, then ranked; the books of (a) hold only sealed coins, those of (b) only unsealed ones.
+3. **PASS:** (a) net above 0 with CI90 above 0, and (b) net above 0. **FAIL:** (a) net at or below 0. **UNDECIDED:** anything else; then no claim is made, and only a paper
+   book on new days can settle it.
+4. One reading. The number is published whatever it is, and the sealed coins and these days are spent afterwards.
+
+If the edge is real, (a) passes about half of the time and its net is almost never below 0; a random signal has a net above 0 one time in ten and passes almost never.
+
+**The owner agreed to amendment 1 and to the opening on 2026-12-23**, after a round of our own model (`docs/audit/2026-12-23-direct158/PREREGISTERED.md`) is read.

@@ -1,5 +1,6 @@
 """4 h candles and funding of every UNSEALED USDT perpetual in Binance's public archive, delisted ones included.
-``python lab/xs/xs_fetch.py ROOT`` writes ROOT/raw4h and ROOT/fund; a second call fetches only what is missing."""
+``python lab/xs/xs_fetch.py ROOT`` writes ROOT/raw4h and ROOT/fund; a second call fetches only what is missing.
+``--sealed``: the sealed coins too. Only for an exam the owner has agreed to, and into a ROOT of its own."""
 import collections
 import io
 import json
@@ -79,13 +80,13 @@ def work(job: tuple[Path, list[str]]) -> list[tuple[str, str]]:
 
 
 def main() -> int:
-    root = Path(sys.argv[1])
+    root, opened = Path(sys.argv[1]), sys.argv[2:] == ["--sealed"]
     for d in ("raw4h", "fund"):
         (root / d).mkdir(parents=True, exist_ok=True)
     sealed = set(json.loads(HOLDOUT.read_text())["sealed"])
     names = listing(session(), KLINES, f"<Prefix>{KLINES}([^/<]+)/</Prefix>")
     usdt = [c for c in names if re.fullmatch(r"[A-Z0-9]+USDT", c)]
-    free = [c for c in usdt if c not in sealed]
+    free = [c for c in usdt if c not in sealed or opened]
     print(len(usdt), "USDT perpetuals,",
           len(usdt) - len(free), "sealed ones left out,", len(free), "to fetch", flush=True)
     with Pool(4) as p:

@@ -41,9 +41,9 @@ def folds(index: pd.DatetimeIndex, start: str = "2022-07-01"):
                (index >= q.start_time) & (index <= q.end_time))
 
 
-def robust_z(x: np.ndarray, rows: np.ndarray) -> np.ndarray:
-    """Qlib's RobustZScoreNorm (clip 3, fitted on the training rows) + Fillna(0)."""
-    s = x[rows][::7]
+def robust_z(x: np.ndarray, rows: np.ndarray, coins: np.ndarray | None = None) -> np.ndarray:
+    """Qlib's RobustZScoreNorm (clip 3, fitted on the training rows, of ``coins`` only if given) + Fillna(0)."""
+    s = x[rows][::7] if coins is None else x[rows][::7][:, coins]
     s = s.reshape(-1, x.shape[2])
     s = s[np.isfinite(s).any(axis=1)]
     med = np.nanmedian(s, axis=0)
