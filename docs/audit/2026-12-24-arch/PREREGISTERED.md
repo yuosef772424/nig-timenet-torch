@@ -62,5 +62,5 @@ eight days: does the last day alone still suffice when the members average the n
 - **Finalist 1** is the arm with the highest net on E left after that rule; the verdict of the round is its verdict. **Finalist 2** is the next highest and is reported as secondary.
 - `many` holds 16 members in one training, so its single seeds are steadier by construction; it is judged with four seeds as MASTER is, and its single seeds are reported beside.
 
-Device note (22:05 UTC, nothing of stage 2 read): the owner gave a Kaggle machine with two T4; its inputs carry the same fingerprints as the CPU's. Stage 2 trains 2022Q3 to 2023Q3 there and 2023Q4 to
-2024Q2 on the CPU, all three arms of a quarter on one device. Stage 3 trains on the T4s.
+Device note (22:03 UTC, nothing of stage 2 read): the owner gave a Kaggle machine with two T4; its inputs carry the same fingerprints as the CPU's and a quarter takes half a minute there against ten.
+All of stage 2 and stage 3 trains on it; what the CPU had finished of stage 2 (2024Q2) is set aside unread.
