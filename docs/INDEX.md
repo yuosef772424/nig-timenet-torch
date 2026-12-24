@@ -169,7 +169,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-43 audit folders.
+44 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -214,6 +214,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
+- `docs/audit/2026-12-24-markettime/`: MARKETTIME (2026-12-24, before any number of it): a model trained to say WHEN to hold the market (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
 
