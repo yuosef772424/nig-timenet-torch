@@ -1,0 +1,63 @@
+"""lab/xs/xs_h8.py: what a row knows, what it is traded at, and which funding it pays."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[2] / "lab" / "xs"))
+import xs_h8 as H  # noqa: E402
+import xs_run as R  # noqa: E402
+
+COINS = ("AUSDT", "BUSDT", "CUSDT")
+
+
+def _root(tmp: Path, change=None) -> Path:
+    rng, n = np.random.default_rng(0), 6 * 200
+    t = pd.date_range("2025-01-01", periods=n, freq="4h")
+    for d in ("raw4h", "fund"):
+        (tmp / d).mkdir(parents=True)
+    for c in COINS:
+        px = 100 * np.exp(rng.normal(0, 0.02, n + 1).cumsum())
+        o, cl = px[:-1], px[1:]
+        f = pd.DataFrame({"t": t.astype("datetime64[ms]").astype("int64"), "o": o, "h": np.maximum(o, cl) * 1.01,
+                          "l": np.minimum(o, cl) * 0.99, "c": cl, "qv": rng.uniform(5e6, 9e6, n), "n": 10, "tbq": 1e6})
+        if change is not None:
+            f.loc[f.index[t >= change], ["o", "h", "l", "c", "qv"]] *= 1.7
+        f.to_parquet(tmp / "raw4h" / f"{c}.parquet")
+        k = t[t.hour % 8 == 0]
+        paid = pd.DataFrame({"calc_time": k.astype("datetime64[ms]").astype("int64") + 3,
+                             "last_funding_rate": np.arange(len(k)) * 1.0})
+        paid.to_parquet(tmp / "fund" / f"{c}.parquet")
+    return tmp
+
+
+def test_a_row_knows_nothing_that_starts_at_or_after_it(tmp_path):
+    t = pd.Timestamp("2025-06-10 08:00")
+    a, b = (H.prepare(str(_root(tmp_path / k, c))) for k, c in (("a", None), ("b", t)))
+    i = a[4].index.get_loc(t)
+    assert np.array_equal(a[3][:i + 1], b[3][:i + 1], equal_nan=True) and np.isfinite(a[3][i]).any()
+    assert not np.array_equal(a[3][i + 1], b[3][i + 1], equal_nan=True)
+    assert a[1].iloc[:i + 1].equals(b[1].iloc[:i + 1])
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_price_label_and_funding_of_a_row(tmp_path, late):
+    root = _root(tmp_path)
+    m, uni, _, _, y = H.prepare(str(root), late)
+    d = pd.read_parquet(root / "raw4h" / "AUSDT.parquet")
+    o = pd.Series(d["o"].to_numpy(), pd.to_datetime(d["t"], unit="ms"))
+    t, lag = pd.Timestamp("2025-06-10 08:00"), pd.Timedelta(hours=4 if late else 0)
+    assert uni.loc[t, "AUSDT"]
+    assert m["px"].loc[t, "AUSDT"] == o[t + lag]
+    assert y.loc[t, "AUSDT"] == pytest.approx(o[t + lag + H.STEP] / o[t + lag] - 1)
+    k = int((t + H.STEP - pd.Timestamp("2025-01-01")) / H.STEP)    # the payment at t + 8 h, not the one at t
+    assert m["fund"].loc[t, "AUSDT"] == k
+
+
+def test_the_folds_leave_a_week_between_training_and_test():
+    index = pd.date_range("2020-01-01", "2023-01-01", freq="8h", inclusive="left")
+    for _, tr, va, te in R.folds(index):
+        assert min(index[te][0] - index[va][-1], index[va][0] - index[tr][-1]) > pd.Timedelta(days=6)
+        assert te.sum() % 3 == 0
