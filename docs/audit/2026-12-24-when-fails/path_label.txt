@@ -1,0 +1,6 @@
+rank correlation inside the day of the fifth-day return with the mean of days 1 to 5: 0.886
+MASTER's shorts that met a daily move above +20 %: 974
+  five-day return over the day's mean at or below +0 %: 11 % of them, mean result of these trades in the book (daily moves added up, before cost) +1.8 %
+  five-day return over the day's mean at or below +10 %: 24 % of them, mean result of these trades in the book (daily moves added up, before cost) -4.8 %
+  five-day return over the day's mean at or below +20 %: 43 % of them, mean result of these trades in the book (daily moves added up, before cost) -10.9 %
+  all of them: mean result -33.8 %
