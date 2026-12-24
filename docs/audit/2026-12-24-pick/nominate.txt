@@ -1,0 +1,16 @@
+any of the three, top 5 %                    15.4 a day | 5 days: win 48 % net +0.30 by year +1.08 +0.77 -0.51 -0.69 | less +0.33 [+0.13, +0.56] | largest fall 38 %
+PANEL top 5 %                                 4.4 a day | 5 days: win 49 % net +0.10 by year +0.84 +0.77 -0.83 -0.91 | less +0.17 [-0.01, +0.38] | largest fall 47 %
+                                                        |   8 h : win 47 % net -0.14 by year -0.08 +0.02 -0.27 -0.36 | less -0.00 [-0.04, +0.05]
+IR top 5 %                                    4.4 a day | 5 days: win 47 % net -0.09 by year +1.09 +0.09 -0.80 -1.52 | less -0.02 [-0.32, +0.25] | largest fall 65 %
+                                                        |   8 h : win 48 % net -0.17 by year -0.10 -0.04 -0.32 -0.28 | less -0.03 [-0.08, +0.01]
+MASTER top 5 %                                8.7 a day | 5 days: win 48 % net +0.56 by year +1.40 +1.07 -0.35 -0.44 | less +0.59 [+0.29, +0.90] | largest fall 35 %
+in the top fifth of PANEL and IR              6.9 a day | 5 days: win 48 % net +0.00 by year +0.95 +0.61 -1.09 -1.01 | less +0.07 [-0.09, +0.25] | largest fall 57 %
+                                                        |   8 h : win 48 % net -0.13 by year -0.09 +0.03 -0.27 -0.28 | less +0.01 [-0.03, +0.04]
+in the top fifth of all three                 2.0 a day | 5 days: win 48 % net +0.11 by year +1.17 +0.59 -0.79 -1.08 | less +0.02 [-0.31, +0.33] | largest fall 46 %
+                                                        |   8 h : win 47 % net -0.12 by year +0.02 +0.01 -0.28 -0.33 | less +0.02 [-0.05, +0.07]
+PANEL top 5 % and MASTER top fifth            1.3 a day | 5 days: win 48 % net +0.34 by year +0.86 +0.68 -0.04 -1.07 | less +0.44 [+0.01, +0.95] | largest fall 28 %
+                                                        |   8 h : win 46 % net -0.16 by year -0.18 -0.12 -0.12 -0.28 | less +0.03 [-0.04, +0.11]
+IR top 5 % and MASTER top fifth               1.1 a day | 5 days: win 50 % net +0.32 by year +1.75 +0.15 -0.64 -0.40 | less +0.32 [-0.21, +0.84] | largest fall 31 %
+                                                        |   8 h : win 47 % net -0.13 by year +0.06 -0.11 -0.39 -0.04 | less +0.03 [-0.05, +0.10]
+MASTER top 5 % and top fifth of PANEL or IR   1.8 a day | 5 days: win 49 % net +0.41 by year +1.34 +0.03 +0.33 -1.02 | less +0.48 [-0.04, +1.07] | largest fall 26 %
+all coins, 5 days: {'PANEL and IR': -0.07, 'MASTER': -0.04} | 8 h: -0.14

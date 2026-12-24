@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 from .desk import HOME, Desk, now, read, write
 from .exchange import Refused, Unknown
 from .past import check
+from .sizing import STRATEGIES
 
 PAGE = Path(__file__).parent / "web" / "index.html"
 
@@ -91,7 +92,7 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
                 return {}
             if path == "/api/past":
                 first, last, how = str(d["first"]), str(d["last"]), str(d.get("strategy") or "")
-                if how not in ("", "both", "buy5"):
+                if how not in ("", *STRATEGIES):
                     raise ValueError("طريقة غير معروفة")
                 check(first, last, now())
                 desk.begin("past", "بدء الاختبار")

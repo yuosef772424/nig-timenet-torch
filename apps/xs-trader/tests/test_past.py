@@ -1,4 +1,5 @@
 """Past days: what was not known then is not used, and every trade is counted once. ``python -m pytest tests/test_past.py``."""
+import json
 import sys
 from pathlib import Path
 
@@ -9,10 +10,12 @@ sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
 from test_desk import real  # noqa: E402, F401
 
 from app import desk as D  # noqa: E402
+from app import engine as E  # noqa: E402
+from app import older as O  # noqa: E402
 from app import past as P  # noqa: E402
 from app.candles import BAR, DAY, KEEP, Candles  # noqa: E402
 from app.exchange import Refused  # noqa: E402
-from app.sizing import choose  # noqa: E402
+from app.sizing import STRATEGIES, choose  # noqa: E402
 
 T = P.ms("2026-08-03") + BAR
 NONE = (np.empty(0), np.empty(0))
@@ -72,13 +75,86 @@ def test_buys_only_takes_the_stronger_half_of_the_buys_in_equal_amounts():
     coins = [{"coin": f"C{i}USDT", "score": 1 - i / 10, "weight": w, "risk": 0, "atr": 20.0, "close": 100.0}
              for i, w in enumerate((.1, .4, .2, .2, .1, -.5, -.5))]
     got = {r["coin"]: r["weight"] for r in choose(coins, "buy5") if r["weight"]}
-    assert got == {"C0USDT": .5, "C1USDT": .5} and choose(coins, "both") is coins
+    assert got == {"C0USDT": .5, "C1USDT": .5} and [r["weight"] for r in choose(coins, "both")] == [r["weight"] for r in coins]
     box = {r["coin"]: flat(90) for r in coins}
     days = [{"day": P.name(T), "coins": coins}]
     out = P.replay(days, box, [], dict.fromkeys(box, RULE), SET | {"capital": 1000, "max_trade_pct": 10, "strategy": "buy5"}, T + 7 * DAY)
     assert [x["usdt"] for x in out["trades"]] == [100, 100] and out["sell"] == 0
     low = P.replay(days, box, [], dict.fromkeys(box, RULE), SET | {"capital": 40, "strategy": "buy5"}, T + 7 * DAY)
     assert sum(x["usdt"] for x in low["trades"]) <= 40 / 5         # never more than the capital, whatever ``small_gross`` says
+
+
+def rows_of_three():
+    coin = {"risk": 0, "atr": 20.0, "close": 100.0, "plain": 0.0, "dropped": False}
+    return [coin | r for r in (
+        {"coin": "AUSDT", "score": .99, "weight": .3, "panel": .5, "ir": .99}, {"coin": "BUSDT", "score": .97, "weight": .2, "panel": .96},
+        {"coin": "CUSDT", "score": .91, "weight": .1}, {"coin": "DUSDT", "score": .9, "weight": .1},
+        {"coin": "EUSDT", "score": .5, "weight": 0.0, "panel": .98, "ir": .4}, {"coin": "FUSDT", "score": .02, "weight": -.7, "ir": .96},
+        {"coin": "GUSDT", "score": None, "risk": None, "weight": 0.0, "panel": .97, "ir": .97})]
+
+
+def test_every_model_nominates_and_the_owner_sees_who():
+    rows = rows_of_three()
+    want = {"buy5": "AB", "panel5": "EGB", "ir5": "AGF", "nominees": "GABEF"}
+    for how, coins in want.items():
+        got = [r for r in choose(rows, how) if r["weight"]]
+        assert {r["coin"][0] for r in got} == set(coins) and all(r["weight"] == 1 / len(coins) for r in got)
+        assert len(choose(rows, how)) == len(rows) and (how == "nominees" or [r["coin"][0] for r in got] == list(coins))
+    by = {r["coin"][0]: r for r in choose(rows, "nominees")}
+    assert (by["A"]["by"], by["G"]["by"], by["C"]["by"]) == (["master", "ir"], ["panel", "ir"], [])
+    assert by["F"]["against"] and not by["A"]["against"]
+    assert set(want) | {"both"} == set(STRATEGIES) and rows == rows_of_three()
+
+
+def test_a_small_capital_takes_from_every_model_in_turn():
+    rows, box = rows_of_three(), {f"{c}USDT": flat(90) for c in "ABCDEFG"}
+    days = [{"day": P.name(T), "coins": rows}]
+    rules = dict.fromkeys(box, RULE)
+    out = P.replay(days, box, [], rules, SET | {"capital": 85, "strategy": "nominees"}, T + 7 * DAY)
+    in_ = {x["coin"][0] for x in out["trades"] if x["usdt"]}
+    assert len(out["trades"]) == 5 and in_ == {"A", "E", "B"} and set(out["by"]) == {"master", "panel", "ir"}
+    assert json.loads(json.dumps(out["by"]))["panel"]["n"] == 2 and out["sell"] == 0    # it is kept in a file
+
+
+def test_the_older_models_see_only_closed_whole_candles_and_rank_the_coins():
+    net, rng, end = O.load(), np.random.default_rng(1), T - BAR
+    n = O.BARS + O.WARM + 20
+    box = {}
+    for c in net[1][:30]:
+        p = 100 * np.exp(np.cumsum(rng.normal(0, .02, n)))
+        box[c] = np.c_[end + (np.arange(n) - n + 5) * BAR, p, p * 1.01, p * .99, p, rng.uniform(1e6, 2e6, n)]
+    first = O.standing(box, end, BAR, net)
+    assert len(first) == 30 and sum(v["panel"] >= O.TOP for v in first.values()) == sum(v["ir"] >= O.TOP for v in first.values()) == 2
+    for r in box.values():
+        r[r[:, 0] >= end, 1:5] *= 3                                # what comes after the decision changes nothing
+    assert O.standing(box, end, BAR, net) == first
+    gap, dead = list(box)[:2]
+    box[gap], box[dead] = np.delete(box[gap], 60, 0), box[dead][:-8]
+    assert len(O.standing(box, end, BAR, net)) == 28 and not {gap, dead} & set(O.standing(box, end, BAR, net))
+    assert O.standing(dict(list(box.items())[:15]), end, BAR, net) == {}
+
+
+def test_a_day_only_master_had_judged_is_judged_again(tmp_path, monkeypatch):
+    past, calls = P.Past(tmp_path, None, lambda t: None), []
+    (tmp_path / "past" / "day-2026-08-03.json").write_text('{"day": "2026-08-03", "coins": []}')
+
+    class Box:
+        rows = {}
+
+        def daily(self, end, paid, keep):
+            return {}, np.array(["2026-08-03"], "datetime64[D]"), ["AUSDT", "BUSDT"]
+
+    def predict(*a):
+        calls.append(1)
+        return {"score": np.array([.9, np.nan]), "risk": np.array([.1, np.nan]), "weight": np.array([.5, 0]), "plain": np.array([.5, 0]),
+                "dropped": np.zeros(2, bool), "atr": np.ones(2), "close": np.ones(2), "universe": np.array([True, False])}
+
+    monkeypatch.setattr(E, "predict", predict)
+    monkeypatch.setattr(E, "load_model", dict)
+    monkeypatch.setattr(O, "standing", lambda *a: {"BUSDT": {"panel": .99, "ir": .2}})
+    for _ in range(2):
+        got = past.signals(["2026-08-03"], Box(), type("F", (), {"rows": []}))[0]["coins"]
+    assert len(calls) == 1 and [r["coin"] for r in got] == ["AUSDT", "BUSDT"] and got[1]["score"] is None and got[1]["panel"] == .99
 
 
 def test_the_strategy_changes_the_offer_and_not_the_signal(real):  # noqa: F811

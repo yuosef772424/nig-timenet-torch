@@ -15,15 +15,16 @@ from pathlib import Path
 import numpy as np
 
 from . import engine as E
+from . import older as O
 from .candles import BAR, DAY, Candles, funding
 from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut
 from .past import Past
-from .sizing import choose, size
+from .sizing import STRATEGIES, choose, size, table
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
             "slip_pct": (0.3, 0.05, 2), "stop_fall_pct": (20.0, 1, 50), "auto_close": (True, 0, 1), "small": (True, 0, 1),
-            "small_gross": (3.0, 1, 5), "strategy": ("both", "both", "buy5")}
+            "small_gross": (3.0, 1, 5), "strategy": ("both",)}
 MODES = ("paper", "testnet", "live")
 
 
@@ -39,6 +40,11 @@ def write(f: Path, d, private: bool = False) -> None:
         h.flush()
         os.fsync(h.fileno())
     tmp.replace(f)
+
+
+def ready(signal: dict | None, day: str) -> bool:
+    """A signal of ``day`` made before the two older models came lacks their nominations."""
+    return bool(signal and signal["day"] == day and "models" in signal)
 
 
 def read(f: Path, other):
@@ -131,12 +137,12 @@ class Desk:
         for k, v in new.items():
             if k not in SETTINGS:
                 raise ValueError(f"إعداد غير معروف: {k}")
-            start, low, high = SETTINGS[k]
-            if isinstance(start, str):
-                if v not in (low, high):
+            if k == "strategy":
+                if v not in STRATEGIES:
                     raise ValueError("طريقة غير معروفة")
                 self.settings[k] = v
                 continue
+            start, low, high = SETTINGS[k]
             v = bool(v) if isinstance(start, bool) else float(v)
             if not isinstance(start, bool) and not (low <= v <= high):
                 raise ValueError(f"القيمة خارج المسموح ({low} إلى {high:g})")
@@ -187,7 +193,7 @@ class Desk:
         end = now() // DAY * DAY
         day = str(np.datetime64(end, "ms").astype("datetime64[D]"))
         have = self.signal()
-        if have and have["day"] == day:
+        if ready(have, day):
             return have
         self.begin("signal", "جلب أسعار العملات")
         try:
@@ -195,19 +201,17 @@ class Desk:
             missing = box.update(self.data, end, lambda a, b: self.job.update(text=f"جلب أسعار العملات {a} من {b}"))
             if missing > 25:
                 raise ValueError(f"{missing} عملة بلا آخر شمعة. حاول بعد دقائق")
-            self.job["text"] = "تشغيل النموذج"
+            self.job["text"] = "تشغيل النماذج الثلاثة"
             m, days, coins = box.daily(end, funding(self.data, end))
             p = E.predict(m, days, coins, E.load_model())
-            rows = [{"coin": coins[j], "score": round(float(p["score"][j]), 4), "risk": round(float(p["risk"][j]), 4),
-                     "weight": float(p["weight"][j]), "plain": float(p["plain"][j]), "dropped": bool(p["dropped"][j]),
-                     "atr": float(p["atr"][j]), "close": float(p["close"][j]), "turnover": float(p["turnover"][j])}
-                    for j in np.argsort(-np.nan_to_num(p["score"], nan=-1)) if p["universe"][j]]
-            s = {"day": day, "made": now(), "entry": end + BAR, "due": end + BAR + E.HOLD * DAY, "missing": missing, "coins": rows}
+            rows = table(p, coins, O.standing(box.rows, end, BAR, O.load()), every=True)
+            s = {"day": day, "models": 3, "made": now(), "entry": end + BAR, "due": end + BAR + E.HOLD * DAY, "missing": missing,
+                 "coins": rows}
             write(HOME / f"signal-{day}.json", s)
             for old in sorted(HOME.glob("signal-*.json"))[:-30]:
                 old.unlink()
             self.job = {"busy": False, "text": "", "error": "", "kind": "signal"}
-            tell("توقعات اليوم جاهزة", f"{sum(r['weight'] != 0 for r in rows)} صفقة مقترحة")
+            tell("توقعات اليوم جاهزة", f"{sum(r['weight'] != 0 for r in choose(rows, self.settings['strategy']))} صفقة مرشحة")
             return s
         except Exception as e:
             self.job = {"busy": False, "text": "", "error": str(e), "kind": "signal"}
@@ -429,7 +433,7 @@ class Desk:
         while True:
             try:
                 s, t = self.signal(), now()
-                if (not s or s["day"] != str(np.datetime64(t, "ms").astype("datetime64[D]"))) and t % DAY > 5 * 60_000 \
+                if not ready(s, str(np.datetime64(t, "ms").astype("datetime64[D]"))) and t % DAY > 5 * 60_000 \
                         and t - self.tried > 10 * 60_000 and not self.job["busy"]:
                     self.tried = t
                     self.make_signal()

@@ -37,6 +37,8 @@ ul{list-style:none;padding:0}
 .pow{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;vertical-align:middle;margin-inline-end:6px}
 .pow i{display:block;height:100%;background:var(--main)}
 bdi,.n{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:8px 6px 8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr:first-child th{color:var(--soft);font-weight:400;font-size:14px}
+.m{white-space:nowrap}.row b.m{font-size:14px;color:var(--ink)}
 .up{color:var(--up)}.down{color:var(--down)}
 nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);z-index:3;padding-bottom:env(safe-area-inset-bottom)}
 nav .in{display:flex}nav button{flex:1;min-height:56px;color:var(--soft)}nav [aria-current=page]{color:var(--main);font-weight:700}
@@ -75,7 +77,10 @@ svg.c .lv{stroke-width:1.5;stroke-dasharray:5 3}svg.c .cross{stroke:var(--soft);
 "use strict";
 const $=s=>document.querySelector(s),view=$("#view"),box=$("#box");
 const st={tab:"signal",list:"buy",sig:null,s:null,picks:new Set(),down:"",saved:0,past:undefined,view:"day",open:new Set(),span:null,key:"",how:""};
-const HOW={both:"شراء وبيع (الدفتر الكامل)",buy5:"شراء فقط: أقوى 5%"},SHORT={both:"شراء وبيع",buy5:"شراء فقط 5%"};
+const HOW={both:"شراء وبيع (دفتر MASTER الكامل)",nominees:"شراء: مرشحو النماذج الثلاثة",buy5:"شراء: أقوى 5% عند MASTER",panel5:"شراء: أقوى 5% عند PANEL",ir5:"شراء: أقوى 5% عند IR"},SHORT={both:"شراء وبيع",nominees:"الثلاثة",buy5:"MASTER",panel5:"PANEL",ir5:"IR"};
+const MODEL={master:"MASTER",panel:"PANEL",ir:"IR"},RISK={buy5:["31%","+0.62%"],nominees:["38%","+0.30%"],panel5:["47%","+0.10%"],ir5:["65%","−0.09%"]};
+// where each model that knows the coin puts it (100 = its strongest); the ones that nominate it in bold
+const stand=c=>h("bdi",{dir:"ltr"},Object.keys(MODEL).map(m=>[m,m==="master"?c.score:c[m]]).filter(a=>a[1]!=null).map(([m,v],i)=>[i?" · ":"",h((c.by||[]).includes(m)?"b":"span",{class:"m"},MODEL[m]," ",num(v*100,0))]));
 const MODE={paper:"ورقي",testnet:"تجريبي",live:"أموال حقيقية"};
 // text always goes in as text, never as HTML
 function h(tag,props,...kids){const e=document.createElement(tag);
@@ -85,6 +90,7 @@ function h(tag,props,...kids){const e=document.createElement(tag);
 const num=(x,d=2)=>h("bdi",{dir:"ltr"},x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}));
 const signed=(x,d=2,u="")=>h("bdi",{dir:"ltr",class:x>0?"up":x<0?"down":""},(x>0?"+":x<0?"−":"")+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+u);
 const plain=(x,d,u)=>{const e=signed(x,d,u);e.className="";return e};
+const plain2=t=>h("bdi",{dir:"ltr"},t);
 const price=x=>h("bdi",{dir:"ltr"},x>=1000?x.toLocaleString("en-US",{maximumFractionDigits:1}):String(+x.toPrecision(5)));
 const name=c=>h("bdi",{dir:"ltr"},c.replace(/USDT$/,""));
 const when=t=>new Date(t).toLocaleString("ar",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",numberingSystem:"latn"});
@@ -121,20 +127,22 @@ function signal(){const g=st.sig,j=st.s.job,out=[];
     out.push(d<0?h("p",{class:"s"},"وقت الدخول المختبَر: ",when(g.entry),". باقي ",num(-d,1)," ساعة."):
       d<3?h("p",{class:"s"},"وقت الدخول المختبَر بدأ ",when(g.entry),"."):
       h("div",{class:"msg"},"مضى ",num(d,0)," ساعة على وقت الدخول المختبَر. الدخول المتأخر لم يُختبر."))}
-  const only=g.strategy==="buy5";if(only&&st.list!=="all")st.list="buy";
-  if(only)out.push(h("p",{class:"s"},"الطريقة: ",h("b",null,HOW.buy5),". تتغير من الإعدادات."));
-  const L={buy:g.coins.filter(c=>c.weight>0),sell:g.coins.filter(c=>c.weight<0).reverse(),cut:g.coins.filter(c=>c.dropped),all:g.coins};
-  const T=only?{buy:"شراء",all:"الكل"}:{buy:"شراء",sell:"بيع",cut:"مستبعدة",all:"الكل"};
+  const only=g.strategy!=="both",three=g.strategy==="nominees";if(only?!["all",three&&"agree"].includes(st.list):st.list==="agree")st.list="buy";
+  if(only)out.push(h("p",{class:"s"},"الطريقة: ",h("b",null,HOW[g.strategy]),". تتغير من الإعدادات."));
+  const L={buy:g.coins.filter(c=>c.weight>0),agree:g.coins.filter(c=>c.weight>0&&c.by.length>1),sell:g.coins.filter(c=>c.weight<0).reverse(),cut:g.coins.filter(c=>c.dropped),all:g.coins};
+  const T=three?{buy:"المرشحة",agree:"اتفق نموذجان",all:"الكل"}:only?{buy:"شراء",all:"الكل"}:{buy:"شراء",sell:"بيع",cut:"مستبعدة",all:"الكل"};
   out.push(h("div",{class:"seg",role:"tablist"},Object.keys(T).map(k=>h("button",{role:"tab","aria-selected":String(st.list===k),onclick:()=>{st.list=k;draw()}},`${T[k]} (${L[k].length})`))));
-  const can=fresh&&(st.list==="buy"||st.list==="sell"),list=L[st.list];
-  out.push(h("p",{class:"s"},{buy:only?"أعلى 5% في ترتيب النموذج، بمبالغ متساوية.":"أعلى عُشر في ترتيب النموذج.",sell:"أدنى عُشر في ترتيب النموذج، بعد حذف الأخطر.",cut:"صفقات بيع حذفها فلتر الخطر لأنها الأقرب إلى قفزة مفاجئة.",
+  const can=fresh&&["buy","sell","agree"].includes(st.list),list=L[st.list];
+  out.push(h("p",{class:"s"},{buy:three?"أعلى 5% عند كل نموذج، بمبالغ متساوية. الرقم موقع العملة عند النموذج (100 الأقوى)، والعريض هو من رشّحها.":only?"أعلى 5% في ترتيب النموذج، بمبالغ متساوية. الرقم موقع العملة عند كل نموذج (100 الأقوى)، والعريض هو من رشّحها.":"أعلى عُشر في ترتيب النموذج.",
+    agree:"رشّحها نموذجان أو أكثر. في الماضي لم يكن الاتفاق أفضل من ترشيح MASTER وحده.",sell:"أدنى عُشر في ترتيب النموذج، بعد حذف الأخطر.",cut:"صفقات بيع حذفها فلتر الخطر لأنها الأقرب إلى قفزة مفاجئة.",
     all:"ترتيب كل العملات من الأقوى إلى الأضعف. الرقم موقع العملة بين العملات، وليس نسبة ربح متوقعة."}[st.list]));
   if(can)out.push(h("button",{class:"line",style:"margin-top:8px",onclick:()=>{const all=list.every(c=>st.picks.has(c.coin));list.forEach(c=>all?st.picks.delete(c.coin):st.picks.add(c.coin));draw()}},
     list.every(c=>st.picks.has(c.coin))?"إلغاء الكل":"اختيار الكل"));
-  out.push(h("ul",null,list.map((c,i)=>{const p=now(c.coin),mv=p?(p/c.close-1)*100:null,q=c.weight||c.plain,strength=st.list==="all"?c.score:q>0?c.score:1-c.score;
+  out.push(h("ul",null,list.map((c,i)=>{const p=now(c.coin),mv=p?(p/c.close-1)*100:null,q=c.weight||c.plain,strength=st.list==="all"?c.score||0:q>0?c.score:1-c.score,plan3=only&&st.list!=="all";
     const text=[h("b",null,name(c.coin)),h("span",{class:"n"},p?price(p):"—"),
-      h("span",{class:"s"},st.list==="all"?h("span",{class:"pow"},h("i",{style:`width:${Math.round(strength*100)}%`})):"القوة ",num(strength*100,0),
-        c.weight?[" · الهدف ",plain((c.weight>0?1:-1)*3*c.atr/c.close*100,0,"%")]:"",q<0?[" · خطر القفزة ",num(c.risk*100,0),"%"]:""),
+      h("span",{class:"s"},st.list==="all"?h("span",{class:"pow"},h("i",{style:`width:${Math.round(strength*100)}%`})):plan3?"":"القوة ",plan3?stand(c):c.score==null?"—":num(strength*100,0),
+        c.weight?[" · الهدف ",plain((c.weight>0?1:-1)*3*c.atr/c.close*100,0,"%")]:"",q<0?[" · خطر القفزة ",num(c.risk*100,0),"%"]:"",
+        !only&&c.weight>0&&c.by.length>1?[" · يرشحها أيضًا ",c.by.filter(m=>m!=="master").map(m=>MODEL[m]).join(" و")]:"",plan3&&c.against&&h("span",{class:"down"}," · MASTER يضعها للبيع")),
       h("span",{class:"n s"},mv==null?"":["منذ الإشارة ",plain(mv,1,"%")])];
     return can?h("li",null,h("label",{class:"row"},h("input",{type:"checkbox",checked:st.picks.has(c.coin),onchange:e=>{e.target.checked?st.picks.add(c.coin):st.picks.delete(c.coin);draw()}}),text)):
       h("li",{class:"row flat"},text)})));
@@ -165,7 +173,7 @@ function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار ت
   const quick=(t,n)=>h("button",{class:"line",onclick:()=>{st.span=[iso(Math.max(Date.parse(top)-(n-1)*DAY,Date.parse(FIRST))),top];draw()}},t);
   if(!st.how)st.how=p&&p.strategy||s.settings.strategy;
   const day=(t,i)=>h("label",{style:"flex:1"},t,h("input",{type:"date",value:st.span[i],min:FIRST,max:top,onchange:e=>{st.span[i]=e.target.value}}));
-  out.push(h("p",{class:"s"},"يشغّل النموذج على كل يوم من الماضي بالأسعار المعروفة وقتها فقط، ثم يحسب نتيجة كل صفقة. رأس المال والأحجام من إعداداتك الحالية."),
+  out.push(h("p",{class:"s"},"يشغّل النماذج على كل يوم من الماضي بالأسعار المعروفة وقتها فقط، ثم يحسب نتيجة كل صفقة. رأس المال والأحجام من إعداداتك الحالية."),
     h("div",{class:"seg",role:"tablist","aria-label":"الطريقة"},Object.keys(HOW).map(k=>h("button",{role:"tab","aria-selected":String(st.how===k),onclick:()=>{st.how=k;draw()}},SHORT[k]))),
     h("div",{class:"two"},day("من",0),day("إلى",1)),h("div",{class:"two"},quick("أسبوع",7),quick("شهر",30),quick("3 أشهر",90)),
     h("button",{class:"go",style:"margin-top:12px;width:100%",disabled:j.busy,onclick:async e=>{e.target.disabled=true;try{await api("/api/past",{first:st.span[0],last:st.span[1],strategy:st.how});st.ran=true}catch(x){open(h("h1",null,"لم يبدأ الاختبار"),h("p",null,x.message),h("div",{class:"two"},shut()))}st.key="";load()}},"ابدأ الاختبار"));
@@ -180,10 +188,12 @@ function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار ت
       h("dt",null,"الرابحة من المغلقة"),h("dd",null,num(p.won,0)," من ",num(p.closed,0)," (",num(p.closed?p.won/p.closed*100:0,0),"%)"),
       h("dt",null,"متوسط الصفقة الرابحة"),h("dd",null,signed(p.win,1,"%")),h("dt",null,"متوسط الصفقة الخاسرة"),h("dd",null,signed(p.loss,1,"%")),
       h("dt",null,"وصلت الهدف"),h("dd",null,num(p.target,0)),h("dt",null,"أكبر هبوط من القمة"),h("dd",null,num(p.fall,1),"%"),
-      h("dt",null,"نتيجة صفقات الشراء"),h("dd",null,signed(p.buy,2," USDT")),p.strategy!=="buy5"&&[h("dt",null,"نتيجة صفقات البيع (شورت)"),h("dd",null,signed(p.sell,2," USDT"))],
+      h("dt",null,"نتيجة صفقات الشراء"),h("dd",null,signed(p.buy,2," USDT")),(p.strategy||"both")==="both"&&[h("dt",null,"نتيجة صفقات البيع (شورت)"),h("dd",null,signed(p.sell,2," USDT"))],
       p.btc!=null&&[h("dt",null,"تغيّر سعر BTC في المدة"),h("dd",null,signed(p.btc,1,"%"))],
       h("dt",null,"التكلفة (رسوم وانزلاق 0.16%)"),h("dd",null,signed(-p.cost,2," USDT")),h("dt",null,"التمويل (funding)"),h("dd",null,signed(-p.funding,2," USDT")),
       h("dt",null,"كل صفقات هذه الطريقة بأوزانها، بلا رافعة"),h("dd",null,signed(p.model,1,"%"))),
+    ...(p.strategy!=="nominees"||!p.by?[]:[h("h2",null,"نتيجة كل نموذج مرشِّح"),h("table",null,h("tr",null,["النموذج","الصفقات","الرابحة","المتوسط","USDT"].map(t=>h("th",null,t))),
+      Object.entries(p.by).map(([m,v])=>h("tr",null,h("th",null,MODEL[m]),h("td",null,num(v.n,0)),h("td",null,num(v.won/v.n*100,0),"%"),h("td",null,signed(v.pct,2,"%")),h("td",null,signed(v.usdt,2))))),h("p",{class:"s"},"الصفقة التي رشحها نموذجان تُحسب عند كليهما.")]),
     p.fall>p.limit&&h("div",{class:"msg bad"},"تجاوز الهبوط حدك (",num(p.limit,0),"%). في التداول الفعلي كان الدخول سيتوقف، والاختبار هنا يكمل."),
     h("div",{class:"msg"},"مدة قصيرة لا تثبت ربحًا ولا خسارة: صفقات الأيام المتقاربة تتحرك معًا. والعملات التي حذفتها Binance من القائمة لا تظهر هنا."));
   const V={day:"حسب اليوم",best:"الأفضل",worst:"الأسوأ"};
@@ -232,6 +242,7 @@ async function trade(x){const sim=x.net!==undefined,live=sim?x.reason==="open":x
       closed:live?st.s.now:x.closed,exit:live?x.price:(f=>f.length?f.reduce((a,b)=>a+b[0]*b[1],0)/f.reduce((a,b)=>a+b[0],0):0)(Object.values(x.fills))};
   const pct=sim?x.net*100:x.qty?x.pnl/(x.qty*x.entry)*100:0,usd=sim?x.net*x.usdt:x.pnl,slot=h("div",{class:"read",role:"status"},"جارٍ جلب الشارت…");
   open(h("h1",null,name(x.coin)," ",x.side>0?"شراء":"بيع"),h("p",{style:"font-size:22px;font-weight:700"},signed(pct,1,"%"),(!sim||x.usdt>0)&&[" ",h("span",{class:"s"},signed(usd,2," USDT"))]),
+    sim&&x.by&&x.by.length>0&&h("p",{class:"s"},"رشّحها: ",x.by.map(m=>MODEL[m]).join("، ")),
     sim&&!x.usdt&&h("div",{class:"msg"},"لم تدخل في الاختبار: ",x.why,". النسبة لو دخلت."),slot,
     h("dl",null,h("dt",null,"الدخول"),h("dd",null,price(t.entry)),h("dt",null),h("dd",{class:"s"},when(t.opened)),h("dt",null,live?"السعر الآن":"الخروج"),h("dd",null,t.exit?price(t.exit):"—"),h("dt",null),h("dd",{class:"s"},live?"ما زالت مفتوحة":when(t.closed)),
       h("dt",null,"الهدف"),h("dd",null,price(t.target)),!live&&[h("dt",null,"سبب الخروج"),h("dd",null,sim?WHY[x.reason]:x.reason)],
@@ -247,15 +258,15 @@ const F={capital:["رأس المال (USDT)","يُحسب منه حجم كل صف
 function set(){const s=st.s,out=[h("h1",null,"الإعدادات")];
   out.push(h("form",{onsubmit:async e=>{e.preventDefault();const d={strategy:e.target.strategy.value,auto_close:e.target.auto_close.checked,small:e.target.small.checked};for(const k in F)d[k]=+e.target[k].value;
       const m=e.target.querySelector("[role=status]");try{await api("/api/settings",d);st.how=d.strategy;st.picks.clear();st.saved=Date.now();m.textContent="حُفظت"}catch(x){m.textContent=x.message}}},
-    h("label",{class:"f"},"طريقة التداول",h("span",null,"أي صفقات تظهر في التوقعات. شراء فقط أعلى ربحًا في الماضي، وهبوطه أكبر بكثير، ويخسر غالبًا إذا هبط السوق."),h("select",{name:"strategy"},Object.keys(HOW).map(k=>h("option",{value:k,selected:s.settings.strategy===k},HOW[k])))),
+    h("label",{class:"f"},"طريقة التداول",h("span",null,"أي صفقات تظهر في التوقعات. طرق الشراء فقط هبوطها أكبر بكثير، وتخسر غالبًا إذا هبط السوق. ترشيحات MASTER كانت الأفضل في الماضي، وPANEL أضعف، وIR خاسرة."),h("select",{name:"strategy"},Object.keys(HOW).map(k=>h("option",{value:k,selected:s.settings.strategy===k},HOW[k])))),
     Object.entries(F).map(([k,[t,d]])=>h("label",{class:"f"},t,h("span",null,d),h("input",{type:"number",name:k,step:"any",min:s.limits[k][0],max:s.limits[k][1],value:s.settings[k],required:true}))),
     h("label",{class:"f",style:"display:flex;gap:12px;align-items:center"},h("input",{type:"checkbox",name:"small",checked:s.settings.small,style:"width:22px;height:22px;flex:none"}),h("div",null,"وضع المبلغ الصغير",h("span",null,"إذا كان رأس المال لا يكفي لمبالغ النموذج: كل صفقة بأقل مبلغ تسمح به المنصة وبأعلى رافعة."))),
     h("label",{class:"f",style:"display:flex;gap:12px;align-items:center"},h("input",{type:"checkbox",name:"auto_close",checked:s.settings.auto_close,style:"width:22px;height:22px"}),h("div",null,"إغلاق تلقائي بعد 5 أيام",h("span",null,"يعمل فقط ما دام البرنامج يعمل في Termux."))),
     h("button",{class:"go",style:"margin-top:14px"},"حفظ")," ",h("span",{role:"status",class:"s"},Date.now()-st.saved<9000?"حُفظت":"")));
   out.push(h("h2",null,"وضع التداول"),h("p",null,"الوضع الآن: ",h("b",null,MODE[s.mode]),"."),h("p",{class:"s"},"يتغير من Termux فقط، حتى لا يتحول إلى أموال حقيقية بلمسة: ",h("bdi",{dir:"ltr"},"./xs mode paper"),"، أو testnet، أو live."),
-    h("h2",null,"ما المعروف عن هذا النموذج"),h("ul",{class:"s",style:"list-style:disc;padding-inline-start:20px"},
-      ["على بيانات 2022-2026: نحو 23% سنويًا وأكبر هبوط 7.5%. اختيرت القواعد بعد رؤية هذه البيانات، فالرقم متفائل.","عند اختيار القواعد من الماضي فقط: نحو 20% سنويًا على آخر 3 سنوات.",
-       "على 183 عملة لم تُستخدم في التطوير: كان ربح النموذج الأصلي نحو 4% سنويًا، ومداه يشمل الصفر.","ينجح نحو نصف الصفقات فقط. اختبرت النتائج الدفتر كاملًا، لا اختيار بعض صفقاته.","لا يوجد وقف خسارة، والانزلاق السعري الحقيقي لم يُقَس."].map(t=>h("li",null,t))));
+    h("h2",null,"ما المعروف عن هذه النماذج"),h("ul",{class:"s",style:"list-style:disc;padding-inline-start:20px"},
+      ["MASTER، شراء وبيع، على بيانات 2022-2026: نحو 23% سنويًا وأكبر هبوط 7.5%. اختيرت القواعد بعد رؤية هذه البيانات، فالرقم متفائل.","عند اختيار القواعد من الماضي فقط: نحو 20% سنويًا على آخر 3 سنوات.",
+       "على 183 عملة لم تُستخدم في التطوير: كان ربح النموذج الأصلي نحو 4% سنويًا، ومداه يشمل الصفر.","ينجح نحو نصف الصفقات فقط. اختبرت النتائج الدفتر كاملًا، لا اختيار بعض صفقاته.","PANEL وIR يعرفان 86 عملة قديمة فقط، ودُرّبا على توقع 8 ساعات. عند 8 ساعات تأكل التكلفة ربحهما، لذلك تُحفظ ترشيحاتهما هنا 5 أيام مثل MASTER.","ترشيحات الشراء 2023-2026، متوسط الصفقة بعد التكلفة: MASTER نحو +0.56%، وPANEL نحو +0.10%، وIR نحو −0.09%. الثلاثة خسرت في 2025 و2026 مع هبوط السوق.","لا يوجد وقف خسارة، والانزلاق السعري الحقيقي لم يُقَس."].map(t=>h("li",null,t))));
   if(s.notes.length)out.push(h("h2",null,"آخر الأحداث"),h("ul",{class:"s"},s.notes.slice().reverse().map(n=>h("li",null,when(n.t)," · ",n.text))));
   return out}
 
@@ -273,9 +284,9 @@ async function review(){const b=$("#review");b.disabled=true;open(h("p",{class:"
   open(h("h1",null,"مراجعة الصفقات"),h("dl",null,h("dt",null,"شراء"),h("dd",null,num(p.buy)," USDT"),h("dt",null,"بيع"),h("dd",null,num(p.sell)," USDT")),
     all>0&&h("div",{class:"lean"},h("i",{style:`width:${lean*100}%`}),h("i",{style:`width:${100-lean*100}%`})),
     p.small&&h("div",{class:"msg"},"مبلغ صغير: كل صفقة بأقل مبلغ مسموح وبأعلى رافعة. الحجم الكلي حتى ",num(p.gross,1)," × رأس المال، فالخسارة تتضاعف بالقدر نفسه."),
-    p.strategy==="buy5"&&h("div",{class:"msg"},"شراء فقط: لا شيء يحميك إذا هبط السوق كله. على بيانات 2022-2026 وصل الهبوط إلى 31%، مقابل نحو 8% للشراء والبيع معًا."),
-    p.strategy!=="buy5"&&all>0&&(lean>.65||lean<.35)&&h("div",{class:"msg"},"الاختيار غير متوازن: ستربح أو تخسر مع اتجاه السوق كله. اختُبر النموذج بشراء وبيع متقاربين."),
-    p.strategy!=="buy5"&&good.length>0&&good.length<10&&h("div",{class:"msg"},"عدد الصفقات قليل. نحو نصف الصفقات يخسر، والنتيجة المختبَرة جاءت من نحو 30 صفقة كل يوم."),
+    p.strategy!=="both"&&h("div",{class:"msg"},"شراء فقط: لا شيء يحميك إذا هبط السوق كله. على بيانات الماضي وصل هبوط هذه الطريقة إلى ",RISK[p.strategy][0]," (الشراء والبيع معًا نحو 8%)، ومتوسط صفقتها ",plain2(RISK[p.strategy][1]),"."),
+    p.strategy==="both"&&all>0&&(lean>.65||lean<.35)&&h("div",{class:"msg"},"الاختيار غير متوازن: ستربح أو تخسر مع اتجاه السوق كله. اختُبر النموذج بشراء وبيع متقاربين."),
+    p.strategy==="both"&&good.length>0&&good.length<10&&h("div",{class:"msg"},"عدد الصفقات قليل. نحو نصف الصفقات يخسر، والنتيجة المختبَرة جاءت من نحو 30 صفقة كل يوم."),
     h("dl",null,h("dt",null,"رسوم الدخول والخروج التقديرية"),h("dd",null,num(p.fees)," USDT"),h("dt",null,"رأس المال المستخدم بعدها"),h("dd",null,num((p.used+all)/p.capital*100,0),"%"),h("dt",null,"الإغلاق إن لم يُلمس الهدف"),h("dd",null,when(p.due))),
     h("ul",null,good.map(r=>h("li",{class:"row flat"},h("b",null,name(r.coin)," ",h("span",{class:r.side>0?"up s":"down s"},r.side>0?"شراء":"بيع")),h("span",{class:"n"},num(r.usdt)," USDT"),h("span",{class:"s"},"السعر ",price(r.price)," · الهدف ",price(r.target)),h("span")))),
     bad.length>0&&[h("h2",null,"لن تُنفَّذ"),bad.some(r=>r.why.includes("حد المنصة"))&&h("p",{class:"s"},"المبالغ الصغيرة ترفضها المنصة. من الإعدادات ارفع رأس المال، أو حدد مبلغًا ثابتًا لكل صفقة."),h("ul",null,bad.map(r=>h("li",{class:"row flat"},h("b",null,name(r.coin)),h("span"),h("span",{class:"s"},r.why))))],

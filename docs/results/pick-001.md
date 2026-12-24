@@ -68,3 +68,19 @@ The buys gained in 9 of 9 quarters with a rising basket and in 1 of 7 with a fal
 
 Against it: arm IR (`ir-001.md`) loses 0.07 / 0.00 % a trade and 0.17 % against the market; the panel arms (`panel-001.md`) show +0.40 .. +0.63 % on their best cell of a grid on one split, with 13 to 16 winning weeks of 32 to 40, and their
 whole book loses. So the phone desk offers MASTER's top 5 % (`strategy: buy5`: the stronger half of the day's buys) and not IR. It is not hedged: the size is capped at 1 x. MASTER was chosen on these years, so the number is optimistic.
+
+## PANEL and IR as nominators beside MASTER (information; owner 2026-12-24: no model is relied on, each only proposes trades)
+`docs/audit/2026-12-24-pick/nominate.txt`: what each model proposes to buy at 00:00 UTC, 2023-01-08 .. 2026-06-08, every day judged by a fold that had not seen it; entry 04:00, five days or 3 ATR, % a trade after cost and funding. PANEL
+= `panel-rolling-001` (relative_rank_loss), IR = `rolling-ind-001` arm IR, two seeds each.
+
+| nominated | a day | net a trade | by year 2023 .. 2026 | less all judged coins, 90 % interval | largest fall at 1 x |
+|---|---|---|---|---|---|
+| any of the three, top 5 % | 15.4 | +0.30 | +1.08 +0.77 -0.51 -0.69 | +0.33 [+0.13, +0.56] | 38 % |
+| MASTER top 5 % | 8.7 | +0.56 | +1.40 +1.07 -0.35 -0.44 | +0.59 [+0.29, +0.90] | 35 % |
+| PANEL top 5 % | 4.4 | +0.10 | +0.84 +0.77 -0.83 -0.91 | +0.17 [-0.01, +0.38] | 47 % |
+| IR top 5 % | 4.4 | -0.09 | +1.09 +0.09 -0.80 -1.52 | -0.02 [-0.32, +0.25] | 65 % |
+| PANEL top 5 % and MASTER top fifth | 1.3 | +0.34 | +0.86 +0.68 -0.04 -1.07 | +0.44 [+0.01, +0.95] | 28 % |
+
+At their own 8-hour horizon both lose after cost (-0.14 and -0.17 %, the same as all coins). Agreement with MASTER does not beat MASTER's own top 5 %. The phone desk offers each list alone and the union (`nominees`), shows
+every model's standing for a coin, and in a past test the result by nominator. MASTER stays the strongest nominator; IR has no evidence for it. The desk runs the last fold's weights, trained on candles up to about December 2025; its port
+gives the recorded forecasts (12 comparisons, order 1.0000, largest gap 9.2e-05; IR's seed 1 had no separate table to compare with).

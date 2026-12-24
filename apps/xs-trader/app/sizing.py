@@ -5,16 +5,48 @@ import numpy as np
 
 from . import engine as E
 from .exchange import cut, smallest
+from .older import NAMES, TOP
+
+# what is traded -> whose nominations; ``both`` is the whole book of MASTER, buys and sells
+STRATEGIES = {"both": (), "nominees": ("master", "panel", "ir"), "buy5": ("master",), "panel5": ("panel",), "ir5": ("ir",)}
+
+
+def table(p: dict, coins: list[str], more: dict[str, dict], every: bool) -> list[dict]:
+    """One row a coin, the strongest of MASTER first: MASTER's numbers (none where it does not judge the coin) and the standing with
+    the two older models. ``every``: all judged coins, else only those a strategy can trade."""
+    out = []
+    for j in np.argsort(-np.nan_to_num(p["score"], nan=-1), kind="stable"):
+        old = more.get(coins[j], {})
+        if (p["universe"][j] if every else p["weight"][j]) or max(old.values(), default=0) >= TOP:
+            own = {k: round(float(p[k][j]), 4) if np.isfinite(p[k][j]) else None for k in ("score", "risk")}
+            out.append({"coin": coins[j], **own, **old, "dropped": bool(p["dropped"][j]),
+                        **{k: float(p[k][j]) for k in ("weight", "plain", "atr", "close")}})
+    return out
 
 
 def choose(coins: list[dict], strategy: str) -> list[dict]:
-    """The day's trades by ``strategy``: ``both`` as the model weighs them; ``buy5``: only the stronger half of its buys (the
-    top 5 % of all judged coins) in equal amounts, a fifth of the capital in all."""
-    if strategy != "buy5":
-        return coins
+    """The day's trades by ``strategy``, each with the models that nominate it (``by``). ``both``: as MASTER weighs them. The others only
+    buy, in equal amounts, a fifth of the capital in all: the top 5 % of one model (of MASTER: the stronger half of its buys), or of any
+    of the three. They come first, by their place in their model's list, so that a small capital takes from every model in turn."""
     buys = sorted((r for r in coins if r["weight"] > 0), key=lambda r: -r["score"])
-    top = {r["coin"] for r in buys[:max(1, len(buys) // 2)]}
-    return [r | {"weight": 1 / len(top) if r["coin"] in top else 0.0, "plain": 0.0, "dropped": False} for r in coins]
+    lists = {"master": buys[:max(1, len(buys) // 2)],
+             **{n: sorted((r for r in coins if r.get(n, 0) >= TOP), key=lambda r, n=n: -r[n]) for n in NAMES}}
+    place = {n: {r["coin"]: i for i, r in enumerate(v)} for n, v in lists.items()}
+    coins = [r | {"by": [n for n in place if r["coin"] in place[n]]} for r in coins]
+    if strategy == "both":
+        return coins
+    turn = {}
+    for r in coins:
+        at = [place[n][r["coin"]] for n in STRATEGIES[strategy] if n in r["by"]]
+        if at:
+            turn[r["coin"]] = len(r["by"]) / 10 - min(at)
+    out = [r | {"weight": 1 / len(turn) if r["coin"] in turn else 0.0, "plain": 0.0, "dropped": False, "turn": turn.get(r["coin"], -1e9),
+                "against": r["weight"] < 0 or bool(r.get("dropped"))} for r in coins]
+    return sorted(out, key=lambda r: -r["turn"])
+
+
+def strength(r: dict, side: int) -> float:
+    return r["turn"] if "turn" in r else side * r["score"]
 
 
 def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], quotes: dict, rules: dict, set_: dict) -> dict:
@@ -56,12 +88,12 @@ def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], 
             rows.append(row | {"why": why})
     good = [r for r in rows if not r["why"]]
     used, gross = sum(x["used"] for x in lots), set_["small_gross"] if small else set_["max_gross"]
-    if set_["strategy"] == "buy5":
-        gross = min(gross, 1.0)                                    # nothing hedges it: it fell 31 % at 1 x on 2022-2026
+    if set_["strategy"] != "both":
+        gross = min(gross, 1.0)                                    # nothing hedges it: 31 to 65 % of fall at 1 x on 2022-2026
     room, order = cap * gross - used, sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"]))
     if small:                                                      # a fifth of it each day: the strongest, in turn from both sides
         room = min(room, cap * gross / E.HOLD - sum(x["usdt"] for x in lots if x["day"] == day))
-        strong = [sorted((r for r in good if r["side"] == q), key=lambda r, q=q: -q * offer[r["coin"]]["score"]) for q in (1, -1)]
+        strong = [sorted((r for r in good if r["side"] == q), key=lambda r, q=q: -strength(offer[r["coin"]], q)) for q in (1, -1)]
         order = [r for pair in zip_longest(*strong) for r in pair if r]
     for r in order:
         if r["usdt"] > room:

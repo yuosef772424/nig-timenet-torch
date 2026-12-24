@@ -13,9 +13,10 @@ from pathlib import Path
 import numpy as np
 
 from . import engine as E
+from . import older as O
 from .candles import BAR, DAY, KEEP, Candles, funding
 from .exchange import Api
-from .sizing import choose, size
+from .sizing import STRATEGIES, choose, size, table
 
 FIRST = "2026-07-01"                                               # the models learned from days before: a test there flatters
 LONGEST, COST = 180, 0.0008
@@ -121,7 +122,7 @@ def replay(days: list[dict], box: dict[str, np.ndarray], fees: list[tuple], rule
             c = r["coin"]
             if got[c]:
                 trades.append({"day": day, "coin": c, "side": r["side"], "usdt": 0.0 if r["why"] else r["usdt"], "why": r["why"],
-                               "weight": abs(offer[c]["weight"]), **got[c]})
+                               "weight": abs(offer[c]["weight"]), "by": offer[c]["by"], **got[c]})
     return {"trades": trades, **summary(trades, cap)}
 
 
@@ -139,11 +140,14 @@ def summary(trades: list[dict], cap: float) -> dict:
     top = np.maximum.accumulate(own)
     whole = [x for x in mine if x["reason"] != "open"]
     pay = [x["usdt"] * x["net"] for x in mine]
+    each = {n: [x for x in mine if x["side"] > 0 and n in x["by"]] for n in STRATEGIES["nominees"]}
     won, lost = ([x["net"] * 100 for x in whole if (x["net"] > 0) == w] for w in (True, False))
     return {"capital": cap, "curve": [[int(t), round(float(v), 4)] for t, v in zip(times, curve, strict=True)], "net": sum(pay),
             "entered": len(mine), "closed": len(whole), "won": len(won), "target": sum(x["reason"] == "target" for x in whole),
             "win": float(np.mean(won)) if won else 0.0, "loss": float(np.mean(lost)) if lost else 0.0,
             **{k: sum(p for p, x in zip(pay, mine, strict=True) if x["side"] == q) for k, q in (("buy", 1), ("sell", -1))},
+            "by": {n: {"n": len(v), "won": int(sum(x["net"] > 0 for x in v)), "pct": float(np.mean([x["net"] for x in v])) * 100,
+                       "usdt": float(sum(x["net"] * x["usdt"] for x in v))} for n, v in each.items() if v},
             "cost": sum(2 * COST * x["usdt"] for x in mine), "funding": sum(x["funding"] * x["usdt"] for x in mine),
             "fall": float(((top - own) / top).max() * 100), "model": sum(x["weight"] / E.HOLD * x["net"] for x in trades) * 100}
 
@@ -154,26 +158,29 @@ class Past:
         self.home.mkdir(parents=True, exist_ok=True)
 
     def signals(self, days: list[str], box: Candles, fees: Fees) -> list[dict]:
-        """The model's trades on each of ``days``; a day is judged once and kept."""
+        """What the models propose on each of ``days``; a day is judged once and kept (again if only MASTER had judged it)."""
         def file(d: str) -> Path:
             return self.home / f"day-{d}.json"
 
-        todo = [d for d in days if not file(d).exists()]
+        def kept(d: str) -> dict | None:
+            s = json.loads(file(d).read_text()) if file(d).exists() else {}
+            return s if "models" in s else None
+
+        todo = [d for d in days if not kept(d)]
         if todo:
             end = ms(todo[-1])
             keep = KEEP + (end - ms(todo[0])) // DAY
             paid = [{"symbol": c, "fundingTime": t, "fundingRate": v} for c, t, v in fees.rows if t < end]
             m, when, coins = box.daily(end, paid, keep)
-            net = E.load_model()
+            net, old = E.load_model(), O.load()
             for n, d in enumerate(todo):
-                self.say(f"تشغيل النموذج على يوم {n + 1} من {len(todo)}")
+                self.say(f"تشغيل النماذج على يوم {n + 1} من {len(todo)}")
                 p = E.predict(m, when, coins, net, int(np.flatnonzero(when == np.datetime64(d))[0]))
-                s = {"day": d, "coins": [{"coin": coins[j], **{k: float(p[k][j]) for k in ("score", "risk", "weight", "atr", "close")}}
-                                         for j in np.flatnonzero(p["weight"])]}
+                s = {"day": d, "models": 3, "coins": table(p, coins, O.standing(box.rows, ms(d), BAR, old), every=False)}
                 tmp = file(d).with_suffix(".tmp")
                 tmp.write_text(json.dumps(s))
                 tmp.replace(file(d))
-        return [json.loads(file(d).read_text()) for d in days]
+        return [kept(d) for d in days]
 
     def run(self, first: str, last: str, set_: dict, now: int) -> dict:
         end = now // BAR * BAR

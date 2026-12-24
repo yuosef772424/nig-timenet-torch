@@ -9,6 +9,7 @@ import numpy as np
 
 from . import desk as D
 from . import engine as E
+from . import older as O
 from .exchange import LIVE, TESTNET, Api, Refused, Unknown
 from .server import secret, serve
 
@@ -23,14 +24,15 @@ WARNING = """
 
 
 def check() -> None:
-    """The model on this phone against the answers of the original PyTorch code."""
+    """The models on this phone against the answers of the original code (PANEL and IR: of this code where it was compared with it)."""
     z, net = np.load(E.MODEL / "check.npz"), E.load_model()
     gap = max(float(np.abs(E.master(z["x"], w) - y).max()) for w, y in zip(net["nets"], z["y"], strict=True))
     risk = float(np.abs(E.jump_risk(z["risk_x"], net["trees"]) - z["risk_y"]).max())
-    print(f"أكبر فرق: النموذج {gap:.1e}، الخطر {risk:.1e}")
-    if gap > 1e-3 or risk > 1e-6:
-        raise SystemExit("النموذج لا يعطي النتيجة الصحيحة على هذا الجهاز. لا تستخدمه.")
-    print("النموذج سليم")
+    old = max(float(np.abs(O.forecast(z["old_x"], w) - y).max()) for w, y in zip(O.load()[0].values(), z["old_y"], strict=True))
+    print(f"أكبر فرق: MASTER {gap:.1e}، الخطر {risk:.1e}، PANEL وIR {old:.1e}")
+    if gap > 1e-3 or risk > 1e-6 or old > 1e-5:
+        raise SystemExit("أحد النماذج لا يعطي النتيجة الصحيحة على هذا الجهاز. لا تستخدم البرنامج.")
+    print("النماذج سليمة")
 
 
 def keys(mode: str) -> None:
