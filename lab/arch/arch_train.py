@@ -1,7 +1,8 @@
-"""Round ARCH: several arms side by side on one fold's data, on the card if there is one. ``python lab/arch/arch_train.py ROOT OUT ARMS
-SEED QUARTERS [--epochs 24]`` writes OUT/{early,judged}/ARM_sSEED/QUARTER.npy (``xs_ens.py --name ARM`` reads them);
-finished ones are skipped. The training is LONGTRAIN's: AdamW 1e-4 with weight decay 0.01, batches of whole days of
-about 1024 rows, cosine rate, clip 1, weight average 0.999, MASTER's objective (``xs_loss.day_mse``), last weights."""
+"""Round ARCH: several arms side by side on one fold's data, on the card if there is one.
+``python lab/arch/arch_train.py ROOT OUT ARMS SEEDS QUARTERS [--epochs 24]`` writes
+OUT/{early,judged}/ARM_sSEED/QUARTER.npy (``xs_ens.py --name ARM`` reads them); finished ones are skipped. The training
+is LONGTRAIN's: AdamW 1e-4 with weight decay 0.01, batches of whole days of about 1024 rows, cosine rate, clip 1, weight
+average 0.999, MASTER's objective (``xs_loss.day_mse``), last weights."""
 import argparse
 import json
 import math
@@ -127,25 +128,29 @@ def main() -> None:
     ap.add_argument("root")
     ap.add_argument("out", type=Path)
     ap.add_argument("arms")
-    ap.add_argument("seed", type=int)
-    ap.add_argument("quarters", help="a comma list, for example 2022Q3,2022Q4")
+    ap.add_argument("seeds", help="a comma list")
+    ap.add_argument("quarters", help="E (2022Q3 to 2024Q2), J (the eight after) or a comma list")
     ap.add_argument("--epochs", type=int, default=24)
     ap.add_argument("--threads", type=int, default=1)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    first = pd.Period(R.JUDGED[0], "Q")
-    for q in (pd.Period(k, "Q") for k in a.quarters.split(",")):
-        where = {k: a.out / ("early" if q < first else "judged") / f"{k}_s{a.seed}" for k in a.arms.split(",")}
-        todo = [k for k, w in where.items() if not (w / f"{q}.npy").exists()]
-        if not todo:
-            continue
-        grids, info = train(Data(a.root, q, dev), todo, a.seed, a.epochs)
-        for k in todo:
-            where[k].mkdir(parents=True, exist_ok=True)
-            (where[k] / f"{q}.json").write_text(json.dumps(info[k]), encoding="utf-8")
-            np.save(where[k] / f"{q}.npy", grids[k])
-            print(time.strftime("%T"), q, k, a.seed, json.dumps(info[k]), flush=True)
+    first, spans = pd.Period(R.JUDGED[0], "Q"), {"E": R.EARLY, "J": R.JUDGED}
+    qs = pd.period_range(*spans[a.quarters], freq="Q") if a.quarters in spans else map(pd.Period, a.quarters.split(","))
+    for q in qs:
+        data = None                                                # one fold on the card at a time
+        for seed in map(int, a.seeds.split(",")):
+            where = {k: a.out / ("early" if q < first else "judged") / f"{k}_s{seed}" for k in a.arms.split(",")}
+            todo = [k for k, w in where.items() if not (w / f"{q}.npy").exists()]
+            if not todo:
+                continue
+            data = data or Data(a.root, q, dev)
+            grids, info = train(data, todo, seed, a.epochs)
+            for k in todo:
+                where[k].mkdir(parents=True, exist_ok=True)
+                (where[k] / f"{q}.json").write_text(json.dumps(info[k]), encoding="utf-8")
+                np.save(where[k] / f"{q}.npy", grids[k])
+                print(time.strftime("%T"), q, k, seed, json.dumps(info[k]), flush=True)
 
 
 if __name__ == "__main__":
