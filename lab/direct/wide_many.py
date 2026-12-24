@@ -62,12 +62,15 @@ def main() -> None:
     ap.add_argument("--oldest", action="store_true", help="start at the oldest quarter (a second machine)")
     ap.add_argument("--middle", default="", choices=["", "up", "down"],
                     help="from the middle quarter up, or down to the oldest, then the rest (a third machine)")
+    ap.add_argument("--only", default="", help="these quarters, in this order: 2024Q3,2024Q4")
     ap.add_argument("--plant", default="", choices=["", "L", "N"])
     ap.add_argument("--strength", type=float, default=0.2)
     a = ap.parse_args()
     fork, first = mp.get_context("fork"), pd.Period(R.JUDGED[0], "Q")   # the parent never touches the card
     pan = D.Panel158(a.root, "cpu", a.plant, a.strength)
     folds = sorted(R.folds(pan.index), key=lambda f: f[0], reverse=not a.oldest)[:a.quarters]
+    if a.only:
+        folds = [f for q in a.only.split(",") for f in folds if str(f[0]) == q]
     if a.middle:
         folds = sorted(folds, key=lambda f: f[0], reverse=a.middle == "down")
         folds = sorted(folds, key=lambda f: (f[0] >= first) != (a.middle == "up"))
