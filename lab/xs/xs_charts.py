@@ -1,5 +1,6 @@
 """The pictures of battery v2 for the owner (Arabic labels).
-``python lab/xs/xs_charts.py BATTERY_FOLDER OUT``: reads battery.json and daily.parquet of ``xs_battery.py``, writes numbered PNG files. Needs arabic-reshaper and python-bidi."""
+``python lab/xs/xs_charts.py BATTERY_FOLDER OUT``: reads battery.json and daily.parquet of ``xs_battery.py``, writes
+numbered PNG files. Needs arabic-reshaper and python-bidi."""
 
 import json
 import re
