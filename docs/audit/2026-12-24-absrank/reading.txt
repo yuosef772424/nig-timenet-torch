@@ -73,3 +73,43 @@ N9 3 d      0.05  0.06  0.06       0.11        0.16        0.17     -0.11    1.0
 
 timing of NONE left after the other timers (daily regression, % a day)
   slopes trend 5, trend 20, N9: [-0.26  0.11  0.38]  left +0.0519 CI95 [-0.0006, 0.1067]
+
+== nine rules, real
+REGISTERED RULES
+  pass  1a net > 0 on E and on J
+  pass  1b net at 0.15 % over four years > 0 (+0.011)
+  FAIL  2a CI90 of the four years > 0
+  pass  2b at least 11 of 16 quarters (11)
+  pass  2c Sharpe above every reference
+  pass  3 each mean without one seed > 0 on E and on J
+  pass  4a |beta| < 0.10 (E +0.012, J +0.022, both +0.018)
+  pass  4b top coin <= 15 % of the sum (0.079 BNXUSDT)
+  pass  4c net on the liquid half > 0 (+0.016)
+STEP 1: FAILS
+
+== nine rules, none
+REGISTERED RULES
+  pass  1a net > 0 on E and on J
+  pass  1b net at 0.15 % over four years > 0 (+0.013)
+  FAIL  2a CI90 of the four years > 0
+  pass  2b at least 11 of 16 quarters (12)
+  pass  2c Sharpe above every reference
+  pass  3 each mean without one seed > 0 on E and on J
+  pass  4a |beta| < 0.10 (E +0.013, J +0.032, both +0.024)
+  pass  4b top coin <= 15 % of the sum (0.083 BNXUSDT)
+  pass  4c net on the liquid half > 0 (+0.016)
+STEP 1: FAILS
+
+== nine rules, own
+REGISTERED RULES
+  pass  1a net > 0 on E and on J
+  pass  1b net at 0.15 % over four years > 0 (+0.005)
+  FAIL  2a CI90 of the four years > 0
+  pass  2b at least 11 of 16 quarters (12)
+  pass  2c Sharpe above every reference
+  pass  3 each mean without one seed > 0 on E and on J
+  pass  4a |beta| < 0.10 (E +0.009, J +0.022, both +0.017)
+  pass  4b top coin <= 15 % of the sum (0.069 AGLDUSDT)
+  pass  4c net on the liquid half > 0 (+0.006)
+STEP 1: FAILS
+

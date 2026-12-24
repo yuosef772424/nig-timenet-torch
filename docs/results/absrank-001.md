@@ -16,7 +16,7 @@ Net in % of capital a day, 2022-07 .. 2026-06, the mean of three seeds, 0.08 % a
 | OWN (weight by the model's own rank) | +0.024 [-0.008, 0.057] | 0.64 | 22.5 | 12 / 16 | .016 .022 .017 | 0.026 | -0.028 [-0.059, 0.004] |
 
 The weight: REAL less NONE -0.001 [-0.020, 0.017], OWN less NONE -0.008 [-0.026, 0.009], OWN less REAL -0.007 [-0.024, 0.011].
-The nine rules of `xs_ens.py`: REAL fails one (2a, the CI90 of the four years above 0). NONE and OWN are read there too; no arm beat NOW, so they cannot change the verdict.
+The nine rules of `xs_ens.py`: each arm fails the same one (2a, the CI90 of the four years above 0) and passes the other eight. At 0.15 % a side they keep +0.013 (NONE), +0.011 (REAL) and +0.005 (OWN).
 
 Against what was expected: NONE no better than NOW (75 %) came true; OWN above NONE (55 %) did not. In seed 0 alone REAL led NONE by +0.030 [0.004, 0.053]; with three seeds nothing is left of it. An interval
 over days of ONE seed does not hold the luck of the training.
