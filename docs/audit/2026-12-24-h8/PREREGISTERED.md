@@ -24,3 +24,10 @@ before training. The nine rules of MASTERENS and the paired net against daily MA
 
 ## Expected
 Gate opens 35 %. If it does, H8 beats daily MASTER after cost 15 %.
+
+## Gate, read 2026-12-24 02:22 UTC: CLOSED
+K = 1.82. No holding time meets the rule (`gate.txt`, `docs/results/h8-gate-001.md`). No GPU round for the 8 h target.
+
+## Second gate (02:24 UTC, before its number): the same 4 h inputs, the 5-day target of the daily models
+Row, inputs, universe and book as above, held 120 hours; only the ridge's target changes (`xs_h8.py ROOT --five-days`). It opens a GPU round if the ridge's gross over the four years, held
+120 hours, is at least that of the daily ridge (0.045 a day) both with the kind price and with the price four hours later. Expected: opens 25 %.

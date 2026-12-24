@@ -1,4 +1,4 @@
-# MORESEEDS (2026-12-24 02:20 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN
+# MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN
 
 LONGTRAIN (`docs/results/longtrain-001.md`) passed all nine rules and missed the agreement of its seeds. The same arm, code and data with seeds 3, 4, 5.
 

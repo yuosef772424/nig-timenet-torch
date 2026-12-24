@@ -1,5 +1,5 @@
 """Round H8 (docs/audit/2026-12-24-h8/PREREGISTERED.md): 4 h candles, a decision every 8 h, the return of the next 8 h.
-``python lab/xs/xs_h8.py ROOT [--late]`` = the gate on the CPU: a ridge's profit before and after cost.
+``python lab/xs/xs_h8.py ROOT [--late] [--five-days]`` = the gate on the CPU: a ridge's profit before and after cost.
 
 Row ``t`` (00:00, 08:00, 16:00 UTC) holds what was known at ``t``: the 158 features on the 4 h candles that closed by
 then. It is traded at the open of the candle that starts at ``t``; ``late=True``: one candle later, a hard check. The
@@ -58,8 +58,8 @@ def grid(m4: dict, root: str, late: bool = False) -> tuple[dict, pd.DataFrame]:
     return m, uni
 
 
-def label(m: dict, uni: pd.DataFrame) -> pd.DataFrame:
-    return (m["px"].shift(-1) / m["px"] - 1).where(uni)
+def label(m: dict, uni: pd.DataFrame, rows: int = 1) -> pd.DataFrame:
+    return (m["px"].shift(-rows) / m["px"] - 1).where(uni)
 
 
 def prepare(root: str, late: bool = False):
@@ -97,8 +97,10 @@ SPANS = {"2022-24": slice(*R.EARLY), "2024-26": slice(*R.JUDGED), "FOUR YEARS": 
 
 
 def main() -> None:
-    late = "--late" in sys.argv
+    late, five = "--late" in sys.argv, "--five-days" in sys.argv
     m, uni, names, x, y = prepare(sys.argv[1], late)
+    if five:                                                       # the same inputs, the target of the daily models
+        y = label(m, uni, 15)
     print("rows", len(y), y.index[0], y.index[-1], "coins", y.shape[1], "coins a row",
           round(float(uni.loc[R.JUDGED[0]:].sum(axis=1).mean())), "features", len(names), flush=True)
     s = pd.DataFrame(R.ridge_signal(x, R.cs_z(y), uni, y.index), y.index, y.columns)
