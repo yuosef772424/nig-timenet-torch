@@ -44,4 +44,5 @@ for n, v in H.SPANS.items():
     h = (one * r).sum(axis=1).loc[v]
     print(n, "gross over the basket by leg", a, "by hour", (h.groupby(h.index.hour).mean() * 100).round(3).to_dict())
 g = (one * r).loc[four].sum() * 100
-print("coins: best", g.nlargest(4).round(1).to_dict(), "worst", g.nsmallest(4).round(1).to_dict(), "sum", round(g.sum(), 1))
+print("coins: best", g.nlargest(4).round(1).to_dict(), "worst", g.nsmallest(4).round(1).to_dict(),
+      "sum", round(g.sum(), 1))

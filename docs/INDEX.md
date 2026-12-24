@@ -211,7 +211,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8timing/`: H8TIMING (2026-12-24, before any number): can the 8 h forecast choose when the daily model trades? (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 3 files
+- `docs/audit/2026-12-24-h8train/`: Round H8TRAIN (2026-12-24 12:23 UTC, before any training): the 8 h target, trained after all (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-longtrain/`: MORESEEDS (2026-12-24 02:18 UTC, before any training): seeds 3, 4, 5 of LONGTRAIN (`MORESEEDS.md`), 5 files
 
 ## Handoffs
@@ -315,7 +315,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-172 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+174 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -485,6 +485,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
 - `docs/audit/2026-12-24-h8/k.py`: K of the gate: the gross of daily MASTER (mean of four seeds) over that of the daily ridge, same book, four years.
+- `docs/audit/2026-12-24-h8train/readers/maker.py`: H8TRAIN at 0.02 % a side (the owner's question, no rule). ``maker.py ROOT RUNS MASTER_RUNS``
+- `docs/audit/2026-12-24-h8train/readers/trim.py`: H8TRAIN without its ends (the owner's question, no rule). ``trim.py ROOT RUNS MASTER_RUNS``
 - `docs/audit/2026-12-24-h8train/readers/why.py`: After the look of H8TRAIN (no rule): what the net learned and why it does not pay. ``why.py ROOT RUNS RIDGE.pkl``
 - `docs/audit/2026-12-24-longtrain/likeness.py`: After LONGTRAIN was read: how alike are our model and MASTER? No rule; found after the fact.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====

@@ -36,6 +36,19 @@ It is calm-seeking and buys falls. Traded four hours later the gross goes from 0
 The band book halves the cost and keeps three quarters of the gross, the best trade of the two seen here, and still loses. It breaks even at 0.051 % a side. With orders that wait in the book
 (0.02 % a side), as if all were filled at the same price, it would keep +0.051; that is too kind, because such orders are filled when the price runs against them.
 
+Asked by the owner after the look, no rule (`readers/maker.py`, `readers/trim.py`):
+
+| net a day, four years | 0.08 % a side | 0.05 % | 0.04 % | 0.02 % | 0.02 %, 4 h later |
+|---|---|---|---|---|---|
+| 8 h | -0.139 | -0.042 | -0.010 | +0.054 [0.01, 0.09] | -0.045 |
+| band | -0.048 | +0.001 | +0.018 | +0.051 [0.01, 0.09] | +0.006 |
+| daily MASTER | +0.053 | | | **+0.068** [0.04, 0.10] | |
+
+- At 0.02 % the 8 h book pays on paper, with a fall of 26 to 30 % on the way (daily MASTER 11 %), and daily MASTER at the same cost still earns more.
+- Without the best and the worst 5 % of the coins by SCORE (the next 10 % held) the gross falls from 0.141 to 0.086 and the 8 h book loses at 0.02 % too (-0.011); daily MASTER keeps
+  +0.023 at 0.08 % and +0.041 at 0.02 %.
+- Without the best and the worst 5 % of the DAYS the results hardly move (8 h at 0.02 %: +0.066; daily MASTER at 0.08 %: +0.048): the profit is not made of a few days.
+
 ## Why it failed
 The move that can be known 8 hours ahead is smaller than the price of trading it. A better net does not change this: the profit before cost would have to nearly double.
 
