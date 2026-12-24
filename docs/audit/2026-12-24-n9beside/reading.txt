@@ -1,0 +1,49 @@
+2023-01-11 .. 2026-06-13; exposure of the timer: mean 0.095, largest 0.54; at size 0.5 it adds 4.8% of capital on the mean
+  the timer alone, size 1      +0.0398  Sharpe 1.25  max DD 8.1  rise +0.000 {2023: 0.043, 2024: 0.068, 2025: 0.029, 2026: -0.005}
+
+=== OURS6; its daily return and the timer's correlate +0.04
+  daily alone                  +0.0453  Sharpe 1.32  max DD 12.8  rise +0.000 {2023: 0.047, 2024: 0.043, 2025: 0.045, 2026: 0.046}
+  with the timer, size 0.5     +0.0656  Sharpe 1.70  max DD 13.9  rise +0.385 {2023: 0.069, 2024: 0.078, 2025: 0.06, 2026: 0.044}
+    rise +0.385 CI95 [+0.003, +0.686]  {'2023-24': 0.591, '2025-26': 0.134}  drawdown +1.1 points
+    beats 100% of the moved copies (their mean -0.077)
+  same mean held flat          +0.0473  Sharpe 1.30  max DD 15.6  rise -0.017 {2023: 0.057, 2024: 0.049, 2025: 0.038, 2026: 0.045}
+  seed 2 alone                 +0.0614  Sharpe 1.61  max DD 14.3  rise +0.287 {2023: 0.064, 2024: 0.071, 2025: 0.057, 2026: 0.044}
+  seed 3 alone                 +0.0698  Sharpe 1.78  max DD 13.5  rise +0.463 {2023: 0.074, 2024: 0.085, 2025: 0.063, 2026: 0.044}
+  size 0.2                     +0.0534  Sharpe 1.52  max DD 13.2  rise +0.198 {2023: 0.056, 2024: 0.057, 2025: 0.051, 2026: 0.045}
+  size 1.0                     +0.0859  Sharpe 1.79  max DD 15.1  rise +0.473 {2023: 0.091, 2024: 0.112, 2025: 0.075, 2026: 0.042}
+  on the 100 oldest coins      +0.0629  Sharpe 1.64  max DD 14.6  rise +0.323 {2023: 0.069, 2024: 0.076, 2025: 0.056, 2026: 0.036}
+  on BTC alone                 +0.0541  Sharpe 1.51  max DD 15.0  rise +0.187 {2023: 0.065, 2024: 0.06, 2025: 0.046, 2026: 0.035}
+  the 8-hour target (m2)       +0.0583  Sharpe 1.54  max DD 13.3  rise +0.222 {2023: 0.066, 2024: 0.071, 2025: 0.045, 2026: 0.042}
+  TRENDLS timer, 20 %          +0.0562  Sharpe 1.54  max DD 13.0  rise +0.224 {2023: 0.065, 2024: 0.054, 2025: 0.059, 2026: 0.037}
+    the N9 timer less the TRENDLS timer: Sharpe +0.161 CI95 [-0.222, +0.477]
+  both timers                  +0.0768  Sharpe 1.84  max DD 14.1  rise +0.520 {2023: 0.086, 2024: 0.089, 2025: 0.074, 2026: 0.035}
+  0.15 % a side, with it       +0.0460  Sharpe 1.19  max DD 17.2  rise +0.426 {2023: 0.05, 2024: 0.057, 2025: 0.041, 2026: 0.024}
+  0.15 % a side, daily alone   +0.0264  Sharpe 0.77  max DD 16.1  rise +0.000 {2023: 0.029, 2024: 0.024, 2025: 0.027, 2026: 0.027}
+
+=== MASTER; its daily return and the timer's correlate +0.08
+  daily alone                  +0.0517  Sharpe 1.48  max DD 12.3  rise +0.000 {2023: 0.021, 2024: 0.076, 2025: 0.035, 2026: 0.104}
+  with the timer, size 0.5     +0.0721  Sharpe 1.82  max DD 12.4  rise +0.337 {2023: 0.042, 2024: 0.11, 2025: 0.05, 2026: 0.102}
+    rise +0.337 CI95 [-0.030, +0.625]  {'2023-24': 0.467, '2025-26': 0.145}  drawdown +0.1 points
+    beats 100% of the moved copies (their mean -0.098)
+  same mean held flat          +0.0538  Sharpe 1.45  max DD 14.2  rise -0.036 {2023: 0.031, 2024: 0.081, 2025: 0.027, 2026: 0.102}
+  seed 2 alone                 +0.0678  Sharpe 1.73  max DD 12.9  rise +0.249 {2023: 0.037, 2024: 0.103, 2025: 0.047, 2026: 0.102}
+  seed 3 alone                 +0.0762  Sharpe 1.89  max DD 11.9  rise +0.407 {2023: 0.047, 2024: 0.117, 2025: 0.052, 2026: 0.101}
+  size 0.2                     +0.0599  Sharpe 1.66  max DD 12.3  rise +0.180 {2023: 0.029, 2024: 0.089, 2025: 0.041, 2026: 0.103}
+  size 1.0                     +0.0924  Sharpe 1.87  max DD 13.8  rise +0.392 {2023: 0.064, 2024: 0.144, 2025: 0.065, 2026: 0.1}
+  on the 100 oldest coins      +0.0694  Sharpe 1.75  max DD 12.6  rise +0.270 {2023: 0.042, 2024: 0.109, 2025: 0.045, 2026: 0.094}
+  on BTC alone                 +0.0606  Sharpe 1.64  max DD 13.4  rise +0.153 {2023: 0.038, 2024: 0.093, 2025: 0.036, 2026: 0.093}
+  the 8-hour target (m2)       +0.0647  Sharpe 1.65  max DD 12.0  rise +0.165 {2023: 0.04, 2024: 0.103, 2025: 0.034, 2026: 0.1}
+  TRENDLS timer, 20 %          +0.0627  Sharpe 1.68  max DD 11.8  rise +0.197 {2023: 0.038, 2024: 0.086, 2025: 0.049, 2026: 0.094}
+    the N9 timer less the TRENDLS timer: Sharpe +0.140 CI95 [-0.238, +0.451]
+  both timers                  +0.0832  Sharpe 1.93  max DD 12.8  rise +0.451 {2023: 0.06, 2024: 0.121, 2025: 0.064, 2026: 0.092}
+  0.15 % a side, with it       +0.0540  Sharpe 1.36  max DD 14.2  rise +0.378 {2023: 0.025, 2024: 0.092, 2025: 0.031, 2026: 0.083}
+  0.15 % a side, daily alone   +0.0344  Sharpe 0.98  max DD 13.9  rise +0.000 {2023: 0.004, 2024: 0.058, 2025: 0.017, 2026: 0.086}
+
+VERDICT: UNDECIDED
+
+
+AFTER THE READING (readers/drawdown.py)
+daily max DD 12.77 from 2025-09-18 to 2026-04-11 sd a day 0.656 worst day -3.19
+with max DD 13.9 from 2025-09-18 to 2026-04-11 sd a day 0.736 worst day -3.18
+with, scaled to the daily book's risk max DD 12.42 from 2025-09-18 to 2026-04-11 sd a day 0.656 worst day -2.84
+what the timer adds by quarter {'2023Q1': 4.5, '2023Q2': -0.2, '2023Q3': -0.5, '2023Q4': 3.9, '2024Q1': 6.0, '2024Q2': 0.5, '2024Q3': 2.0, '2024Q4': 4.1, '2025Q1': 0.2, '2025Q2': 4.9, '2025Q3': 0.3, '2025Q4': 0.1, '2026Q1': -1.4, '2026Q2': 1.0}
