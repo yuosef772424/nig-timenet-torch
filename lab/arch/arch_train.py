@@ -28,7 +28,7 @@ class Data:
         self.days, self.ok, self.path = pd.DatetimeIndex(m["days"]), m["ok"], m["path"]
         _, self.tr, self.va, self.te = next(k for k in R.folds(self.days) if k[0] == q)
         self.full = m["full"]
-        self.z = torch.from_numpy(np.load(f / f"{q}.npy", mmap_mode="c" if dev == "cpu" else None)).to(dev)
+        self.z = torch.from_numpy(np.load(f / f"{q}.npy", mmap_mode="c")).to(dev)
         self.y = torch.from_numpy(self.path[..., -1]).to(dev)
 
     def batch(self, days, mask: np.ndarray):

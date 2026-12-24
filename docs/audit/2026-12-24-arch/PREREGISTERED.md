@@ -33,3 +33,5 @@ closed. The paired CI95 of two different nets is about +-0.035 a day, so a prove
 ## Amendment 1 (2026-12-24 19:00 UTC, no number of any arm read)
 The owner lent a T4. Stage 1 is trained there from the start with FOUR seeds (0 to 3) in the place of two; the unfinished CPU run was stopped unread. Stage 2 keeps the same four seeds. The
 stages, the spans and the rules are unchanged; the judged seeds stay 10 to 13.
+The T4 is shared with the running Round ABSRANK, so seeds 0 and 1 train there and seeds 2 and 3 on this session's CPU. All arms of a seed share one device and one order of batches, so every
+comparison with `base` stays inside a device.
