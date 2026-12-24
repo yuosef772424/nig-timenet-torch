@@ -1,0 +1,50 @@
+BASE               2022-24 +0.0555 2024-26 +0.0499 four years +0.0527  Sharpe 1.53  max DD 12.3  quarters 13
+WIDE               2022-24 +0.0316 2024-26 +0.0311 four years +0.0313  Sharpe 1.24  max DD 11.0  quarters 13
+
+confidence: SURE   2022-24 +0.0239 2024-26 +0.0409 four years +0.0324  Sharpe 1.20  max DD 11.5  quarters 12
+confidence: UNSURE 2022-24 +0.0355 2024-26 +0.0231 four years +0.0293  Sharpe 0.79  max DD 20.3  quarters 9
+  SURE less BASE    -0.0203 CI98.75 [-0.0540, +0.0142]  2022-24 -0.0316  2024-26 -0.0090
+  SURE less WIDE    +0.0010 CI98.75 [-0.0213, +0.0253]  2022-24 -0.0077  2024-26 +0.0098
+  SURE less UNSURE  +0.0031 CI98.75 [-0.0459, +0.0552]  2022-24 -0.0115  2024-26 +0.0178
+  positions, least sure n 15495  right 52.7 %  win / loss 0.984  mean 5-day gain over the basket +0.458 %
+  positions, middle     n 15972  right 53.6 %  win / loss 1.100  mean 5-day gain over the basket +0.779 %
+  positions, most sure  n 16386  right 52.8 %  win / loss 1.124  mean 5-day gain over the basket +0.627 %
+  rank IC of the score by third of sureness [0.0518 0.0534 0.0523]  sureness with the size of the error -0.117  with volatility -0.296
+
+epistemic: SURE    2022-24 +0.0179 2024-26 +0.0499 four years +0.0338  Sharpe 1.27  max DD 11.3  quarters 12
+epistemic: UNSURE  2022-24 +0.0423 2024-26 +0.0100 four years +0.0262  Sharpe 0.74  max DD 20.4  quarters 10
+  SURE less BASE    -0.0188 CI98.75 [-0.0519, +0.0173]  2022-24 -0.0376  2024-26 -0.0000
+  SURE less WIDE    +0.0025 CI98.75 [-0.0191, +0.0254]  2022-24 -0.0138  2024-26 +0.0188
+  SURE less UNSURE  +0.0076 CI98.75 [-0.0378, +0.0551]  2022-24 -0.0245  2024-26 +0.0398
+  positions, least sure n 15509  right 53.1 %  win / loss 1.006  mean 5-day gain over the basket +0.653 %
+  positions, middle     n 15963  right 52.4 %  win / loss 1.113  mean 5-day gain over the basket +0.670 %
+  positions, most sure  n 16381  right 53.6 %  win / loss 1.063  mean 5-day gain over the basket +0.550 %
+  rank IC of the score by third of sureness [0.0531 0.0541 0.0531]  sureness with the size of the error -0.115  with volatility -0.235
+
+aleatoric: SURE    2022-24 +0.0161 2024-26 +0.0476 four years +0.0318  Sharpe 1.19  max DD 11.3  quarters 12
+aleatoric: UNSURE  2022-24 +0.0444 2024-26 +0.0116 four years +0.0281  Sharpe 0.79  max DD 19.9  quarters 11
+  SURE less BASE    -0.0209 CI98.75 [-0.0547, +0.0153]  2022-24 -0.0394  2024-26 -0.0022
+  SURE less WIDE    +0.0005 CI98.75 [-0.0208, +0.0240]  2022-24 -0.0156  2024-26 +0.0166
+  SURE less UNSURE  +0.0038 CI98.75 [-0.0426, +0.0519]  2022-24 -0.0284  2024-26 +0.0360
+  positions, least sure n 15501  right 53.2 %  win / loss 1.009  mean 5-day gain over the basket +0.669 %
+  positions, middle     n 15970  right 52.4 %  win / loss 1.110  mean 5-day gain over the basket +0.651 %
+  positions, most sure  n 16382  right 53.6 %  win / loss 1.061  mean 5-day gain over the basket +0.553 %
+  rank IC of the score by third of sureness [0.0525 0.0548 0.0537]  sureness with the size of the error -0.113  with volatility -0.238
+
+agreement: SURE    2022-24 +0.0480 2024-26 +0.0540 four years +0.0510  Sharpe 1.62  max DD 12.1  quarters 13
+agreement: UNSURE  2022-24 +0.0072 2024-26 +0.0011 four years +0.0042  Sharpe 0.16  max DD 19.2  quarters 7
+  SURE less BASE    -0.0017 CI98.75 [-0.0187, +0.0157]  2022-24 -0.0075  2024-26 +0.0041
+  SURE less WIDE    +0.0197 CI98.75 [+0.0021, +0.0379]  2022-24 +0.0164  2024-26 +0.0229
+  SURE less UNSURE  +0.0468 CI98.75 [+0.0122, +0.0836]  2022-24 +0.0408  2024-26 +0.0529
+  positions, least sure n 15512  right 52.4 %  win / loss 0.989  mean 5-day gain over the basket +0.309 %
+  positions, middle     n 15966  right 52.4 %  win / loss 1.109  mean 5-day gain over the basket +0.652 %
+  positions, most sure  n 16375  right 54.3 %  win / loss 1.053  mean 5-day gain over the basket +0.892 %
+  rank IC of the score by third of sureness [0.0274 0.0519 0.0779]  sureness with the size of the error 0.256  with volatility -0.088
+
+VERDICT: NOT A FILTER
+
+== same_coins.py (after the verdict, no rule)
+confidence  44% of its coins are BASE's own (50 % = no relation)
+epistemic   44% of its coins are BASE's own (50 % = no relation)
+aleatoric   44% of its coins are BASE's own (50 % = no relation)
+agreement   71% of its coins are BASE's own (50 % = no relation)

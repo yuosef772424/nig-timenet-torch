@@ -118,14 +118,22 @@ def day_ic(p: np.ndarray, y: np.ndarray, d: np.ndarray) -> float:
     return float(r.groupby(d).apply(lambda g: g["p"].corr(g["y"])).mean())
 
 
-def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int) -> tuple[np.ndarray, dict]:
+def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int,
+            keep: Path | None = None, change=None, last: bool = False) -> tuple[np.ndarray, dict]:
+    """``last``: train every epoch and keep the last weights; the validation days are recorded and choose nothing.
+    ``change(trainer)``: called once before the fit, after the scalers (another loss; None = this model's own)."""
     (d1, c1), (d2, c2), (d3, c3) = pan.rows(tr, True), pan.rows(va, True), pan.rows(te, False)
     rs = settings(depth, seed, pan.dev, epochs)
+    if last:
+        stop = dataclasses.replace(rs.train.early_stop, patience=epochs, restore_best_weights=False)
+        rs = dataclasses.replace(rs, train=dataclasses.replace(rs.train, early_stop=stop))
     seed_everything(seed)
     x1, y1 = pan.inputs(d1, c1), pan.labels(d1, c1)
     trainer = flat_run.make_trainer(rs, ModelSettings("modular", rs.model.overrides), TARGETS, BARS, x1.shape[2],
                                     torch.device(pan.dev))
     fit_scalers(trainer.model, x1[..., :-1], y1, groups=x1[:, -1, -1].round().long())
+    if change is not None:
+        change(trainer)
     t0 = time.time()
     res = trainer.fit(x1, y1, pan.inputs(d2, c2), pan.labels(d2, c2), flat_run.fit_settings_of(rs))
     trainer.model.eval()
@@ -134,7 +142,10 @@ def fit_net(pan: Panel, q, tr, va, te, depth: int, seed: int, epochs: int) -> tu
     with torch.no_grad():
         for cut in np.split(np.arange(len(d3)), np.flatnonzero(np.diff(d3)) + 1):   # one day at a time: whole groups
             out[cut] = trainer.model(x3[cut[0]:cut[-1] + 1])["y_close"].reshape(-1).cpu().numpy()
-    return _grid(pan, out, d3, c3), {"val_ic": float(res.best_value), "best_epoch": res.best_epoch,
+    if keep is not None:
+        torch.save(trainer.model.state_dict(), keep)               # the frozen model, for a holdout
+    more = {"val_by_epoch": [round(float(h["val_selection_metric"]), 4) for h in res.history]} if last else {}
+    return _grid(pan, out, d3, c3), {**more, "val_ic": float(res.best_value), "best_epoch": res.best_epoch,
                                      "epochs": res.epochs_done, "rows": len(d1), "s": round(time.time() - t0)}
 
 

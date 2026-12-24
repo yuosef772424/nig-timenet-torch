@@ -1,0 +1,92 @@
+
+2022-24
+  PARENT  jump part +0.002  net +0.041
+  CHILD   jump part +0.000  net +0.044
+  MASTER  jump part +0.002  net +0.041
+  CHILD less PARENT, jump part: -0.001 CI95 [-0.006, +0.003]
+  CHILD less PARENT, net: +0.002 CI95 [-0.017, +0.021]
+
+2024-26
+  PARENT  jump part -0.014  net +0.064
+  CHILD   jump part -0.013  net +0.057
+  MASTER  jump part -0.014  net +0.064
+  CHILD less PARENT, jump part: +0.001 CI95 [-0.010, +0.014]
+  CHILD less PARENT, net: -0.007 CI95 [-0.034, +0.020]
+
+four years
+  PARENT  jump part -0.006  net +0.053
+  CHILD   jump part -0.006  net +0.050
+  MASTER  jump part -0.006  net +0.053
+  CHILD less PARENT, jump part: -0.000 CI95 [-0.007, +0.007]
+  CHILD less PARENT, net: -0.002 CI95 [-0.019, +0.015]
+
+CAUSE: UNDECIDED
+
+(the line CAUSE belongs to Round OWNMSE and is not read here)
+
+== xs_ens.py --seeds 2,3,4,5
+
+E 2022-24
+             net     lo     hi  sr_year  maxdd     q
+ENS        0.044  0.011  0.075    1.493  7.342 7.000
+seed 2     0.052  0.020  0.083    1.814  5.293 7.000
+seed 3     0.029 -0.001  0.059    1.036  7.434 5.000
+seed 4     0.039  0.007  0.069    1.402  7.043 7.000
+seed 5     0.035  0.004  0.064    1.284  7.053 7.000
+without 2  0.053  0.023  0.084    1.887  6.676 7.000
+without 3  0.051  0.019  0.082    1.753  6.421 8.000
+without 4  0.044  0.010  0.077    1.506  7.545 6.000
+without 5  0.051  0.019  0.084    1.799  6.068 7.000
+RIDGE      0.022 -0.011  0.058    0.761  8.790 6.000
+REV5      -0.048 -0.095 -0.005   -1.168 35.354 1.000
+MOM30     -0.009 -0.054  0.042   -0.201 20.380 4.000
+LOWVOL     0.023 -0.018  0.066    0.661 15.358 5.000
+CARRY     -0.025 -0.063  0.015   -0.770 25.746 3.000
+
+J 2024-26
+             net     lo     hi  sr_year  maxdd     q
+ENS        0.057  0.016  0.099    1.638  8.167 7.000
+seed 2     0.044  0.001  0.088    1.240  9.910 6.000
+seed 3     0.051  0.011  0.093    1.437  9.430 7.000
+seed 4     0.049  0.009  0.089    1.391 10.441 7.000
+seed 5     0.040  0.001  0.079    1.149 14.750 6.000
+without 2  0.046  0.005  0.087    1.313 10.731 7.000
+without 3  0.055  0.015  0.094    1.568  8.262 7.000
+without 4  0.062  0.022  0.103    1.787  9.810 7.000
+without 5  0.056  0.015  0.100    1.607  9.678 7.000
+RIDGE      0.014 -0.030  0.055    0.385 17.499 4.000
+REV5      -0.067 -0.126 -0.002   -1.306 45.621 2.000
+MOM30      0.082 -0.002  0.161    1.221 33.689 5.000
+LOWVOL    -0.070 -0.143 -0.001   -1.173 52.583 3.000
+CARRY     -0.116 -0.193 -0.036   -1.696 68.169 1.000
+
+FOUR YEARS
+             net     lo     hi  sr_year  maxdd      q
+ENS        0.050  0.026  0.076    1.566  8.167 14.000
+seed 2     0.048  0.023  0.074    1.488  9.910 13.000
+seed 3     0.040  0.016  0.066    1.251  9.430 12.000
+seed 4     0.044  0.019  0.070    1.386 10.441 14.000
+seed 5     0.037  0.013  0.063    1.199 14.750 13.000
+without 2  0.049  0.025  0.075    1.559 10.731 14.000
+without 3  0.053  0.029  0.079    1.647  8.262 15.000
+without 4  0.053  0.029  0.079    1.653  9.810 13.000
+without 5  0.054  0.030  0.080    1.685  9.678 14.000
+RIDGE      0.018 -0.009  0.044    0.549 17.499 10.000
+REV5      -0.057 -0.096 -0.019   -1.238 61.977  3.000
+MOM30      0.036 -0.014  0.084    0.639 33.689  9.000
+LOWVOL    -0.024 -0.064  0.020   -0.478 52.583  8.000
+CARRY     -0.070 -0.113 -0.028   -1.315 68.169  4.000
+
+REGISTERED RULES
+  pass  1a net > 0 on E and on J
+  pass  1b net at 0.15 % over four years > 0 (+0.033)
+  pass  2a CI90 of the four years > 0
+  pass  2b at least 11 of 16 quarters (14)
+  pass  2c Sharpe above every reference
+  pass  3 each mean without one seed > 0 on E and on J
+  pass  4a |beta| < 0.10 (E +0.019, J +0.018, both +0.019)
+  pass  4b top coin <= 15 % of the sum (0.060 TRXUSDT)
+  pass  4c net on the liquid half > 0 (+0.042)
+STEP 1: PASSES (ask the owner before the exam)
+
+ENS by quarter (%) {'2022Q3': 8.6, '2022Q4': 1.4, '2023Q1': 3.1, '2023Q2': 8.7, '2023Q3': -1.4, '2023Q4': 4.1, '2024Q1': 2.8, '2024Q2': 4.5, '2024Q3': 5.3, '2024Q4': 9.0, '2025Q1': 4.2, '2025Q2': 2.2, '2025Q3': 9.2, '2025Q4': -6.1, '2026Q1': 14.5, '2026Q2': 3.3}
