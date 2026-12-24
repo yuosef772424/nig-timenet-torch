@@ -14,10 +14,10 @@ def main() -> None:
     d = pd.read_csv(sys.argv[1], index_col=0, parse_dates=True)
     m, x = d["MASTER"], 0.8 * d["MASTER"] + 0.2 * d["PANEL"]
     fig, ax = C.sheet("هل يفيد مزج 20% من توقيت panel مع MASTER؟",
-                      "بعد التكلفة والتمويل، 2023-01 إلى 2026-06. النسبة 80/20 ثُبّتت قبل رؤية النتيجة", 1, 2, size=(13, 5.6))
+                      "من يناير 2023 إلى يونيو 2026، بعد التكلفة والتمويل، والنسبة ثُبّتت قبل رؤية النتيجة", 1, 2, size=(13, 5.6))
     fig.subplots_adjust(top=0.72, bottom=0.1, left=0.05, right=0.96, wspace=0.14)
     a = ax.flat[0]
-    for s, c, n in ((m, GREY, "MASTER وحده"), (x, BLUE, "80% MASTER + 20% panel")):
+    for s, c, n in ((m, GREY, "MASTER وحده"), (x, BLUE, "المزيج 80 / 20")):
         a.plot(d.index, ((1 + s).cumprod() - 1) * 100, color=c, lw=2, label=C.ar(n))
     a.axhline(0, color=C.SOFT, lw=1)
     a.set_title(C.ar("نمو الحساب %"), fontsize=11.5, color=C.INK, loc="right", pad=12)
