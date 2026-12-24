@@ -28,6 +28,11 @@ def heads(root: str, weights: Path, scores: Path, out: Path, seeds: tuple = (0, 
     pan, first = P.Panel158(root, "cpu"), pd.Period(R.JUDGED[0], "Q")
     got = {f"{h}_{s}": np.full(pan.u.shape, np.nan, np.float32) for h in HEADS for s in seeds}
     for q, tr, _, te in R.folds(pan.index):
+        part = out.parent / f"{out.stem}_{q}.npz"                  # a lost machine loses one quarter, not all
+        if part.exists():
+            for k, v in np.load(part).items():
+                got[k][te] = v
+            continue
         span = "early" if q < first else "judged"
         pan.fold(tr)
         d, c = pan.rows(te, False)
@@ -48,6 +53,7 @@ def heads(root: str, weights: Path, scores: Path, out: Path, seeds: tuple = (0, 
                 raise SystemExit("not the saved scores")
             for h in HEADS:
                 got[f"{h}_{s}"][d, c] = np.concatenate([v[f"y_close_{h}"].reshape(-1).numpy() for v in o])
+        np.savez_compressed(part, **{k: v[te] for k, v in got.items()})
     np.savez_compressed(out, **got)
 
 
