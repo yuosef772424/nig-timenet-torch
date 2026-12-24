@@ -1,12 +1,11 @@
-"""Round ARCH, the owner's question (2026-12-24, after the verdict): which model is better without its worst 5 % and best
-5 % of trades? ``python trim.py ROOT NAME=FOLDER:ARM:SEEDS ...``; the first is the reference.
+"""Round ARCH, the owner's question (2026-12-24, after the verdict): which model is better without its worst 5 % and its
+best 5 % of trades? ``python trim.py ROOT NAME=FOLDER:ARM:SEEDS ...``; the first is the reference.
 
 A trade: one coin on one side, opened by one day's scores and held 5 days (a fifth of the book). Its result is in % of
 capital: weight x return less funding, less its share of the fees the book paid. The trades add up to the book."""
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 sys.path[:0] = [str(Path(__file__).parents[4] / "lab" / k) for k in ("arch", "xs")]

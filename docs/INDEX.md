@@ -242,7 +242,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-paper/`: MASTERENS on paper, day by day (2026-12-23, before any day of the book exists) (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-23-nocoins/`: Round NOCOINS (2026-12-23 23:27 UTC, before any training and before HOLDCOIN is read): does MASTER need to compare the coins? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-absrank/`: Round ABSRANK (2026-12-24, before any number of its trainings): the coin's own move, and a loss weighted by its rank (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-24-arch/`: Round ARCH (2026-12-24, before any number of its trainings): an architecture of ours that beats MASTER's (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-24-arch/`: Round ARCH (2026-12-24, before any number of its trainings): an architecture of ours that beats MASTER's (`PREREGISTERED.md`), 6 files
 - `docs/audit/2026-12-24-arch2/`: Round ARCH2 (2026-12-24, before any number of its trainings): three cures for the lean of `many` (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-conf158/`: CONF158 (2026-12-24 12:44 UTC, before any number): is our model's confidence a filter for its trades? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-h8/`: Round H8 (2026-12-24 02:07 UTC, before any number): the best model on 4 h candles with an 8 h target (`PREREGISTERED.md`), 3 files
@@ -342,7 +342,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-147 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+148 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -479,6 +479,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-23-master-dev/readers/own_yardstick.py`: The yardstick of DIRECT158 (information): ``python own_yardstick.py ROOT RUNS158 OUT.json`` from the repository root,
 - `docs/audit/2026-12-23-master-paper/readers/parity.py`: Known answer of the paper runner: November 2026, already read in the exam, must come back (run 2026-12-23).
 - `docs/audit/2026-12-24-absrank/rank_weight.py`: What a rank weight on the squared error does to the forecast (idea ABSRANK). ``python rank_weight.py ROOT`` from the repo root.
+- `docs/audit/2026-12-24-arch/readers/trim.py`: Round ARCH, the owner's question (2026-12-24, after the verdict): which model is better without its worst 5 % and its
 - `docs/audit/2026-12-24-arch/readers/why.py`: Round ARCH, the failure reading (PHILOSOPHY section 3): where the finalists lose to MASTER on 2024-26.
 - `docs/audit/2026-12-24-conf158/same_coins.py`: After CONF158 (no rule): how many of BASE's coins the surer half of the fifth holds. ``same_coins.py ROOT SCORES NPZ``
 - `docs/audit/2026-12-24-h8/k.py`: K of the gate: the gross of daily MASTER (mean of four seeds) over that of the daily ridge, same book, four years.
