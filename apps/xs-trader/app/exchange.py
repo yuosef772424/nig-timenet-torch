@@ -105,6 +105,12 @@ class Api:
         return {t["symbol"]: (float(t["bidPrice"]), float(t["askPrice"])) for t in self.get("/fapi/v1/ticker/bookTicker")}
 
 
+def smallest(rule: dict, price: float, slip: float = 0.0) -> float:
+    """The smallest quantity the exchange takes when the limit is ``slip`` below ``price``, rounded down to its tick."""
+    limit = float(cut(price * (1 - slip), rule["tick"])) or price
+    return float(cut(max(rule["min_qty"], rule["min_usdt"] * 1.005 / limit), rule["step"], up=True))
+
+
 def cut(x: float, step: str, up: bool | None = None) -> str:
     """``x`` on the exchange's grid as plain text; ``up``: round up or down (None: towards zero)."""
     s, how = Decimal(step).normalize(), ROUND_DOWN if up is None else ROUND_CEILING if up else ROUND_FLOOR
@@ -117,14 +123,42 @@ class Exchange:
     TAKER, MAKER = 0.0005, 0.0002
 
     def __init__(self, api: Api, slip: float):
-        self.api, self.slip = api, slip
+        self.api, self.slip, self._most = api, slip, {}
+
+    def most(self) -> dict[str, int]:
+        """The highest leverage of each coin (that of its smallest positions)."""
+        if not self._most:
+            self._most = {c["symbol"]: max(int(b["initialLeverage"]) for b in c["brackets"])
+                          for c in self.api.call("GET", "/fapi/v1/leverageBracket", signed=True)}
+        return self._most
+
+    def prepare(self, coin: str, high: bool) -> int:
+        """Cross margin always: with isolated margin a high leverage closes a trade after a move of one or two percent.
+        ``high``: also the highest leverage the account may use. Returns it (0: left as it is). Sends no order."""
+        try:
+            self.api.call("POST", "/fapi/v1/marginType", signed=True, symbol=coin, marginType="CROSSED")
+        except Refused as e:
+            if e.code != -4046:                                    # it is cross already
+                raise Refused(e.code, f"تعذر ضبط الهامش المشترك Cross: {e}") from None
+        if not high:
+            return 0
+        top = self.most().get(coin, 20)
+        for n in [top, *(x for x in (50, 20, 10, 5) if x < top)]:   # a new account may use less than the coin allows
+            try:
+                return int(self.api.call("POST", "/fapi/v1/leverage", signed=True, symbol=coin, leverage=n)["leverage"])
+            except Refused as e:
+                last = e
+        raise last
 
     def ready(self) -> None:
         if self.api.call("GET", "/fapi/v1/positionSide/dual", signed=True)["dualSidePosition"]:
             raise Refused(0, "حسابك على وضع Hedge. حوّله إلى One-way من إعدادات العقود في Binance")
 
-    def equity(self) -> float:
-        return float(self.api.call("GET", "/fapi/v3/account", signed=True)["totalMarginBalance"])
+    def account(self) -> dict:
+        """``equity`` in USDT, and ``danger``: at 1 the exchange liquidates."""
+        a = self.api.call("GET", "/fapi/v3/account", signed=True)
+        own = float(a["totalMarginBalance"])
+        return {"equity": own, "danger": float(a.get("totalMaintMargin") or 0) / own if own > 0 else 0.0}
 
     def positions(self) -> dict[str, float]:
         return {p["symbol"]: float(p["positionAmt"]) for p in self.api.call("GET", "/fapi/v3/positionRisk", signed=True)

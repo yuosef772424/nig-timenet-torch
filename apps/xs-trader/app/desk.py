@@ -9,17 +9,19 @@ import shutil
 import subprocess
 import threading
 import time
+from itertools import zip_longest
 from pathlib import Path
 
 import numpy as np
 
 from . import engine as E
 from .candles import BAR, DAY, Candles, funding
-from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut
+from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut, smallest
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
-            "slip_pct": (0.3, 0.05, 2), "stop_fall_pct": (20.0, 1, 50), "auto_close": (True, 0, 1)}
+            "slip_pct": (0.3, 0.05, 2), "stop_fall_pct": (20.0, 1, 50), "auto_close": (True, 0, 1), "small": (True, 0, 1),
+            "small_gross": (3.0, 1, 5)}
 MODES = ("paper", "testnet", "live")
 
 
@@ -120,7 +122,7 @@ class Desk:
 
     def capital(self) -> float:
         own = self.settings["capital"]
-        return own if self.mode == "paper" else min(own, self.broker.equity())
+        return own if self.mode == "paper" else min(own, self.broker.account()["equity"])
 
     def set(self, new: dict) -> None:
         for k, v in new.items():
@@ -192,7 +194,14 @@ class Desk:
             fall = (self.state["peak"] - self.total(quotes)) / cap * 100
             if fall > set_["stop_fall_pct"]:
                 raise ValueError(f"الدخول موقوف: الهبوط {fall:.1f}% تجاوز الحد {set_['stop_fall_pct']:g}%")
-            top, rows = cap * set_["max_trade_pct"] / 100, []
+            top, rows, slip = cap * set_["max_trade_pct"] / 100, [], set_["slip_pct"] / 100
+            can = [c for c in offer if c in rules and min(quotes.get(c, (0,)))]
+            floor = {c: smallest(rules[c], quotes[c][0], slip) * quotes[c][0] for c in can}
+            # a small capital: the model's own amounts are too small for the exchange in more than one trade of ten
+            few = np.mean([cap / E.HOLD * abs(offer[c]["weight"]) < v for c, v in floor.items()] or [0]) > 0.1
+            small = bool(set_["small"] and not set_["fixed_usdt"] and few)
+            if small:
+                top = max(top, 2 * min(floor.values()))            # not the few coins whose smallest order is large
             for side in (1, -1):
                 leg = [c for c in picks if offer[c]["weight"] * side > 0]
                 whole = sum(abs(r["weight"]) for r in offer.values() if r["weight"] * side > 0)
@@ -208,27 +217,37 @@ class Desk:
                     elif any(x["coin"] == c and x["side"] != side for x in lots):
                         why = "لديك صفقة مفتوحة بالاتجاه المعاكس"
                     else:
-                        price = quote[1] if side > 0 else quote[0]
-                        qty = float(cut(min(usdt / price, rules[c]["max_qty"]), rules[c]["step"]))
+                        price, least = quote[1] if side > 0 else quote[0], smallest(rules[c], quote[0], slip)
+                        qty = least if small else float(cut(min(usdt / price, rules[c]["max_qty"]), rules[c]["step"]))
                         target = price + side * E.TARGET * r["atr"]
                         row |= {"usdt": qty * price, "price": price, "target": target, "qty": qty, "moved": (price / r["close"] - 1) * 100}
-                        if qty < rules[c]["min_qty"] or qty * price < rules[c]["min_usdt"]:
-                            why = f"المبلغ {usdt:.1f} أقل من حد المنصة ({max(rules[c]['min_usdt'], rules[c]['min_qty'] * price):.1f} USDT)"
+                        if small and qty * price > top:
+                            why = f"أقل مبلغ لها ({qty * price:.0f} USDT) كبير على رأس مالك"
+                        elif qty < least:
+                            why = f"المبلغ {usdt:.1f} أقل من حد المنصة ({least * price:.1f} USDT)"
                         elif target <= 0:
                             why = "هدف الربح غير ممكن"
                     rows.append(row | {"why": why})
             good = [r for r in rows if not r["why"]]
             used = sum(self.left(x) * x["entry"] for x in lots if x["status"] == "open")
-            room = cap * set_["max_gross"] - used
-            for r in sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"])):
+            gross = set_["small_gross"] if small else set_["max_gross"]
+            room, order = cap * gross - used, sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"]))
+            if small:                                              # a fifth of it each day: the strongest, in turn from both sides
+                mine = [x for x in lots if x["day"] == s["day"]]
+                room = min(room, cap * gross / E.HOLD - sum(x["want"] * (x["entry"] or x.get("price", 0)) for x in mine))
+                strong = [sorted((r for r in good if r["side"] == q), key=lambda r, q=q: -q * offer[r["coin"]]["score"])
+                          for q in (1, -1)]
+                order = [r for pair in zip_longest(*strong) for r in pair if r]
+            for r in order:
                 if r["usdt"] > room:
-                    r["why"] = "تتجاوز الحد الأقصى للحجم الكلي"
+                    r["why"] = "خارج ميزانية اليوم" if small else "تتجاوز الحد الأقصى للحجم الكلي"
                 else:
                     room -= r["usdt"]
             good = [r for r in rows if not r["why"]]
             pid, buy, sell = secrets.token_hex(8), *(sum(r["usdt"] for r in good if r["side"] == q) for q in (1, -1))
-            self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"]}}
+            self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"], "small": small}}
             return {"id": pid, "rows": rows, "buy": buy, "sell": sell, "capital": cap, "used": used, "mode": self.mode,
+                    "small": small, "gross": gross,
                     "late_hours": (now() - s["entry"]) / 3600_000, "due": s["due"], "fees": (buy + sell) * self.broker.TAKER * 2}
 
     def execute(self, pid: str, word: str = "") -> list[dict]:
@@ -242,12 +261,20 @@ class Desk:
                 self.broker.ready()
             out, quotes, rules = [], self.api.quotes(), self.rules()
             for r in plan["rows"]:
-                lot = {"id": "xs" + secrets.token_hex(6), "coin": r["coin"], "side": r["side"], "day": plan["day"], "want": r["qty"],
+                lot = {"id": "xs" + secrets.token_hex(6), "coin": r["coin"], "side": r["side"], "day": plan["day"],
+                       "want": r["qty"], "price": r["price"],
                        "qty": 0.0, "entry": 0.0, "target": 0.0, "atr3": abs(r["target"] - r["price"]), "opened": now(), "due": plan["due"],
                        "seen": now(), "status": "pending", "fills": {}, "tp_n": 0, "tp_live": False, "exit_n": 0, "why": ""}
                 self.state["lots"].append(lot)
                 self.save()                                        # written before it is sent: a lost answer is looked up later
-                self.enter(lot, rules[r["coin"]], quotes[r["coin"]])
+                try:
+                    if self.mode != "paper":
+                        lot["leverage"] = self.broker.prepare(lot["coin"], plan["small"])
+                except (Refused, Unknown) as e:                    # no order was sent yet
+                    lot |= {"status": "failed", "why": str(e)}
+                    self.save()
+                else:
+                    self.enter(lot, rules[r["coin"]], quotes[r["coin"]])
                 out.append({"coin": lot["coin"], "ok": lot["status"] == "open", "why": lot["why"]})
             return out
 
@@ -383,11 +410,11 @@ class Desk:
 
     def view(self) -> dict:
         """Everything the page shows apart from the signal."""
-        quotes, error, differ, equity = {}, "", [], None
+        quotes, error, differ, account = {}, "", [], {"equity": None, "danger": None}
         try:
             quotes = self.api.quotes()
             if self.mode != "paper":
-                equity, have = self.broker.equity(), self.broker.positions()
+                account, have = self.broker.account(), self.broker.positions()
                 mine = {}
                 for x in self.open_lots():
                     mine[x["coin"]] = mine.get(x["coin"], 0) + x["side"] * self.left(x)
@@ -401,8 +428,9 @@ class Desk:
             lots.append(x | {"price": price, "pnl": self.pnl(x, price) if x["qty"] else 0.0, "left": self.left(x)})
         total = self.total(quotes) if quotes else None
         return {"mode": self.mode, "settings": self.settings, "limits": {k: v[1:] for k, v in SETTINGS.items()}, "lots": lots[::-1],
-                "total": total, "equity": equity, "peak": self.state["peak"], "job": self.job, "error": error, "differ": differ,
-                "notes": self.notes[-5:], "now": now(), "quotes": quotes}
+                "total": total, "peak": self.state["peak"], "job": self.job, "error": error, "differ": differ,
+                "notes": self.notes[-5:], "now": now(), "quotes": quotes, **account,
+                "size": sum(self.left(x) * x["entry"] for x in self.open_lots())}
 
     def loop(self) -> None:
         """The background work, for as long as the program runs."""

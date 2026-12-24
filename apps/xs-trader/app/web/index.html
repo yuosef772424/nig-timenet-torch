@@ -127,7 +127,9 @@ function signal(){const g=st.sig,j=st.s.job,out=[];
 function lots(){const s=st.s,o=s.lots.filter(x=>x.status==="open"||x.status==="pending"),c=s.lots.filter(x=>x.status==="closed"),f=s.lots.filter(x=>x.status==="failed").slice(0,10),out=[h("h1",null,"صفقاتي")];
   const won=c.filter(x=>x.pnl>0).length,sum=a=>a.reduce((t,x)=>t+x.pnl,0);
   out.push(h("dl",null,h("dt",null,"ربح المفتوحة"),h("dd",null,signed(sum(o),2," USDT")),h("dt",null,"ربح المغلقة"),h("dd",null,signed(sum(c),2," USDT")),
-    c.length>0&&[h("dt",null,"الناجحة من المغلقة"),h("dd",null,num(won,0)," من ",num(c.length,0))],s.equity!=null&&[h("dt",null,"رصيد حساب العقود"),h("dd",null,num(s.equity)," USDT")]),
+    c.length>0&&[h("dt",null,"الناجحة من المغلقة"),h("dd",null,num(won,0)," من ",num(c.length,0))],h("dt",null,"حجم المفتوحة"),h("dd",null,num(s.size)," USDT (",num(s.size/(s.equity==null?s.settings.capital:Math.min(s.equity,s.settings.capital)||1),1)," × رأس المال)"),
+    s.equity!=null&&[h("dt",null,"رصيد حساب العقود"),h("dd",null,num(s.equity)," USDT"),h("dt",null,"القرب من التصفية"),h("dd",{class:s.danger>.3?"down":""},num(s.danger*100,0),"%")]),
+    s.danger>.3&&h("div",{class:"msg bad"},"الحساب يقترب من التصفية (تحدث عند 100%). أغلق بعض الصفقات أو أضف رصيدًا."),
     h("p",{class:"s"},"الأرباح بعد رسوم تقديرية، وقبل التمويل (funding)."));
   if(s.differ.length)out.push(h("div",{class:"msg bad"},"مراكز Binance لا تطابق السجل هنا: ",s.differ.map(x=>x.replace("USDT","")).join("، "),". ربما عدّلتها من التطبيق."));
   out.push(h("h2",null,`المفتوحة (${o.length})`));
@@ -141,11 +143,13 @@ function lots(){const s=st.s,o=s.lots.filter(x=>x.status==="open"||x.status==="p
 
 const F={capital:["رأس المال (USDT)","يُحسب منه حجم كل صفقة. ضع فقط المبلغ المخصص لهذا الدفتر."],fixed_usdt:["مبلغ ثابت لكل صفقة (USDT)","صفر: يوزّع النموذج المبلغ، خُمس رأس المال كل يوم."],
   max_trade_pct:["أقصى حجم للصفقة (% من رأس المال)","حد لا تتجاوزه أي صفقة."],max_gross:["أقصى حجم كلي (مضاعف رأس المال)","1 يعني أن مجموع الصفقات لا يتجاوز رأس المال."],
-  slip_pct:["أقصى انزلاق سعري عند الدخول (%)","إذا ابتعد السعر أكثر، لا تُنفَّذ الصفقة."],stop_fall_pct:["إيقاف الدخول بعد هبوط (%)","يمنع صفقات جديدة، ولا يغلق المفتوحة."]};
+  slip_pct:["أقصى انزلاق سعري عند الدخول (%)","إذا ابتعد السعر أكثر، لا تُنفَّذ الصفقة."],stop_fall_pct:["إيقاف الدخول بعد هبوط (%)","يمنع صفقات جديدة، ولا يغلق المفتوحة."],
+  small_gross:["الحجم الكلي مع المبلغ الصغير (مضاعف رأس المال)","من 1 إلى 5. على بيانات الماضي بنحو 10 صفقات يوميًا: ‎×1‎ هبط 19%، ‎×3‎ هبط 49%، ‎×5‎ هبط 72%، و‎×10‎ صفّى الحساب."]};
 function set(){const s=st.s,out=[h("h1",null,"الإعدادات")];
-  out.push(h("form",{onsubmit:async e=>{e.preventDefault();const d={auto_close:e.target.auto_close.checked};for(const k in F)d[k]=+e.target[k].value;
+  out.push(h("form",{onsubmit:async e=>{e.preventDefault();const d={auto_close:e.target.auto_close.checked,small:e.target.small.checked};for(const k in F)d[k]=+e.target[k].value;
       const m=e.target.querySelector("[role=status]");try{await api("/api/settings",d);st.saved=Date.now();m.textContent="حُفظت"}catch(x){m.textContent=x.message}}},
     Object.entries(F).map(([k,[t,d]])=>h("label",{class:"f"},t,h("span",null,d),h("input",{type:"number",name:k,step:"any",min:s.limits[k][0],max:s.limits[k][1],value:s.settings[k],required:true}))),
+    h("label",{class:"f",style:"display:flex;gap:12px;align-items:center"},h("input",{type:"checkbox",name:"small",checked:s.settings.small,style:"width:22px;height:22px;flex:none"}),h("div",null,"وضع المبلغ الصغير",h("span",null,"إذا كان رأس المال لا يكفي لمبالغ النموذج: كل صفقة بأقل مبلغ تسمح به المنصة وبأعلى رافعة."))),
     h("label",{class:"f",style:"display:flex;gap:12px;align-items:center"},h("input",{type:"checkbox",name:"auto_close",checked:s.settings.auto_close,style:"width:22px;height:22px"}),h("div",null,"إغلاق تلقائي بعد 5 أيام",h("span",null,"يعمل فقط ما دام البرنامج يعمل في Termux."))),
     h("button",{class:"go",style:"margin-top:14px"},"حفظ")," ",h("span",{role:"status",class:"s"},Date.now()-st.saved<9000?"حُفظت":"")));
   out.push(h("h2",null,"وضع التداول"),h("p",null,"الوضع الآن: ",h("b",null,MODE[s.mode]),"."),h("p",{class:"s"},"يتغير من Termux فقط، حتى لا يتحول إلى أموال حقيقية بلمسة: ",h("bdi",{dir:"ltr"},"./xs mode paper"),"، أو testnet، أو live."),
@@ -168,6 +172,7 @@ async function review(){const b=$("#review");b.disabled=true;open(h("p",{class:"
   const lean=all?p.buy/all:0;
   open(h("h1",null,"مراجعة الصفقات"),h("dl",null,h("dt",null,"شراء"),h("dd",null,num(p.buy)," USDT"),h("dt",null,"بيع"),h("dd",null,num(p.sell)," USDT")),
     all>0&&h("div",{class:"lean"},h("i",{style:`width:${lean*100}%`}),h("i",{style:`width:${100-lean*100}%`})),
+    p.small&&h("div",{class:"msg"},"مبلغ صغير: كل صفقة بأقل مبلغ مسموح وبأعلى رافعة. الحجم الكلي حتى ",num(p.gross,1)," × رأس المال، فالخسارة تتضاعف بالقدر نفسه."),
     all>0&&(lean>.65||lean<.35)&&h("div",{class:"msg"},"الاختيار غير متوازن: ستربح أو تخسر مع اتجاه السوق كله. اختُبر النموذج بشراء وبيع متقاربين."),
     good.length>0&&good.length<10&&h("div",{class:"msg"},"عدد الصفقات قليل. نحو نصف الصفقات يخسر، والنتيجة المختبَرة جاءت من نحو 30 صفقة كل يوم."),
     h("dl",null,h("dt",null,"رسوم الدخول والخروج التقديرية"),h("dd",null,num(p.fees)," USDT"),h("dt",null,"رأس المال المستخدم بعدها"),h("dd",null,num((p.used+all)/p.capital*100,0),"%"),h("dt",null,"الإغلاق إن لم يُلمس الهدف"),h("dd",null,when(p.due))),

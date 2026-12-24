@@ -161,6 +161,7 @@ def test_what_a_plan_refuses(real):
 def test_the_limits_of_size_and_of_the_fall(real):
     desk, _ = real
     desk.set({"capital": 100})
+    desk.set({"small": False})
     assert "أقل" in desk.plan(["C0USDT"])["rows"][0]["why"]          # 3 USDT is below the exchange's 5
     desk.set({"capital": 1000, "max_gross": 0.1, "fixed_usdt": 29})
     p = desk.plan(COINS)
@@ -170,6 +171,48 @@ def test_the_limits_of_size_and_of_the_fall(real):
         desk.plan(["C0USDT"])
     with pytest.raises(ValueError):
         desk.set({"max_trade_pct": 90})
+
+
+def test_a_small_capital_takes_the_smallest_orders_at_the_highest_leverage(real):
+    desk, fake = real
+    fake.own = 60
+    p = desk.plan(COINS)
+    good = [r for r in p["rows"] if not r["why"]]
+    assert p["small"] and good and all(5 <= r["usdt"] < 5.3 for r in good)
+    assert p["buy"] + p["sell"] <= 60 * 3 / 5 and abs(p["buy"] - p["sell"]) < 6
+    assert {"C0USDT", "C7USDT"} & {r["coin"] for r in good}
+    assert all(o["ok"] for o in desk.execute(p["id"]))
+    assert set(fake.leverage) == {r["coin"] for r in good} and set(fake.leverage.values()) == {75}
+    assert set(fake.margin.values()) == {"CROSSED"}
+    again = desk.plan(COINS)                                       # today's fifth is spent
+    assert again["buy"] + again["sell"] < 6
+    fake.top = 20                                                  # a new account: the exchange allows it less
+    assert desk.broker.prepare("C1USDT", True) == 20
+
+
+def test_a_sell_with_a_coarse_tick_still_reaches_the_smallest_amount(real):
+    desk, fake = real
+    fake.own = 100
+    fake.price |= {"C5USDT": 0.2345, "C6USDT": 0.0871, "C7USDT": 1.2345}   # the tick is 0.01
+    p = desk.plan(["C5USDT", "C6USDT", "C7USDT"])
+    assert any("كبير" not in r["why"] for r in p["rows"])
+    for r in p["rows"]:
+        limit = float(cut(r["price"] * 0.997, "0.01"))
+        assert r["qty"] * limit >= 5
+
+
+def test_a_large_capital_keeps_the_leverage_but_never_isolated_margin(real):
+    desk, fake = real
+    assert not desk.plan(["C0USDT"])["small"]
+    buy(desk, "C0USDT")
+    assert not fake.leverage and fake.margin == {"C0USDT": "CROSSED"}
+
+
+def test_a_coin_whose_margin_cannot_be_set_is_not_traded(real, monkeypatch):
+    desk, fake = real
+    answer = fake.answer
+    monkeypatch.setattr(fake, "answer", lambda h, u, p: {"code": -4048, "msg": "x"} if u.endswith("marginType") else answer(h, u, p))
+    assert not buy(desk, "C0USDT")[0]["ok"] and not fake.orders and not desk.open_lots()
 
 
 def test_live_needs_the_word(tmp_path, monkeypatch):

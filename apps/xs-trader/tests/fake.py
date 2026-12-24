@@ -14,6 +14,7 @@ COINS = [f"C{i}USDT" for i in range(8)]
 class Fake:
     def __init__(self):
         self.price, self.orders, self.pos = {c: 100.0 for c in COINS}, {}, {}
+        self.leverage, self.margin, self.top, self.own = {}, {}, 75, 1000
         self.lose, self.drop, self.fill, self.hedge, self.sent, self.reject = 0, 0, 1.0, False, 0, None
         fake = self
 
@@ -79,7 +80,20 @@ class Fake:
         if path == "/fapi/v1/positionSide/dual":
             return {"dualSidePosition": self.hedge}
         if path == "/fapi/v3/account":
-            return {"totalMarginBalance": "1000"}
+            return {"totalMarginBalance": str(self.own), "totalMaintMargin": "10"}
+        if path == "/fapi/v1/leverageBracket":
+            steps = [{"bracket": 1, "initialLeverage": 75}, {"bracket": 2, "initialLeverage": 50}]
+            return [{"symbol": c, "brackets": steps} for c in COINS]
+        if path == "/fapi/v1/leverage":
+            if int(p["leverage"]) > self.top:
+                return {"code": -4028, "msg": "Leverage is not valid"}
+            self.leverage[p["symbol"]] = int(p["leverage"])
+            return {"symbol": p["symbol"], "leverage": int(p["leverage"])}
+        if path == "/fapi/v1/marginType":
+            if self.margin.get(p["symbol"]) == "CROSSED":
+                return {"code": -4046, "msg": "No need to change margin type."}
+            self.margin[p["symbol"]] = p["marginType"]
+            return {"code": 200, "msg": "success"}
         if path == "/fapi/v3/positionRisk":
             return [{"symbol": c, "positionAmt": str(q)} for c, q in self.pos.items()]
         if path != "/fapi/v1/order":
@@ -98,6 +112,8 @@ class Fake:
         if self.reject:
             return {"code": self.reject, "msg": "no"}
         self.sent += 1
+        if p.get("reduceOnly") != "true" and float(p["quantity"]) * float(p["price"]) < 5:
+            return {"code": -4164, "msg": "Order's notional must be no smaller than 5"}
         assert key not in self.orders, "the same order was sent twice"
         o = {"symbol": p["symbol"], "side": p["side"], "type": p["type"], "origQty": p["quantity"], "price": p.get("price", "0"),
              "status": "NEW", "executedQty": "0", "avgPrice": "0", "reduceOnly": p.get("reduceOnly") == "true"}

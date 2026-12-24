@@ -32,3 +32,15 @@ Failure reading: not applicable (filters and exits on recorded trades of one mod
 
 ## What was not verified
 Real fills, slippage on the target and in jumps, margin and liquidation with more than 1 x, and the sealed coins (not opened).
+
+## A small capital with leverage (information, for the phone desk `apps/xs-trader`; owner 2026-12-24)
+PICK's trades with equal amounts, only the strongest `k` a side each day; rows in `docs/audit/2026-12-24-pick/small.txt`. Largest fall by the size of the whole book in multiples of the capital:
+
+| trades a day | x1 | x3 | x5 | x10 |
+|---|---|---|---|---|
+| 6 | 31 % | 74 % | 93 % | liquidated |
+| 10 | 19 % | 49 % | 72 % | liquidated |
+| 20 | 11 % | 30 % | 47 % | 77 % |
+
+The size of the whole book decides the risk, not the leverage number of a trade: with cross margin a high leverage only holds back less margin. So the desk takes the highest leverage and the smallest order, always with
+cross margin, and caps the whole book at 3 times the capital (1 to 5 by the owner).
