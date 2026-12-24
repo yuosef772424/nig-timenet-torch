@@ -27,3 +27,5 @@ Seeds are fresh, the days are not: three arms are chosen on the days that judge 
 The Kaggle machine went away before the round started, so stage A trains on this session's CPU, about five hours in place of half an hour. Seeds 0 and 1 first. **Look**, once both have all 16
 quarters: an arm whose two-seed net is under `many`'s on both halves stops; if all three stop, the round ends. The look never passes an arm. If a card comes back, what is finished stays unread and all of
 stage A trains there from the start, so that the arms share a device.
+
+22:53 UTC: the owner's Kaggle machine is back, the inputs carry the same fingerprints; stage A trains there from the start and the CPU's part is set aside unread. With half an hour to go the look falls away.
