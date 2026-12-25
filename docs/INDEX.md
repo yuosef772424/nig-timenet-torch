@@ -262,7 +262,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-25-archcause/`: ARCHCAUSE (2026-12-25, before `base` or `many` is read on these days): which part of `many_vol` failed on 2026-07 to 2026-11? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-25-mean5/`: Round MEAN5 (2026-12-25, before any number of its trainings): `many` told to order the coins by the mean of the next five days (`PREREGISTERED.md`), 7 files
-- `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 1 files
+- `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-25-prob/`: Round PROB (2026-12-25, before any number of its trainings): `many` with probabilities of a rise and a fall, and with a position bias (`PREREGISTERED.md`), 6 files
 
 ## Handoffs
@@ -353,7 +353,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-154 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+155 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -506,6 +506,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-25-manyvol-paper/readers/late.py`: The owner's question (2026-12-24): 2026-06-01 to 2026-11-30, the open coins, without the worst 10 and the best 10
 - `docs/audit/2026-12-25-manyvol-paper/readers/parity.py`: Known answer of the paper runner of ``many_vol``: 2026Q2 on the open coins, read in Round ARCH3, must come back.
 - `docs/audit/2026-12-25-mean5/readers/order.py`: Round MEAN5: which move does each arm order best? The rank IC with the move after 1 to 5 days and with the mean of
+- `docs/audit/2026-12-25-next1/readers/oneday.py`: Round NEXT1: each arm in a book renewed every day (hold 1) beside the five-day one, before and after cost.
 - `docs/audit/2026-12-25-prob/readers/prob.py`: Round PROB: are the probabilities true, and what do they say? ``python prob.py ROOT NAME=FOLDER:ARM:SEEDS ...`` for
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a
