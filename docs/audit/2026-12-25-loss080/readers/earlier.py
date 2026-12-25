@@ -1,4 +1,4 @@
-"""Round LOSS080, amendment 2, EARLIER: ``python -W ignore docs/audit/2026-12-25-loss080/readers/earlier.py ROOT prep|train SEED|read RUNS``
+"""Round LOSS080, amendment 2, EARLIER: ``python -W ignore docs/audit/2026-12-25-loss080/readers/earlier.py ROOT prep|train SEED [ARM]|read RUNS [ARM]``
 from the repository root. ROOT: a folder of its own with raw4h and fund (links do). The folds start at 2021-07-01 and end at 2022-06-30."""
 import sys
 from pathlib import Path
@@ -14,7 +14,7 @@ every = R.folds
 R.folds = lambda index, start="2021-07-01": (f for f in every(index, start) if str(f[0]) in QS)
 
 
-def read(root: str, runs: Path) -> None:
+def read(root: str, runs: Path, arm: str = "manyabs") -> None:
     import bad_read as Q
     import xs_data as X
     m = X.load(root)
@@ -22,7 +22,7 @@ def read(root: str, runs: Path) -> None:
     move = 100 * (m["px"].shift(-5) / m["px"] - 1).where(uni)
     days = uni.loc["2021-07-01":"2022-06-30"].index
     z, mid = [], []
-    for s in sorted(runs.glob("manyabs_s*")):
+    for s in sorted(runs.glob(f"{arm}_s*")):
         a, c = pd.DataFrame(np.nan, uni.index, uni.columns), pd.Series(np.nan, uni.index)
         for q, _, _, te in R.folds(uni.index):
             g = np.load(s / str(q) / "e024.npz")
@@ -55,13 +55,14 @@ def read(root: str, runs: Path) -> None:
 
 if __name__ == "__main__":
     root, what, *rest = sys.argv[1:]
+    arm = rest[1] if len(rest) > 1 else "manyabs"
     if what == "prep":
         import arch_prep
         sys.argv = ["", root]
         arch_prep.main()
     elif what == "train":
         import xs_more
-        sys.argv = ["", root, str(Path(root) / "runs"), "manyabs", rest[0], ",".join(QS), "--stop", "0", "--epochs", "24", "--cosine", "--every", "24"]
+        sys.argv = ["", root, str(Path(root) / "runs"), arm, rest[0], ",".join(QS), "--stop", "0", "--epochs", "24", "--every", "24", *(["--cosine"] if arm == "manyabs" else [])]
         xs_more.main()
     else:
-        read(root, Path(rest[0]))
+        read(root, Path(rest[0]), arm)

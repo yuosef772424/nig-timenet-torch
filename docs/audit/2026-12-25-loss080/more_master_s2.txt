@@ -1,0 +1,26 @@
+stop 0.95: folds 16, epochs 18 to 25, mean 22; above the stop at the limit: []
+stop 0.90: folds 16, epochs 32 to 46, mean 40; above the stop at the limit: []
+stop 0.85: folds 16, epochs 49 to 64, mean 58; above the stop at the limit: []
+stop 0.80: folds 16, epochs 64 to 85, mean 76; above the stop at the limit: []
+
+master: 1461 days; control 0.95
+            net  2022-24  2024-26  Sharpe  max DD  less control     lo     hi  rank IC  corr. vol
+recorded  0.059    0.049    0.065   1.702  11.786         0.008 -0.009  0.025    0.058     -0.194
+0.95      0.052    0.044    0.055   1.524  11.783         0.000  0.000  0.000    0.052     -0.171
+0.90      0.038    0.048    0.025   1.149  12.886        -0.014 -0.033  0.005    0.044     -0.116
+0.85      0.051    0.060    0.038   1.592  11.417        -0.001 -0.025  0.023    0.039     -0.093
+0.80      0.051    0.059    0.036   1.534  11.682        -0.001 -0.031  0.028    0.041     -0.103
+0.80: NO DIFFERENCE SHOWN | futility look: go on
+
+one side, 10 % of the coins
+               net a trade  days lost %  in runs of 5+ %  longest  worst run
+buy  recorded         0.42        46.91            74.96     23.0    -200.44
+     0.95             0.37        47.46            74.52     16.0    -150.96
+     0.90             0.36        47.32            74.74     23.0    -163.54
+     0.85             0.48        45.93            69.44     19.0    -170.40
+     0.80             0.52        46.77            71.32     14.0    -144.87
+sell recorded         0.50        48.71            74.32     16.0    -226.24
+     0.95             0.51        48.23            71.76     18.0    -195.26
+     0.90             0.38        48.51            69.48     18.0    -223.94
+     0.85             0.31        49.27            68.55     17.0    -219.82
+     0.80             0.28        48.92            70.60     21.0    -260.26

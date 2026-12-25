@@ -48,3 +48,10 @@ Part C FAILED its rule by the worst run (-114 against -52 and -34), while the fo
   printed beside it. Other epochs are information.
 - The MANY folds of part A were to be paused to make room; the pause did not take effect, so they run beside this arm (slower, nothing else changed).
 - Read before this arm has a score: EARLIER DOES NOT HOLD (`earlier.txt`): on 2021-07 .. 2022-06 the forecast of the market is worth -0.001 [-0.183, +0.188], the tilt -0.34 % a trade against +0.01.
+
+## Amendment 4 (2026-12-25, after seed 2 of `masterabs` was read: `tilt_master.txt`; before its seed 3 and before any score of the earlier days)
+- `masterabs` seed 2 **CONFIRMS** by amendment 3 (market +0.104 [+0.017, +0.190], halves +0.050 and +0.154; TILT +0.43 / +0.88 against FIXED +0.25 / +0.20) and **FAILS part C's own rule** (worst run -121 against -38 and -33). So seed 3 is trained; the
+  two seeds together are read the same way and are the verdict of the arm.
+- **EARLIER for MASTER:** `masterabs`, seeds 2 and 3, on 2021Q3 .. 2022Q2, the test and the rule of amendment 2 (`earlier.py`). The arm never saw these days, but MANY's reading of them is known. If it DOES NOT HOLD, the direction part is closed for money whatever
+  seed 3 says, and stays a paper book at most.
+- Part A, MASTER seed 2 on 16 quarters (`more_master_s2.txt`): 0.80 less 0.95 is -0.001 a day, NO DIFFERENCE SHOWN; the futility look says go on, so seed 3 is trained.
