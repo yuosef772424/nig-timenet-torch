@@ -49,7 +49,8 @@ def one(job: tuple) -> tuple:
                  "year": round(100 * float(np.sum(pay)) * 365.25 / len(pay))}, sum(n) / len(n), [round(100 * v) for v in year]
 
 
-def main() -> None:
+def load() -> tuple:
+    """Fills DAYS from the files of the command line; the candles, the universe and every model's places."""
     root = Path(sys.argv[1])
     m = X.load(str(root))
     uni = X.universe(m)
@@ -85,6 +86,11 @@ def main() -> None:
         rows = [{"coin": names[j], "at": {n: float(v[d, j]) for n, v in at.items() if np.isfinite(v[d, j])},
                  **{k: float(v[d, j]) if np.isfinite(v[d, j]) else None for k, v in num.items()}} for j in np.flatnonzero(ok[d])]
         DAYS.append((rows, {names[j]: (gain[0][d, j], gain[1][d, j]) for j in np.flatnonzero(ok[d])}))
+    return m, uni, at, span
+
+
+def main() -> None:
+    _, _, at, span = load()
     print({n: f"{np.isfinite(v[span]).any(1).mean():.0%} of the days, {np.isfinite(v[span]).sum(1).mean():.0f} coins" for n, v in at.items()})
     out: dict = {}
     with Pool(4) as p:

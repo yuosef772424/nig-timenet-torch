@@ -148,3 +148,24 @@ MANY is new there: the arm `many` of round ARCH (`arch-001` to `arch3-001` on th
 Read: sells alone have the highest net a trade and the deepest fall; they lose about half the capital or more in the rising 2023 and earn most in the falling 2025 and 2026, as buys alone do the other way round. Only both sides together, of MASTER or
 MANY, earn with a fall of 10 % or less (shares of 5 to 20 %). The best coin alone is noise (one trade a day). PANEL and IR have no sells: every share of PANEL's loses, and the capital is gone on the way in all of them. The net here is the mean over trades; the
 table of nominators above has the mean over days. 70 choices were looked at on days MASTER was chosen on: the best cell is optimistic, and none of this is a rule.
+
+### Buys only above the 4 h mean of 200, sells only below it (owner 2026-12-25)
+`readers/side_of_mean.py`, output `side_of_mean.txt`; arms and the bar for "better" written before the run, the sells before any result was read. FILTER ignores a trade on the wrong side of the mean and leaves its money idle; AMONG picks the
+share only among coins on the right side. The share of 10 %, net a trade / profit a year / largest fall:
+
+| | PLAIN | FILTER | AMONG | the trades FILTER ignores |
+|---|---|---|---|---|
+| MASTER buys | +0.26 / +30 % / 37 % | +0.32 / +18 % / 27 % | +0.44 / +36 % / 33 % | +0.20 |
+| MANY buys | +0.21 / +25 % / 38 % | +0.19 / +14 % / 31 % | +0.47 / +37 % / 43 % | +0.23 |
+| MASTER sells | +0.74 / +38 % / 95 % | +0.74 / +27 % / 49 % | +0.71 / +66 % / 66 % | +0.74 |
+| MANY sells | +0.75 / +40 % / 85 % | +0.71 / +27 % / 42 % | +0.64 / +75 % / 47 % | +0.82 |
+| MASTER both | +0.47 / +22 % / 7 % | +0.53 / +16 % / 20 % | | +0.39 |
+| MANY both | +0.44 / +22 % / 8 % | +0.43 / +14 % / 17 % | | +0.47 |
+
+Verdict by the bar: NOT better, for buys and for sells. No 90 % interval of the gain a trade is above zero for MASTER or MANY, and at 5 % the filter lowers MASTER's buys (+0.41 to +0.27). The ignored trades earn as much as the kept ones: the
+models also earn against the trend. FILTER's smaller fall is mostly the money left idle. With both sides it takes the hedge away and the fall goes from 7 to 20 %. AMONG for sells has a much better year and fall (MANY 5 %: +100 % a year, fall 41 %) with
+the same net a trade: it holds fewer coins, and more on days when few are below the mean. That is a lead seen after the fact, not a result.
+
+PANEL's own rule (8 h) gains: a trade +0.14 / +0.15 to +0.31 / +0.38 %, fall 20 / 18 to 5.6 / 4.7 %, for a profit of +10.2 / +11.0 % in place of +16.6 / +17.0 % a year. `readers/panel_above_mean.py` (written after that was seen,
+`panel_above_mean.txt`): drawing as many coins at random from each signal's picks gives nearly the same (+9.6 / +10.2 % a year, fall 5.5 / 4.6 %, Sharpe 1.28 / 1.47 against 1.34 / 1.55). So the gain is in WHEN it buys (signals at which many of the picked
+coins are above their mean), not in which coin. The Sharpe's gain has an interval that includes zero in both seeds, most of the profit is in ten days as before, and 2026 loses with and without the filter. Not taken into the desk (owner).

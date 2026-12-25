@@ -1,0 +1,14 @@
+seed 0 PLAIN  | +16.6 % a year, fall 20.1 %, Sharpe 0.98, without its ten best days +2.3 % a year | a trade by year +0.14 +0.26 +0.08 -0.09
+seed 0 FILTER | +10.2 % a year, fall  5.6 %, Sharpe 1.34, without its ten best days +2.3 % a year | a trade by year +0.28 +0.51 +0.11 -0.42
+seed 0 LEFT   |  +5.9 % a year, fall 19.3 %, Sharpe 0.47, without its ten best days -4.6 % a year | a trade by year +0.02 +0.12 +0.08 -0.01
+seed 0 RANDOM |  +9.6 % a year [+9.4, +9.8], fall  5.5 %, Sharpe 1.28 [1.25, 1.30] of 20 draws
+seed 0 a trade, FILTER less PLAIN: +0.15 [-0.01, +0.32]
+seed 0 a trade, FILTER less LEFT: +0.22 [-0.02, +0.47]
+seed 0 Sharpe, FILTER less PLAIN: +0.31 [-0.42, +1.02]
+seed 1 PLAIN  | +17.0 % a year, fall 18.1 %, Sharpe 1.03, without its ten best days +3.4 % a year | a trade by year +0.17 +0.30 +0.03 -0.14
+seed 1 FILTER | +11.0 % a year, fall  4.7 %, Sharpe 1.55, without its ten best days +3.1 % a year | a trade by year +0.37 +0.53 +0.17 -0.14
+seed 1 LEFT   |  +5.4 % a year, fall 17.3 %, Sharpe 0.45, without its ten best days -4.3 % a year | a trade by year +0.04 +0.19 +0.01 -0.14
+seed 1 RANDOM | +10.2 % a year [+9.9, +10.6], fall  4.6 %, Sharpe 1.47 [1.42, 1.51] of 20 draws
+seed 1 a trade, FILTER less PLAIN: +0.21 [+0.04, +0.39]
+seed 1 a trade, FILTER less LEFT: +0.30 [+0.06, +0.54]
+seed 1 Sharpe, FILTER less PLAIN: +0.49 [-0.28, +1.27]

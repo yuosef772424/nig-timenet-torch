@@ -1,0 +1,217 @@
+above the mean, % of the coins by year: 2023 51 2024 45 2025 29 2026 39
+every coin buy             179.9 a day | size 100 % | net -0.22 % a trade, won 45 % |   -3 % a year, fall  62 %, ratio -0.05 | by year  +64  +31  -80  -25
+NOMODEL buy                 71.5 a day | size 100 % | net +0.16 % a trade, won 46 % |  +17 % a year, fall  45 %, ratio +0.36 | by year  +71  +10  -20   -4 | less PLAIN +0.37 [-0.41, +1.02]
+every coin sell            179.9 a day | size 100 % | net +0.02 % a trade, won 54 % |  -12 % a year, fall 151 %, ratio -0.08 | by year  -79  -39  +63  +14
+NOMODEL sell               108.4 a day | size  98 % | net +0.22 % a trade, won 53 % |  +15 % a year, fall  76 %, ratio +0.19 | by year  -55  +18  +64  +23 | less PLAIN +0.20 [-0.34, +0.65]
+
+master buy 5 % PLAIN         8.7 a day | size 100 % | net +0.41 % a trade, won 48 % |  +41 % a year, fall  34 %, ratio +1.18 | by year  +99  +78  -24  -15
+master buy 5 % FILTER        4.7 a day | size  56 % | net +0.27 % a trade, won 48 % |  +17 % a year, fall  28 %, ratio +0.59 | by year  +60   +6   -7   -2 | less PLAIN -0.14 [-0.72, +0.37]
+master buy 5 % FILTER04      4.7 a day | size  56 % | net +0.29 % a trade, won 47 % |  +17 % a year, fall  27 %, ratio +0.65 | by year  +60   +4   -4   +0 | less PLAIN -0.12 [-0.69, +0.39]
+master buy 5 % AMONG         3.6 a day | size 100 % | net +0.45 % a trade, won 48 % |  +38 % a year, fall  32 %, ratio +1.19 | by year  +92  +20   -6  +25 | less PLAIN +0.03 [-0.69, +0.72]
+master buy 5 % LEFT          3.9 a day | size  44 % | net +0.58 % a trade, won 49 % |  +24 % a year, fall  29 %, ratio +0.83 | by year  +39  +72  -17  -13 | less PLAIN +0.17 [-0.46, +0.87]
+
+master buy 10 % PLAIN       17.4 a day | size 100 % | net +0.26 % a trade, won 47 % |  +30 % a year, fall  37 %, ratio +0.82 | by year  +89  +63  -42   -6
+master buy 10 % FILTER       8.8 a day | size  53 % | net +0.32 % a trade, won 47 % |  +18 % a year, fall  27 %, ratio +0.67 | by year  +61   +5   -6   +2 | less PLAIN +0.06 [-0.57, +0.59]
+master buy 10 % FILTER04     8.8 a day | size  53 % | net +0.34 % a trade, won 47 % |  +19 % a year, fall  27 %, ratio +0.70 | by year  +61   +3   -4   +4 | less PLAIN +0.08 [-0.53, +0.61]
+master buy 10 % AMONG        6.9 a day | size 100 % | net +0.44 % a trade, won 47 % |  +36 % a year, fall  33 %, ratio +1.09 | by year  +89  +23   +5   +5 | less PLAIN +0.18 [-0.56, +0.87]
+master buy 10 % LEFT         8.6 a day | size  47 % | net +0.20 % a trade, won 47 % |  +12 % a year, fall  32 %, ratio +0.38 | by year  +29  +57  -36   -8 | less PLAIN -0.06 [-0.61, +0.58]
+
+master buy 20 % PLAIN       34.7 a day | size 100 % | net +0.13 % a trade, won 47 % |  +20 % a year, fall  44 %, ratio +0.45 | by year  +79  +53  -57   -8
+master buy 20 % FILTER      16.2 a day | size  48 % | net +0.28 % a trade, won 47 % |  +15 % a year, fall  29 %, ratio +0.51 | by year  +55   +7  -10   -0 | less PLAIN +0.16 [-0.54, +0.75]
+master buy 20 % FILTER04    16.2 a day | size  49 % | net +0.31 % a trade, won 47 % |  +16 % a year, fall  29 %, ratio +0.55 | by year  +56   +6   -9   +1 | less PLAIN +0.19 [-0.51, +0.77]
+master buy 20 % AMONG       13.9 a day | size 100 % | net +0.44 % a trade, won 47 % |  +31 % a year, fall  42 %, ratio +0.74 | by year  +73  +31  -28  +30 | less PLAIN +0.32 [-0.44, +1.00]
+master buy 20 % LEFT        18.5 a day | size  52 % | net -0.01 % a trade, won 47 % |   +5 % a year, fall  40 %, ratio +0.12 | by year  +24  +46  -46   -7 | less PLAIN -0.14 [-0.67, +0.46]
+
+many buy 5 % PLAIN           8.7 a day | size 100 % | net +0.34 % a trade, won 48 % |  +31 % a year, fall  35 %, ratio +0.88 | by year  +76  +58   +0  -28
+many buy 5 % FILTER          5.9 a day | size  70 % | net +0.19 % a trade, won 47 % |  +12 % a year, fall  34 %, ratio +0.35 | by year  +48  -12   +2   +3 | less PLAIN -0.15 [-0.64, +0.31]
+many buy 5 % FILTER04        5.9 a day | size  69 % | net +0.22 % a trade, won 47 % |  +14 % a year, fall  34 %, ratio +0.41 | by year  +52  -15   +4   +6 | less PLAIN -0.12 [-0.61, +0.34]
+many buy 5 % AMONG           3.6 a day | size 100 % | net +0.46 % a trade, won 49 % |  +27 % a year, fall  51 %, ratio +0.53 | by year  +35  +13   -2  +45 | less PLAIN +0.12 [-0.53, +0.72]
+many buy 5 % LEFT            2.8 a day | size  30 % | net +0.67 % a trade, won 49 % |  +19 % a year, fall  25 %, ratio +0.75 | by year  +28  +69   -2  -30 | less PLAIN +0.32 [-0.64, +1.42]
+
+many buy 10 % PLAIN         17.4 a day | size 100 % | net +0.21 % a trade, won 47 % |  +25 % a year, fall  38 %, ratio +0.66 | by year  +89  +59  -38  -25
+many buy 10 % FILTER        10.5 a day | size  62 % | net +0.19 % a trade, won 47 % |  +14 % a year, fall  31 %, ratio +0.44 | by year  +59   +1   -8   -4 | less PLAIN -0.01 [-0.54, +0.47]
+many buy 10 % FILTER04      10.4 a day | size  62 % | net +0.21 % a trade, won 47 % |  +15 % a year, fall  32 %, ratio +0.46 | by year  +60   -0   -9   -2 | less PLAIN +0.00 [-0.52, +0.49]
+many buy 10 % AMONG          6.9 a day | size 100 % | net +0.47 % a trade, won 48 % |  +37 % a year, fall  43 %, ratio +0.87 | by year  +47  +29  +14  +37 | less PLAIN +0.27 [-0.43, +0.95]
+many buy 10 % LEFT           6.9 a day | size  38 % | net +0.23 % a trade, won 48 % |  +11 % a year, fall  32 %, ratio +0.34 | by year  +30  +58  -29  -21 | less PLAIN +0.02 [-0.73, +0.84]
+
+many buy 20 % PLAIN         34.7 a day | size 100 % | net +0.05 % a trade, won 47 % |  +15 % a year, fall  46 %, ratio +0.33 | by year  +82  +49  -62  -18
+many buy 20 % FILTER        18.3 a day | size  55 % | net +0.13 % a trade, won 46 % |  +11 % a year, fall  33 %, ratio +0.33 | by year  +57   -1  -18   -1 | less PLAIN +0.08 [-0.56, +0.61]
+many buy 20 % FILTER04      18.3 a day | size  55 % | net +0.16 % a trade, won 46 % |  +12 % a year, fall  33 %, ratio +0.37 | by year  +58   -1  -16   +0 | less PLAIN +0.11 [-0.52, +0.64]
+many buy 20 % AMONG         13.9 a day | size 100 % | net +0.42 % a trade, won 47 % |  +48 % a year, fall  35 %, ratio +1.38 | by year  +83  +26  +25  +28 | less PLAIN +0.37 [-0.38, +1.04]
+many buy 20 % LEFT          16.4 a day | size  45 % | net -0.04 % a trade, won 47 % |   +4 % a year, fall  39 %, ratio +0.11 | by year  +25  +50  -44  -16 | less PLAIN -0.09 [-0.69, +0.61]
+
+panel buy 5 % PLAIN          4.1 a day | size  97 % | net +0.15 % a trade, won 48 % |   +7 % a year, fall  48 %, ratio +0.15 | by year  +60  +52  -59  -29
+panel buy 5 % FILTER         1.4 a day | size  33 % | net +0.52 % a trade, won 47 % |  +13 % a year, fall  21 %, ratio +0.60 | by year  +38  +20   -6   -9 | less PLAIN +0.37 [-0.52, +1.03]
+panel buy 5 % FILTER04       1.4 a day | size  33 % | net +0.53 % a trade, won 48 % |  +13 % a year, fall  22 %, ratio +0.61 | by year  +39  +23   -9   -8 | less PLAIN +0.38 [-0.48, +1.02]
+panel buy 5 % AMONG          2.0 a day | size  97 % | net +0.31 % a trade, won 47 % |   +7 % a year, fall  41 %, ratio +0.17 | by year  +55  +21  -13  -39 | less PLAIN +0.16 [-0.40, +0.59]
+panel buy 5 % LEFT           2.7 a day | size  64 % | net -0.04 % a trade, won 49 % |   -6 % a year, fall  53 %, ratio -0.11 | by year  +23  +32  -53  -20 | less PLAIN -0.19 [-0.55, +0.26]
+
+panel buy 10 % PLAIN         8.6 a day | size  97 % | net +0.04 % a trade, won 48 % |   +3 % a year, fall  52 %, ratio +0.07 | by year  +64  +44  -64  -32
+panel buy 10 % FILTER        2.9 a day | size  33 % | net +0.64 % a trade, won 48 % |  +15 % a year, fall  20 %, ratio +0.76 | by year  +45  +24   -7   -9 | less PLAIN +0.60 [-0.31, +1.24]
+panel buy 10 % FILTER04      3.0 a day | size  33 % | net +0.61 % a trade, won 48 % |  +15 % a year, fall  22 %, ratio +0.69 | by year  +46  +21   -9   -7 | less PLAIN +0.57 [-0.31, +1.19]
+panel buy 10 % AMONG         3.7 a day | size  97 % | net +0.42 % a trade, won 48 % |   +6 % a year, fall  44 %, ratio +0.13 | by year  +54  +25  -25  -35 | less PLAIN +0.37 [-0.33, +0.91]
+panel buy 10 % LEFT          5.7 a day | size  64 % | net -0.27 % a trade, won 48 % |  -12 % a year, fall  60 %, ratio -0.20 | by year  +19  +21  -57  -23 | less PLAIN -0.31 [-0.66, +0.15]
+
+panel buy 20 % PLAIN        17.1 a day | size  97 % | net +0.02 % a trade, won 48 % |   -1 % a year, fall  58 %, ratio -0.02 | by year  +63  +43  -75  -34
+panel buy 20 % FILTER        5.9 a day | size  33 % | net +0.63 % a trade, won 49 % |  +15 % a year, fall  24 %, ratio +0.63 | by year  +48  +25  -13   -9 | less PLAIN +0.61 [-0.31, +1.31]
+panel buy 20 % FILTER04      6.0 a day | size  34 % | net +0.61 % a trade, won 49 % |  +14 % a year, fall  24 %, ratio +0.59 | by year  +48  +23  -13   -8 | less PLAIN +0.58 [-0.31, +1.26]
+panel buy 20 % AMONG         7.2 a day | size  97 % | net +0.39 % a trade, won 48 % |   +4 % a year, fall  45 %, ratio +0.09 | by year  +61  +17  -30  -35 | less PLAIN +0.37 [-0.39, +0.95]
+panel buy 20 % LEFT         11.2 a day | size  64 % | net -0.30 % a trade, won 47 % |  -16 % a year, fall  68 %, ratio -0.23 | by year  +15  +18  -62  -25 | less PLAIN -0.32 [-0.72, +0.15]
+
+ir buy 5 % PLAIN             4.1 a day | size  97 % | net -0.07 % a trade, won 47 % |   -7 % a year, fall  65 %, ratio -0.11 | by year  +74   +6  -55  -48
+ir buy 5 % FILTER            1.5 a day | size  35 % | net +0.24 % a trade, won 47 % |   +7 % a year, fall  29 %, ratio +0.23 | by year  +37   -1   -4   -9 | less PLAIN +0.31 [-0.50, +0.92]
+ir buy 5 % FILTER04          1.5 a day | size  35 % | net +0.19 % a trade, won 47 % |   +5 % a year, fall  31 %, ratio +0.18 | by year  +34   -0   -5  -11 | less PLAIN +0.26 [-0.55, +0.89]
+ir buy 5 % AMONG             2.0 a day | size  97 % | net +0.30 % a trade, won 47 % |  +18 % a year, fall  40 %, ratio +0.46 | by year  +80  +27  -13  -31 | less PLAIN +0.37 [-0.16, +0.78]
+ir buy 5 % LEFT              2.6 a day | size  62 % | net -0.24 % a trade, won 47 % |  -14 % a year, fall  64 %, ratio -0.21 | by year  +36   +7  -51  -39 | less PLAIN -0.17 [-0.53, +0.27]
+
+ir buy 10 % PLAIN            8.6 a day | size  97 % | net -0.05 % a trade, won 47 % |   -3 % a year, fall  60 %, ratio -0.05 | by year  +73  +22  -67  -38
+ir buy 10 % FILTER           3.0 a day | size  34 % | net +0.53 % a trade, won 48 % |  +13 % a year, fall  26 %, ratio +0.52 | by year  +44  +11   -5   -5 | less PLAIN +0.58 [-0.24, +1.19]
+ir buy 10 % FILTER04         3.0 a day | size  34 % | net +0.52 % a trade, won 48 % |  +13 % a year, fall  25 %, ratio +0.52 | by year  +44  +13   -5   -8 | less PLAIN +0.57 [-0.26, +1.18]
+ir buy 10 % AMONG            3.7 a day | size  97 % | net +0.40 % a trade, won 48 % |  +22 % a year, fall  38 %, ratio +0.59 | by year  +96  +29  -13  -36 | less PLAIN +0.45 [-0.25, +0.96]
+ir buy 10 % LEFT             5.6 a day | size  63 % | net -0.36 % a trade, won 47 % |  -16 % a year, fall  70 %, ratio -0.23 | by year  +29  +11  -62  -33 | less PLAIN -0.31 [-0.66, +0.12]
+
+ir buy 20 % PLAIN           17.1 a day | size  97 % | net -0.06 % a trade, won 47 % |   -6 % a year, fall  65 %, ratio -0.10 | by year  +67  +28  -84  -33
+ir buy 20 % FILTER           6.0 a day | size  34 % | net +0.57 % a trade, won 48 % |  +14 % a year, fall  26 %, ratio +0.52 | by year  +51  +13  -10   -7 | less PLAIN +0.62 [-0.26, +1.29]
+ir buy 20 % FILTER04         6.1 a day | size  34 % | net +0.54 % a trade, won 49 % |  +13 % a year, fall  26 %, ratio +0.50 | by year  +50  +14  -11   -9 | less PLAIN +0.60 [-0.27, +1.24]
+ir buy 20 % AMONG            7.2 a day | size  97 % | net +0.37 % a trade, won 48 % |  +11 % a year, fall  46 %, ratio +0.23 | by year  +93  +29  -49  -36 | less PLAIN +0.42 [-0.33, +0.99]
+ir buy 20 % LEFT            11.1 a day | size  63 % | net -0.39 % a trade, won 46 % |  -20 % a year, fall  78 %, ratio -0.26 | by year  +17  +15  -73  -27 | less PLAIN -0.34 [-0.71, +0.13]
+
+master sell 5 % PLAIN        6.6 a day | size 100 % | net +0.93 % a trade, won 57 % |  +51 % a year, fall  85 %, ratio +0.60 | by year  -59  +43 +129  +60
+master sell 5 % FILTER       4.2 a day | size  63 % | net +0.86 % a trade, won 56 % |  +28 % a year, fall  56 %, ratio +0.50 | by year  -44  +15  +82  +44 | less PLAIN -0.08 [-0.59, +0.34]
+master sell 5 % FILTER04     4.1 a day | size  62 % | net +0.85 % a trade, won 56 % |  +28 % a year, fall  55 %, ratio +0.50 | by year  -40   +6  +85  +43 | less PLAIN -0.08 [-0.60, +0.35]
+master sell 5 % AMONG        4.2 a day | size  98 % | net +0.51 % a trade, won 55 % |  +53 % a year, fall  78 %, ratio +0.69 | by year  -70 +104  +89  +59 | less PLAIN -0.43 [-1.12, +0.05]
+master sell 5 % LEFT         2.4 a day | size  37 % | net +1.06 % a trade, won 58 % |  +23 % a year, fall  42 %, ratio +0.54 | by year  -15  +29  +47  +16 | less PLAIN +0.13 [-0.56, +1.03]
+
+master sell 10 % PLAIN      13.5 a day | size 100 % | net +0.74 % a trade, won 56 % |  +38 % a year, fall  95 %, ratio +0.40 | by year  -60  +26 +111  +53
+master sell 10 % FILTER      8.8 a day | size  65 % | net +0.74 % a trade, won 55 % |  +27 % a year, fall  49 %, ratio +0.54 | by year  -30  +11  +68  +41 | less PLAIN +0.00 [-0.47, +0.39]
+master sell 10 % FILTER04    8.8 a day | size  64 % | net +0.75 % a trade, won 55 % |  +27 % a year, fall  48 %, ratio +0.55 | by year  -28   +6  +72  +40 | less PLAIN +0.01 [-0.47, +0.40]
+master sell 10 % AMONG       8.2 a day | size  98 % | net +0.71 % a trade, won 55 % |  +66 % a year, fall  66 %, ratio +1.00 | by year  -49 +101 +102  +70 | less PLAIN -0.03 [-0.57, +0.39]
+master sell 10 % LEFT        4.7 a day | size  35 % | net +0.74 % a trade, won 57 % |  +12 % a year, fall  56 %, ratio +0.21 | by year  -30  +15  +43  +12 | less PLAIN -0.00 [-0.70, +0.92]
+
+master sell 20 % PLAIN      27.3 a day | size 100 % | net +0.60 % a trade, won 55 % |  +28 % a year, fall 104 %, ratio +0.27 | by year  -66   +7 +103  +53
+master sell 20 % FILTER     18.2 a day | size  66 % | net +0.78 % a trade, won 55 % |  +29 % a year, fall  48 %, ratio +0.60 | by year  -27  +10  +75  +40 | less PLAIN +0.18 [-0.31, +0.57]
+master sell 20 % FILTER04   18.2 a day | size  66 % | net +0.78 % a trade, won 55 % |  +29 % a year, fall  48 %, ratio +0.60 | by year  -27   +9  +75  +40 | less PLAIN +0.18 [-0.31, +0.58]
+master sell 20 % AMONG      16.4 a day | size  98 % | net +0.67 % a trade, won 55 % |  +51 % a year, fall  70 %, ratio +0.72 | by year  -54  +75 +102  +51 | less PLAIN +0.07 [-0.48, +0.51]
+master sell 20 % LEFT        9.0 a day | size  34 % | net +0.24 % a trade, won 55 % |   -0 % a year, fall  71 %, ratio -0.00 | by year  -38   -3  +28  +12 | less PLAIN -0.35 [-1.10, +0.68]
+
+many sell 5 % PLAIN          6.6 a day | size 100 % | net +0.97 % a trade, won 58 % |  +52 % a year, fall  91 %, ratio +0.58 | by year  -45  +51 +136  +37
+many sell 5 % FILTER         4.1 a day | size  63 % | net +0.97 % a trade, won 57 % |  +34 % a year, fall  37 %, ratio +0.92 | by year  -25  +46  +74  +22 | less PLAIN -0.00 [-0.47, +0.46]
+many sell 5 % FILTER04       4.1 a day | size  63 % | net +1.03 % a trade, won 57 % |  +36 % a year, fall  41 %, ratio +0.89 | by year  -27  +41  +87  +24 | less PLAIN +0.07 [-0.38, +0.52]
+many sell 5 % AMONG          4.2 a day | size  98 % | net +1.05 % a trade, won 56 % | +100 % a year, fall  41 %, ratio +2.41 | by year   -7 +114 +170  +62 | less PLAIN +0.08 [-0.53, +0.52]
+many sell 5 % LEFT           2.5 a day | size  37 % | net +0.97 % a trade, won 59 % |  +18 % a year, fall  58 %, ratio +0.32 | by year  -19   +5  +62  +15 | less PLAIN +0.00 [-0.71, +0.78]
+
+many sell 10 % PLAIN        13.5 a day | size 100 % | net +0.75 % a trade, won 56 % |  +40 % a year, fall  85 %, ratio +0.48 | by year  -45  +36 +111  +36
+many sell 10 % FILTER        8.9 a day | size  66 % | net +0.71 % a trade, won 56 % |  +27 % a year, fall  42 %, ratio +0.65 | by year  -22  +35  +64  +16 | less PLAIN -0.04 [-0.46, +0.34]
+many sell 10 % FILTER04      8.9 a day | size  66 % | net +0.74 % a trade, won 56 % |  +28 % a year, fall  44 %, ratio +0.63 | by year  -22  +32  +68  +18 | less PLAIN -0.02 [-0.42, +0.35]
+many sell 10 % AMONG         8.2 a day | size  98 % | net +0.64 % a trade, won 55 % |  +75 % a year, fall  47 %, ratio +1.60 | by year  -19 +105 +123  +47 | less PLAIN -0.11 [-0.68, +0.30]
+many sell 10 % LEFT          4.6 a day | size  34 % | net +0.82 % a trade, won 58 % |  +13 % a year, fall  53 %, ratio +0.25 | by year  -22   +1  +47  +19 | less PLAIN +0.07 [-0.63, +0.93]
+
+many sell 20 % PLAIN        27.3 a day | size 100 % | net +0.50 % a trade, won 55 % |  +22 % a year, fall  97 %, ratio +0.23 | by year  -53   +1 +113  +14
+many sell 20 % FILTER       18.8 a day | size  69 % | net +0.64 % a trade, won 55 % |  +24 % a year, fall  52 %, ratio +0.46 | by year  -23  +10  +74  +21 | less PLAIN +0.14 [-0.30, +0.55]
+many sell 20 % FILTER04     18.8 a day | size  69 % | net +0.65 % a trade, won 54 % |  +25 % a year, fall  50 %, ratio +0.49 | by year  -24  +13  +74  +21 | less PLAIN +0.15 [-0.28, +0.57]
+many sell 20 % AMONG        16.4 a day | size  98 % | net +0.62 % a trade, won 54 % |  +63 % a year, fall  46 %, ratio +1.38 | by year  -24  +96 +117  +27 | less PLAIN +0.12 [-0.45, +0.57]
+many sell 20 % LEFT          8.4 a day | size  31 % | net +0.19 % a trade, won 56 % |   -2 % a year, fall  64 %, ratio -0.03 | by year  -30   -9  +38   -8 | less PLAIN -0.32 [-1.20, +0.70]
+
+panel sell 5 % PLAIN         3.9 a day | size  97 % | net -0.55 % a trade, won 55 % |  -39 % a year, fall 249 %, ratio -0.16 | by year -138  -76  +51  +30
+panel sell 5 % FILTER        1.0 a day | size  25 % | net -1.24 % a trade, won 51 % |  -22 % a year, fall 112 %, ratio -0.20 | by year  -53  -50   +4  +23 | less PLAIN -0.69 [-2.24, +0.51]
+panel sell 5 % FILTER04      1.0 a day | size  25 % | net -1.21 % a trade, won 50 % |  -22 % a year, fall 116 %, ratio -0.19 | by year  -53  -54   +3  +27 | less PLAIN -0.67 [-2.24, +0.55]
+panel sell 5 % AMONG         2.6 a day | size  94 % | net +0.02 % a trade, won 53 % |   +7 % a year, fall 157 %, ratio +0.04 | by year -117   -9 +108  +42 | less PLAIN +0.57 [-0.45, +1.40]
+panel sell 5 % LEFT          2.9 a day | size  72 % | net -0.31 % a trade, won 56 % |  -16 % a year, fall 143 %, ratio -0.11 | by year  -84  -26  +47   +8 | less PLAIN +0.24 [-0.18, +0.79]
+
+panel sell 10 % PLAIN        6.6 a day | size  97 % | net -0.23 % a trade, won 54 % |  -16 % a year, fall 205 %, ratio -0.08 | by year -103  -69  +70  +48
+panel sell 10 % FILTER       2.5 a day | size  37 % | net -0.72 % a trade, won 51 % |  -19 % a year, fall 118 %, ratio -0.16 | by year  -62  -44   +6  +36 | less PLAIN -0.49 [-1.54, +0.36]
+panel sell 10 % FILTER04     2.5 a day | size  37 % | net -0.64 % a trade, won 51 % |  -17 % a year, fall 113 %, ratio -0.15 | by year  -60  -41   +7  +37 | less PLAIN -0.41 [-1.45, +0.45]
+panel sell 10 % AMONG        3.9 a day | size  94 % | net +0.15 % a trade, won 52 % |  +17 % a year, fall 110 %, ratio +0.15 | by year  -74  +12  +87  +31 | less PLAIN +0.38 [-0.38, +1.01]
+panel sell 10 % LEFT         4.1 a day | size  60 % | net +0.06 % a trade, won 56 % |   +3 % a year, fall 103 %, ratio +0.03 | by year  -41  -25  +64  +12 | less PLAIN +0.30 [-0.21, +0.96]
+
+panel sell 20 % PLAIN       13.2 a day | size  97 % | net -0.09 % a trade, won 53 % |   -3 % a year, fall 171 %, ratio -0.02 | by year  -90  -47  +93  +35
+panel sell 20 % FILTER       6.3 a day | size  46 % | net -0.14 % a trade, won 51 % |   -2 % a year, fall  80 %, ratio -0.03 | by year  -37  -38  +36  +31 | less PLAIN -0.05 [-0.89, +0.63]
+panel sell 20 % FILTER04     6.2 a day | size  46 % | net -0.10 % a trade, won 51 % |   -1 % a year, fall  76 %, ratio -0.01 | by year  -35  -36  +37  +31 | less PLAIN -0.01 [-0.85, +0.66]
+panel sell 20 % AMONG        7.8 a day | size  94 % | net +0.18 % a trade, won 52 % |  +18 % a year, fall  97 %, ratio +0.18 | by year  -59   -6  +96  +29 | less PLAIN +0.28 [-0.42, +0.81]
+panel sell 20 % LEFT         7.0 a day | size  51 % | net -0.05 % a trade, won 55 % |   -0 % a year, fall 101 %, ratio -0.00 | by year  -53   -9  +57   +3 | less PLAIN +0.04 [-0.52, +0.82]
+
+ir sell 5 % PLAIN            3.9 a day | size  97 % | net -0.44 % a trade, won 55 % |  -31 % a year, fall 218 %, ratio -0.14 | by year -102  -85  +57  +24
+ir sell 5 % FILTER           0.9 a day | size  21 % | net -1.00 % a trade, won 50 % |  -16 % a year, fall  84 %, ratio -0.19 | by year  -39  -27  -11  +23 | less PLAIN -0.56 [-2.01, +0.64]
+ir sell 5 % FILTER04         0.9 a day | size  22 % | net -1.15 % a trade, won 50 % |  -18 % a year, fall  89 %, ratio -0.20 | by year  -39  -30  -15  +21 | less PLAIN -0.71 [-2.14, +0.50]
+ir sell 5 % AMONG            2.6 a day | size  94 % | net +0.13 % a trade, won 54 % |  +13 % a year, fall 125 %, ratio +0.11 | by year  -89   +6  +90  +39 | less PLAIN +0.57 [-0.51, +1.45]
+ir sell 5 % LEFT             3.0 a day | size  76 % | net -0.28 % a trade, won 57 % |  -15 % a year, fall 151 %, ratio -0.10 | by year  -63  -58  +68   +1 | less PLAIN +0.16 [-0.18, +0.58]
+
+ir sell 10 % PLAIN           6.6 a day | size  97 % | net +0.24 % a trade, won 55 % |  +18 % a year, fall 122 %, ratio +0.14 | by year  -64  -25 +106  +42
+ir sell 10 % FILTER          2.4 a day | size  36 % | net -0.30 % a trade, won 51 % |   -7 % a year, fall  74 %, ratio -0.10 | by year  -38  -30  +11  +31 | less PLAIN -0.54 [-1.56, +0.27]
+ir sell 10 % FILTER04        2.4 a day | size  36 % | net -0.19 % a trade, won 52 % |   -5 % a year, fall  72 %, ratio -0.07 | by year  -34  -29  +14  +32 | less PLAIN -0.44 [-1.47, +0.36]
+ir sell 10 % AMONG           3.9 a day | size  94 % | net +0.15 % a trade, won 53 % |  +21 % a year, fall  94 %, ratio +0.23 | by year  -59   -1  +90  +43 | less PLAIN -0.10 [-0.84, +0.46]
+ir sell 10 % LEFT            4.2 a day | size  61 % | net +0.56 % a trade, won 57 % |  +25 % a year, fall  70 %, ratio +0.36 | by year  -26   +5  +96  +11 | less PLAIN +0.31 [-0.15, +0.93]
+
+ir sell 20 % PLAIN          13.2 a day | size  97 % | net -0.06 % a trade, won 53 % |   -1 % a year, fall 152 %, ratio -0.01 | by year  -81  -42  +87  +32
+ir sell 20 % FILTER          6.2 a day | size  46 % | net -0.25 % a trade, won 51 % |   -6 % a year, fall  75 %, ratio -0.08 | by year  -28  -38  +22  +22 | less PLAIN -0.18 [-1.05, +0.47]
+ir sell 20 % FILTER04        6.2 a day | size  45 % | net -0.24 % a trade, won 51 % |   -6 % a year, fall  76 %, ratio -0.08 | by year  -26  -40  +22  +23 | less PLAIN -0.18 [-1.05, +0.49]
+ir sell 20 % AMONG           7.8 a day | size  94 % | net +0.04 % a trade, won 52 % |  +13 % a year, fall  96 %, ratio +0.13 | by year  -61  -10  +87  +28 | less PLAIN +0.11 [-0.58, +0.63]
+ir sell 20 % LEFT            7.0 a day | size  51 % | net +0.09 % a trade, won 55 % |   +5 % a year, fall  95 %, ratio +0.05 | by year  -53   -4  +64  +10 | less PLAIN +0.16 [-0.40, +0.95]
+
+master both 5 % PLAIN       15.3 a day | size  74 % | net +0.64 % a trade, won 52 % |  +27 % a year, fall  10 %, ratio +2.81 | by year  +13  +35  +35  +10
+master both 5 % FILTER       8.9 a day | size  44 % | net +0.54 % a trade, won 52 % |  +12 % a year, fall  20 %, ratio +0.60 | by year   +4   +1  +26  +10 | less PLAIN -0.09 [-0.58, +0.33]
+master both 5 % FILTER04     8.9 a day | size  44 % | net +0.55 % a trade, won 51 % |  +11 % a year, fall  20 %, ratio +0.56 | by year   +5   -3  +27   +9 | less PLAIN -0.09 [-0.56, +0.33]
+master both 5 % LEFT         6.4 a day | size  30 % | net +0.77 % a trade, won 52 % |  +15 % a year, fall  14 %, ratio +1.08 | by year   +9  +34   +9   +0 | less PLAIN +0.13 [-0.47, +0.81]
+
+master both 10 % PLAIN      30.8 a day | size  86 % | net +0.47 % a trade, won 51 % |  +22 % a year, fall   7 %, ratio +3.43 | by year   +8  +32  +24  +13
+master both 10 % FILTER     17.6 a day | size  50 % | net +0.53 % a trade, won 51 % |  +16 % a year, fall  20 %, ratio +0.79 | by year  +10   +5  +26  +15 | less PLAIN +0.06 [-0.43, +0.49]
+master both 10 % FILTER04   17.6 a day | size  50 % | net +0.55 % a trade, won 51 % |  +16 % a year, fall  21 %, ratio +0.77 | by year  +11   +2  +27  +15 | less PLAIN +0.07 [-0.42, +0.50]
+master both 10 % LEFT       13.2 a day | size  36 % | net +0.39 % a trade, won 51 % |   +6 % a year, fall  18 %, ratio +0.35 | by year   -2  +27   -1   -2 | less PLAIN -0.08 [-0.65, +0.58]
+
+master both 20 % PLAIN      61.9 a day | size  91 % | net +0.34 % a trade, won 50 % |  +16 % a year, fall   6 %, ratio +2.82 | by year   +4  +23  +15  +13
+master both 20 % FILTER     34.4 a day | size  52 % | net +0.55 % a trade, won 51 % |  +18 % a year, fall  21 %, ratio +0.83 | by year  +11   +7  +28  +14 | less PLAIN +0.21 [-0.31, +0.70]
+master both 20 % FILTER04   34.4 a day | size  52 % | net +0.56 % a trade, won 51 % |  +18 % a year, fall  21 %, ratio +0.86 | by year  +12   +6  +29  +14 | less PLAIN +0.23 [-0.30, +0.71]
+master both 20 % LEFT       27.5 a day | size  39 % | net +0.07 % a trade, won 49 % |   -2 % a year, fall  23 %, ratio -0.07 | by year   -7  +16  -13   -1 | less PLAIN -0.26 [-0.87, +0.40]
+
+many both 5 % PLAIN         15.3 a day | size  72 % | net +0.61 % a trade, won 52 % |  +26 % a year, fall   8 %, ratio +3.17 | by year  +18  +37  +32   +1
+many both 5 % FILTER        10.0 a day | size  49 % | net +0.50 % a trade, won 51 % |  +12 % a year, fall  14 %, ratio +0.87 | by year  +12   +8  +17   +5 | less PLAIN -0.11 [-0.49, +0.26]
+many both 5 % FILTER04       9.9 a day | size  48 % | net +0.55 % a trade, won 51 % |  +13 % a year, fall  14 %, ratio +0.94 | by year  +13   +6  +20   +6 | less PLAIN -0.06 [-0.44, +0.31]
+many both 5 % LEFT           5.3 a day | size  24 % | net +0.81 % a trade, won 54 % |  +13 % a year, fall  10 %, ratio +1.30 | by year   +6  +29  +15   -5 | less PLAIN +0.20 [-0.48, +0.94]
+
+many both 10 % PLAIN        30.8 a day | size  85 % | net +0.44 % a trade, won 51 % |  +22 % a year, fall   8 %, ratio +2.66 | by year  +18  +35  +21   +3
+many both 10 % FILTER       19.4 a day | size  55 % | net +0.43 % a trade, won 51 % |  +14 % a year, fall  17 %, ratio +0.85 | by year  +15  +11  +20   +2 | less PLAIN -0.01 [-0.41, +0.39]
+many both 10 % FILTER04     19.3 a day | size  55 % | net +0.45 % a trade, won 51 % |  +14 % a year, fall  16 %, ratio +0.87 | by year  +16   +9  +21   +3 | less PLAIN +0.01 [-0.40, +0.41]
+many both 10 % LEFT         11.5 a day | size  30 % | net +0.47 % a trade, won 52 % |   +8 % a year, fall  16 %, ratio +0.50 | by year   +2  +24   +1   +1 | less PLAIN +0.02 [-0.63, +0.72]
+
+many both 20 % PLAIN        61.9 a day | size  91 % | net +0.25 % a trade, won 50 % |  +12 % a year, fall   8 %, ratio +1.46 | by year  +12  +18  +11   -0
+many both 20 % FILTER       37.1 a day | size  56 % | net +0.39 % a trade, won 50 % |  +13 % a year, fall  22 %, ratio +0.59 | by year  +16   +1  +21   +6 | less PLAIN +0.14 [-0.32, +0.60]
+many both 20 % FILTER04     37.0 a day | size  56 % | net +0.41 % a trade, won 50 % |  +14 % a year, fall  21 %, ratio +0.65 | by year  +16   +2  +22   +7 | less PLAIN +0.16 [-0.30, +0.62]
+many both 20 % LEFT         24.8 a day | size  35 % | net +0.04 % a trade, won 50 % |   -1 % a year, fall  24 %, ratio -0.05 | by year   -4  +16  -10   -6 | less PLAIN -0.21 [-0.86, +0.50]
+
+panel both 5 % PLAIN         7.9 a day | size  77 % | net -0.19 % a trade, won 52 % |  -11 % a year, fall  54 %, ratio -0.20 | by year  -28   -1   -8   +1
+panel both 5 % FILTER        2.4 a day | size  24 % | net -0.22 % a trade, won 49 % |   -3 % a year, fall  31 %, ratio -0.09 | by year   -2  -11   -2   +6 | less PLAIN -0.04 [-1.09, +0.82]
+panel both 5 % FILTER04      2.4 a day | size  24 % | net -0.20 % a trade, won 49 % |   -3 % a year, fall  32 %, ratio -0.08 | by year   -2  -12   -4   +9 | less PLAIN -0.02 [-1.07, +0.84]
+panel both 5 % LEFT          5.6 a day | size  52 % | net -0.17 % a trade, won 53 % |   -8 % a year, fall  39 %, ratio -0.20 | by year  -26  +10   -5   -6 | less PLAIN +0.02 [-0.36, +0.45]
+
+panel both 10 % PLAIN       15.1 a day | size  77 % | net -0.08 % a trade, won 51 % |   -4 % a year, fall  25 %, ratio -0.15 | by year   -5   -2   -6   +1
+panel both 10 % FILTER       5.4 a day | size  29 % | net +0.01 % a trade, won 50 % |   +1 % a year, fall  28 %, ratio +0.02 | by year   +0   -7   -2  +11 | less PLAIN +0.09 [-0.80, +0.78]
+panel both 10 % FILTER04     5.4 a day | size  29 % | net +0.03 % a trade, won 50 % |   +1 % a year, fall  28 %, ratio +0.04 | by year   +1   -7   -3  +12 | less PLAIN +0.11 [-0.79, +0.78]
+panel both 10 % LEFT         9.7 a day | size  49 % | net -0.13 % a trade, won 51 % |   -4 % a year, fall  24 %, ratio -0.18 | by year   -5   +4   -4  -10 | less PLAIN -0.05 [-0.45, +0.44]
+
+panel both 20 % PLAIN       30.4 a day | size  86 % | net -0.03 % a trade, won 50 % |   +0 % a year, fall   9 %, ratio +0.02 | by year   -4   +3   +2   -0
+panel both 20 % FILTER      12.2 a day | size  36 % | net +0.23 % a trade, won 50 % |   +6 % a year, fall  26 %, ratio +0.25 | by year  +10   -6   +8  +10 | less PLAIN +0.26 [-0.55, +0.92]
+panel both 20 % FILTER04    12.2 a day | size  36 % | net +0.24 % a trade, won 50 % |   +7 % a year, fall  25 %, ratio +0.27 | by year  +11   -7   +9  +10 | less PLAIN +0.28 [-0.52, +0.91]
+panel both 20 % LEFT        18.2 a day | size  50 % | net -0.21 % a trade, won 50 % |   -6 % a year, fall  25 %, ratio -0.25 | by year  -14   +9   -7  -10 | less PLAIN -0.18 [-0.62, +0.37]
+
+ir both 5 % PLAIN            7.9 a day | size  76 % | net -0.25 % a trade, won 51 % |  -10 % a year, fall  52 %, ratio -0.19 | by year   -1  -19   -7   -7
+ir both 5 % FILTER           2.3 a day | size  24 % | net -0.22 % a trade, won 48 % |   -2 % a year, fall  27 %, ratio -0.06 | by year   +2   -8   -5   +6 | less PLAIN +0.03 [-0.96, +0.81]
+ir both 5 % FILTER04         2.3 a day | size  24 % | net -0.31 % a trade, won 48 % |   -3 % a year, fall  30 %, ratio -0.11 | by year   +0   -9   -7   +5 | less PLAIN -0.06 [-1.06, +0.72]
+ir both 5 % LEFT             5.6 a day | size  52 % | net -0.26 % a trade, won 52 % |   -8 % a year, fall  46 %, ratio -0.18 | by year   -3  -11   -2  -13 | less PLAIN -0.01 [-0.34, +0.39]
+
+ir both 10 % PLAIN          15.1 a day | size  77 % | net +0.08 % a trade, won 51 % |   +7 % a year, fall  15 %, ratio +0.45 | by year  +12   +4   +7   +0
+ir both 10 % FILTER          5.4 a day | size  29 % | net +0.16 % a trade, won 50 % |   +4 % a year, fall  22 %, ratio +0.19 | by year   +7   -6   +2  +11 | less PLAIN +0.08 [-0.77, +0.73]
+ir both 10 % FILTER04        5.4 a day | size  29 % | net +0.20 % a trade, won 50 % |   +5 % a year, fall  21 %, ratio +0.24 | by year   +9   -5   +3  +10 | less PLAIN +0.12 [-0.73, +0.77]
+ir both 10 % LEFT            9.7 a day | size  48 % | net +0.04 % a trade, won 51 % |   +3 % a year, fall  20 %, ratio +0.14 | by year   +5   +9   +5  -10 | less PLAIN -0.04 [-0.42, +0.42]
+
+ir both 20 % PLAIN          30.4 a day | size  87 % | net -0.06 % a trade, won 50 % |   -2 % a year, fall  11 %, ratio -0.17 | by year   -2   -3   -3   +1
+ir both 20 % FILTER         12.2 a day | size  37 % | net +0.16 % a trade, won 50 % |   +5 % a year, fall  24 %, ratio +0.19 | by year  +14   -9   +4   +7 | less PLAIN +0.22 [-0.58, +0.84]
+ir both 20 % FILTER04       12.2 a day | size  37 % | net +0.16 % a trade, won 50 % |   +4 % a year, fall  25 %, ratio +0.18 | by year  +15  -10   +3   +7 | less PLAIN +0.22 [-0.58, +0.83]
+ir both 20 % LEFT           18.1 a day | size  50 % | net -0.20 % a trade, won 50 % |   -6 % a year, fall  29 %, ratio -0.22 | by year  -16   +6   -7   -5 | less PLAIN -0.15 [-0.58, +0.38]
+
+PANEL's own rule (every 4 h, 8 h, no target), an account
+seed 0 PLAIN    68121 trades | net +0.14 % a trade, won 52 % | +16.6 % a year, fall 20.1 %, ratio +0.82 | held 9.0 % | by year +14 +41 +8 -2
+seed 0 FILTER   20863 trades | net +0.31 % a trade, won 53 % | +10.2 % a year, fall  5.6 %, ratio +1.83 | held 2.7 % | by year +12 +26 +2 -3
+seed 0 LEFT     47258 trades | net +0.07 % a trade, won 52 % |  +5.9 % a year, fall 19.3 %, ratio +0.31 | held 6.2 % | by year +2 +12 +6 +0
+seed 1 PLAIN    65955 trades | net +0.15 % a trade, won 53 % | +17.0 % a year, fall 18.1 %, ratio +0.93 | held 8.7 % | by year +18 +45 +4 -4
+seed 1 FILTER   18490 trades | net +0.38 % a trade, won 54 % | +11.0 % a year, fall  4.7 %, ratio +2.33 | held 2.4 % | by year +14 +23 +3 -1
+seed 1 LEFT     47465 trades | net +0.06 % a trade, won 53 % |  +5.4 % a year, fall 17.3 %, ratio +0.31 | held 6.2 % | by year +3 +18 +1 -3
