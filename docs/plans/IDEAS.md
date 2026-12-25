@@ -232,12 +232,16 @@ until a review checks it (32 such rows).
 | MANYVOLPAPER | `many_vol` frozen as a paper book beside MASTER | on 2026-07 to 2026-11, which chose nothing: -0.054 % a day against MASTER's +0.070, CI95 of the difference [-0.256, -0.013] | paper | minutes a week on a CPU | frozen and registered; the lead advises against counting on it, the owner decides | owner 2026-12-24 |
 | MANYMASTER | Half of the capital in MASTER, half in `many` | archcause-001: `many` has the higher rank IC twice, other errors, and needs no further choice | paper | minutes a week on a CPU | open: only new days can judge it, the owner decides | lead 2026-12-25 |
 | JUMPSIZE | `many` as it is, with single shorts made smaller where a jump would hurt the most | archcause-001: the lean against volatility pays in some periods, the jumps are its price | code + book | CPU minutes | open: fix the measure before any profit is read; needs new days | lead 2026-12-25 |
+| MANYTAIL | Three probabilities (large rise, large fall, neither) from `many`; the score is the first less the second | prob-001: P(beat the median) is true and earns little, because it leaves out the size of the move | code + train | about 35 minutes on two T4 | open | lead 2026-12-25 |
+| PROBSHOW | Print `many_prob`'s P(beat the median) beside each trade of another model | prob-001: calibrated on both halves (error 0.012 and 0.007) | reader | CPU minutes | open | lead 2026-12-25 |
 | TWOVOL | `many_two` with the volatility-neutral score | arch2-001: the two cures act on different things, `many_two` has the smallest drawdown (9.8 %) | train | about 10 min, 2 T4 | open: would be chosen on read days | lead 2026-12-24 |
 
 ## Answered
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| MANYPROB | `many` that gives the probability of a rise and of a fall, as the old models did | TRUE probabilities, poor book | P(beat the median) calibrated, rank IC 0.091, net +0.012 against `many` +0.061; P(up) leans up on 2024-26: `docs/results/prob-001.md` |
+| POSBIAS | A learned position bias in attention over the eight days | NO GAIN SHOWN | -0.002 [-0.013, 0.007] against the same attention without it: `docs/results/prob-001.md` |
 | ARCHCAUSE | Which part of `many_vol` failed on 2026-07 to 2026-11? | LIKELY the neutral score | -0.082 [-0.175, 0.001] of a gap of -0.124; `many` +0.028 is above `base` -0.010 and under MASTER +0.070: `docs/results/archcause-001.md` |
 | MANYVOL | `many` whose score has no linear part in the day's volatility rank | ABOVE MASTER ON READ DAYS, then REFUTED on 2026-07 to 2026-11 (-0.054 against +0.070) | ARCH2: under `many` on 2022-24, so no finalist; ARCH3, fresh seeds: +0.080 against MASTER +0.053 and treated MASTER +0.073: `docs/results/arch3-001.md` |
 | MANYLR | `many` with three times the learning rate | STOPPED | +0.064 over four years, 2022-24 under `many`; the lean falls from -0.32 to -0.24: `docs/results/arch2-001.md` |
