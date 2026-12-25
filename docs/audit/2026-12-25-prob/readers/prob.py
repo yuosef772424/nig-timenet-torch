@@ -23,7 +23,7 @@ def numbers(p: pd.DataFrame, move: pd.DataFrame, side: str) -> tuple[dict, pd.Da
     """The check of one span; rows without a probability or a five-day move are left out."""
     move = move.where(p.notna())
     p = p.where(move.notna())
-    up = move > (move.median(axis=1) if side == "win" else pd.Series(0.0, move.index)).to_numpy()[:, None]
+    up = move > (move.median(axis=1) if side.startswith("win") else pd.Series(0.0, move.index)).to_numpy()[:, None]
     at = p.notna().to_numpy()
     a, b, r = p.to_numpy()[at], up.to_numpy()[at], move.to_numpy()[at]
     t = pd.DataFrame({"p": a, "up": b, "move": r}).groupby(np.digitize(a, EDGES[1:-1])).agg(
@@ -41,10 +41,11 @@ def numbers(p: pd.DataFrame, move: pd.DataFrame, side: str) -> tuple[dict, pd.Da
 def main() -> None:
     root, *arms = sys.argv[1:]
     m, uni, _ = A.daily(root)
-    move, rows = m["px"].shift(-5) / m["px"] - 1, {}
+    path, rows = [m["px"].shift(-k) / m["px"] - 1 for k in range(1, 6)], {}
     for a in arms:
         name, spec = a.split("=")
         folder, arm, ids = spec.rsplit(":", 2)
+        move = sum(path) / 5 if N.PROB[arm] == "win_mean" else path[-1]
         for span in ("E", "J"):
             one = [A.raw(Path(folder), arm, int(s), uni, span) for s in ids.split(",")]
             k = slice(*A.SPAN[span])

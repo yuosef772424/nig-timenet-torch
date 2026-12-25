@@ -22,4 +22,5 @@ All these days have been read many times: even HELPS is a candidate for new days
 ## Amendment (01:22 UTC, before any reading and before any training on the card)
 The owner lent an L4 for 20 to 30 minutes and asked to run the experiments quickly. So seeds 0 to 3 are trained at once, for `many_mean` and for `many_prob_mean` (parent: `many_prob` of Round PROB, same seeds), with the data
 fetched anew and its fingerprints compared with the local ones. What the CPU has made by then is set aside unread. The first gate falls away; the verdict is the one named for four seeds, for each arm against its own parent:
-HELPS, LIKELY, or NO GAIN SHOWN. If time is left, the final `many_prob` (seeds 20 to 23, all quarters, weights kept) is trained and stays unread.
+HELPS, LIKELY, or NO GAIN SHOWN.
+(01:26 UTC: the final `many_prob`, first named here for the time left, is not trained today: the owner put it off to the next day.)
