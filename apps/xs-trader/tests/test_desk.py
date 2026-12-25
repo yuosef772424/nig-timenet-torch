@@ -37,6 +37,9 @@ def make(tmp_path, monkeypatch, mode):
     (tmp_path / f"signal-{day}.json").write_text(json.dumps({"day": day, "entry": end + DAY // 6, "due": D.now() + 5 * DAY,
                                                          "models": list(D.M.DAILY), "coins": rows}))
     desk = D.Desk()
+    # an old file holds the old MANY: the new one's answer goes into the store as it keeps it, [place, share that calls it up]
+    said = {r["coin"]: [r["at"]["many"], 0.5] for r in rows}
+    desk.lib.store.keep(end, {("many", D.M.version("many")): said})
     desk.set({"capital": 1000, "share": 38})                       # three coins a side: .25 .125 .125
     return desk, fake
 

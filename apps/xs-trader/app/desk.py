@@ -19,7 +19,7 @@ from .candles import BAR, DAY
 from .exchange import LIVE, TESTNET, Api, Exchange, Offline, Refused, Unknown, cut
 from .library import Library
 from .past import Past
-from .sizing import CHOICE, OLD, choose, size, valid
+from .sizing import CHOICE, OLD, choose, lean, size, valid
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
@@ -206,7 +206,9 @@ class Desk:
             s = self.lib.looked(M.TIMED[how["model"]])
             return s and s | how
         s = self.signal()
-        return s and s | how | {"coins": choose(s["coins"], **how), "until": s["entry"] - BAR + DAY}
+        if s and how["model"] in M.LEANS and how["side"] == "both":
+            how["up"] = round(lean(s["coins"], how["model"]), 4)    # where it sees the market today
+        return s and s | how | {"coins": choose(s["coins"], *(how[k] for k in CHOICE)), "until": s["entry"] - BAR + DAY}
 
     def scan(self) -> dict:
         """The rule of a model with its own timing on the candles just closed. Apart from the daily job: the first minutes count."""

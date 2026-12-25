@@ -244,3 +244,20 @@ def test_a_past_run_touches_no_trade_and_reports_its_error(real):  # noqa: F811
     assert desk.file.read_text() == before and not fake.orders
     with pytest.raises(ValueError):
         desk.chart("../x", 1, 2)
+
+
+def test_a_model_that_leans_buys_the_share_it_calls_up_and_the_same_number_of_trades_in_all():
+    def coins(up):
+        return [row(f"C{i}USDT", {"many": (9.5 - i) / 10}) | {"up": {"many": float(i < up)}} for i in range(10)]
+
+    def picks(up, share=20, side="both"):
+        got = [r for r in choose(coins(up), "many", side, share) if r["weight"]]
+        return "".join(r["coin"][1] for r in got if r["weight"] > 0), "".join(sorted(r["coin"][1] for r in got if r["weight"] < 0)), got
+
+    assert picks(10)[:2] == ("0123", "") and picks(0)[:2] == ("", "6789")          # 20 % a side: four trades in all
+    assert picks(5)[:2] == ("01", "89") and picks(7)[:2] == ("012", "9")
+    assert all(abs(r["weight"]) == .25 for r in picks(7)[2]) and sum(abs(r["weight"]) for r in picks(5)[2]) == pytest.approx(1)
+    assert picks(10, side="sell")[1] == "89"                                       # one side alone is the owner's choice
+    assert picks(5, share=100)[0] == "01234" and len(picks(5, share=100)[1]) == 4  # of the five sells the riskiest is dropped
+    assert picks(7, share=0)[:2] == ("0", "9") and picks(9, share=0)[:2] == ("01", "")
+

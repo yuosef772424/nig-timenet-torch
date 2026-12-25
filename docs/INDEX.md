@@ -187,7 +187,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-54 audit folders.
+55 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -243,6 +243,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
+- `docs/audit/2026-12-25-phone-many/`: The phone app's MANY is replaced by the one that chooses its side (owner, 2026-12-25) (`README.md`), 4 files
 
 ## Handoffs
 
@@ -332,7 +333,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-160 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+162 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -492,5 +493,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-when-fails/readers/per_trade_raw.py`: Owner's question 2026-12-24: the profit of a trade with the market left in (a coin that rises 3 % counts 3 %).
 - `docs/audit/2026-12-24-when-fails/readers/samples.py`: Round WHENFAILS: the worst and best trades by name, and money less the random books (information, no rule).
 - `docs/audit/2026-12-24-when-fails/readers/whenfails.py`: Round WHENFAILS (../PREREGISTERED.md): when do the trained models win and lose, and could it be known before?
+- `docs/audit/2026-12-25-phone-many/readers/pack_abs.py`: The phone app's MANY, the one that chooses its side: fold 2026Q2 of ``lab/arch/frozen_many_abs`` (branch ``claude/admiring-carson-rrcv34``).
+- `docs/audit/2026-12-25-phone-many/readers/scores_abs.py`: The forecasts of ``frozen_many_abs`` on every day of 2023Q1 .. 2026Q2, by the app's own forward pass (``apps/xs-trader/app/many.py``),
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

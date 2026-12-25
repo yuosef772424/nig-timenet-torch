@@ -88,19 +88,22 @@ const st={tab:"signal",list:"buy",sig:null,s:null,picks:new Set(),down:"",saved:
 const SIDE={both:"شراء وبيع",buy:"شراء فقط",sell:"بيع فقط"},SHARES=[0,5,10,20,100],KEYS=["model","side","share"];
 const model=n=>st.s.models.find(m=>m.name===n)||{name:n,label:n,about:"",sides:["both"],record:{}},label=n=>model(n).label;
 const choice=o=>({model:o.model,side:o.side,share:o.share});
-const part=(v,two)=>v===0?(two?"أفضل عملة من كل جهة":"أفضل عملة فقط"):v===100?(two?"كل العملات، نصفها شراء ونصفها بيع":"كل العملات"):[num(v,v%1?1:0),two?"% من كل جهة":"%"];
-const how=c=>h("b",null,label(c.model),model(c.model).timed?"":[" · ",SIDE[c.side]," · ",part(c.share,c.side==="both")]);
+// a model that leans chooses how many of its trades are buys: the share is then of a whole, not of each side
+const leans=(m,side)=>!!model(m).leans&&side==="both",sideName=(m,side)=>leans(m,side)?"يختار الاتجاه":SIDE[side];
+const part=(v,two,lean)=>lean&&two&&v>0&&v<100?[num(Math.min(2*v,100),1),"% من العملات"]:lean&&two&&v===100?"كل العملات":v===0?(two?"أفضل عملة من كل جهة":"أفضل عملة فقط"):v===100?(two?"كل العملات، نصفها شراء ونصفها بيع":"كل العملات"):[num(v,v%1?1:0),two?"% من كل جهة":"%"];
+const how=c=>h("b",null,label(c.model),model(c.model).timed?"":[" · ",sideName(c.model,c.side)," · ",part(c.share,c.side==="both",leans(c.model,c.side))]);
 // what this very choice did in the past, in days the model had not seen
 const record=c=>(model(c.model).record[c.side]||{})[model(c.model).timed?"rule":c.share];
 const past3=c=>{const r=record(c);if(!r)return"هذا الاختيار لم يُقَس على السنوات الماضية.";const top=["في اختبار 2023 إلى منتصف 2026: متوسط الصفقة ",signed(r.net,2,"%")," بعد التكلفة، والرابحة ",num(r.won,0),"%، "];
-  return r.fall>=100?[...top,h("b",{class:"down"},"وخسر في الطريق رأس المال كله.")]:[...top,"وأكبر هبوط ",num(r.fall,0),"%، ومتوسط الربح ",signed(r.year,0,"%")," سنويًا."]};
+  const worse=leans(c.model,c.side)?[" ",h("b",{class:"down"},"لا تثق بهذه الأرقام: على 2021-2022 التي لم يرها خسر 0.34% للصفقة، ومعظم تفوقه من أيام قليلة.")]:[];
+  return r.fall>=100?[...top,h("b",{class:"down"},"وخسر في الطريق رأس المال كله."),...worse]:[...top,"وأكبر هبوط ",num(r.fall,0),"%، ومتوسط الربح ",signed(r.year,0,"%")," سنويًا.",...worse]};
 function picker(c,set){const m=model(c.model),two=c.side==="both",put=n=>set({...c,...n});
   const chips=(name,all,on,text,go)=>h("div",{class:"chips",role:"group","aria-label":name},all.map(k=>h("button",{type:"button","aria-pressed":String(on(k)),onclick:()=>go(k)},text(k))));
   const own=h("input",{type:"number",inputmode:"decimal",min:0,max:100,step:"any",placeholder:"نسبة %","aria-label":"نسبة أخرى من العملات",value:SHARES.includes(c.share)?"":c.share,onchange:e=>{const v=+e.target.value;e.target.blur();if(e.target.value!==""&&v>=0&&v<=100)put({share:v})}});
   const box=[h("span",{class:"s"},"النموذج"),chips("النموذج",st.s.models.map(x=>x.name),k=>k===c.model,label,k=>put({model:k,side:model(k).sides.includes(c.side)?c.side:model(k).sides[0]})),
     h("p",{class:"s",style:"margin-bottom:8px"},m.about)];
   if(!m.timed){const a=chips("النسبة",SHARES,k=>k===c.share,k=>k===0?"أفضل عملة":k===100?"كل العملات":k+"%",k=>put({share:k}));a.append(own);
-    box.push(h("span",{class:"s"},"الاتجاه"),chips("الاتجاه",m.sides,k=>k===c.side,k=>SIDE[k],k=>put({side:k})),h("span",{class:"s"},two?"النسبة من العملات في كل جهة":"النسبة من العملات"),a)}
+    box.push(h("span",{class:"s"},"الاتجاه"),chips("الاتجاه",m.sides,k=>k===c.side,k=>sideName(c.model,k),k=>put({side:k})),h("span",{class:"s"},leans(c.model,c.side)?"النسبة من العملات في كل جهة في المتوسط، ويوزع النموذج المجموع":two?"النسبة من العملات في كل جهة":"النسبة من العملات"),a)}
   return[...box,h("p",{class:"s",style:"margin-bottom:8px"},past3(c)),!m.timed&&c.share<2&&h("p",{class:"s",style:"margin-bottom:8px"},"حجم الصفقة لا يتجاوز ",num(st.s.settings.max_trade_pct,1),"% من رأس المال مهما قلّت العملات. يتغير من الإعدادات.")]}
 // the present choice on top of the signal; a change is kept at once
 function choosing(){const c=choice(st.s.settings);if(!st.edit)return h("div",{class:"how shut"},h("span",null,how(c)),h("button",{onclick:()=>{st.edit=true;draw()}},"تغيير"));
@@ -175,6 +178,8 @@ function signal(){if(st.sig&&st.sig.model!==st.s.settings.model)return[h("p",{cl
     out.push(d<0?h("p",{class:"s"},"وقت الدخول المختبَر: ",when(g.entry),". باقي ",num(-d,1)," ساعة."):
       d<3?h("p",{class:"s"},"وقت الدخول المختبَر بدأ ",when(g.entry),"."):
       h("div",{class:"msg"},"مضى ",num(d,0)," ساعة على وقت الدخول المختبَر. الدخول المتأخر لم يُختبر."))}
+  if(g.up!=null){const b=g.coins.filter(c=>c.weight>0).length,a=g.coins.filter(c=>c.weight<0).length;
+    out.push(h("p",null,label(g.model)," يتوقع صعود ",h("b",null,num(g.up*100,0),"%")," من العملات اليوم، فيشتري ",num(b,0)," ويبيع ",num(a,0),"."))}
   const every=g.model==="all",one=g.side!=="both",power=c=>every?Math.max(...Object.values(c.at)):c.at[g.model],by=f=>g.coins.filter(f).sort((a,b)=>b.turn-a.turn);
   const L={buy:by(c=>c.weight>0),sell:by(c=>c.weight<0),agree:by(c=>c.weight&&c.by.length>1),cut:g.coins.filter(c=>c.dropped),all:[...g.coins].sort((a,b)=>power(b)-power(a))};
   const T={...(g.side!=="sell"?{buy:"شراء"}:{}),...(g.side!=="buy"?{sell:"بيع"}:{}),...(every?{agree:"اتفق نموذجان"}:{}),...(L.cut.length?{cut:"مستبعدة"}:{}),all:"الكل"};if(!T[st.list])st.list=Object.keys(T)[0];
@@ -204,7 +209,7 @@ function lots(){const s=st.s,o=s.lots.filter(x=>x.status==="open"||x.status==="p
     h("p",{class:"s"},"الأرباح بعد رسوم تقديرية، وقبل التمويل (funding)."));
   const books=new Map();for(const x of[...o,...c]){const k=x.choice.model+" "+x.choice.side;books.has(k)?books.get(k).push(x):books.set(k,[x])}
   if(books.size)out.push(h("h2",null,"نتيجة كل نموذج"),h("table",null,h("tr",null,["النموذج","المفتوحة","الرابحة من المغلقة","USDT"].map(t=>h("th",null,t))),
-    [...books.values()].map(a=>{const e=a.filter(x=>x.status==="closed");return h("tr",null,h("th",null,label(a[0].choice.model),h("br"),h("span",{class:"s"},SIDE[a[0].choice.side])),h("td",null,num(a.length-e.length,0)),h("td",null,num(e.filter(x=>x.pnl>0).length,0)," من ",num(e.length,0)),h("td",null,signed(sum(a),2)))})),
+    [...books.values()].map(a=>{const e=a.filter(x=>x.status==="closed");return h("tr",null,h("th",null,label(a[0].choice.model),h("br"),h("span",{class:"s"},sideName(a[0].choice.model,a[0].choice.side))),h("td",null,num(a.length-e.length,0)),h("td",null,num(e.filter(x=>x.pnl>0).length,0)," من ",num(e.length,0)),h("td",null,signed(sum(a),2)))})),
     s.mode==="paper"&&h("p",{class:"s"},"في الوضع الورقي لكل نموذج واتجاه دفتر مستقل برأس المال كاملًا، فتجرّبها معًا دون أن يؤثر أحدها في الآخر."));
   if(s.differ.length)out.push(h("div",{class:"msg bad"},"مراكز Binance لا تطابق السجل هنا: ",s.differ.map(x=>x.replace("USDT","")).join("، "),". ربما عدّلتها من التطبيق."));
   out.push(h("h2",null,`المفتوحة (${o.length})`));
@@ -222,7 +227,7 @@ const WHY={target:"وصلت الهدف",time:"انتهت المدة",open:"ما 
 const show=p=>{st.past=p;st.span=st.how=st.cap=null;st.key="";st.open.clear()};
 // earlier tests: a tap opens the kept result, nothing is computed
 const earlier=t=>h("details",{class:"old",open:st.older,ontoggle:e=>{st.older=e.target.open}},h("summary",null,`الاختبارات المحفوظة (${t.length})`),h("ul",null,t.map(x=>h("li",null,h("button",{class:"row flat tap",onclick:async()=>{try{show(await api("/api/past?key="+encodeURIComponent(x.key)));draw();scrollTo(0,0)}catch(e){open(h("p",null,e.message),h("div",{class:"two"},shut()))}}},
-  h("b",null,label(x.model),model(x.model).timed?"":h("span",{class:"s"}," ",SIDE[x.side]," · ",part(x.share,x.side==="both"))),h("span",{class:"n"},signed(x.net/x.capital*100,1,"%")),h("span",{class:"s"},long(x.first)," إلى ",long(x.last),x.open?" · فيها صفقات لم تنتهِ":""),h("span",{class:"n s"},num(x.capital,0)," USDT"))))));
+  h("b",null,label(x.model),model(x.model).timed?"":h("span",{class:"s"}," ",sideName(x.model,x.side)," · ",part(x.share,x.side==="both",leans(x.model,x.side)))),h("span",{class:"n"},signed(x.net/x.capital*100,1,"%")),h("span",{class:"s"},long(x.first)," إلى ",long(x.last),x.open?" · فيها صفقات لم تنتهِ":""),h("span",{class:"n s"},num(x.capital,0)," USDT"))))));
 function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار تاريخي")],top=iso(s.now-288e5);
   if(!st.span)st.span=p?[p.first,p.last]:[iso(Math.max(Date.parse(top)-29*DAY,Date.parse(FIRST))),top];
   const quick=(t,n)=>h("button",{class:"line",onclick:()=>{st.span=[iso(Math.max(Date.parse(top)-(n-1)*DAY,Date.parse(FIRST))),top];draw()}},t);
@@ -249,7 +254,7 @@ function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار ت
       p.btc!=null&&[h("dt",null,"تغيّر سعر BTC في المدة"),h("dd",null,signed(p.btc,1,"%"))],
       h("dt",null,"التكلفة (رسوم وانزلاق 0.16%)"),h("dd",null,signed(-p.cost,2," USDT")),h("dt",null,"التمويل (funding)"),h("dd",null,signed(-p.funding,2," USDT")),
       h("dt",null,"كل صفقات هذه الطريقة بأوزانها، بلا رافعة"),h("dd",null,signed(p.whole,1,"%"))),
-    ...(!p.compare?[]:[h("h2",null,"النماذج على الأيام نفسها"),h("p",{class:"s"},"كل نموذج وحده، بالاتجاه نفسه (",SIDE[p.side],") والنسبة نفسها."),h("table",null,h("tr",null,["النموذج","الصفقات","الرابحة","المتوسط","الهبوط","USDT"].map(t=>h("th",null,t))),
+    ...(!p.compare?[]:[h("h2",null,"النماذج على الأيام نفسها"),h("p",{class:"s"},"كل نموذج وحده، بالاتجاه نفسه (",SIDE[p.side],") والنسبة نفسها.",p.side==="both"?" MANY يوزع بين الشراء والبيع بنفسه.":""),h("table",null,h("tr",null,["النموذج","الصفقات","الرابحة","المتوسط","الهبوط","USDT"].map(t=>h("th",null,t))),
       Object.entries(p.compare).map(([m,v])=>h("tr",null,h("th",null,label(m)),h("td",null,num(v.entered,0)),h("td",null,num(v.closed?v.won/v.closed*100:0,0),"%"),h("td",null,signed(v.mean,2,"%")),h("td",null,num(v.fall,0),"%"),h("td",null,signed(v.net,0)))))]),
     p.fall>p.limit&&h("div",{class:"msg bad"},"تجاوز الهبوط حدك (",num(p.limit,0),"%). في التداول الفعلي كان الدخول سيتوقف، والاختبار هنا يكمل."),
     h("div",{class:"msg"},"مدة قصيرة لا تثبت ربحًا ولا خسارة، ولا أن نموذجًا أفضل من غيره: صفقات الأيام المتقاربة تتحرك معًا. والعملات التي حذفتها Binance من القائمة لا تظهر هنا."));
@@ -344,7 +349,8 @@ async function review(){const b=$("#review");b.disabled=true;open(h("p",{class:"
     p.small&&h("div",{class:"msg"},"مبلغ صغير: كل صفقة بأقل مبلغ مسموح وبأعلى رافعة. الحجم الكلي حتى ",num(p.gross,1)," × رأس المال، فالخسارة تتضاعف بالقدر نفسه."),
     p.side!=="both"&&h("div",{class:"msg"},p.side==="buy"?"شراء فقط: لا شيء يحميك إذا هبط السوق كله. ":"بيع فقط: لا شيء يحميك إذا صعد السوق كله، وقفزة عملة واحدة قد تخسر أكثر من مبلغ صفقتها. لا يوجد وقف خسارة. ",past3(p)),
     model(p.model).timed&&h("div",{class:"msg"},"هذه الصفقات بلا هدف ربح على المنصة: يغلقها البرنامج بعد 8 ساعات، فاترك Termux يعمل."),
-    p.side==="both"&&all>0&&(lean>.65||lean<.35)&&h("div",{class:"msg"},"الاختيار غير متوازن: ستربح أو تخسر مع اتجاه السوق كله. اختُبر النموذج بشراء وبيع متقاربين."),
+    leans(p.model,p.side)&&h("div",{class:"msg"},label(p.model)," هو من اختار نسبة الشراء والبيع. إذا أخطأ اتجاه السوق خسرت الجهتان معًا. تجربة ورقية، ليست للمال."),
+    !leans(p.model,p.side)&&p.side==="both"&&all>0&&(lean>.65||lean<.35)&&h("div",{class:"msg"},"الاختيار غير متوازن: ستربح أو تخسر مع اتجاه السوق كله. اختُبر النموذج بشراء وبيع متقاربين."),
     p.side==="both"&&good.length>0&&good.length<10&&h("div",{class:"msg"},"عدد الصفقات قليل. نحو نصف الصفقات يخسر، والنتيجة المختبَرة جاءت من نحو 30 صفقة كل يوم."),
     h("dl",null,h("dt",null,"رسوم الدخول والخروج التقديرية"),h("dd",null,num(p.fees)," USDT"),h("dt",null,"رأس المال المستخدم بعدها"),h("dd",null,num((p.used+all)/p.capital*100,0),"%"),h("dt",null,model(p.model).timed?"الإغلاق":"الإغلاق إن لم يُلمس الهدف"),h("dd",null,when(p.due))),
     h("ul",null,good.map(r=>h("li",{class:"row flat"},h("b",null,name(r.coin)," ",h("span",{class:r.side>0?"up s":"down s"},r.side>0?"شراء":"بيع")),h("span",{class:"n"},num(r.usdt)," USDT"),h("span",{class:"s"},"السعر ",price(r.price),r.target?[" · الهدف ",price(r.target)]:""),h("span")))),

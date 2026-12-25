@@ -1,6 +1,9 @@
-"""MANY: sixteen small networks that share their matrices (TabM), read only the last day's 158 features (the coin's own, less the
-day's mean, that over the day's spread, and the mean) and vote. Seeds 20 to 23 of the arm ``many`` of ``lab/arch``, trained on days
-up to 2025-09-25 (``docs/audit/2026-12-24-pick/readers/many_train.py``). NumPy alone; ``model/many.npz`` holds the weights."""
+"""MANY, the one that chooses its side: sixteen small networks that share their matrices (TabM), read only the last day's 158
+features (the coin's own, less the day's mean, that over the day's spread, and the mean) and vote. Arm ``manyabs`` of Round LOSS080
+(``lab/arch/frozen_many_abs``), seeds 20 and 21 of fold 2026Q2, trained on days up to 2025-09-25: its label is the coin's own
+five-day move, the day's mean left in, so the forecasts of a day say where it sees the market. A forecast above ``centre`` (the mean
+forecast of the validation days) calls the coin up, and the share of coins called up is the share of a two-sided book that is bought.
+NumPy alone; ``model/many.npz`` holds the weights (``docs/audit/2026-12-25-phone-many``)."""
 from pathlib import Path
 
 import numpy as np
@@ -8,12 +11,12 @@ import numpy as np
 from .engine import MODEL, Day, pct_rank
 from .older import gelu
 
-SEEDS = (20, 21, 22, 23)
+SEEDS = (20, 21)
 
 
 def load(file: Path = MODEL / "many.npz") -> dict:
     z = np.load(file)
-    return {"names": [str(n) for n in z["names"]], "med": z["med"], "mad": z["mad"],
+    return {"names": [str(n) for n in z["names"]], "med": z["med"], "mad": z["mad"], "centre": z["centre"],
             "nets": [{n.split("/", 1)[1]: z[n] for n in z.files if n.startswith(f"s{k}/")} for k in SEEDS]}
 
 
@@ -29,11 +32,14 @@ def forecast(x: np.ndarray, w: dict) -> np.ndarray:
     return ((h * w["fc"]).sum(-1) + w["bias"]).mean(1)
 
 
-def scores(day: Day, net: dict) -> np.ndarray:
-    """The mean of the four seeds' percentile ranks; no score for a coin with too short a past for a volatility."""
-    vol, out = day.spread[0][day.u], np.full(len(day.coins), np.nan)
+def scores(day: Day, net: dict) -> tuple[np.ndarray, np.ndarray]:
+    """By coin: the mean of the seeds' percentile ranks, and the share of the seeds that call it up; neither for a coin with too
+    short a past for a volatility."""
+    vol, out, up = day.spread[0][day.u], np.full(len(day.coins), np.nan), np.full(len(day.coins), np.nan)
     ok = np.isfinite(vol) & (vol > 0)
     x = np.nan_to_num(np.clip((day.features(0, net["names"])[ok] - net["med"]) / net["mad"], -3, 3))
     x = x.astype(np.float16).astype(np.float32)                    # as it was trained
-    out[day.u[ok]] = np.mean([pct_rank(forecast(x, w)) for w in net["nets"]], axis=0)
-    return out
+    said = [forecast(x, w) for w in net["nets"]]
+    out[day.u[ok]] = np.mean([pct_rank(y) for y in said], axis=0)
+    up[day.u[ok]] = np.mean([y > c for y, c in zip(said, net["centre"], strict=True)], axis=0)
+    return out, up

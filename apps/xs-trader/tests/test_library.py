@@ -226,13 +226,14 @@ def test_what_earlier_versions_kept_is_taken_over_and_then_removed(tmp_path, mon
     (tmp_path / "state-paper.json").write_text("{}")
     lib = L.Library(tmp_path, m)
     assert sorted(f.name for f in tmp_path.iterdir() if "data.db" not in f.name) == ["state-paper.json"]
-    assert lib.day(P.ms("2026-11-20"))["coins"] == rows and not lib.day(P.ms("2026-11-19")) and lib.latest()["day"] == "2026-11-20"
+    old = [r | {"at": {n: v for n, v in r["at"].items() if n != "many"}} for r in rows]    # the old MANY is not the new one
+    assert lib.day(P.ms("2026-11-20"))["coins"] == old and not lib.day(P.ms("2026-11-19")) and lib.latest()["day"] == "2026-11-20"
     assert lib.looked(M.TIMED["panel8"])["coins"] == [{"coin": "AUSDT", "weight": .1}]
     assert lib.store.fees(0, END)["OLDUSDT"] == [[END - DAY + 5, .01]]
     C.rules(lib.store, m)
     m.news()
     assert lib.prices(int(t[0]), END, {"OLDUSDT", "NEWUSDT"}) == 0 and not m.news()
-    assert L.Library(tmp_path, m).latest()["coins"] == rows
+    assert L.Library(tmp_path, m).latest()["coins"] == old
 
 
 def test_a_chart_comes_from_the_store_and_only_its_end_from_the_exchange(lib):

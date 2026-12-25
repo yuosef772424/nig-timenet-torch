@@ -6,7 +6,7 @@ import numpy as np
 
 from . import engine as E
 from .exchange import cut, smallest
-from .models import ALL, DAILY, SIDES, TIMED, sides
+from .models import ALL, DAILY, LEANS, SIDES, TIMED, sides
 
 CHOICE = {"model": "master", "side": "both", "share": 10.0}        # ``share``: % of the coins on each side; 0: the best coin alone
 OLD = {"both": ("master", "both", 10.0), "nominees": (ALL, "buy", 5.0), "buy5": ("master", "buy", 5.0), "panel5": ("panel", "buy", 5.0),
@@ -21,23 +21,42 @@ def valid(d: dict) -> dict:
     return {"model": model, "side": side, "share": share}
 
 
+def lean(coins: list[dict], model: str) -> float:
+    """The share of the coins that a model that leans calls up today."""
+    up = [r["up"][model] for r in coins if model in r.get("up", {})]
+    return float(np.mean(up)) if up else 0.5
+
+
 def choose(coins: list[dict], model: str, side: str, share: float) -> list[dict]:
     """The day's trades: of every named model the ``share`` % strongest coins are bought, the weakest sold, at least one. ``both``: a
-    beta-neutral book by 1 / volatility. One side alone: equal amounts, a fifth of the capital in all. Of the sells the riskiest fifth is
-    dropped. ``by``: the models that nominate the coin; ``turn``: which goes first (it takes from every model in turn)."""
+    beta-neutral book by 1 / volatility; a model that leans instead takes as many trades in all and buys the share of them that it
+    calls up, in equal amounts (Round LOSS080). One side alone: equal amounts, a fifth of the capital in all. Of the sells the
+    riskiest fifth is dropped. ``by``: the models that nominate the coin; ``turn``: which goes first (it takes from every model in
+    turn)."""
     names, two, lists = tuple(DAILY) if model == ALL else (model,), side == "both", {}
     for n in DAILY:
-        able = (r for r in coins if n in r["at"] and (not two or r["vol"] and r["beta"] is not None))
+        leans = two and n in LEANS
+        able = (r for r in coins if n in r["at"] and (not two or leans or r["vol"] and r["beta"] is not None))
         order = sorted(able, key=lambda r, n=n: r["at"][n])
         k = max(1, int(round(len(order) * (share / 100))))
-        k = min(k, len(order) // 2) if two else k
+        if leans:                                                  # twice as many, shared as it sees the market
+            total = min(2 * k, len(order))
+            each = {1: int(round(total * lean(coins, n))), -1: 0}
+            each[-1] = total - each[1]
+        else:
+            k = min(k, len(order) // 2) if two else k
+            each = {1: k, -1: k}
         for q in SIDES[side]:                                      # coin -> its place in the list, the strongest first
-            lists[n, q] = {r["coin"]: i for i, r in enumerate(order[::-1][:k] if q > 0 else order[:k])}
+            lists[n, q] = {r["coin"]: i for i, r in enumerate((order[::-1] if q > 0 else order)[:each[q]])}
     mine = [r for r in coins if any(n in r["at"] for n in names)]
     turn = np.array([max((-lists[n, q][r["coin"]] for n, q in lists if n in names and r["coin"] in lists[n, q]), default=-np.inf)
                      for r in mine])
     w, picked = np.zeros(len(mine)), np.flatnonzero(turn > -np.inf)
-    if two and len(picked):
+    if two and model in LEANS:
+        buys, sells = set(lists[model, 1]), set(lists[model, -1])
+        w = np.array([1.0 if r["coin"] in buys else -1.0 if r["coin"] in sells else 0.0 for r in mine])
+        w /= max(len(buys) + len(sells), 1)
+    elif two and len(picked):
         order = sorted((i for i, r in enumerate(mine) if r["vol"] and r["beta"] is not None), key=lambda i: mine[i]["at"][model])
         w = E.book(np.array(order), len(lists[model, 1]), *(np.array([r[k] or np.nan for r in mine], float) for k in ("vol", "beta")))
     elif len(picked):
@@ -93,7 +112,7 @@ def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], 
             rows.append(row | {"why": why})
     good = [r for r in rows if not r["why"]]
     used, gross = sum(x["used"] for x in lots), set_["small_gross"] if small else set_["max_gross"]
-    if set_["side"] != "both":
+    if set_["side"] != "both" or set_["model"] in LEANS:
         gross = min(gross, 1.0)                                    # nothing hedges it: 31 to 65 % of fall at 1 x on 2022-2026
     room, order = cap * gross - used, sorted(good, key=lambda r: -abs(offer[r["coin"]]["weight"]))
     if small:                                                      # a part of it each time: the strongest, in turn from both sides

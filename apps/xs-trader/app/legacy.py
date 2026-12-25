@@ -62,7 +62,8 @@ def day(store: Store, file: Path) -> None:
     if not isinstance(d["models"], list):
         return
     t = int(np.datetime64(d["day"], "ms").astype(np.int64))
-    said = {n: {r["coin"]: r["at"][n] for r in d["coins"] if n in r["at"]} for n in d["models"] if n in M.DAILY}
+    said = {n: {r["coin"]: r["at"][n] for r in d["coins"] if n in r["at"]}
+            for n in d["models"] if n in M.DAILY and n not in M.LEANS}           # an old file holds the old MANY, not one that leans
     facts = {r["coin"]: [r[k] for k in M.FACTS] for r in d["coins"]}
     if t not in store.times("facts", M.version("facts"), t, t):
         store.keep(t, {("facts", M.version("facts")): {"made": d.get("made", t), "missing": d.get("missing", 0), "coins": facts}}

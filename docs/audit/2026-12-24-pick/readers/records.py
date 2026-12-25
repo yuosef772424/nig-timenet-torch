@@ -2,7 +2,8 @@
 2023-01-08 .. 2026-06-08, every day judged by a model that had not seen it. The coins are chosen by the app's own code
 (``apps/xs-trader/app/sizing.py``). ``python records.py ROOT MASTER.npz RISK.pkl PANEL.parquet IR.parquet MANY_DIR OUT.json``.
 MASTER.npz: the recorded walk-forward scores; RISK.pkl: SHORTRISK's walk-forward risk; MANY_DIR: ``QUARTER_sSEED.npy`` of
-``many_train.py``. In at 04:00 UTC, out after five days or at 3 ATR, 0.16 % of cost and the funding paid; a fifth of the capital a day.
+``many_train.py``, or of ``docs/audit/2026-12-25-phone-many/readers/scores_abs.py`` with its ``centres.json`` (the MANY that leans: the
+forecasts, and a coin is called up above the centre of its seed and quarter). In at 04:00 UTC, out after five days or at 3 ATR, 0.16 % of cost and the funding paid; a fifth of the capital a day.
 net: % a trade; won: % of trades; year: % of capital a year, not compounded; fall: the largest from a top, each day booked whole;
 100: the capital was gone on the way (the size of a trade does not shrink with the account)."""
 import json
@@ -55,15 +56,20 @@ def load() -> tuple:
     m = X.load(str(root))
     uni = X.universe(m)
     score = {"master": W.load_scores(sys.argv[2], uni)[0]["MASTER"]}
-    grid = {}
-    for f in sorted(Path(sys.argv[6]).glob("*_s*.npy")):
-        q, v = pd.Period(f.stem.split("_")[0]), np.load(f)
+    grid, calls, many = {}, {}, Path(sys.argv[6])
+    centres = json.loads((many / "centres.json").read_text()) if (many / "centres.json").exists() else {}
+    for f in sorted(many.glob("*_s*.npy")):
+        (name, seed), v = f.stem.split("_"), np.load(f)
+        q = pd.Period(name)
         d = uni.index[(uni.index >= q.start_time) & (uni.index <= q.end_time)]
         grid.setdefault(q, []).append(pd.DataFrame(v, d, uni.columns).rank(axis=1, pct=True))
+        if centres:
+            calls.setdefault(q, []).append(pd.DataFrame(v > centres[name][seed], d, uni.columns).where(np.isfinite(v)))
     score["many"] = pd.concat([sum(v) / len(v) for _, v in sorted(grid.items())]).reindex(uni.index)
     for n, f in zip(("panel", "ir"), sys.argv[4:6], strict=True):
         t = pd.read_parquet(f)
         score[n] = t[t["end_time"].dt.hour == 0].pivot(index="end_time", columns="coin", values="mu").reindex(index=uni.index, columns=uni.columns)
+    up = pd.concat([sum(v) / len(v) for _, v in sorted(calls.items())]).reindex(uni.index).to_numpy(float) if calls else None
     at = {n: place(score[n]) for n in DAILY}
     lc = np.log(m["c"])
     r = lc.diff()
@@ -85,6 +91,9 @@ def load() -> tuple:
     for d in span:
         rows = [{"coin": names[j], "at": {n: float(v[d, j]) for n, v in at.items() if np.isfinite(v[d, j])},
                  **{k: float(v[d, j]) if np.isfinite(v[d, j]) else None for k, v in num.items()}} for j in np.flatnonzero(ok[d])]
+        for r, j in zip(rows, np.flatnonzero(ok[d]), strict=True):
+            if up is not None and np.isfinite(up[d, j]):
+                r["up"] = {"many": float(up[d, j])}
         DAYS.append((rows, {names[j]: (gain[0][d, j], gain[1][d, j]) for j in np.flatnonzero(ok[d])}))
     return m, uni, at, span
 
