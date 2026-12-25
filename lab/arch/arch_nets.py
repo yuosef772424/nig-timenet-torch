@@ -171,8 +171,13 @@ ARMS = {
     "many_att": lambda: Many(days=1, history="content"),
     "many_pos": lambda: Many(days=1, history="bias"),
     "many_prob_pos": lambda: Many(days=1, history="bias"),
+    # Round MEAN5: the target is the mean of the next five days' prices over the entry, not the fifth day's price
+    "many_mean": lambda: Many(days=1),
+    "many_prob_mean": lambda: Many(days=1),
 }
+MEAN5 = {"many_mean"}                                              # MASTER's loss on that target
 #: arms that give a probability (cross entropy, sigmoid of each member) and of what: ``win`` = the coin's five-day move
-#: is above the day's median coin, ``up`` = it is above 0. The probability of the other side is one less it.
-PROB = {"many_prob": "win", "many_prob_pos": "win", "many_up": "up"}
+#: is above the day's median coin, ``win_mean`` = the same of the mean of the five prices, ``up`` = it is above 0.
+#: The probability of the other side is one less it.
+PROB = {"many_prob": "win", "many_prob_pos": "win", "many_up": "up", "many_prob_mean": "win_mean"}
 LR = {"many_lr": 3e-4}                                             # every other arm: 1e-4

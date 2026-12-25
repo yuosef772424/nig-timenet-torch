@@ -17,9 +17,10 @@ FROZEN = Path(__file__).parent / "frozen_many_vol" / "weights.npz"
 SEEDS, LEDGER, START = (20, 21, 22, 23), "docs/paper/many_vol", "2026-12-25"
 
 
-def signal(m: dict, uni: pd.DataFrame, x: np.ndarray, names: list[str], days: np.ndarray,
-           frozen: Path = FROZEN) -> list[pd.DataFrame]:
-    """The daily percentile ranks of each frozen seed on the rows ``days``, as ``arch_train.predict`` makes them."""
+def given(m: dict, uni: pd.DataFrame, x: np.ndarray, names: list[str], days: np.ndarray,
+          frozen: Path) -> list[pd.DataFrame]:
+    """What each frozen seed gives on the rows ``days``, as ``arch_train.predict`` makes it: a score, or for an arm of
+    ``arch_nets.PROB`` the probability of its side."""
     z = np.load(frozen)
     if list(z["names"]) != names:
         raise SystemExit("the features are not the ones the model was trained on")
@@ -43,8 +44,15 @@ def signal(m: dict, uni: pd.DataFrame, x: np.ndarray, names: list[str], days: np
             b = N.blocks(w, g, n) | {"vol": torch.from_numpy(lean[d, c])}
             for s, net in zip(out, nets, strict=True):
                 p = net(b, g, n)
+                p = torch.sigmoid(p) if str(z["arm"]) in N.PROB else p
                 s[d, c] = (p if p.dim() == 1 else p.mean(1)).numpy()
-    return [pd.DataFrame(s, uni.index, uni.columns).where(uni).rank(axis=1, pct=True) for s in out]
+    return [pd.DataFrame(s, uni.index, uni.columns).where(uni) for s in out]
+
+
+def signal(m: dict, uni: pd.DataFrame, x: np.ndarray, names: list[str], days: np.ndarray,
+           frozen: Path = FROZEN) -> list[pd.DataFrame]:
+    """The same as daily percentile ranks."""
+    return [s.rank(axis=1, pct=True) for s in given(m, uni, x, names, days, frozen)]
 
 
 def main() -> None:
