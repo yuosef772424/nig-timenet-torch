@@ -82,3 +82,10 @@ What was seen: IC 0.04 to 0.15 in the seven half-years 2022H1 .. 2025H1, about 0
 3. **RECENT:** fit on the last two years only instead of all data (LGB, SET, RIDGE; same settings). Refuted if the IC of 2025-07 .. 2026-06 of the
    mean forecast stays below 0.02.
 Book in all: ENS, H = 2, q = 20 %, not sized and sized, both printed.
+
+## Round 3, frozen and NOT run (2026-12-25): the one read of new data, only on the owner's yes
+Book: ENS, H = 2, q = 20 %, not sized, `guard(look=120)`, everything else as in `lab/timing/` at the commit of this line, refit each quarter.
+Data: 2026-07-01 to the last complete month. Printed: the traded book, its paper book (always on), the IC, always long, the time-shifted copies.
+- CONFIRMED: paper mean above 0, IC above 0.03, and the traded book not below 0. Next step: paper trading.
+- CLOSED: paper mean at or below 0. The timing line on candle inputs ends.
+- Otherwise UNDECIDED, and paper trading goes on without money.

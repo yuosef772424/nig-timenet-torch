@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-144 notes (rule C7: the failure reading is inside each).
+145 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -156,6 +156,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/staged-cpu-smoke-001.md`: Staged training (ROADMAP ST1), CPU smoke check on E1
 - `docs/results/sz-001.md`: Round SZ: sizing E5's trades toward the payoff (unit, sigma rank, low-confidence rank) FAILS on both eight-seed draws; it raises the day mean a little but the drawdown more, so today's 1 / difficulty size stays
 - `docs/results/tf1-reference-chicks-001.md`: TF-1: the reference TF project's chicks report — a rising curve, no proven skill
+- `docs/results/timing-001.md`: TIMING-L: a long-only timing model on the 30 most traded coins has real skill for 3.5 years and none in the last 12 months. FAIL by its registered rule; with a stop switch it is a candidate for unread data
 - `docs/results/tokdepth-panel-001.md`: TOKDEPTH + TOKPANEL: depth and width add nothing to the DeepSeek LM (a bigger one is worse); the panel's relative target lifts the 1-bar IC a little, its extra inputs add nothing, and the book still loses on the short leg
 - `docs/results/tokh5-001.md`: TOKH5: the book's 5-bar horizon as the DeepSeek LM's target lowers the ranking (IC5 +0.031 against PANEL-Z's +0.039); refuted
 - `docs/results/toklm-001.md`: TOKLM: the DeepSeek-V3 / R1 architecture as a language model on 1000 return tokens learns volatility, not direction; MTP adds nothing; the model DeepSeek's own scaling law sizes for our data (80 k parameters) learns best but its rank IC does not become a book
@@ -176,7 +177,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-41 audit folders.
+42 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -219,6 +220,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-22-masterens/`: Round MASTERENS (2026-12-22 22:50 UTC): the mean of four new MASTER trainings, before any of them has run (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-22-x3fwd/`: Round X3FWD (2026-12-22, written before the period was computed): the crowding book X3, read once on data nobody has read it on (`PREREGISTERED.md`), 2 files
 - `docs/audit/2026-12-22-xs1/`: Round XS1 (2026-12-22, written before any signal or return was computed): open-source financial models on a wide, market-neutral book (`PREREGISTERED.md`), 8 files
+- `docs/audit/2026-12-25-timing/`: Round TIMING-L (2026-12-25, written before any signal or return was computed): a long-only market-timing model, held 8 to 24 hours (`PREREGISTERED.md`), 1 files
 
 ## Handoffs
 

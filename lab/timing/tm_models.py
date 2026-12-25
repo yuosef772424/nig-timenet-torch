@@ -1,4 +1,6 @@
-"""TIMING-L arms. Each: fit(train rows) -> forecasts of the 2, 3 and 6 bar volatility-scaled basket move on the test rows."""
+"""TIMING-L arms. Each: fit(train rows) -> forecasts of the 2, 3 and 6 bar volatility-scaled basket move on the test
+rows."""
+
 import lightgbm as lgb
 import numpy as np
 import torch
@@ -27,7 +29,10 @@ def ridge(d: dict, tr: np.ndarray, te: np.ndarray, gap: int) -> np.ndarray:
     for k in range(d["y"].shape[1]):
         y = d["y"][tr, k].clip(-CLIP, CLIP)
         grid = [0.03, 0.1, 0.3, 1.0, 3.0]
-        err = [np.mean((y[cut:] - y[:cut].mean() - x[cut:] @ _ridge(x[:cut - gap], y[:cut - gap], lam)) ** 2) for lam in grid]
+        err = [
+            np.mean((y[cut:] - y[:cut].mean() - x[cut:] @ _ridge(x[: cut - gap], y[: cut - gap], lam)) ** 2)
+            for lam in grid
+        ]
         out.append(xt @ _ridge(x, y, grid[int(np.argmin(err))]) + y.mean())
     return np.stack(out, 1)
 
@@ -37,8 +42,19 @@ def lgbm(d: dict, tr: np.ndarray, te: np.ndarray, gap: int) -> np.ndarray:
     for k in range(d["y"].shape[1]):
         data = lgb.Dataset(d["x"][tr], d["y"][tr, k].clip(-CLIP, CLIP), free_raw_data=False)
         for seed in range(SEEDS):
-            p = {"objective": "l2", "num_leaves": 7, "learning_rate": 0.02, "min_data_in_leaf": 300, "feature_fraction": 0.3,
-                 "bagging_fraction": 0.5, "bagging_freq": 1, "lambda_l2": 10.0, "seed": seed, "num_threads": 1, "verbose": -1}
+            p = {
+                "objective": "l2",
+                "num_leaves": 7,
+                "learning_rate": 0.02,
+                "min_data_in_leaf": 300,
+                "feature_fraction": 0.3,
+                "bagging_fraction": 0.5,
+                "bagging_freq": 1,
+                "lambda_l2": 10.0,
+                "seed": seed,
+                "num_threads": 1,
+                "verbose": -1,
+            }
             out[:, k] += lgb.train(p, data, 200).predict(d["x"][te]) / SEEDS
     return out
 
@@ -48,7 +64,9 @@ class SetNet(nn.Module):
 
     def __init__(self, n_x: int, n_ch: int, n_y: int, width: int = 48, drop: float = 0.3):
         super().__init__()
-        self.coin = nn.Sequential(nn.Linear(WINDOW * n_ch, width), nn.GELU(), nn.Dropout(drop), nn.Linear(width, width), nn.GELU())
+        self.coin = nn.Sequential(
+            nn.Linear(WINDOW * n_ch, width), nn.GELU(), nn.Dropout(drop), nn.Linear(width, width), nn.GELU()
+        )
         self.head = nn.Sequential(nn.Linear(width + n_x, width), nn.GELU(), nn.Dropout(drop), nn.Linear(width, n_y))
 
     def forward(self, w: torch.Tensor, mask: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
@@ -70,7 +88,7 @@ def setnet(d: dict, tr: np.ndarray, te: np.ndarray, gap: int) -> np.ndarray:
     x = torch.from_numpy(s(d["x"]))
     y = torch.from_numpy(d["y"].clip(-CLIP, CLIP).astype(np.float32))
     cut = int(len(tr) * 0.85)
-    fit, val, out = tr[:cut - gap], tr[cut:], 0.0
+    fit, val, out = tr[: cut - gap], tr[cut:], 0.0
 
     def predict(net: SetNet, rows: np.ndarray) -> torch.Tensor:
         net.eval()
