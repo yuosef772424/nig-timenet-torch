@@ -29,12 +29,13 @@ def make(tmp_path, monkeypatch, mode):
     (tmp_path / "config.json").write_text(json.dumps({"mode": mode}))
     (tmp_path / f"keys-{mode}.json").write_text(json.dumps({"key": KEY, "secret": SECRET}))
     end = D.now() // DAY * DAY
-    rows = [{"coin": c, "score": 0.5, "risk": 0.1, "weight": w, "plain": w, "dropped": False, "atr": 5.0, "close": 100.0, "turnover": 1e7}
-            for c, w in zip(COINS, (0.2, 0.1, 0.1, 0, 0, -0.1, -0.1, -0.2), strict=True)]
+    rows = [{"coin": c, "at": {n: (7.5 - i) / 8 for n in D.M.DAILY}, "risk": 0.1, "vol": v, "beta": 1.0, "atr": 5.0, "close": 100.0}
+            for i, (c, v) in enumerate(zip(COINS, (.02, .04, .04, .04, .04, .04, .04, .02), strict=True))]
     day = str(np.datetime64(end, "ms").astype("datetime64[D]"))
-    (tmp_path / f"signal-{day}.json").write_text(json.dumps({"day": day, "entry": end + DAY // 6, "due": D.now() + 5 * DAY, "coins": rows}))
+    (tmp_path / f"signal-{day}.json").write_text(json.dumps({"day": day, "entry": end + DAY // 6, "due": D.now() + 5 * DAY,
+                                                         "models": list(D.M.DAILY), "coins": rows}))
     desk = D.Desk()
-    desk.set({"capital": 1000})
+    desk.set({"capital": 1000, "share": 38})                       # three coins a side: .25 .125 .125
     return desk, fake
 
 
@@ -166,7 +167,7 @@ def test_the_limits_of_size_and_of_the_fall(real):
     desk.set({"capital": 1000, "max_gross": 0.1, "fixed_usdt": 29})
     p = desk.plan(COINS)
     assert p["buy"] + p["sell"] <= 100 and any("الحد الأقصى" in r["why"] for r in p["rows"])
-    desk.state["peak"] = 250.0
+    desk.state["peaks"][""] = 250.0
     with pytest.raises(ValueError, match="موقوف"):
         desk.plan(["C0USDT"])
     with pytest.raises(ValueError):
@@ -294,13 +295,13 @@ def test_the_state_survives_a_restart(real):
 
 def timed(desk, monkeypatch, end=None):
     """A desk that follows PANEL's rule, with a list made at the last closed candle."""
-    desk.set({"strategy": "panel8"})
+    desk.set({"model": "panel8", "side": "buy"})
     coins = COINS[:3]
     bar = DAY // 6
     t = D.now() // bar * bar
     monkeypatch.setattr(Candles, "update", lambda self, *a, **k: 0)
-    row = {"weight": .1, "atr": 0.0, "close": 100.0, "by": ["panel"], "score": None, "turn": 1.0, "seeds": 2, "mu": .01}
-    monkeypatch.setattr(D.O, "timing", lambda *a: ([row | {"coin": c} for c in coins], 3))
+    row = {"weight": .1, "atr": 0.0, "close": 100.0, "by": ["panel"], "turn": 1.0, "seeds": 2, "mu": .01}
+    monkeypatch.setattr(D.M.O, "timing", lambda *a: ([row | {"coin": c} for c in coins], 3))
     return t, bar
 
 
@@ -345,3 +346,47 @@ def test_a_failed_look_of_panels_rule_is_shown_and_tried_again_later(real, monke
     desk.tick()                                                    # within the minute: no second try
     with pytest.raises(ValueError):
         desk.plan(["C0USDT"])
+
+
+def test_on_paper_every_model_and_side_has_its_own_book(tmp_path, monkeypatch):
+    desk, _ = make(tmp_path, monkeypatch, "paper")
+    desk.set({"fixed_usdt": 100, "max_trade_pct": 10, "max_gross": .1})
+    assert buy(desk, "C0USDT")[0]["ok"]
+    desk.set({"side": "sell"})
+    assert {r["coin"] for r in desk.offered()["coins"] if r["weight"]} == {"C5USDT", "C6USDT", "C7USDT"}
+    assert buy(desk, "C7USDT")[0]["ok"]                            # the first book is full, this one is empty
+    assert not buy(desk, "C6USDT") and desk.plan(["C6USDT"])["rows"][0]["why"]
+    desk.set({"model": "many"})
+    assert buy(desk, "C7USDT")[0]["ok"]
+    desk.watch()
+    assert set(desk.state["peaks"]) == {"master both", "master sell", "many sell"}
+    desk.state["peaks"]["many sell"] = 900.0
+    with pytest.raises(ValueError, match="موقوف"):
+        desk.plan(["C6USDT"])
+    desk.set({"model": "ir"})
+    assert not desk.plan(["C6USDT"])["rows"][0]["why"]
+    assert [x["choice"]["model"] for x in D.Desk().state["lots"]] == ["master", "master", "many"]
+
+
+def test_the_state_of_an_older_version_is_understood(tmp_path, monkeypatch):
+    desk, _ = make(tmp_path, monkeypatch, "paper")
+    buy(desk, "C0USDT")
+    old = json.loads(desk.file.read_text())
+    del old["peaks"], old["lots"][0]["choice"]
+    for k in ("model", "side", "share"):
+        del old["settings"][k]
+    old["settings"]["strategy"], old["peak"] = "panel5", 12.0
+    desk.file.write_text(json.dumps(old))
+    desk = D.Desk()
+    assert [desk.settings[k] for k in ("model", "side", "share")] == ["panel", "buy", 5.0]
+    assert desk.state["peaks"] == {"panel buy": 12.0} and desk.open_lots()[0]["choice"]["model"] == "panel"
+    desk.set({"capital": 900})
+    assert D.Desk().settings["model"] == "panel" and desk.view()["lots"]
+
+
+def test_a_choice_that_does_not_exist_is_refused(real):
+    desk, _ = real
+    for bad in ({"model": "x"}, {"side": "x"}, {"share": 101}, {"share": -1}, {"model": "all"}, {"model": "panel8", "side": "sell"}):
+        with pytest.raises(ValueError):
+            desk.set(bad)
+    assert desk.settings["model"] == "master" and desk.settings["side"] == "both"

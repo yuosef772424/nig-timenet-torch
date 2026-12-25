@@ -11,8 +11,9 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from .desk import HOME, Desk, now, read, write
 from .exchange import Refused, Unknown
+from .models import TIMED
 from .past import check
-from .sizing import RULES, TIMING
+from .sizing import valid
 
 PAGE = Path(__file__).parent / "web" / "index.html"
 
@@ -88,13 +89,11 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
 
         def act(self, path: str, d: dict):
             if path == "/api/refresh":
-                make = desk.scan if desk.settings["strategy"] == TIMING else desk.make_signal
+                make = desk.scan if desk.settings["model"] in TIMED else desk.make_signal
                 threading.Thread(target=quiet, args=(make,), daemon=True).start()
                 return {}
             if path == "/api/past":
-                first, last, how = str(d["first"]), str(d["last"]), str(d.get("strategy") or "")
-                if how not in ("", *RULES):
-                    raise ValueError("طريقة غير معروفة")
+                first, last, how = str(d["first"]), str(d["last"]), valid(desk.settings | d)
                 check(first, last, now())
                 desk.begin("past", "بدء الاختبار")
                 threading.Thread(target=desk.look_back, args=(first, last, how), daemon=True).start()

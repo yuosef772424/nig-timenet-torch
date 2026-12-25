@@ -1,9 +1,12 @@
-"""The frozen models in NumPy alone: MASTER (four seeds), the risk model of the shorts, and the day's trades.
+"""The frozen models in NumPy alone: MASTER (four seeds), the risk model of the shorts, and the rule of the book.
 
 It repeats ``lab/xs`` of the research project (xs_data, xs_master, xs_paper, xs_book, xs_short) without pandas, PyTorch or
 LightGBM; ``tests/test_same_as_research.py`` compares the two. Input ``m``: days x coins arrays ``o h l c qv vwap fund``; row
 ``d`` holds the candles closed by 00:00 UTC of ``days[d]``. Nothing here is trained or tuned."""
 import json
+import warnings
+from contextlib import contextmanager
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +18,14 @@ NEED = 205                                                         # days of can
 
 
 # ---------------------------------------------------------------- helpers (pandas' rules: NaN is skipped, few values: NaN)
+@contextmanager
+def silent():
+    """Empty windows of coins that are not in the universe are no news."""
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        yield
+
+
 def lag(a: np.ndarray, n: int = 1) -> np.ndarray:
     out = np.full(a.shape, np.nan)
     out[n:] = a[:-n]
@@ -208,25 +219,80 @@ def jump_risk(x: np.ndarray, trees: list[dict]) -> np.ndarray:
     return 1 / (1 + np.exp(-total))
 
 
-# ---------------------------------------------------------------- the day's trades
-def weights(sig: np.ndarray, m: dict, uni: np.ndarray, d: int) -> np.ndarray:
-    """The day's beta-neutral book: the best and the worst tenth, by 1 / volatility."""
-    lc = np.log(m["c"])
-    r = (lc - lag(lc))[d - 59:d + 1]
-    b = np.nanmean(np.where(uni[d - 59:d + 1], r, np.nan), axis=1)
-    ok, n = np.isfinite(r), np.isfinite(r).sum(0)
-    with np.errstate(invalid="ignore", divide="ignore"):
+# ---------------------------------------------------------------- one decision
+class Day:
+    """What every daily model may read for the decision at 00:00 UTC of ``days[d]`` (datetime64[D]): ``rows`` (each coin's 4 h candles;
+    only those before ``end`` are known), the daily matrices ``m`` up to row ``d``, the judged coins ``u``. Shared parts are made once."""
+
+    def __init__(self, m: dict, days: np.ndarray, coins: list[str], d: int = -1, rows: dict | None = None):
+        d = d % len(days)
+        if d < NEED - 1:
+            raise ValueError(f"{d + 1} days of candles, {NEED} are needed")
+        self.m = {k: v[max(0, d - 229):d + 1] for k, v in m.items()}
+        self.days, self.coins, self.rows = days[max(0, d - 229):d + 1].astype("datetime64[D]"), coins, rows or {}
+        self.d, self.end = len(self.days) - 1, int(days[d].astype("datetime64[ms]").astype(np.int64))
+        self.sealed = set(json.loads((MODEL / "sealed.json").read_text()))
+        self.free, self.kept = np.array([c not in self.sealed for c in coins]), {}
+        with silent():
+            self.uni = universe(self.m, (self.days.astype(int) + 3) % 7)
+        self.u = np.flatnonzero(self.uni[self.d])
+        if len(self.u) < 20:
+            raise ValueError(f"only {len(self.u)} coins can be judged: the candles are not complete")
+
+    def features(self, back: int, names: list[str]) -> np.ndarray:
+        """Alpha158 of the judged coins ``back`` days before the decision, not scaled: coins x 158."""
+        if back not in self.kept:
+            f = alpha158(self.m, self.d - back)
+            if list(f) != names:
+                raise ValueError("the features are not the ones the model was trained on")
+            x = np.stack([v[self.u] for v in f.values()], 1).astype(np.float32)
+            self.kept[back] = np.where(np.isfinite(x), x, np.nan)
+        return self.kept[back]
+
+    @cached_property
+    def spread(self) -> tuple[np.ndarray, np.ndarray]:
+        """Every coin's volatility a day and its beta to the basket, over 60 days."""
+        lc, d = np.log(self.m["c"]), self.d
+        r = (lc - lag(lc))[d - 59:d + 1]
+        b = np.nanmean(np.where(self.uni[d - 59:d + 1], r, np.nan), axis=1)
+        ok, n = np.isfinite(r), np.isfinite(r).sum(0)
         x, y = np.where(ok, r, 0.0), np.where(ok, b[:, None], 0.0)
         vol = np.where(n >= 40, np.sqrt((np.where(ok, r - x.sum(0) / n, 0.0) ** 2).sum(0) / (n - 1)), np.nan)
         beta = np.where(n >= 40, ((x * y).sum(0) / n - x.sum(0) / n * y.sum(0) / n) * n / (n - 1), np.nan) / b.var(ddof=1)
-    out, use = np.zeros(len(sig)), np.flatnonzero(np.isfinite(sig) & np.isfinite(vol) & np.isfinite(beta) & (vol > 0))
-    k = int(round(len(use) * SHARE))
-    if k < 4:
-        return out
-    order, legs = use[np.argsort(sig[use], kind="stable")], []
+        return vol, beta
+
+    def facts(self, net: dict) -> dict[str, np.ndarray]:
+        """What the sizes need of every coin, whichever model picks it. ``net``: ``load_risk()``."""
+        inputs = risk_inputs(self.m, self.uni, self.free, self.d)
+        if list(inputs) != net["risk_names"]:
+            raise ValueError("the inputs are not the ones the risk model was trained on")
+        risk = np.full(len(self.coins), np.nan)
+        risk[self.u] = jump_risk(np.stack([v[self.u] for v in inputs.values()], 1), net["trees"])
+        vol, beta = self.spread
+        return {"risk": risk, "vol": vol, "beta": beta, "atr": atr(self.m, self.d), "close": self.m["c"][self.d]}
+
+
+def master_scores(day: Day, net: dict) -> np.ndarray:
+    """MASTER's score of every coin: the mean of its four seeds' percentile ranks."""
+    mk = market({k: v[:, day.free] for k, v in day.m.items()}, day.uni[:, day.free],
+                [c for c, k in zip(day.coins, day.free, strict=True) if k])
+    x = np.stack([np.concatenate([day.features(b, net["names"]), np.repeat(mk[day.d - b][None], len(day.u), 0)], 1)
+                  for b in range(BACK - 1, -1, -1)], 1).astype(np.float32)
+    x[~np.isfinite(x)] = np.nan
+    x = np.nan_to_num(np.clip((x - net["med"]) / net["mad"], -3, 3)).astype(np.float32)
+    ranks = np.full((len(SEEDS), len(day.coins)), np.nan)
+    for r, w in zip(ranks, net["nets"], strict=True):
+        r[day.u] = pct_rank(master(x, w))
+    return sum(ranks[1:], ranks[0]) / len(ranks)
+
+
+# ---------------------------------------------------------------- the day's trades
+def book(order: np.ndarray, k: int, vol: np.ndarray, beta: np.ndarray) -> np.ndarray:
+    """A beta-neutral book: the last ``k`` of ``order`` (weakest first) are bought and the first ``k`` sold, by 1 / volatility."""
+    out, legs, cap = np.zeros(len(vol)), [], max(CAP, 0.5 / k)     # fewer than ten a side: the cap lets half the capital in
     for j in (order[-k:], order[:k]):
         w = 1 / vol[j]
-        w = np.minimum(w / w.sum() * 0.5, CAP)
+        w = np.minimum(w / w.sum() * 0.5, cap)
         legs.append((j, w, max(float((w * beta[j]).sum()), 0.05)))
     low = min(legs[0][2], legs[1][2])
     for sign, (j, w, bt) in zip((1, -1), legs, strict=True):
@@ -235,10 +301,10 @@ def weights(sig: np.ndarray, m: dict, uni: np.ndarray, d: int) -> np.ndarray:
 
 
 def drop_riskiest(w: np.ndarray, risk: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The shorts without the riskiest fifth, scaled back to the leg's gross; and which ones were dropped."""
+    """The shorts without the riskiest fifth (of five or more), scaled back to the leg's gross; and which ones were dropped."""
     s = np.flatnonzero(w < 0)
     out = np.zeros(len(w), bool)
-    if not len(s):
+    if len(s) < 5:
         return w, out
     order = s[np.argsort(np.nan_to_num(risk[s], nan=-1.0), kind="stable")]
     out[order[np.arange(1, len(s) + 1) / len(s) > 1 - DROP]] = True
@@ -252,48 +318,12 @@ def atr(m: dict, d: int) -> np.ndarray:
     return np.where(np.isfinite(tr).sum(0) >= 10, np.nanmean(tr, axis=0), np.nan)
 
 
+def load_risk(folder: Path = MODEL) -> dict:
+    names, trees = read_trees(folder / "up_shock.txt")
+    return {"risk_names": names, "trees": trees}
+
+
 def load_model(folder: Path = MODEL) -> dict:
     z = np.load(folder / "weights.npz")
-    names, trees = read_trees(folder / "up_shock.txt")
-    return {"names": [str(n) for n in z["names"]], "med": z["med"], "mad": z["mad"], "risk_names": names, "trees": trees,
-            "nets": [{n.split("/", 1)[1]: z[n] for n in z.files if n.startswith(f"s{k}/")} for k in SEEDS],
-            "sealed": set(json.loads((folder / "sealed.json").read_text()))}
-
-
-def predict(m: dict, days: np.ndarray, coins: list[str], net: dict, d: int = -1) -> dict[str, np.ndarray]:
-    """Everything the desk shows for the decision at 00:00 UTC of ``days[d]`` (datetime64[D])."""
-    with np.errstate(all="ignore"):
-        import warnings
-        warnings.simplefilter("ignore", RuntimeWarning)            # empty windows of coins that are not in the universe
-        d = d % len(days)
-        if d < NEED - 1:
-            raise ValueError(f"{d + 1} days of candles, {NEED} are needed")
-        m = {k: v[max(0, d - 229):d + 1] for k, v in m.items()}
-        days = days[max(0, d - 229):d + 1]
-        d, weekday = len(days) - 1, (days.astype("datetime64[D]").astype(int) + 3) % 7
-        uni, free = universe(m, weekday), np.array([c not in net["sealed"] for c in coins])
-        rows = range(d - BACK + 1, d + 1)
-        f = [alpha158(m, i) for i in rows]
-        if list(f[0]) != net["names"]:
-            raise ValueError("the features are not the ones the model was trained on")
-        mk = market({k: v[:, free] for k, v in m.items()}, uni[:, free], [c for c, k in zip(coins, free, strict=True) if k])
-        u = np.flatnonzero(uni[d])
-        if len(u) < 20:
-            raise ValueError(f"only {len(u)} coins can be judged: the candles are not complete")
-        x = np.stack([np.concatenate([np.stack([v[u] for v in g.values()], 1), np.repeat(mk[i][None], len(u), 0)], 1)
-                      for g, i in zip(f, rows, strict=True)], 1).astype(np.float32)
-        x[~np.isfinite(x)] = np.nan
-        x = np.nan_to_num(np.clip((x - net["med"]) / net["mad"], -3, 3)).astype(np.float32)
-        ranks = np.full((len(SEEDS), len(coins)), np.nan)
-        for r, w in zip(ranks, net["nets"], strict=True):
-            r[u] = pct_rank(master(x, w))
-        sig = sum(ranks[1:], ranks[0]) / len(ranks)
-        inputs = risk_inputs(m, uni, free, d)
-        if list(inputs) != net["risk_names"]:
-            raise ValueError("the inputs are not the ones the risk model was trained on")
-        risk = np.full(len(coins), np.nan)
-        risk[u] = jump_risk(np.stack([v[u] for v in inputs.values()], 1), net["trees"])
-        plain = weights(sig, m, uni, d)
-        w, dropped = drop_riskiest(plain, risk)
-        return {"score": sig, "risk": risk, "plain": plain, "weight": w, "dropped": dropped, "atr": atr(m, d), "close": m["c"][d],
-                "turnover": np.nanmedian(m["qv"][d - 29:d + 1], axis=0), "universe": uni[d]}
+    return {"names": [str(n) for n in z["names"]], "med": z["med"], "mad": z["mad"],
+            "nets": [{n.split("/", 1)[1]: z[n] for n in z.files if n.startswith(f"s{k}/")} for k in SEEDS]}

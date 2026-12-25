@@ -12,7 +12,6 @@ NAMES, SEEDS, BARS, WARM, KERNELS = ("panel", "ir"), (0, 1), 32, 100, (3, 5, 9, 
 # PANEL's own rule: buy every coin whose forecast reaches the line of the seed (the 90th percentile of its validation forecasts,
 # 2025-01-30 .. 2025-12-14; the exact one, ``docs/audit/2026-12-24-pick/panel_lines.json``), every four hours, for eight hours
 LINES, SPAN = (0.00163205, 0.00096149), 2
-TOP = 0.95                                                         # a standing from here on is a nomination: the top 5 %
 
 
 def load(file: Path = MODEL) -> tuple[dict, list[str]]:
@@ -142,21 +141,12 @@ def gru(x: np.ndarray, w: dict, at: str) -> np.ndarray:
     return np.stack(out, 1)
 
 
-def judge(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> dict[str, dict[str, float]]:
-    """Each model's forecast for every coin it knows (the mean of its two seeds), as a fraction."""
+def judge(rows: dict, end: int, bar: int, net: tuple[dict, list[str]], name: str) -> dict[str, float]:
+    """The forecast of ``name`` for every coin it knows (the mean of its two seeds), as a fraction."""
     names, x = windows(rows, net[1], end, bar)
     if len(names) < 20:                                            # PANEL compares coins: too few say nothing
-        return {n: {} for n in NAMES}
-    return {n: dict(zip(names, np.mean([forecast(x, net[0][f"{n}{s}"]) for s in SEEDS], axis=0).tolist(), strict=True)) for n in NAMES}
-
-
-def standing(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> dict[str, dict[str, float]]:
-    """For every judged coin its place in each model's order, from 0 (weakest) to 1 (strongest)."""
-    out: dict = {}
-    for n, mu in judge(rows, end, bar, net).items():
-        for i, c in enumerate(sorted(mu, key=lambda c: mu[c])):
-            out.setdefault(c, {})[n] = round((i + .5) / len(mu), 4)
-    return out
+        return {}
+    return dict(zip(names, np.mean([forecast(x, net[0][f"{name}{s}"]) for s in SEEDS], axis=0).tolist(), strict=True))
 
 
 def timing(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> tuple[list[dict], int]:
@@ -170,7 +160,7 @@ def timing(rows: dict, end: int, bar: int, net: tuple[dict, list[str]]) -> tuple
     power = (mu / np.array(LINES)[:, None]).mean(0)
     last = [float(rows[c][np.searchsorted(rows[c][:, 0], end) - 1, 4]) for c in names]
     out = [{"coin": names[j], "mu": float(mu[:, j].mean()), "seeds": int(over[:, j].sum()),
-            "weight": float(over[:, j].mean() / len(net[1])), "score": None, "risk": None, "plain": 0.0, "dropped": False, "atr": 0.0,
+            "weight": float(over[:, j].mean() / len(net[1])), "risk": None, "plain": 0.0, "dropped": False, "atr": 0.0,
             "close": last[j], "turn": float(power[j]), "by": ["panel"] if over[:, j].any() else []}
            for j in np.argsort(-power, kind="stable")]
     return out, int(over.sum(1).max())

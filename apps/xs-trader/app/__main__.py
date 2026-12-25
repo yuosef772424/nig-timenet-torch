@@ -9,7 +9,7 @@ import numpy as np
 
 from . import desk as D
 from . import engine as E
-from . import older as O
+from . import models as M
 from .exchange import LIVE, TESTNET, Api, Refused, Unknown
 from .server import secret, serve
 
@@ -24,15 +24,14 @@ WARNING = """
 
 
 def check() -> None:
-    """The models on this phone against the answers of the original code (PANEL and IR: of this code where it was compared with it)."""
+    """Every model on this phone against the answers of the original code (PANEL and IR: of this code where it was compared with it)."""
     if not (E.MODEL / "weights.npz").exists():
         raise SystemExit("ملف نموذج MASTER غير موجود (model/weights.npz). فك الملف المضغوط فوق المجلد القديم، ولا تحذفه.")
-    z, net = np.load(E.MODEL / "check.npz"), E.load_model()
-    gap = max(float(np.abs(E.master(z["x"], w) - y).max()) for w, y in zip(net["nets"], z["y"], strict=True))
-    risk = float(np.abs(E.jump_risk(z["risk_x"], net["trees"]) - z["risk_y"]).max())
-    old = max(float(np.abs(O.forecast(z["old_x"], w) - y).max()) for w, y in zip(O.load()[0].values(), z["old_y"], strict=True))
-    print(f"أكبر فرق: MASTER {gap:.1e}، الخطر {risk:.1e}، PANEL وIR {old:.1e}")
-    if gap > 1e-3 or risk > 1e-6 or old > 1e-5:
+    z = np.load(E.MODEL / "check.npz")
+    gaps = {m.label: m.proof(z) for m in M.DAILY.values()}
+    gaps["الخطر"] = float(np.abs(E.jump_risk(z["risk_x"], M.risk_net()["trees"]) - z["risk_y"]).max()), 1e-6
+    print("أكبر فرق: " + "، ".join(f"{k} {gap:.1e}" for k, (gap, _) in gaps.items()))
+    if any(not gap <= most for gap, most in gaps.values()):
         raise SystemExit("أحد النماذج لا يعطي النتيجة الصحيحة على هذا الجهاز. لا تستخدم البرنامج.")
     print("النماذج سليمة")
 

@@ -15,16 +15,16 @@ from pathlib import Path
 import numpy as np
 
 from . import engine as E
-from . import older as O
+from . import models as M
 from .candles import BAR, DAY, Candles, funding
 from .exchange import LIVE, TESTNET, Api, Exchange, Refused, Unknown, cut
 from .past import Past, moment
-from .sizing import RULES, SPAN, TIMING, choose, size, table
+from .sizing import CHOICE, OLD, choose, size, valid
 
 HOME = Path(os.environ.get("XS_HOME", Path.home() / ".xs-trader"))
 SETTINGS = {"capital": (5000.0, 10, 1e7), "fixed_usdt": (0.0, 0, 1e6), "max_trade_pct": (3.0, 0.1, 10), "max_gross": (1.0, 0.1, 1.5),
             "slip_pct": (0.3, 0.05, 2), "stop_fall_pct": (20.0, 1, 50), "auto_close": (True, 0, 1), "small": (True, 0, 1),
-            "small_gross": (3.0, 1, 5), "strategy": ("both",)}
+            "small_gross": (3.0, 1, 5)}
 MODES = ("paper", "testnet", "live")
 
 
@@ -43,8 +43,8 @@ def write(f: Path, d, private: bool = False) -> None:
 
 
 def ready(signal: dict | None, day: str) -> bool:
-    """A signal of ``day`` made before the two older models came lacks their nominations."""
-    return bool(signal and signal["day"] == day and "models" in signal)
+    """A signal of ``day`` made before a model came lacks its order."""
+    return bool(signal and signal["day"] == day and not M.missing(signal))
 
 
 def read(f: Path, other):
@@ -89,8 +89,14 @@ class Desk:
         self.lock, self.job = threading.RLock(), {"busy": False, "text": "", "error": "", "kind": ""}
         self.data = Api(data_url or os.environ.get("XS_DATA_URL", LIVE))
         self.file = HOME / f"state-{self.mode}.json"
-        self.state = {"settings": {}, "lots": [], "peak": 0.0} | read(self.file, {})
-        self.settings = {k: self.state["settings"].get(k, v[0]) for k, v in SETTINGS.items()}
+        self.state = {"settings": {}, "lots": []} | read(self.file, {})
+        kept = self.state["settings"]
+        self.settings = {k: kept.get(k, v[0]) for k, v in SETTINGS.items()}
+        old = dict(zip(CHOICE, OLD[kept["strategy"]], strict=True)) if kept.get("strategy") in OLD else CHOICE
+        self.settings |= {k: kept.get(k, v) for k, v in old.items()}
+        for x in self.state["lots"]:                               # trades of a version that did not write down whose they were
+            x.setdefault("choice", {k: self.settings[k] for k in CHOICE})
+        self.state.setdefault("peaks", {self.book(self.settings): self.state.pop("peak", 0.0)})
         if self.mode == "paper":
             self.api, self.broker = self.data, Paper(self.data)
         else:
@@ -134,15 +140,19 @@ class Desk:
         own = self.settings["capital"]
         return own if self.mode == "paper" else min(own, self.broker.account()["equity"])
 
+    def book(self, choice: dict) -> str:
+        """On paper every model and side has a book of its own with the whole capital, so that they can be compared; elsewhere there is
+        one account."""
+        return f"{choice['model']} {choice['side']}" if self.mode == "paper" else ""
+
     def set(self, new: dict) -> None:
+        if set(new) & set(CHOICE):
+            self.settings |= valid(self.settings | new)
         for k, v in new.items():
+            if k in CHOICE:
+                continue
             if k not in SETTINGS:
                 raise ValueError(f"إعداد غير معروف: {k}")
-            if k == "strategy":
-                if v not in RULES:
-                    raise ValueError("طريقة غير معروفة")
-                self.settings[k] = v
-                continue
             start, low, high = SETTINGS[k]
             v = bool(v) if isinstance(start, bool) else float(v)
             if not isinstance(start, bool) and not (low <= v <= high):
@@ -161,11 +171,11 @@ class Desk:
             self.job = {"busy": True, "text": text, "error": "", "kind": kind}
 
     # ------------------------------------------------------------ past days
-    def look_back(self, first: str, last: str, strategy: str = "") -> None:
+    def look_back(self, first: str, last: str, choice: dict | None = None) -> None:
         """What the desk would have done from ``first`` to ``last`` with the present settings. Touches no trade of yours."""
         error = ""
         try:
-            self.past.run(first, last, self.settings | ({"strategy": strategy} if strategy else {}), now())
+            self.past.run(first, last, self.settings | (choice or {}), now())
         except Exception as e:
             error = str(e) or type(e).__name__
         self.job = {"busy": False, "text": "", "error": error, "kind": "past"}
@@ -182,43 +192,45 @@ class Desk:
     # ------------------------------------------------------------ the signal
     def signal(self) -> dict | None:
         files = sorted(HOME.glob("signal-*.json"))
-        return read(files[-1], None) if files else None
+        s = read(files[-1], None) if files else None
+        return s if s and isinstance(s.get("models"), list) else None   # else of a version before the register
 
     def offered(self) -> dict | None:
-        """The signal as the chosen strategy trades it, good until ``until``."""
-        how = self.settings["strategy"]
-        if how == TIMING:
-            s = read(HOME / "panel.json", None)
-            return s and s | {"strategy": how}
+        """The signal as the present choice trades it, good until ``until``."""
+        how = {k: self.settings[k] for k in CHOICE}
+        if how["model"] in M.TIMED:
+            s = read(HOME / f"{M.TIMED[how['model']].file}.json", None)
+            return s and s | how
         s = self.signal()
-        return s and s | {"coins": choose(s["coins"], how), "strategy": how, "until": s["entry"] - BAR + DAY}
+        return s and s | how | {"coins": choose(s["coins"], **how), "until": s["entry"] - BAR + DAY}
 
     def scan(self) -> dict:
-        """PANEL's own rule on the candles that have just closed. Apart from the daily job: its first minutes count."""
+        """The rule of a model with its own timing on the candles just closed. Apart from the daily job: the first minutes count."""
+        model = M.TIMED[self.settings["model"]]
         with self.looking:
             t = now() // BAR * BAR
-            have = read(HOME / "panel.json", None)
+            have = read(HOME / f"{model.file}.json", None)
             if have and have["start"] == t:
                 return have
             self.timed |= {"busy": True, "error": "", "tried": now()}
             try:
-                box, net = Candles(HOME / "panel-candles.npz"), O.load()
-                missing = box.update(self.data, t, only=set(net[1]), keep=24)
+                box = Candles(HOME / f"{model.file}-candles.npz")
+                missing = box.update(self.data, t, only=model.coins(), keep=24)
                 if missing > 5:
                     raise ValueError(f"{missing} عملة بلا آخر شمعة. إعادة المحاولة بعد دقيقة")
-                rows, wide = O.timing(box.rows, t, BAR, net)
+                rows, wide = model.look(box.rows, t)
                 if not rows:
-                    raise ValueError("أسعار عملات PANEL غير مكتملة")
+                    raise ValueError(f"أسعار عملات {model.label} غير مكتملة")
                 s = {"day": moment(t), "start": t, "entry": t, "made": now(),
-                     "until": t + BAR, "due": t + SPAN * BAR, "missing": missing, "wide": wide, "coins": rows}
-                write(HOME / "panel.json", s)
+                     "until": t + BAR, "due": t + model.span * BAR, "missing": missing, "wide": wide, "coins": rows}
+                write(HOME / f"{model.file}.json", s)
             except Exception as e:
                 self.timed |= {"busy": False, "error": str(e) or type(e).__name__}
                 raise
             self.timed |= {"busy": False}
         n = sum(r["weight"] > 0 for r in rows)
         if n:
-            tell(f"PANEL يرشح {n} عملة للشراء", "ادخل الآن: تأخر ساعة أضاع نحو 40% من الربح في الاختبار. الإغلاق بعد 8 ساعات")
+            tell(f"{model.label}: {n} عملة للشراء", "ادخل الآن: تأخر ساعة أضاع نحو 40% من الربح في الاختبار. الإغلاق بعد 8 ساعات")
         return s
 
     def make_signal(self) -> dict:
@@ -234,17 +246,17 @@ class Desk:
             missing = box.update(self.data, end, lambda a, b: self.job.update(text=f"جلب أسعار العملات {a} من {b}"))
             if missing > 25:
                 raise ValueError(f"{missing} عملة بلا آخر شمعة. حاول بعد دقائق")
-            self.job["text"] = "تشغيل النماذج الثلاثة"
+            self.job["text"] = "تشغيل النماذج"
             m, days, coins = box.daily(end, funding(self.data, end))
-            p = E.predict(m, days, coins, E.load_model())
-            rows = table(p, coins, O.standing(box.rows, end, BAR, O.load()), every=True)
-            s = {"day": day, "models": 3, "made": now(), "entry": end + BAR, "due": end + BAR + E.HOLD * DAY, "missing": missing,
-                 "coins": rows}
+            s = {"day": day, "made": now(), "entry": end + BAR, "due": end + BAR + E.HOLD * DAY, "missing": missing,
+                 **M.judge(E.Day(m, days, coins, rows=box.rows), have if have and have["day"] == day else None)}
             write(HOME / f"signal-{day}.json", s)
             for old in sorted(HOME.glob("signal-*.json"))[:-30]:
                 old.unlink()
             self.job = {"busy": False, "text": "", "error": "", "kind": "signal"}
-            tell("توقعات اليوم جاهزة", f"{sum(r['weight'] != 0 for r in choose(rows, self.settings['strategy']))} صفقة مرشحة")
+            if self.settings["model"] not in M.TIMED:
+                n = sum(r["weight"] != 0 for r in choose(s["coins"], *(self.settings[k] for k in CHOICE)))
+                tell("توقعات اليوم جاهزة", f"{n} صفقة مرشحة")
             return s
         except Exception as e:
             self.job = {"busy": False, "text": "", "error": str(e), "kind": "signal"}
@@ -262,10 +274,11 @@ class Desk:
             raise ValueError("لم تختر أي صفقة")
         with self.lock:
             cap, quotes, rules, set_ = self.capital(), self.api.quotes(), self.rules(), self.settings
-            lots = self.open_lots()
+            book = self.book(set_)
+            lots = [x for x in self.open_lots() if self.book(x["choice"]) == book]
             if cap <= 0:
                 raise ValueError("لا يوجد رصيد USDT في حساب العقود")
-            fall = (self.state["peak"] - self.total(quotes)) / cap * 100
+            fall = (self.state["peaks"].get(book, 0.0) - self.total(quotes, book)) / cap * 100
             if fall > set_["stop_fall_pct"]:
                 raise ValueError(f"الدخول موقوف: الهبوط {fall:.1f}% تجاوز الحد {set_['stop_fall_pct']:g}%")
             held = [x | {"usdt": x["want"] * (x["entry"] or x.get("price", 0)), "used": self.left(x) * x["entry"]} for x in lots]
@@ -273,9 +286,10 @@ class Desk:
             rows, small, gross, used = got["rows"], got["small"], got["gross"], got["used"]
             good = [r for r in rows if not r["why"]]
             pid, buy, sell = secrets.token_hex(8), *(sum(r["usdt"] for r in good if r["side"] == q) for q in (1, -1))
-            self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"], "small": small}}
+            self.plans = {pid: {"until": now() + 120_000, "rows": good, "day": s["day"], "due": s["due"], "small": small,
+                                "choice": {k: set_[k] for k in CHOICE}}}
             return {"id": pid, "rows": rows, "buy": buy, "sell": sell, "capital": cap, "used": used, "mode": self.mode,
-                    "small": small, "gross": gross, "strategy": set_["strategy"],
+                    "small": small, "gross": gross, **{k: set_[k] for k in CHOICE},
                     "late_hours": (now() - s["entry"]) / 3600_000, "due": s["due"], "fees": (buy + sell) * self.broker.TAKER * 2}
 
     def execute(self, pid: str, word: str = "") -> list[dict]:
@@ -290,7 +304,7 @@ class Desk:
             out, quotes, rules = [], self.api.quotes(), self.rules()
             for r in plan["rows"]:
                 lot = {"id": "xs" + secrets.token_hex(6), "coin": r["coin"], "side": r["side"], "day": plan["day"],
-                       "want": r["qty"], "price": r["price"],
+                       "choice": plan["choice"], "want": r["qty"], "price": r["price"],
                        "qty": 0.0, "entry": 0.0, "target": 0.0, "atr3": abs(r["target"] - r["price"]) if r["target"] else 0.0,
                        "opened": now(), "due": plan["due"],
                        "seen": now(), "status": "pending", "fills": {}, "tp_n": 0, "tp_live": False, "exit_n": 0, "why": ""}
@@ -357,7 +371,9 @@ class Desk:
                     lot["why"] = str(e)
                 self.save()
         with self.lock:
-            self.state["peak"] = max(self.state["peak"], self.total(self.api.quotes()))
+            quotes, peaks = self.api.quotes(), self.state["peaks"]
+            for b in {self.book(x["choice"]) for x in self.state["lots"]}:
+                peaks[b] = max(peaks.get(b, 0.0), self.total(quotes, b))
             self.save()
 
     def follow(self, lot: dict) -> None:
@@ -430,10 +446,11 @@ class Desk:
                 self.finish(lot, why)
             self.save()
 
-    def total(self, quotes: dict) -> float:
+    def total(self, quotes: dict, book: str | None = None) -> float:
+        """The result so far in USDT, of one book or of all."""
         out = 0.0
         for x in self.state["lots"]:
-            if x["status"] in ("open", "closed"):
+            if x["status"] in ("open", "closed") and book in (None, self.book(x["choice"])):
                 b, a = quotes.get(x["coin"], (0, 0))
                 out += self.pnl(x, b if x["side"] > 0 else a)
         return out
@@ -458,7 +475,7 @@ class Desk:
             lots.append(x | {"price": price, "pnl": self.pnl(x, price) if x["qty"] else 0.0, "left": self.left(x)})
         total = self.total(quotes) if quotes else None
         return {"mode": self.mode, "settings": self.settings, "limits": {k: v[1:] for k, v in SETTINGS.items()}, "lots": lots[::-1],
-                "total": total, "peak": self.state["peak"], "job": self.job, "timed": self.timed, "error": error, "differ": differ,
+                "total": total, "models": M.public(), "job": self.job, "timed": self.timed, "error": error, "differ": differ,
                 "notes": self.notes[-5:], "now": now(), "quotes": quotes, **account,
                 "size": sum(self.left(x) * x["entry"] for x in self.open_lots())}
 
@@ -469,7 +486,7 @@ class Desk:
             try:
                 s, t = self.signal(), now()
                 day = str(np.datetime64(t, "ms").astype("datetime64[D]"))
-                wanted = self.settings["strategy"] != TIMING and not ready(s, day) and t % DAY > 5 * 60_000
+                wanted = self.settings["model"] not in M.TIMED and not ready(s, day) and t % DAY > 5 * 60_000
                 if wanted and t - self.tried > 10 * 60_000 and not self.job["busy"]:
                     self.tried = t
                     self.make_signal()
@@ -481,10 +498,10 @@ class Desk:
             time.sleep(15)
 
     def tick(self) -> None:
-        """What cannot wait for ``loop``: PANEL's rule as soon as a candle has closed, and the closing of a trade that is due."""
-        t = now()
-        if self.settings["strategy"] == TIMING and t % BAR > 8000 and t - self.timed["tried"] > 60_000:
-            have = read(HOME / "panel.json", None)
+        """What cannot wait for ``loop``: a rule with its own timing as soon as a candle has closed, and the closing of a due trade."""
+        t, model = now(), M.TIMED.get(self.settings["model"])
+        if model and t % BAR > 8000 and t - self.timed["tried"] > 60_000:
+            have = read(HOME / f"{model.file}.json", None)
             if not have or have["start"] != t // BAR * BAR:
                 self.scan()
         if self.settings["auto_close"] and any(x["status"] == "open" and t >= x["due"] for x in self.open_lots()):

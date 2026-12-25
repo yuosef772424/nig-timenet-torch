@@ -29,5 +29,6 @@ lo, hi = np.array([[90, 200], [3e6, 1e9], [0.01, 0.3], [-0.5, 0.5], [-0.8, 0.8],
 r = (lo + (hi - lo) * rng.random((500, 13))).astype(np.float32)
 r[rng.random(r.shape) < 0.05] = np.nan
 old = (rng.normal(0, 1, (30, 32, 7)) * [.02, .02, .02, .4, .5, .5, .6]).astype(np.float32)
-np.savez_compressed(HERE / "model" / "check.npz", x=x, y=np.stack(y), risk_x=r, risk_y=b.predict(r), old_x=old,
-                    old_y=np.stack([older.forecast(old, w) for w in older.load()[0].values()]))
+kept = dict(np.load(HERE / "model" / "check.npz"))              # MANY's answers come from ``many_train.py pack``
+np.savez_compressed(HERE / "model" / "check.npz", **kept | dict(x=x, y=np.stack(y), risk_x=r, risk_y=b.predict(r), old_x=old,
+                    old_y=np.stack([older.forecast(old, w) for w in older.load()[0].values()])))

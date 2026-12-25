@@ -14,6 +14,7 @@ import xs_run as R  # noqa: E402
 
 from app import past as P  # noqa: E402
 from app.candles import DAY, KEEP, Candles  # noqa: E402
+from app.sizing import choose  # noqa: E402
 
 
 def main() -> None:
@@ -36,13 +37,14 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as d:
         days = P.Past(Path(d), None, lambda t: None).signals([P.name(t) for t in range(a, b + 1, DAY)], box, Paid)
     rule = {"live": True, "tick": "0.00000001", "step": "0.00000001", "min_qty": 0, "max_qty": 1e15, "min_usdt": 0}
-    set_ = {"strategy": "both", "capital": 1e6, "fixed_usdt": 0, "max_trade_pct": 100, "max_gross": 9,
+    set_ = {"model": "master", "side": "both", "share": 10.0, "capital": 1e6, "fixed_usdt": 0, "max_trade_pct": 100, "max_gross": 9,
             "slip_pct": .3, "small": False, "small_gross": 3}
-    mine = pd.DataFrame(P.replay(days, box.rows, fees, dict.fromkeys(box.rows, rule), set_, end)["trades"]).set_index(["day", "coin"])
+    mine = P.replay(days, P.Market(box.rows, fees, end), dict.fromkeys(box.rows, rule), set_)["trades"]
+    mine = pd.DataFrame(mine).set_index(["day", "coin"])
     m = R.X.load(str(root), holdout=True)
     m = {k: v.loc[:pd.Timestamp(end - DAY, unit="ms")] for k, v in m.items()}
     e = pd.DataFrame([{"day": pd.Timestamp(s["day"]), "book": k, "coin": r["coin"], "atr": r["atr"], "w": r["weight"] / 5}
-                      for s in days for r in s["coins"] for k in ("plain", "short")])
+                      for s in days for r in choose(s["coins"], "master", "both", 10.0) if r["weight"] for k in ("plain", "short")])
     t = K.results(e, m, root)[1]
     t = t.assign(day=t["day"].dt.strftime("%Y-%m-%d")).set_index(["day", "coin"]).reindex(mine.index)
     gap = {"entry": (mine["entry"] / t["entry"] - 1).abs().max(), "target": (mine["target"] / t["target"] - 1).abs().max(),
