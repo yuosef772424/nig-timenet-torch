@@ -22,6 +22,8 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
+| BALDESK | The phone desk opens on the balanced book and warns that one side alone, or 100 % of the coins, is a bet on the market and not on the model | `docs/results/baddays-001.md`: 85 to 99 % of the variance of a one-sided book is the market's; balanced, the correlation is 0.00 and -0.03 | code | no training | open | lead 2026-12-25 |
+| RISELEAN | Sells held to the same volatility place as the buys, read on the days on which coins rise | `docs/results/baddays-001.md`: both models sell volatile coins and lose with both sides when coins rise more than 10 % | book | CPU minutes | open, low prior (the balanced book does most of it) | lead 2026-12-25 |
 | SCALEFIRST | Build the relative label by scaling first and demeaning after (or a trailing-beta residual), with the payoff graded the same way | blind audit 2026-12-22, findings 1 and 2, repeated by the lead: the label pays low volatility when the market falls and charges it when it rises | code + train | 1 fold x 3 seeds | open | blind audit + lead 2026-12-22 |
 | RIDGEGATE | A ridge on the same inputs as the standing bar: a network that does not beat it on real data is not trained further | blind audit finding 6: a ridge keeps 72-78 % of a planted drift, the network 50 % | code | CPU minutes | open | blind audit 2026-12-22 |
 | FUND30W | Long the coins with a high 30-day mean funding rate, short the low ones, on the wide neutral book | 2026-12-22, best of 37 simple signals on 2024-07 .. 2026-06 (+0.142 % a day, picked after the fact), but +0.005 in 2022-24: only on new data | book | CPU minutes | open, weak | lead 2026-12-22 |
@@ -230,6 +232,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| BADDAYS | Why MASTER and MANY lose on many days in a row, read on the validation days (owner, 2026-12-25) | READ: the market, not the ranking (85 to 99 % of a one-sided book's variance); the runs come from the five-day hold; in strong rises the ranking itself fades and the sells of volatile coins cost; no warning known beforehand (0 of 45) | `docs/results/baddays-001.md` |
 | MASTERENS | The mean of four MASTER trainings, then one exam on unseen coins and days | UNDECIDED | step 1 passed (+0.053); sealed coins +0.010 [-0.017, 0.038], new days +0.059 [-0.023, 0.159]; goes on as MASTERPAPER |
 | SQUEEZE | A model for the chance that a coin jumps, used to drop the riskiest fifth of both legs | FAILS on both legs (MASTER -0.004, OWNMSE +0.011 against random drops); the shorts-only form lives on as SHORTRISK | `docs/results/whenfails-001.md` |
 | MASTERAGE | Every saved version of MASTER on the quarters of the others: does it age, is it one lucky fit | ageing UNDECIDED in money (-0.014 [-0.041, 0.008]) and clear in rank IC (-0.023); the 2022Q3 version alone earns +0.054 a day over four years (HOLDS); trained quarters show a five times too high profit | `docs/results/masterage-001.md` |

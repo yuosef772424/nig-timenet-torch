@@ -27,13 +27,14 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-155 notes (rule C7: the failure reading is inside each).
+156 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
 - `docs/results/alphaattr-001.md`: ALPHAATTR: E5's "own edge" was mostly its long leg buying the top-momentum coin, with a few alt rallies (ICP, XLM, XRP, INJ, DOGE) carrying 73 % of the history; the break is spread over many coins (DIFFUSE)
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
+- `docs/results/baddays-001.md`: BADDAYS: one side of MASTER or MANY loses many days in a row because the whole market moves, and the ranking cannot see that
 - `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
 - `docs/results/balance-collapse-002.md`: Walk-forward of the no-penalty lean fixes: the median-relative label halves the lean and keeps the IC; no arm meets the lean rule; the mean centre flips the lean (a look, rule C5)
 - `docs/results/balance-collapse-003.md`: RANKTARGET: a skew-free label (the normal score of the move inside the timestamp) lowers the lean on 8 of 9 fold-seeds but keeps +0.14 on one fold and gives up 0.001 of IC; the lean that is left is a level drift of the output, not the label (a look, rule C5)
@@ -187,7 +188,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-54 audit folders.
+55 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -243,6 +244,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-shortrisk-paper/`: SHORTRISK on paper (2026-12-24, before any day of the book exists): MASTER without its most dangerous shorts (`PREREGISTERED.md`), 1 files
 - `docs/audit/2026-12-24-take-profit/`: Round TAKEPROFIT (2026-12-24, before any number exists): MASTER's trades with a profit target of 0.5, 1, 1.5, 2 and 3 ATR (`PREREGISTERED.md`), 5 files
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
+- `docs/audit/2026-12-25-bad-days/`: BADDAYS: why do MASTER and MANY lose on many days in a row when one side alone is traded? (`PREREGISTERED.md`), 4 files
 
 ## Handoffs
 
@@ -332,7 +334,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-160 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+162 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -492,5 +494,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-when-fails/readers/per_trade_raw.py`: Owner's question 2026-12-24: the profit of a trade with the market left in (a coin that rises 3 % counts 3 %).
 - `docs/audit/2026-12-24-when-fails/readers/samples.py`: Round WHENFAILS: the worst and best trades by name, and money less the random books (information, no rule).
 - `docs/audit/2026-12-24-when-fails/readers/whenfails.py`: Round WHENFAILS (../PREREGISTERED.md): when do the trained models win and lose, and could it be known before?
+- `docs/audit/2026-12-25-bad-days/readers/bad_prep.py`: Round BADDAYS (../PREREGISTERED.md), the slow part once: ``python bad_prep.py ROOT CACHE.pkl`` from the repository root. The net result of a buy
+- `docs/audit/2026-12-25-bad-days/readers/bad_read.py`: Round BADDAYS (../PREREGISTERED.md): ``python bad_read.py CACHE.pkl MASTER_DIR MANY_DIR`` (``QUARTER_sSEED.npy``, or arch_train's
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

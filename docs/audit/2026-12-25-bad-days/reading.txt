@@ -1,0 +1,189 @@
+MASTER: quarters by seed {'3': 16, '2': 16}, days 1439, coins a day 164
+MANY: quarters by seed {'21': 16, '20': 16}, days 1439, coins a day 164
+
+0. ALL COINS, NO MODEL: buys -0.05 % a trade, days lost 49 %; sells -0.06, lost 51 %; both lost 2 %; correlation of the two -0.98
+
+1. MARKET OR MODEL. result = all coins on that side + what the choice added
+                  net  days lost %  added  variance from market %  lost days: result  market  choice  choice > 0 on lost days %  days in runs of 5+ %  longest
+MASTER buy  100 -0.05        49.34   0.00                  100.00              -6.47   -6.47    0.00                       0.00                 78.03     23.0
+       sell 100 -0.06        50.87   0.00                  100.00              -6.52   -6.52    0.00                       0.00                 76.78     27.0
+       buy  20   0.29        46.91   0.33                   98.67              -6.37   -6.67    0.30                      54.81                 77.33     23.0
+       sell 20   0.38        49.34   0.44                   93.87              -6.52   -6.57    0.05                      51.55                 73.94     23.0
+       buy  10   0.42        46.91   0.47                   95.32              -6.25   -6.50    0.25                      53.19                 74.96     23.0
+       sell 10   0.50        48.71   0.56                   87.05              -6.67   -6.43   -0.24                      52.07                 74.32     16.0
+       buy  5    0.52        47.81   0.56                   84.51              -6.28   -6.06   -0.22                      47.53                 69.77     17.0
+       sell 5    0.75        46.63   0.81                   74.90              -7.22   -6.31   -0.91                      46.35                 63.93     15.0
+MANY   buy  100 -0.05        49.34  -0.00                  100.00              -6.48   -6.47   -0.00                       0.99                 78.03     23.0
+       sell 100 -0.06        50.80   0.00                   99.99              -6.53   -6.53   -0.00                       0.82                 76.88     27.0
+       buy  20   0.22        47.39   0.27                  101.59              -6.14   -6.60    0.46                      62.02                 75.95     23.0
+       sell 20   0.32        49.76   0.37                   82.67              -6.67   -6.45   -0.22                      53.07                 77.93     16.0
+       buy  10   0.34        46.84   0.39                   99.23              -5.96   -6.37    0.40                      56.97                 69.88     23.0
+       sell 10   0.58        47.95   0.63                   84.73              -6.85   -6.42   -0.42                      49.42                 71.01     21.0
+       buy  5    0.48        47.95   0.52                   90.47              -5.63   -5.86    0.23                      52.46                 68.26     15.0
+       sell 5    0.87        46.07   0.93                   72.56              -7.28   -6.23   -1.05                      44.80                 60.63     16.0
+
+2. RUNS OF LOST DAYS: share of the lost days inside runs of five or more, longest run
+  MASTER buy 10 %: real 75 %, 23 days | the same days in random order 15 %, 9 days | every fifth day only, in runs of 2+: 71 %, in random order 72 %
+  MASTER sell 10 %: real 74 %, 16 days | the same days in random order 17 %, 9 days | every fifth day only, in runs of 2+: 71 %, in random order 73 %
+  MANY buy 10 %: real 70 %, 23 days | the same days in random order 14 %, 9 days | every fifth day only, in runs of 2+: 71 %, in random order 71 %
+  MANY sell 10 %: real 71 %, 21 days | the same days in random order 16 %, 9 days | every fifth day only, in runs of 2+: 70 %, in random order 72 %
+
+  the eight worst runs of all buys, % a trade
+      from  days  all coins  coins moved 5d %  won %  MASTER 10 %  MASTER added  MASTER both sides  MANY 10 %  MANY added  MANY both sides
+2022-11-04     6     -21.90            -23.97   6.40       -21.67          0.23              -1.80     -15.66        6.24             1.77
+2023-02-20    17      -8.34             -8.26   8.15        -7.92          0.42               0.11      -8.90       -0.55            -0.67
+2024-04-07     7     -19.68            -19.92   7.90       -14.44          5.24               3.64     -14.56        5.12             2.85
+2024-06-03    15     -10.70            -10.69   7.57        -8.32          2.38               2.27      -8.15        2.56             2.14
+2024-07-26    10     -13.11            -13.01  10.80       -10.04          3.07               3.17      -9.27        3.84             3.32
+2025-01-28     6     -20.85            -21.03   2.88       -22.99         -2.14               0.01     -23.94       -3.08            -0.14
+2025-03-24    14      -9.79            -10.27  10.07        -8.04          1.75               0.96      -8.77        1.02             1.76
+2026-01-14    23      -8.04             -8.37  14.79        -8.71         -0.67               0.43      -8.87       -0.83            -1.00
+
+  the eight worst runs of all sells, % a trade
+      from  days  all coins  coins moved 5d %  won %  MASTER 10 %  MASTER added  MASTER both sides  MANY 10 %  MANY added  MANY both sides
+2022-12-29    16     -11.17             11.53   4.17       -14.14         -2.97              -2.09     -10.62        0.55            -1.62
+2023-10-17    23      -8.15              8.17  15.72        -6.92          1.23               0.08      -5.71        2.44             0.31
+2024-02-03    27      -8.31              8.83  19.49        -8.23          0.08              -1.31      -7.37        0.94            -0.86
+2024-11-01     9     -13.98             13.89   8.94       -13.84          0.14              -1.09     -13.04        0.94            -0.74
+2024-11-17    18     -14.07             14.09  13.53       -10.65          3.42               0.25     -11.57        2.50            -0.74
+2025-04-14    12     -10.51             12.88  15.16        -8.64          1.87               4.12     -12.47       -1.96             0.11
+2025-05-04     7     -21.23             21.52   9.21       -19.61          1.62              -2.21     -16.74        4.49            -1.14
+2025-07-05    14     -12.16             11.04  12.38       -10.29          1.86              -0.31      -9.35        2.81            -0.80
+
+3. IS THE RANKING WRONG THEN? rank IC of the day (score against the buy's net); both = mean of buys and sells at 10 %
+  MASTER all days                            1439 days | IC +0.051, above 0 on 65 % | both sides +0.46 % a trade, days lost 39 %
+  MASTER days all buys lose                   710 days | IC +0.079, above 0 on 73 % | both sides +0.79 % a trade, days lost 33 %
+  MASTER days all sells lose                  732 days | IC +0.024, above 0 on 57 % | both sides +0.07 % a trade, days lost 47 %
+  MASTER inside runs of 5+ lost buy days      554 days | IC +0.087, above 0 on 75 % | both sides +0.93 % a trade, days lost 29 %
+  MASTER inside runs of 5+ lost sell days     562 days | IC +0.023, above 0 on 56 % | both sides +0.02 % a trade, days lost 48 %
+  MANY   all days                            1439 days | IC +0.060, above 0 on 65 % | both sides +0.46 % a trade, days lost 40 %
+  MANY   days all buys lose                   710 days | IC +0.101, above 0 on 75 % | both sides +1.03 % a trade, days lost 30 %
+  MANY   days all sells lose                  732 days | IC +0.022, above 0 on 55 % | both sides -0.12 % a trade, days lost 51 %
+  MANY   inside runs of 5+ lost buy days      554 days | IC +0.111, above 0 on 78 % | both sides +1.17 % a trade, days lost 26 %
+  MANY   inside runs of 5+ lost sell days     562 days | IC +0.012, above 0 on 53 % | both sides -0.27 % a trade, days lost 52 %
+
+   every fifth of the ranking inside those runs, % a trade before the choice of a share (1 the weakest, 5 the strongest)
+  MASTER buys in runs of 5+ days that lost for all buys: -7.94  -7.81  -7.66  -7.34  -6.90
+  MASTER sells in runs of 5+ days that lost for all sells: -7.20  -7.75  -7.85  -7.82  -7.76
+  MANY   buys in runs of 5+ days that lost for all buys: -7.89  -7.69  -7.74  -7.61  -6.71
+  MANY   sells in runs of 5+ days that lost for all sells: -7.49  -7.74  -8.00  -7.95  -7.21
+
+   single days inside such runs, the middle day of the two longest runs of each side in each half
+side        day  run  coins  coins that rose %  moved %   all  MASTER 10 %  MASTER both  MANY 10 %  MANY both
+ buy 2023-02-28   17    108                3.7     -9.8  -9.9         -9.2          1.4      -12.4       -1.5
+ buy 2023-06-03   15    124                4.8    -11.5 -11.5         -8.5          2.4       -9.4        1.2
+ buy 2025-03-31   14    206               19.9     -6.4  -5.9         -0.2          1.8       -4.5        1.4
+ buy 2026-01-25   23    183                8.7    -11.2  -9.6        -12.2         -0.7      -13.8        0.1
+sell 2023-10-28   23    141               93.6      8.8  -9.0         -6.0          0.2       -6.8        0.4
+sell 2024-02-16   27    161               58.4      5.0  -5.2         -3.4          0.8       -0.1        2.1
+sell 2024-09-20   14    177               91.5      7.5  -7.3         -9.0         -0.8       -4.0        0.2
+sell 2024-11-26   18    194               94.3     10.6 -10.3        -13.2         -1.3       -6.3        1.3
+
+4. TRUE FAILURES: both sides together lose
+  correlation of MASTER's and MANY's days, both sides: +0.52; MANY also loses on 61 % of MASTER's lost days
+  MASTER: real runs 38 % / longest 13, random order 8 % / 7
+   by what the coins did in the five days (known only afterwards)
+               days   buys  sells  both  both lost %
+(-inf, -10.0]   163 -13.17  15.90  1.36        23.93
+(-10.0, -4.0]   257  -5.65   7.29  0.82        30.74
+(-4.0, 0.0]     300  -1.19   2.29  0.55        38.00
+(0.0, 4.0]      273   2.33  -1.65  0.34        39.56
+(4.0, 10.0]     280   6.38  -5.98  0.20        47.86
+(10.0, inf]     166  12.91 -13.92 -0.51        56.02
+   its worst runs
+      from  days  both  buys  sells  coins moved 5d %                            worst buys                       worst sells
+2022-07-19    12 -3.19  2.76  -9.13              3.54       CELO -0.3, NEAR -0.3, SAND -0.2     FIL -3.2, UNFI -2.1, LIT -1.0
+2023-01-07     7 -5.30 12.00 -22.60             16.50    BNB +0.1, FOOTBALL +0.1, RUNE +0.1     MANA -3.4, GMT -2.4, SOL -2.2
+2023-03-12     4 -6.43  9.40 -22.25             10.38 JASMY -0.4, 1000LUNC -0.1, LUNA2 -0.1    MASK -7.6, IMX -3.7, TOMO -2.6
+2024-02-23     7 -3.65  7.98 -15.28             14.62       NTRN -0.1, RUNE -0.1, IOTX -0.1 PEOPLE -3.4, COMP -1.4, DOGE -1.3
+2024-05-20    13 -1.90  0.14  -3.93              2.03        RUNE -0.2, IOST -0.2, TRX -0.1 JASMY -0.9, PEOPLE -0.6, WIF -0.5
+2025-02-11     7 -3.37 -5.61  -1.13             -2.23         AMB -1.4, DYM -0.5, GOAT -0.4    STORJ -0.7, XVS -0.6, GLM -0.6
+2025-04-07     7 -3.54 -1.73  -5.35              3.64       TROY -2.2, HIFI -0.7, VIDT -0.5   SOL -0.6, SUPER -0.6, AVAX -0.5
+2025-05-06     4 -5.79 16.38 -27.97             27.72       VVV +0.0, BANANA +0.1, TRX +0.1  ALT -2.3, PIXEL -2.1, DEGEN -2.0
+  MANY: real runs 41 % / longest 15, random order 9 % / 8
+   by what the coins did in the five days (known only afterwards)
+               days   buys  sells  both  both lost %
+(-inf, -10.0]   163 -12.62  16.21  1.79        21.47
+(-10.0, -4.0]   257  -5.34   7.08  0.87        29.18
+(-4.0, 0.0]     300  -1.00   2.67  0.84        33.00
+(0.0, 4.0]      273   2.11  -1.98  0.07        47.62
+(4.0, 10.0]     280   5.93  -6.15 -0.11        51.07
+(10.0, inf]     166  11.96 -13.10 -0.57        58.43
+   its worst runs
+      from  days  both  buys  sells  coins moved 5d %                         worst buys                            worst sells
+2022-07-26     5 -4.48  6.39 -15.34              9.24      ATOM -0.3, CRV -0.3, EOS -0.3           FIL -4.4, ATA -2.4, LIT -2.3
+2023-01-17    15 -3.20  3.36  -9.75              6.45  AXS -0.1, APT -0.1, 1000SHIB -0.0          AXS -1.3, SFP -1.1, DUSK -0.9
+2023-03-13     6 -3.81  3.13 -10.75              4.52      XTZ -0.2, KAVA -0.2, SNX -0.2        MASK -3.1, LINA -2.4, DYDX -1.3
+2024-02-02    14 -1.68  3.52  -6.87              7.30        XMR -0.6, FXS -0.2, ID -0.1         ARPA -0.5, POWR -0.4, WOO -0.4
+2024-09-09     9 -2.51  4.02  -9.04              6.19      SFP -0.1, TRX -0.1, RUNE -0.1         TURBO -1.4, DYM -1.0, TIA -1.0
+2025-04-20     5 -6.68  8.24 -21.60             15.00     UNI -0.1, IOTX -0.1, QTUM -0.0 ALPACA -5.4, CHILLGUY -1.7, TURBO -1.7
+2025-11-02     4 -5.70  6.46 -17.85              5.34 1000LUNC -0.3, TON -0.2, ZETA -0.1       HIPPO -11.7, ICP -3.1, MINA -2.2
+2026-04-08     6 -5.33  3.95 -14.61             12.81   PIPPIN -0.2, WLFI -0.2, POL -0.2        ENJ -6.3, SIREN -2.0, BEAT -1.7
+
+5. KNOWN BEFORE? rank correlation with what follows, by half; [interval] over all days at 1 - 0.05 / 15
+  against all buys (the market)
+    market, last 1 day                                   -0.03 [-0.10, +0.04]  halves -0.01 -0.05  
+    market, last 5 days                                  -0.02 [-0.15, +0.11]  halves -0.01 -0.04  
+    market, last 20 days                                 -0.05 [-0.21, +0.09]  halves +0.00 -0.11  
+    market, last 60 days                                 -0.02 [-0.18, +0.13]  halves -0.01 -0.03  
+    BTC, last 5 days                                     -0.05 [-0.18, +0.07]  halves -0.02 -0.08  
+    BTC, last 30 days                                    +0.06 [-0.08, +0.21]  halves +0.12 -0.01  
+    share of coins above their 50-day mean               -0.01 [-0.17, +0.13]  halves +0.03 -0.06  
+    market's volatility, 20 days                         +0.02 [-0.15, +0.17]  halves -0.00 +0.05  
+    dispersion of the coins, 5 days                      +0.00 [-0.14, +0.14]  halves +0.09 -0.01  
+    jumps of the last 7 days                             -0.03 [-0.16, +0.11]  halves +0.02 -0.02  
+    mean funding, 7 days                                 +0.01 [-0.14, +0.17]  halves +0.01 -0.03  
+    turnover against its 30 days                         +0.08 [-0.03, +0.19]  halves +0.15 +0.01  
+    mean raw score of the day                            +0.03 [-0.11, +0.17]  halves -0.02 +0.13  
+    result of all buys closed in the last 5 days         -0.01 [-0.15, +0.14]  halves -0.02 -0.01  
+    the choice's own result closed in the last 10 days   -0.04 [-0.18, +0.10]  halves -0.07 -0.00  
+  against MASTER, both sides 10 %
+    market, last 1 day                                   +0.00 [-0.08, +0.09]  halves +0.00 +0.01  
+    market, last 5 days                                  +0.01 [-0.09, +0.12]  halves +0.00 +0.03  
+    market, last 20 days                                 +0.03 [-0.09, +0.15]  halves -0.01 +0.06  
+    market, last 60 days                                 +0.01 [-0.09, +0.14]  halves +0.05 -0.01  
+    BTC, last 5 days                                     +0.01 [-0.09, +0.12]  halves -0.04 +0.07  
+    BTC, last 30 days                                    +0.00 [-0.10, +0.12]  halves +0.01 +0.01  
+    share of coins above their 50-day mean               +0.03 [-0.08, +0.15]  halves -0.01 +0.08  
+    market's volatility, 20 days                         +0.02 [-0.10, +0.14]  halves +0.12 -0.07  
+    dispersion of the coins, 5 days                      +0.09 [-0.02, +0.20]  halves +0.11 +0.04  
+    jumps of the last 7 days                             +0.10 [-0.02, +0.22]  halves +0.13 +0.06  
+    mean funding, 7 days                                 +0.05 [-0.06, +0.17]  halves +0.09 +0.03  
+    turnover against its 30 days                         -0.01 [-0.11, +0.09]  halves +0.01 -0.03  
+    mean raw score of the day                            -0.02 [-0.14, +0.11]  halves -0.03 -0.02  
+    result of all buys closed in the last 5 days         +0.08 [-0.05, +0.21]  halves +0.06 +0.11  
+    the choice's own result closed in the last 10 days   +0.02 [-0.10, +0.12]  halves +0.09 -0.06  
+  against MANY, both sides 10 %
+    market, last 1 day                                   -0.01 [-0.09, +0.08]  halves -0.04 +0.01  
+    market, last 5 days                                  -0.01 [-0.12, +0.11]  halves -0.03 +0.02  
+    market, last 20 days                                 +0.05 [-0.08, +0.17]  halves -0.06 +0.15  
+    market, last 60 days                                 +0.02 [-0.10, +0.15]  halves -0.03 +0.06  
+    BTC, last 5 days                                     -0.00 [-0.12, +0.11]  halves -0.03 +0.02  
+    BTC, last 30 days                                    +0.00 [-0.11, +0.12]  halves -0.06 +0.07  
+    share of coins above their 50-day mean               +0.00 [-0.12, +0.14]  halves -0.11 +0.12  
+    market's volatility, 20 days                         +0.03 [-0.09, +0.14]  halves +0.06 -0.01  
+    dispersion of the coins, 5 days                      +0.04 [-0.08, +0.15]  halves +0.09 -0.03  
+    jumps of the last 7 days                             +0.05 [-0.06, +0.19]  halves +0.15 -0.04  
+    mean funding, 7 days                                 +0.09 [-0.04, +0.21]  halves +0.03 +0.16  
+    turnover against its 30 days                         +0.01 [-0.09, +0.12]  halves +0.02 +0.00  
+    mean raw score of the day                            -0.01 [-0.11, +0.08]  halves +0.02 -0.06  
+    result of all buys closed in the last 5 days         +0.08 [-0.02, +0.20]  halves +0.04 +0.14  
+    the choice's own result closed in the last 10 days   +0.02 [-0.09, +0.14]  halves +0.09 -0.05  
+
+6. WHY THE CHOICE ITSELF LOSES IN A RISE (added after 1 to 5 were seen for MASTER; information)
+  MASTER: beta: bought 0.91, sold 1.03; volatility's place in the day: bought 0.45, sold 0.61; 30-day move's place: bought 0.54, sold 0.48
+               days  equal amounts  lost %  the desk's balanced book  lost % 
+(-inf, -10.0]   163           1.36   23.93                      0.12    50.92
+(-10.0, -4.0]   257           0.82   30.74                      0.45    39.30
+(-4.0, 4.0]     573           0.45   38.74                      0.41    37.00
+(4.0, 10.0]     280           0.20   47.86                      0.47    40.36
+(10.0, inf]     166          -0.51   56.02                      0.08    44.58
+   all days: equal +0.46, lost 39 %; balanced +0.36, lost 41 %, longest run 13; correlation with the market's five days: equal -0.21, balanced -0.00; day results' spread: buys 8.14, sells 9.21, equal 2.35, balanced 1.96
+  MANY: beta: bought 0.87, sold 1.02; volatility's place in the day: bought 0.39, sold 0.67; 30-day move's place: bought 0.63, sold 0.44
+               days  equal amounts  lost %  the desk's balanced book  lost % 
+(-inf, -10.0]   163           1.79   21.47                      0.40    38.65
+(-10.0, -4.0]   257           0.87   29.18                      0.33    39.30
+(-4.0, 4.0]     573           0.47   39.97                      0.45    37.70
+(4.0, 10.0]     280          -0.11   51.07                      0.26    42.14
+(10.0, inf]     166          -0.57   58.43                      0.22    40.36
+   all days: equal +0.46, lost 40 %; balanced +0.36, lost 39 %, longest run 14; correlation with the market's five days: equal -0.26, balanced -0.03; day results' spread: buys 7.72, sells 9.23, equal 2.58, balanced 2.16
