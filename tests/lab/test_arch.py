@@ -174,3 +174,18 @@ def test_a_probability_arm_is_trained_on_its_side_and_gives_probabilities(tmp_pa
     grids, _, _ = T.train(data, ["many_up", "many_prob"], 0, 30)
     assert grids["many_up"].shape == (10, coins) and np.median(grids["many_up"]) > 0.6     # most rose
     assert abs(np.median(grids["many_prob"]) - 0.5) < 0.1                             # half, by the label
+
+
+def test_the_probability_reader_tells_true_probabilities_from_boasts():
+    sys.path.insert(0, str(LAB.parent / "docs/audit/2026-12-25-prob/readers"))
+    import prob
+    rng, days = np.random.default_rng(1), pd.date_range("2025-01-01", periods=300)
+    p = rng.uniform(0.3, 0.7, (300, 100))
+    move = pd.DataFrame(np.where(rng.uniform(size=p.shape) < p, 0.02, -0.02), days)
+    true, _ = prob.numbers(pd.DataFrame(p, days), move, "up")
+    assert true["ece"] < 0.01 and true["skill"] > 0.03 and 0.58 < true["auc in a day"] < 0.66
+    boast, _ = prob.numbers(pd.DataFrame(np.where(p > 0.5, 0.95, 0.05), days), move, "up")
+    assert boast["ece"] > 0.3 and boast["skill"] < 0 and abs(boast["hit"] - true["hit"]) < 1e-9
+    gone = move.copy()
+    gone.iloc[:, :50] = np.nan                                     # no move yet: the row is left out
+    assert prob.numbers(pd.DataFrame(p, days), gone, "up")[0]["rows"] == 300 * 50
