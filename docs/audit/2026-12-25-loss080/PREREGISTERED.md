@@ -20,3 +20,15 @@ Saved scores, no training. The desk's trades of one side (10 %, MASTER and MANY)
 - HEDGE-BTC: the opposite side in BTCUSDT for the same five days, 0.16 % cost and funding; HEDGE-ALL: the opposite side in all open coins (the desk's own trades of that side).
 - Read: result a trade, days lost, share of lost days in runs of five or more, longest run, worst run (sum), against the bare side. **SOLVES if, for both sides of both models, the worst run loses less than half of the bare side's and the net a trade
   stays above 0 on both halves.** These years have been read many times: a pass is a design for the paper desk and not a proof of profit.
+
+## Amendment 1 (2026-12-25, after part B and the loss probe, before any score of A or C exists)
+- **Part B is read** (`hedge.txt`): HEDGE-ALL meets the rule, HEDGE-BTC does not.
+- **Part A, limits:** MANY 600 epochs (0.835 after 300 on 2023Q4). Its scores are written every fifth epoch, at the first epoch at 0.95, 0.90, 0.85 and 0.80 and at the last one; its weights every epoch.
+- **Part C, the owner's point (2026-12-25): the models say 50 % up and 50 % down every day.** That is so by construction: each day's mean is taken out of the label. Arm `manyabs`: MANY as recorded (24 epochs, cosine rate, seeds 20
+  and 21) with ONE change, the label is the coin's own five-day move in units of 10 % (`xs_loss.abs_mse`, no weight), so the day's mean stays in it. The mean forecast of a day is then its view of the market.
+  - Centre, known beforehand: the mean forecast of the 180 validation days before the quarter. f = the share of the day's coins whose forecast is above it.
+  - TILT: a fifth of the coins a day, f of them bought (the highest forecasts) and 1 - f sold (the lowest); desk trades, the riskiest fifth of the sells dropped. FIXED: the same forecasts, half and half. MANY: the recorded one, half and half.
+  - **PASSES if** TILT earns more a trade than FIXED and than MANY on both halves, and its worst run of lost days loses no more than theirs. Beside it: the rank correlation of the day's mean forecast with the market's next five days,
+    10-day blocks, CI95, by half.
+  - **Expected: it fails.** MARKETTIME (a net for the market's direction) was undecided, 15 known conditions said nothing in BADDAYS, and four years hold about 290 separate five-day moves of the market. It costs minutes, and it is the direct test.
+- **Part A, limit of MASTER:** 150 epochs (its probe on 2023Q4: 0.998 after 4, 0.970 after 12, 0.953 after 19). Written before any score was read. Two Kaggle sessions, four T4.
