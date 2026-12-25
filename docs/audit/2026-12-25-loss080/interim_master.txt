@@ -1,0 +1,28 @@
+Interim look the owner asked for (2026-12-25), one seed, 11 finished quarters of 16 (2023Q3 .. 2026Q2 without 2024Q2). Decides nothing; the registered look is on all 16.
+stop 0.95: folds 11, epochs 20 to 25, mean 23; above the stop at the limit: []
+stop 0.90: folds 11, epochs 38 to 46, mean 42; above the stop at the limit: []
+stop 0.85: folds 11, epochs 54 to 64, mean 60; above the stop at the limit: []
+stop 0.80: folds 11, epochs 72 to 85, mean 79; above the stop at the limit: []
+
+master: 1005 days; control 0.95
+            net  2022-24  2024-26  Sharpe  max DD  less control     lo     hi  rank IC  corr. vol
+recorded  0.062    0.042    0.064   1.739  11.786         0.012 -0.009  0.033    0.055     -0.197
+0.95      0.050    0.025    0.054   1.430  11.783         0.000  0.000  0.000    0.049     -0.167
+0.90      0.029    0.030    0.025   0.823  12.886        -0.022 -0.047  0.003    0.039     -0.112
+0.85      0.042    0.042    0.037   1.256  11.417        -0.008 -0.039  0.024    0.035     -0.075
+0.80      0.040    0.035    0.036   1.145  11.682        -0.010 -0.047  0.028    0.034     -0.076
+0.80: NO DIFFERENCE SHOWN | futility look: go on
+
+one side, 10 % of the coins
+               net a trade  days lost %  in runs of 5+ %  longest  worst run
+buy  recorded         0.40        47.10            73.87     23.0    -200.44
+     0.95             0.40        46.80            73.26     16.0    -150.96
+     0.90             0.42        46.80            70.87     23.0    -163.54
+     0.85             0.62        45.68            67.71     19.0    -170.40
+     0.80             0.68        46.29            69.45     14.0    -135.83
+sell recorded         0.52        48.63            75.10     15.0    -144.11
+     0.95             0.50        47.91            71.55     18.0    -190.34
+     0.90             0.24        48.52            67.71     18.0    -175.10
+     0.85             0.19        49.14            69.15     17.0    -167.02
+     0.80             0.14        48.93            69.65     21.0    -260.26
+
