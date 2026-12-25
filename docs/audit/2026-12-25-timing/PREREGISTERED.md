@@ -57,3 +57,14 @@ Health checks before the read: CAUSAL (changing later candles moves no earlier i
 ## The lead's expectation
 IC of 0.03 to 0.06 on JUDGED, gross positive, Sharpe 0.5 to 1.0 against about 0 for always long on alts; one chance in four of a
 full pass, with rule 1 the likeliest to fail (2.5 years need a Sharpe near 1.05).
+
+## Amendment 1 (2026-12-25, after DEV was read, before any number of JUDGED): the configuration that is judged
+- The registered rule picks **ENS, H = 2 bars (8 h), q = 20 %** on DEV: net Sharpe 1.71, +0.149 % a day, max drawdown 36 %; always long
+  -0.25. By family over the three q: ENS H2 1.63, ENS H3 1.51, LGB H3 1.30, SET H2 1.19, RIDGE at most 0.41.
+- The drawdown is one event (2022-04-04 .. 05-12, LUNA): the model buys panics, and that one went on. So one size rule is added, tried on DEV
+  only: **a signal's size = min(1, the basket's usual 7-day volatility / its present one)**, "usual" = the median of the last 365 days. On DEV it
+  raises the Sharpe and cuts the drawdown at each of the three q (at 20 %: 1.79 and 26 %). A slower version (the 30-day volatility) changed nothing
+  and is dropped. This makes 42 variants looked at on DEV.
+- **Judged: ENS, H = 2, q = 20 %, with that size rule**, by the six rules above. The same book without it is printed beside it.
+- Checks: CAUSAL passed (inputs move by 3e-12, windows and weights by 0); SHUFFLE IC between -0.019 and +0.012; PLANT (oracle 0.10): RIDGE
+  0.03 to 0.06, LGB 0.06 to 0.08, SET 0.04 to 0.06.
