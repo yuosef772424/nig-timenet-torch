@@ -233,6 +233,8 @@ until a review checks it (32 such rows).
 | MANYMASTER | Half of the capital in MASTER, half in `many` | archcause-001: `many` has the higher rank IC twice, other errors, and needs no further choice | paper | minutes a week on a CPU | open: only new days can judge it, the owner decides | lead 2026-12-25 |
 | JUMPSIZE | `many` as it is, with single shorts made smaller where a jump would hurt the most | archcause-001: the lean against volatility pays in some periods, the jumps are its price | code + book | CPU minutes | open: fix the measure before any profit is read; needs new days | lead 2026-12-25 |
 | MANYTAIL | Three probabilities (large rise, large fall, neither) from `many`; the score is the first less the second | prob-001: P(beat the median) is true and earns little, because it leaves out the size of the move | code + train | about 35 minutes on two T4 | open | lead 2026-12-25 |
+| LONGER | A target of 7 to 10 days for `many`, the book stays at five | mean5-001: every arm orders better the longer the move, up to the fifth day | code + train | about 15 minutes on an L4 | open | lead 2026-12-25 |
+| MANYPROBFINAL | Final `many_prob`: fresh seeds 20 to 23, all 16 quarters, weights kept (`arch_freeze.py` with `{q}`), for a careful test of any use | owner 2026-12-25: finish its training; put off to 2026-12-26 | train | about 15 minutes on an L4 | open: due 2026-12-26 | owner 2026-12-25 |
 | PROBSHOW | Print `many_prob`'s P(beat the median) beside each trade of another model | prob-001: calibrated on both halves (error 0.012 and 0.007) | reader | CPU minutes | open | lead 2026-12-25 |
 | TWOVOL | `many_two` with the volatility-neutral score | arch2-001: the two cures act on different things, `many_two` has the smallest drawdown (9.8 %) | train | about 10 min, 2 T4 | open: would be chosen on read days | lead 2026-12-24 |
 
@@ -240,6 +242,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| MEAN5 | The target is the mean of the next five days, not the fifth day (owner) | NO GAIN SHOWN | `many` -0.002 [-0.012, 0.010], `many_prob` -0.005 [-0.015, 0.006] over four years: `docs/results/mean5-001.md` |
 | MANYPROB | `many` that gives the probability of a rise and of a fall, as the old models did | TRUE probabilities, poor book | P(beat the median) calibrated, rank IC 0.091, net +0.012 against `many` +0.061; P(up) leans up on 2024-26: `docs/results/prob-001.md` |
 | POSBIAS | A learned position bias in attention over the eight days | NO GAIN SHOWN | -0.002 [-0.013, 0.007] against the same attention without it: `docs/results/prob-001.md` |
 | ARCHCAUSE | Which part of `many_vol` failed on 2026-07 to 2026-11? | LIKELY the neutral score | -0.082 [-0.175, 0.001] of a gap of -0.124; `many` +0.028 is above `base` -0.010 and under MASTER +0.070: `docs/results/archcause-001.md` |
