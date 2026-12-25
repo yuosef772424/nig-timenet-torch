@@ -264,6 +264,17 @@ def test_the_page_opens_only_with_the_link_and_obeys_only_itself(real):
     s.shutdown()
 
 
+def test_a_page_that_leaves_before_its_answer_is_not_an_error(real, capfd):
+    s = V.serve(real[0], 0, "secret")
+    for e, shown in ((BrokenPipeError(32, "Broken pipe"), False), (ConnectionResetError(), False), (ValueError("a fault"), True)):
+        try:
+            raise e
+        except Exception:
+            s.handle_error(None, ("127.0.0.1", 1))
+        assert bool(capfd.readouterr().err) == shown
+    s.server_close()
+
+
 def test_prices_go_on_the_grid():
     assert (cut(0.1 + 0.2, "0.1"), cut(1.239, "0.01"), cut(1.231, "0.01", True), cut(1234.5, "10"), cut(0.00001234, "0.0000010")) == (
         "0.3", "1.23", "1.24", "1230", "0.000012")

@@ -345,7 +345,7 @@ function closing(x){const go=h("button",{class:"go red",onclick:async()=>{go.dis
   open(h("h1",null,"إغلاق ",name(x.coin),"؟"),h("p",null,"تُغلق بسعر السوق. النتيجة الآن ",signed(x.pnl,2," USDT"),"."),h("div",{class:"two"},shut(),go))}
 $("#review").onclick=review;$("#none").onclick=()=>{st.picks.clear();draw()};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;scrollTo(0,0);draw();if(st.tab==="past"&&st.past===undefined)load()});
-load();setInterval(()=>{if(!document.hidden)load()},8000);
+load();let asked=false;setInterval(async()=>{if(document.hidden||asked)return;asked=true;await load().finally(()=>{asked=false})},8000);
 </script>
 </body>
 </html>

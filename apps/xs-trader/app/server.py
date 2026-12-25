@@ -3,6 +3,7 @@ another site's page is refused."""
 import contextlib
 import json
 import secrets
+import sys
 import threading
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +19,13 @@ from .sizing import valid
 PAGE = Path(__file__).parent / "web" / "index.html"
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address) -> None:
+        """A page that was closed or reloaded before its answer came is no fault; anything else is printed."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 def secret() -> str:
     f = HOME / "link.json"
     if not f.exists():
@@ -25,7 +33,7 @@ def secret() -> str:
     return read(f, {})["key"]
 
 
-def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
+def serve(desk: Desk, port: int, key: str) -> Server:
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Page(BaseHTTPRequestHandler):
@@ -110,7 +118,7 @@ def serve(desk: Desk, port: int, key: str) -> ThreadingHTTPServer:
                 return desk.set(d) or {}
             raise ValueError("?")
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Page)
+    return Server(("127.0.0.1", port), Page)
 
 
 def quiet(f) -> None:
