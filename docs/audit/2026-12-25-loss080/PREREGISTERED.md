@@ -55,3 +55,5 @@ Part C FAILED its rule by the worst run (-114 against -52 and -34), while the fo
 - **EARLIER for MASTER:** `masterabs`, seeds 2 and 3, on 2021Q3 .. 2022Q2, the test and the rule of amendment 2 (`earlier.py`). The arm never saw these days, but MANY's reading of them is known. If it DOES NOT HOLD, the direction part is closed for money whatever
   seed 3 says, and stays a paper book at most.
 - Part A, MASTER seed 2 on 16 quarters (`more_master_s2.txt`): 0.80 less 0.95 is -0.001 a day, NO DIFFERENCE SHOWN; the futility look says go on, so seed 3 is trained.
+- **Read (`earlier_master.txt`): EARLIER DOES NOT HOLD for MASTER either:** market +0.000 [-0.192, +0.229], TILT +0.42 % a trade (worst run -304) against half and half +0.51 (worst run -55). The direction part is closed for money, whatever seed 3 of
+  `masterabs` says.
