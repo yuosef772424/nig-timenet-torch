@@ -108,6 +108,23 @@ def test_funding_is_fetched_by_whole_days_once(tmp_path, monkeypatch):
     assert t == list(range(END - 5 * DAY, END, DAY // 3)) and s.fees(END - DAY, END - 1)["OLDUSDT"][0][0] == END - DAY
 
 
+def test_no_more_funding_is_asked_in_five_minutes_than_the_exchange_allows(monkeypatch):
+    clock, asked = [0.0], []
+
+    class Api:
+        def get(self, *a, **k):
+            asked.append(clock[0])
+            clock[0] += .1
+            return []
+
+    monkeypatch.setattr(C, "PAGES", C.deque(maxlen=450))
+    monkeypatch.setattr(C.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(C.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    for _ in range(1200):
+        C.funding(Api(), 1, 0)
+    assert asked[449] < 46 and all(b - a >= 299.9 for a, b in zip(asked, asked[450:], strict=False)) and asked[-1] < 660
+
+
 def test_a_write_is_whole_or_not_there_and_a_damaged_file_is_put_aside(tmp_path):
     s = Store(tmp_path / "data.db")
     s.keep(1, {("one", "v"): {"A": 1.5}})

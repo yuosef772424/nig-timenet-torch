@@ -1,6 +1,8 @@
 """Four-hour candles and funding of every USDT perpetual: only what ``store`` lacks is asked of Binance."""
 import re
+import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -12,6 +14,8 @@ from .store import BAR, DAY, GONE, Store
 KEEP = 225                                                         # days of candles before a decision
 NOT_COINS = {"USDCUSDT", "BTCDOMUSDT", "COPPERUSDT"}
 HOUR, BATCH = 3600_000, 50
+PAGES, SPAN = deque(maxlen=450), 300                               # Binance answers 500 funding requests in five minutes
+GATE = threading.Lock()
 
 
 def rules(store: Store, api: Api, since: int = 0) -> dict[str, dict]:
@@ -86,7 +90,6 @@ def update_fees(store: Store, api: Api, a: int, b: int, say: Callable[[int, int]
     todo = [d for d in range(a // DAY * DAY, b, DAY) if have.get(d, 0) < min(d + DAY, b)]
 
     def one(d: int) -> tuple[int, int, dict]:
-        time.sleep(1.5 if len(todo) > 60 else 0)                   # 500 requests in five minutes are allowed
         out, until = {}, min(d + DAY, b)
         for f in funding(api, until - 1, d):
             out.setdefault(f["symbol"], []).append([int(f["fundingTime"]), float(f["fundingRate"])])
@@ -130,6 +133,11 @@ def funding(api: Api, end: int, start: int) -> list[dict]:
     """The funding of all coins from ``start`` to ``end``."""
     out, seen = [], set()
     while True:
+        with GATE:
+            wait = PAGES[0] + SPAN - time.monotonic() if len(PAGES) == PAGES.maxlen else 0
+            if wait > 0:
+                time.sleep(wait)
+            PAGES.append(time.monotonic())
         got = api.get("/fapi/v1/fundingRate", startTime=start, endTime=end, limit=1000)
         new = [f for f in got if (f["symbol"], f["fundingTime"]) not in seen]
         seen |= {(f["symbol"], f["fundingTime"]) for f in new}

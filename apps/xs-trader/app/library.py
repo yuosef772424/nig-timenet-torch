@@ -37,7 +37,9 @@ class Library:
         return missing
 
     def fees(self, a: int, b: int) -> None:
-        self.count(pieces=update_fees(self.store, self.api, a, b, lambda i, of: self.say(f"جلب رسوم التمويل الناقصة {i} من {of} يومًا")))
+        def say(i: int, of: int) -> None:
+            self.say(f"جلب رسوم التمويل الناقصة {i} من {of} يومًا" + "، وقد تتوقف دقائق: Binance تحدد سرعتها" * (of > 140))
+        self.count(pieces=update_fees(self.store, self.api, a, b, say))
 
     def chart(self, coin: str, a: int, b: int) -> list[list[float]]:
         """Time, open, high, low, close: from the store, and only the end that it lacks from the exchange."""
