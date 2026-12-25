@@ -125,3 +125,26 @@ Supertrend 10 / 3 up, or either. Seed 0 / 1:
 
 Read: no arm beats the rule in both seeds and in the fall as well. The filter removes the disaster of never closing (above), because a loser is cut when its trend breaks, but what is left is the rule itself: PANEL buys after falls, so few losers are in an
 uptrend and the mean life of a trade goes from 8 to 12 hours. Keeping every trade earns 3 to 4 points more a year for twice the fall, all of it from 2023; 2025 and 2026 are worse in every arm. Not taken into the desk.
+
+## Any model, buys or sells alone, any share of the coins (information; owner 2026-12-25)
+The phone desk takes its models from a register (`apps/xs-trader/app/models.py`): each daily model gives a score a coin, and the owner chooses the model, the side (both, buys, sells) and the share of the coins (the best one, 5, 10, 20, 100 % or
+any number). `both` is MASTER's book (beta-neutral, 1 / volatility); one side alone has equal amounts and at most 1 x. Of the sells the riskiest fifth is dropped (SHORTRISK). On paper every model and side has its own book.
+
+MANY is new there: the arm `many` of round ARCH (`arch-001` to `arch3-001` on the branch `claude/zealous-hamilton-c9i3m3`), not `many_vol`: that one was better on the days read and worse on 2026-07 .. 11 (-0.054 against +0.028 % a day; MASTER
++0.070). Over four years `many` is level with MASTER (+0.058 against +0.053 % a day). Its weights had not been kept, so seeds 20 to 23 were trained again on fold 2026Q2 (`readers/many_train.py`); the port gives PyTorch's order on three days exactly.
+
+`readers/records.py`, output `records.txt`: 70 choices, chosen by the app's own code, 2023-01-08 .. 2026-06-08, a fifth of the capital a day at fixed size, target 3 ATR, five days, after cost and funding. MANY: two seeds to 2023Q4, one to 2026Q1, four in
+2026Q2. The share of 10 %:
+
+| | net a trade | a year | by year 2023 .. 2026 | largest fall |
+|---|---|---|---|---|
+| MASTER both | +0.47 | +22 % | +8 +32 +24 +13 | 7 % |
+| MASTER buys | +0.26 | +30 % | +89 +63 -42 -6 | 37 % |
+| MASTER sells | +0.74 | +38 % | -60 +26 +111 +53 | 95 % |
+| MANY both | +0.44 | +22 % | +18 +35 +21 +3 | 8 % |
+| MANY buys | +0.21 | +25 % | +89 +59 -38 -25 | 38 % |
+| MANY sells | +0.75 | +40 % | -45 +36 +111 +36 | 85 % |
+
+Read: sells alone have the highest net a trade and the deepest fall; they lose about half the capital or more in the rising 2023 and earn most in the falling 2025 and 2026, as buys alone do the other way round. Only both sides together, of MASTER or
+MANY, earn with a fall of 10 % or less (shares of 5 to 20 %). The best coin alone is noise (one trade a day). PANEL and IR have no sells: every share of PANEL's loses, and the capital is gone on the way in all of them. The net here is the mean over trades; the
+table of nominators above has the mean over days. 70 choices were looked at on days MASTER was chosen on: the best cell is optimistic, and none of this is a rule.
