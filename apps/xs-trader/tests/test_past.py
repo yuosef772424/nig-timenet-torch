@@ -10,12 +10,10 @@ sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
 from test_desk import real  # noqa: E402, F401
 
 from app import desk as D  # noqa: E402
-from app import engine as E  # noqa: E402
 from app import models as M  # noqa: E402
 from app import older as O  # noqa: E402
 from app import past as P  # noqa: E402
-from app.candles import BAR, DAY, KEEP, Candles  # noqa: E402
-from app.exchange import Refused  # noqa: E402
+from app.candles import BAR, DAY  # noqa: E402
 from app.sizing import CHOICE, choose  # noqa: E402
 
 T = P.ms("2026-08-03") + BAR
@@ -61,7 +59,7 @@ def row(c, at, **more):
 
 
 def play(days, box, rules, end=T + 7 * DAY, **more):
-    return P.replay(days, P.Market(box, [], end), rules, SET | more)
+    return P.replay(days, P.Market(box, {}, end), rules, SET | more)
 
 
 def test_the_days_add_up_and_the_desk_rules_hold():
@@ -69,7 +67,7 @@ def test_the_days_add_up_and_the_desk_rules_hold():
     box = {c: flat(90) for c in coins}
     box["C0USDT"][24:, 1:5] = 110                                  # from the second day on
     up = [(7.5 - i) / 8 for i in range(8)]
-    days = [{"day": P.name(T + d * DAY), "coins": [row(c, u) for c, u in zip(coins, p, strict=True)]}
+    days = [{"day": P.name(T + d * DAY), "entry": T + d * DAY, "coins": [row(c, u) for c, u in zip(coins, p, strict=True)]}
             for d, p in enumerate((up, [0.01, up[7], *up[1:7]]))]
     rules = dict.fromkeys(coins, RULE)
     out = play(days, box, rules, capital=1000, max_trade_pct=10, share=50)
@@ -105,7 +103,7 @@ def test_of_the_sells_the_riskiest_fifth_is_dropped():
 
 def test_a_small_capital_never_trades_more_than_it_has_on_one_side():
     box = {f"C{i}USDT": flat(90) for i in range(7)}
-    days = [{"day": P.name(T), "coins": [row(c, (6.5 - i) / 7) for i, c in enumerate(box)]}]
+    days = [{"day": P.name(T), "entry": T, "coins": [row(c, (6.5 - i) / 7) for i, c in enumerate(box)]}]
     rules = dict.fromkeys(box, RULE)
     out = play(days, box, rules, capital=1000, max_trade_pct=10, side="buy", share=29)
     assert [x["usdt"] for x in out["trades"]] == [100, 100] and out["sell"] == 0
@@ -141,7 +139,8 @@ def test_the_choices_of_earlier_versions_still_exist():
 
 def test_a_small_capital_takes_from_every_model_in_turn():
     rows, box = rows_of_three(), {f"{c}USDT": flat(90) for c in "ABCDEFG"}
-    out = play([{"day": P.name(T), "coins": rows}], box, dict.fromkeys(box, RULE), capital=85, model="all", side="buy", share=40)
+    days = [{"day": P.name(T), "entry": T, "coins": rows}]
+    out = play(days, box, dict.fromkeys(box, RULE), capital=85, model="all", side="buy", share=40)
     in_ = {x["coin"][0] for x in out["trades"] if x["usdt"]}
     assert len(out["trades"]) == 4 and in_ == {"A", "E", "B"} and set(out["by"]) == {"master", "panel", "ir"}
     assert json.loads(json.dumps(out["by"]))["panel"]["n"] == 2 and out["sell"] == 0    # it is kept in a file
@@ -198,7 +197,7 @@ def test_panels_trades_last_eight_hours_without_a_target_and_overlap():
     box["AUSDT"][14:, 1:5], box["AUSDT"][12, 2] = 110, 900         # two candles after the first entry; a spike no target may catch
     coin = {"atr": 0.0, "by": ["panel"], "turn": 2.0, "close": 100.0}
     day = [coin | {"coin": "AUSDT", "weight": .1}, coin | {"coin": "BUSDT", "weight": .05}]
-    days = [{"day": P.moment(T + k * BAR), "start": T + k * BAR, "coins": day} for k in range(3)]
+    days = [{"day": P.moment(T + k * BAR), "entry": T + k * BAR, "coins": day} for k in range(3)]
     rules = dict.fromkeys(box, RULE)
     out = play(days, box, rules, T + 3 * DAY, capital=1000, max_trade_pct=10, model="panel8", side="buy")
     a = [x for x in out["trades"] if x["coin"] == "AUSDT"]
@@ -206,41 +205,6 @@ def test_panels_trades_last_eight_hours_without_a_target_and_overlap():
     assert [x["net"] for x in a] == pytest.approx([.1 - .0016, .1 - .0016, -.0016]) and {x["reason"] for x in a} == {"time"}
     assert out["trades"][1]["usdt"] == 25 and out["whole"] == pytest.approx(sum(x["weight"] / 2 * x["net"] for x in out["trades"]) * 100)
     assert out["net"] == pytest.approx(out["curve"][-1][1], abs=1e-3)
-
-
-class Day:
-    """A judged day without candles."""
-    coins, rows, end = ["AUSDT", "BUSDT", "CUSDT"], {}, 0
-
-    def facts(self, net):
-        return {k: np.array(v) for k, v in {"risk": [.1, .2, np.nan], "vol": [.1] * 3, "beta": [1.] * 3, "atr": [1., 1, np.nan],
-                                            "close": [1.] * 3}.items()}
-
-
-def test_a_new_model_judges_the_kept_days_and_the_others_do_not_again(tmp_path, monkeypatch):
-    past, calls = P.Past(tmp_path, None, lambda t: None), []
-
-    def model(n, score):
-        return M.Model(n, n, "", "2025-01-01", lambda day: calls.append(n) or score, lambda z: (0, 0))
-
-    class Box:
-        rows = {}
-
-        def daily(self, end, paid, keep):
-            return {}, np.array(["2026-08-03"], "datetime64[D]"), Day.coins
-
-    monkeypatch.setattr(E, "Day", lambda *a: Day())
-    monkeypatch.setattr(M, "risk_net", dict)
-    (tmp_path / "past" / "day-2026-08-03.json").write_text('{"day": "2026-08-03", "models": 3, "coins": []}')   # of an old version
-    monkeypatch.setattr(M, "DAILY", {"one": model("one", {"AUSDT": 5.0, "CUSDT": 7.0})})
-
-    def judged():
-        s = past.signals(["2026-08-03"], Box(), type("F", (), {"rows": []}))[0]
-        return s["models"], {r["coin"]: r["at"] for r in s["coins"]}
-
-    assert judged() == judged() == (["one"], {"AUSDT": {"one": .25}}) and calls == ["one"]      # C has no ATR: it cannot be traded
-    monkeypatch.setitem(M.DAILY, "two", model("two", {"AUSDT": 1.0, "BUSDT": 2.0}))
-    assert judged() == judged() == (["one", "two"], {"AUSDT": {"one": .25, "two": .25}, "BUSDT": {"two": .75}}) and calls == ["one", "two"]
 
 
 def test_no_model_learned_from_the_days_of_the_past_test():
@@ -257,49 +221,6 @@ def test_the_choice_changes_the_offer_and_not_the_signal(real):  # noqa: F811
     with pytest.raises(ValueError):
         desk.plan(["C7USDT"])
     assert D.Desk().settings["side"] == "buy"
-
-
-class Exchange:
-    """Coins: one old, one listed lately, one that stopped, one only announced."""
-
-    def __init__(self, end):
-        self.end, self.asked, self.cut = end, [], 0
-        self.span = {"OLDUSDT": (0, end), "NEWUSDT": (end - 30 * DAY, end), "GONEUSDT": (0, end - 20 * DAY)}
-
-    def rules(self, every=False):
-        r = {"OLDUSDT": True, "NEWUSDT": True} | ({"GONEUSDT": False, "SOONUSDT": False} if every else {})
-        return {c: RULE | {"live": v} for c, v in r.items()}
-
-    def get(self, path, symbol, interval, startTime, endTime, limit):
-        self.asked.append(symbol)
-        if symbol == "SOONUSDT":
-            raise Refused(-1122, "Invalid symbol status.")
-        if self.cut and len(self.asked) >= self.cut:
-            raise Refused(-1003, "Too many requests")
-        a, b = self.span[symbol]
-        t = range(max(startTime, a), min(endTime + 1, b), BAR)
-        return [[x, 1, 1, 1, 1, 0, 0, 5] for x in t][:limit]
-
-
-@pytest.mark.parametrize("cut", [0, 4, 6])
-def test_older_candles_are_fetched_once_also_after_a_cut_line(tmp_path, cut):
-    end = P.ms("2026-12-01")
-    m, box = Exchange(end), Candles(tmp_path / "c.npz")
-    box.update(m, end)
-    assert "GONEUSDT" not in box.rows and box.since == end - KEEP * DAY
-    first = end - 300 * DAY
-    m.asked, m.cut = [], cut
-    if cut:
-        with pytest.raises(Refused):
-            Candles(tmp_path / "c.npz").update(m, end, first=first)
-        m.cut = 0
-    box = Candles(tmp_path / "c.npz")
-    assert box.update(m, end, first=first) == 0
-    for c, (a, b) in m.span.items():
-        assert np.array_equal(box.rows[c][:, 0], np.arange(max(a, first), b, BAR)), c
-    m.asked = []
-    assert Candles(tmp_path / "c.npz").update(m, end, first=first) == 0
-    assert "OLDUSDT" not in m.asked and "NEWUSDT" not in m.asked
 
 
 def test_days_the_model_learned_from_are_refused():

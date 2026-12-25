@@ -1,4 +1,5 @@
 """Binance USDT perpetuals over plain HTTPS: public candles and prices, and signed orders."""
+import gzip
 import hashlib
 import hmac
 import json
@@ -22,6 +23,10 @@ class Refused(Exception):
 
 class Unknown(Exception):
     """No clear answer: the request may or may not have been carried out."""
+
+
+class Offline(Unknown):
+    """No answer at all: the next request will most likely have none either."""
 
 
 class Api:
@@ -50,13 +55,15 @@ class Api:
             if signed:
                 text += "&signature=" + hmac.new(self.secret.encode(), text.encode(), hashlib.sha256).hexdigest()
             req = urllib.request.Request(f"{self.base}{path}?{text}", method=method,
-                                         headers={"X-MBX-APIKEY": self.key} if signed else {})
+                                         headers={"Accept-Encoding": "gzip"} | ({"X-MBX-APIKEY": self.key} if signed else {}))
             try:
                 with urllib.request.urlopen(req, timeout=20) as r:
                     self.minute, self.used = int(time.time() // 60), int(r.headers.get("X-MBX-USED-WEIGHT-1M") or 0)
-                    return json.loads(r.read())
+                    b = r.read()
+                    return json.loads(gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b)
             except urllib.error.HTTPError as e:
-                body = e.read().decode(errors="replace")
+                body = e.read()
+                body = (gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body).decode(errors="replace")
                 try:
                     d = json.loads(body)
                     code, msg = int(d["code"]), str(d["msg"])
@@ -83,7 +90,7 @@ class Api:
                 if method == "GET" and n < tries - 1:
                     time.sleep(1 + n)
                     continue
-                raise Unknown(f"لا يوجد اتصال: {e}") from None
+                raise Offline(f"لا يوجد اتصال: {e}") from None
         raise Unknown("لا يوجد جواب")
 
     def get(self, path: str, **p):

@@ -64,6 +64,7 @@ def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], 
     small = bool(set_["small"] and not set_["fixed_usdt"] and few)
     if small:
         top = max(top, 2 * min(floor.values()))                    # not the few coins whose smallest order is large
+    today, held = {x["coin"] for x in lots if x["day"] == day}, {(x["coin"], x["side"]) for x in lots}
     for side in (1, -1):
         leg = [c for c in picks if offer[c]["weight"] * side > 0]
         whole = sum(abs(r["weight"]) for r in offer.values() if r["weight"] * side > 0)
@@ -74,9 +75,9 @@ def size(offer: dict, picks: list[str], day: str, cap: float, lots: list[dict], 
             row = {"coin": c, "side": side, "usdt": 0.0, "price": 0.0, "target": 0.0, "qty": 0.0, "why": ""}
             if c not in rules or not quote or not min(quote):
                 why = "غير متاحة للتداول"
-            elif any(x["coin"] == c and x["day"] == day for x in lots):
+            elif c in today:
                 why = "دخلتها من هذه الإشارة" if timed else "دخلتها اليوم"
-            elif any(x["coin"] == c and x["side"] != side for x in lots):
+            elif (c, -side) in held:
                 why = "لديك صفقة مفتوحة بالاتجاه المعاكس"
             else:
                 price, least = quote[1] if side > 0 else quote[0], smallest(rules[c], quote[0], slip)

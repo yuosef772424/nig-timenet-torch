@@ -12,34 +12,40 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lab" / "xs")]
 import xs_pick as K  # noqa: E402
 import xs_run as R  # noqa: E402
 
+from app import library as L  # noqa: E402
 from app import past as P  # noqa: E402
-from app.candles import DAY, KEEP, Candles  # noqa: E402
+from app.candles import DAY, KEEP  # noqa: E402
 from app.sizing import choose  # noqa: E402
 
 
 def main() -> None:
     root, (first, last) = Path(sys.argv[1]), sys.argv[2:4]
     a, b = P.ms(first), P.ms(last)
-    end, box, fees = b + 8 * DAY, Candles(Path("none.npz")), []
+    end, box, fees = b + 8 * DAY, {}, {}
     for f in (root / "raw4h").glob("*.parquet"):
         if f.stem not in R.X.NOT_COINS:
             r = pd.read_parquet(f, columns=["t", "o", "h", "l", "c", "qv"]).to_numpy(float)
             r = r[(r[:, 0] < end) & (r[:, 0] >= a - KEEP * DAY)]
             if len(r):
-                box.rows[f.stem] = r
+                box[f.stem] = r
                 g = root / "fund" / f"{f.stem}.parquet"
                 v = pd.read_parquet(g)[["calc_time", "last_funding_rate"]].to_numpy() if g.exists() else []
-                fees += [(f.stem, int(t), float(x)) for t, x in v if a - 10 * DAY <= t < end]
+                fees[f.stem] = [[int(t), float(x)] for t, x in v if a - 10 * DAY <= t < end]
 
-    class Paid:
-        rows = fees
-
-    with tempfile.TemporaryDirectory() as d:
-        days = P.Past(Path(d), None, lambda t: None).signals([P.name(t) for t in range(a, b + 1, DAY)], box, Paid)
     rule = {"live": True, "tick": "0.00000001", "step": "0.00000001", "min_qty": 0, "max_qty": 1e15, "min_usdt": 0}
     set_ = {"model": "master", "side": "both", "share": 10.0, "capital": 1e6, "fixed_usdt": 0, "max_trade_pct": 100, "max_gross": 9,
             "slip_pct": .3, "small": False, "small_gross": 3}
-    mine = P.replay(days, P.Market(box.rows, fees, end), dict.fromkeys(box.rows, rule), set_)["trades"]
+    with tempfile.TemporaryDirectory() as d:                       # through the phone's own store, with nothing to fetch
+        lib = L.Library(Path(d), None)
+        lib.store.keep_note("rules", dict.fromkeys(box, rule), end)
+        lib.store.add((c, r, a - KEEP * DAY, end) for c, r in box.items())
+        lib.store.add_fees((t, t + DAY, {c: v for c, x in fees.items() if (v := [k for k in x if t <= k[0] < t + DAY])})
+                           for t in range(a - 10 * DAY, end, DAY))
+        lib.judge(range(a, b + 1, DAY))
+        days = [lib.day(t) for t in range(a, b + 1, DAY)]
+        market = P.Market(lib.store.candles(a, end), lib.store.fees(a, end), end)
+        lib.store.close()
+    mine = P.replay(days, market, dict.fromkeys(box, rule), set_)["trades"]
     mine = pd.DataFrame(mine).set_index(["day", "coin"])
     m = R.X.load(str(root), holdout=True)
     m = {k: v.loc[:pd.Timestamp(end - DAY, unit="ms")] for k, v in m.items()}

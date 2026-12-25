@@ -19,7 +19,7 @@ import xs_short as Z  # noqa: E402
 
 from app import engine as E  # noqa: E402
 from app import models as M  # noqa: E402
-from app.candles import DAY, Candles  # noqa: E402
+from app.candles import DAY, daily  # noqa: E402
 from app.sizing import choose  # noqa: E402
 
 
@@ -27,7 +27,8 @@ def trades(day: E.Day) -> dict[str, np.ndarray]:
     """What the app keeps of a day and trades of it with MASTER's whole book, as arrays."""
     with E.silent():
         score = E.master_scores(day, M.master_net())
-    rows = {r["coin"]: r for r in choose(M.judge(day)["coins"], "master", "both", 10.0)}
+    said = M.ask(day, ["facts", *M.DAILY])
+    rows = {r["coin"]: r for r in choose(M.rows(said.pop("facts")["coins"], said), "master", "both", 10.0)}
     out = {k: np.array([rows.get(c, {}).get(k) if c in rows else np.nan for c in day.coins], float)
            for k in ("risk", "plain", "weight", "atr")}
     return out | {"weight": np.nan_to_num(out["weight"]), "plain": np.nan_to_num(out["plain"]), "score": score, "universe": day.uni[day.d]}
@@ -57,16 +58,16 @@ def main() -> None:
         print(uni.index[d].date(), "coins", u.sum(), "trades", int((p["weight"] != 0).sum()), "the same trades", bool(same),
               "largest gap", {k: f"{v:.1e}" for k, v in gap.items()}, f"{t:.1f} s")
     # the last day again, from raw candles through the phone's own data layer
-    box, end = Candles(Path("none.npz")), int(days[-1].value // 10**6)
+    box, end = {}, int(days[-1].value // 10**6)
     for f in (Path(root) / "raw4h").glob("*.parquet"):
         if f.stem not in R.X.NOT_COINS:
             r = pd.read_parquet(f)[["t", "o", "h", "l", "c", "qv"]].to_numpy(float)
-            box.rows[f.stem] = r[(r[:, 0] < end) & (r[:, 0] >= end - 225 * DAY)]
-    box.rows = {c: r for c, r in box.rows.items() if len(r)}
-    paid = [{"symbol": f.stem, "fundingTime": t, "fundingRate": v} for f in (Path(root) / "fund").glob("*.parquet")
-            for t, v in pd.read_parquet(f)[["calc_time", "last_funding_rate"]].to_numpy() if end - 10 * DAY <= t <= end]
-    mine, when, coins = box.daily(end, paid)
-    p = trades(E.Day(mine, when, coins, rows=box.rows))
+            box[f.stem] = r[(r[:, 0] < end) & (r[:, 0] >= end - 225 * DAY)]
+    box = {c: r for c, r in box.items() if len(r)}
+    paid = {f.stem: [[t, v] for t, v in pd.read_parquet(f)[["calc_time", "last_funding_rate"]].to_numpy() if end - 10 * DAY <= t < end]
+            for f in (Path(root) / "fund").glob("*.parquet")}
+    mine, when, coins = daily(box, end, paid)
+    p = trades(E.Day(mine, when, coins, rows=box))
     a, w = (pd.Series(v, c) for v, c in ((p["weight"], coins), (b["cut"].to_numpy()[at[-1]], uni.columns)))
     gap = a.sub(w, fill_value=0).abs().max()
     bad += gap > 1e-4

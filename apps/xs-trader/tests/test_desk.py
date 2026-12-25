@@ -1,6 +1,7 @@
 """Orders are never lost and never doubled, whatever the line does. ``python -m pytest tests/test_desk.py``."""
 import json
 import sys
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -12,8 +13,9 @@ sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
 from fake import COINS, KEY, SECRET, Fake  # noqa: E402
 
 from app import desk as D  # noqa: E402
+from app import library as L  # noqa: E402
 from app import server as V  # noqa: E402
-from app.candles import Candles  # noqa: E402
+from app.candles import daily  # noqa: E402
 from app.exchange import Unknown, cut  # noqa: E402
 
 DAY = 86400_000
@@ -280,22 +282,14 @@ def test_prices_go_on_the_grid():
         "0.3", "1.23", "1.24", "1230", "0.000012")
 
 
-def test_a_day_with_a_missing_candle_is_unknown_and_funding_lands_on_its_day(tmp_path):
-    box, end = Candles(tmp_path / "c.npz"), 1000 * DAY
+def test_a_day_with_a_missing_candle_is_unknown_and_funding_lands_on_its_day():
+    end = 1000 * DAY
     t = np.arange(end - 10 * DAY, end, DAY // 6)
     r = np.stack([t, *[np.full(len(t), 5.0)] * 4, np.full(len(t), 9.0)], 1)
-    box.rows = {"AUSDT": r, "BUSDT": np.delete(r, -8, 0)}
-    box.save()
-    m, days, coins = Candles(box.file).daily(end, [{"symbol": "AUSDT", "fundingTime": end - DAY + DAY // 6 + 5, "fundingRate": "0.1"}])
+    paid = {"AUSDT": [[end - DAY + DAY // 6 + 5, 0.1]], "XUSDT": [[end - DAY, 1]]}
+    m, days, coins = daily({"AUSDT": r, "BUSDT": np.delete(r, -8, 0)}, end, paid)
     assert coins == ["AUSDT", "BUSDT"] and days[-1].astype(int) == 1000
     assert m["qv"][-1, 0] == 54 and np.isnan(m["c"][-2, 1]) and np.isfinite(m["c"][-1]).all() and m["fund"][-2, 0] == 0.1
-
-
-def test_the_candle_file_is_read_once(tmp_path):
-    box = Candles(tmp_path / "c.npz")
-    box.rows = {f"C{i}USDT": np.ones((5, 6)) for i in range(4)}
-    box.save()
-    assert len({id(r.base) for r in Candles(box.file).rows.values()}) == 1
 
 
 def test_the_state_survives_a_restart(real):
@@ -310,7 +304,7 @@ def timed(desk, monkeypatch, end=None):
     coins = COINS[:3]
     bar = DAY // 6
     t = D.now() // bar * bar
-    monkeypatch.setattr(Candles, "update", lambda self, *a, **k: 0)
+    monkeypatch.setattr(L, "update", lambda *a, **k: (0, 0))
     row = {"weight": .1, "atr": 0.0, "close": 100.0, "by": ["panel"], "turn": 1.0, "seeds": 2, "mu": .01}
     monkeypatch.setattr(D.M.O, "timing", lambda *a: ([row | {"coin": c} for c in coins], 3))
     return t, bar
@@ -349,7 +343,7 @@ def test_a_trade_of_panels_rule_is_closed_when_due_and_never_gets_a_target(real,
 def test_a_failed_look_of_panels_rule_is_shown_and_tried_again_later(real, monkeypatch):
     desk, _ = real
     t, _ = timed(desk, monkeypatch)
-    monkeypatch.setattr(Candles, "update", lambda self, *a, **k: 9)
+    monkeypatch.setattr(L, "update", lambda *a, **k: (9, 9))
     monkeypatch.setattr(D, "now", lambda: t + 60_000)
     with pytest.raises(ValueError):
         desk.tick()
@@ -401,3 +395,26 @@ def test_a_choice_that_does_not_exist_is_refused(real):
         with pytest.raises(ValueError):
             desk.set(bad)
     assert desk.settings["model"] == "master" and desk.settings["side"] == "both"
+
+
+def test_without_a_line_nothing_waits_for_every_trade_and_a_test_can_start(tmp_path, monkeypatch):
+    desk, _ = make(tmp_path, monkeypatch, "paper")
+    buy(desk, "C0USDT", "C1USDT", "C2USDT", "C5USDT", "C6USDT", "C7USDT")
+    asked = []
+
+    def dead(req, timeout):
+        asked.append(req.full_url)
+        raise OSError("unreachable")
+
+    monkeypatch.setattr("app.exchange.urllib.request.urlopen", dead)
+    with pytest.raises(Unknown):
+        desk.watch()
+    assert len(asked) <= 9 and len(desk.open_lots()) >= 4          # two trades and the prices, three tries each
+    assert "اتصال" in desk.view(60)["error"]
+    n = len(asked)
+    assert "اتصال" in desk.view(60)["error"] and len(asked) == n and desk.view()["error"] and len(asked) > n
+    with desk.lock:                                                # the check of the trades holds it: a test starts all the same
+        t = threading.Thread(target=desk.begin, args=("past", "x"), daemon=True)
+        t.start()
+        t.join(2)
+        assert desk.job["busy"]

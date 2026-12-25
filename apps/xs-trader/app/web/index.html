@@ -64,6 +64,7 @@ input[type=date]{font:inherit;color:inherit;background:var(--bg);border:1px soli
 .tap{width:100%;text-align:start;cursor:pointer!important}
 .day{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--line);text-align:start}.day .n{margin-inline-start:auto}
 .day::before{content:"";border:5px solid transparent;border-inline-start-color:var(--soft);border-inline-end:0}.day[aria-expanded=true]::before{transform:rotate(90deg)}
+.old{margin-top:14px;border-top:1px solid var(--line)}.old summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .in-day{padding-inline-start:14px}.off{opacity:.6}
 svg.c{display:block;width:100%;height:auto;direction:ltr;touch-action:pan-y;margin:6px 0;user-select:none}
 svg.c text{font-size:11px;fill:var(--ink);font-family:inherit}svg.c .t{fill:var(--soft)}svg.c .g{stroke:var(--line);stroke-width:1}
@@ -124,9 +125,9 @@ async function api(path,body){const r=await fetch(path,body===undefined?{}:{meth
 const now=c=>{const q=st.s&&st.s.quotes[c];return q?(q[0]+q[1])/2:0};
 const today=()=>st.sig&&st.sig.until>st.s.now;
 
-async function load(){try{const old=st.sig&&st.sig.made;const[s,g]=await Promise.all([api("/api/state"),api("/api/signal")]);st.s=s;st.sig=g;st.down="";
+async function load(){try{const old=st.sig&&st.sig.made;const[s,g]=await Promise.all([api(st.tab==="past"||st.tab==="set"?"/api/state?old":"/api/state"),api("/api/signal")]);st.s=s;st.sig=g;st.down="";
     if(g&&old&&g.made!==old)st.picks.clear();
-    if(st.tab==="past"&&(st.past===undefined||st.ran&&!s.job.busy)){st.span=null;st.past=await api("/api/past");st.key=""}st.ran=s.job.busy&&s.job.kind==="past"}
+    if(st.tab==="past"&&(st.past===undefined||st.ran&&!s.job.busy)){const[p,t]=await Promise.all([api("/api/past"),api("/api/tests")]);show(p);st.tests=t}st.ran=s.job.busy&&s.job.kind==="past"}
   catch(e){st.down="البرنامج متوقف في Termux، أو الرابط قديم. شغّل ‎./xs‎ وافتح الرابط من جديد."}
   const key=JSON.stringify([st.down,st.s&&[st.s.job,st.s.error]]),same=st.tab==="past"&&key===st.key;st.key=key;
   if(!same&&!box.open&&!(document.activeElement&&document.activeElement.matches("input[type=number],input[type=date],select")))draw()}
@@ -218,20 +219,26 @@ function lots(){const s=st.s,o=s.lots.filter(x=>x.status==="open"||x.status==="p
 // ---- past days
 const DAY=864e5,FIRST="2026-07-01",iso=t=>new Date(t).toISOString().slice(0,10),long=d=>new Date(d.slice(0,10)+"T12:00").toLocaleDateString("ar",{weekday:"short",day:"numeric",month:"long",numberingSystem:"latn"});
 const WHY={target:"وصلت الهدف",time:"انتهت المدة",open:"ما زالت مفتوحة"};
+const show=p=>{st.past=p;st.span=st.how=st.cap=null;st.key="";st.open.clear()};
+// earlier tests: a tap opens the kept result, nothing is computed
+const earlier=t=>h("details",{class:"old",open:st.older,ontoggle:e=>{st.older=e.target.open}},h("summary",null,`الاختبارات المحفوظة (${t.length})`),h("ul",null,t.map(x=>h("li",null,h("button",{class:"row flat tap",onclick:async()=>{try{show(await api("/api/past?key="+encodeURIComponent(x.key)));draw();scrollTo(0,0)}catch(e){open(h("p",null,e.message),h("div",{class:"two"},shut()))}}},
+  h("b",null,label(x.model),model(x.model).timed?"":h("span",{class:"s"}," ",SIDE[x.side]," · ",part(x.share,x.side==="both"))),h("span",{class:"n"},signed(x.net/x.capital*100,1,"%")),h("span",{class:"s"},long(x.first)," إلى ",long(x.last),x.open?" · فيها صفقات لم تنتهِ":""),h("span",{class:"n s"},num(x.capital,0)," USDT"))))));
 function past(){const s=st.s,j=s.job,p=st.past,out=[h("h1",null,"اختبار تاريخي")],top=iso(s.now-288e5);
   if(!st.span)st.span=p?[p.first,p.last]:[iso(Math.max(Date.parse(top)-29*DAY,Date.parse(FIRST))),top];
   const quick=(t,n)=>h("button",{class:"line",onclick:()=>{st.span=[iso(Math.max(Date.parse(top)-(n-1)*DAY,Date.parse(FIRST))),top];draw()}},t);
-  if(!st.how)st.how=choice(p||s.settings);
+  if(!st.how)st.how=choice(p||s.settings);if(!st.cap)st.cap=p?p.capital:s.settings.capital;
   const day=(t,i)=>h("label",{style:"flex:1"},t,h("input",{type:"date",value:st.span[i],min:FIRST,max:top,onchange:e=>{st.span[i]=e.target.value}}));
-  out.push(h("p",{class:"s"},"يشغّل النماذج على كل يوم من الماضي بالأسعار المعروفة وقتها فقط، ثم يحسب نتيجة كل صفقة. رأس المال والأحجام من إعداداتك الحالية."),
+  out.push(h("p",{class:"s"},"يشغّل النماذج على كل يوم من الماضي بالأسعار المعروفة وقتها فقط، ثم يحسب نتيجة كل صفقة. ما حُمّل أو حُسب مرة يُحفظ ولا يُعاد. حدود الأحجام من إعداداتك الحالية."),
     h("div",{class:"how"},picker(st.how,n=>{st.how=n;draw()})),
     h("div",{class:"two"},day("من",0),day("إلى",1)),h("div",{class:"two"},quick("أسبوع",7),quick("شهر",30),quick("3 أشهر",90)),
-    h("button",{class:"go",style:"margin-top:12px;width:100%",disabled:j.busy,onclick:async e=>{e.target.disabled=true;try{await api("/api/past",{first:st.span[0],last:st.span[1],...st.how});st.ran=true}catch(x){open(h("h1",null,"لم يبدأ الاختبار"),h("p",null,x.message),h("div",{class:"two"},shut()))}st.key="";load()}},"ابدأ الاختبار"));
+    h("label",{style:"display:block;margin-top:14px"},"رأس المال في الاختبار (USDT)",h("input",{type:"number",step:"any",min:s.limits.capital[0],max:s.limits.capital[1],value:st.cap,oninput:e=>{st.cap=+e.target.value}})),
+    h("button",{class:"go",style:"margin-top:12px;width:100%",disabled:j.busy,onclick:async e=>{e.target.disabled=true;try{await api("/api/past",{first:st.span[0],last:st.span[1],...st.how,capital:st.cap});st.ran=true}catch(x){open(h("h1",null,"لم يبدأ الاختبار"),h("p",null,x.message),h("div",{class:"two"},shut()))}st.key="";load()}},"ابدأ الاختبار"));
   if(j.busy)out.push(h("div",{class:"msg",role:"status"},j.text+(j.kind==="past"?"… أول مرة تستغرق عدة دقائق. اترك Termux يعمل.":"…")));
   else if(j.error&&j.kind==="past")out.push(h("div",{class:"msg bad",role:"alert"},"لم يكتمل الاختبار: "+j.error));
+  if(st.tests&&st.tests.length>1)out.push(earlier(st.tests));
   if(!p)return out;
   const mine=p.trades.filter(x=>x.usdt),pct=x=>x/p.capital*100;
-  out.push(h("h2",null,"النتيجة من ",long(p.first)," إلى ",long(p.last)),h("p",{class:"s"},how(p)));
+  out.push(h("h2",null,"النتيجة من ",long(p.first)," إلى ",long(p.last)),h("p",{class:"s"},how(p),p.open?" · فيها صفقات لم تنتهِ: أعد الاختبار لاحقًا لتحديثها":""));
   if(!mine.length)return out.push(h("p",null,"لم تدخل أي صفقة بهذه الإعدادات.")),out;
   out.push(h("p",{style:"font-size:28px;font-weight:700"},signed(p.net,2," USDT")),h("p",{class:"s"},signed(pct(p.net),1,"%")," من رأس مال ",num(p.capital,0)," USDT"),curve(p),
     h("dl",null,h("dt",null,"الصفقات"),h("dd",null,num(p.entered,0),p.entered>p.closed?[" (منها ",num(p.entered-p.closed,0)," مفتوحة)"]:""),
@@ -316,6 +323,8 @@ function set(){const s=st.s,out=[h("h1",null,"الإعدادات"),h("p",{class:
     h("h2",null,"ما المعروف عن هذه النماذج"),h("ul",{class:"s",style:"list-style:disc;padding-inline-start:20px"},
       ["MASTER، شراء وبيع، على بيانات 2022-2026: نحو 23% سنويًا وأكبر هبوط 7.5%. اختيرت القواعد بعد رؤية هذه البيانات، فالرقم متفائل.","عند اختيار القواعد من الماضي فقط: نحو 20% سنويًا على آخر 3 سنوات.",
        "على 183 عملة لم تُستخدم في التطوير: كان ربح النموذج الأصلي نحو 4% سنويًا، ومداه يشمل الصفر.","ينجح نحو نصف الصفقات فقط. اختبرت النتائج الدفتر كاملًا، لا اختيار بعض صفقاته.","MANY بمستوى MASTER على أربع سنوات، وكان أضعف منه من يوليو إلى نوفمبر 2026.","PANEL وIR يعرفان 86 عملة قديمة فقط، ودُرّبا على توقع 8 ساعات. تُحفظ ترشيحاتهما هنا 5 أيام مثل MASTER.","توقيت PANEL (قاعدته الأصلية) على 2023 إلى منتصف 2026: نحو 17% سنويًا وأكبر هبوط 15%، لكن نحو +40% في 2024، ثم +4 إلى +8% في 2025، ثم −3% في 2026. وقت الشراء هو ما يربح، لا اختيار العملة.","نتيجة كل اختيار في الماضي تظهر تحته عند تغييره. إذا جرّبت اختيارات كثيرة فأفضلها يبدو أجمل مما سيكون.","لا يوجد وقف خسارة، والانزلاق السعري الحقيقي لم يُقَس."].map(t=>h("li",null,t))));
+  const k=s.kept;out.push(h("h2",null,"البيانات المحفوظة على الهاتف"),k.broken&&h("div",{class:"msg bad"},"كان ملف البيانات تالفًا، فوُضع جانبًا وبدأ ملف جديد. صفقاتك في ملف آخر ولم تتأثر."),
+    h("p",{class:"s"},k.coins?["أسعار ",num(k.coins,0)," عملة من ",long(iso(k.since))," إلى ",long(iso(k.until)),". أيام حُسبت نتائجها الخام: ",num(k.days,0),". الاختبارات: ",num(k.tests,0),". الحجم: ",num(k.size/1e6,0)," MB. لا يُحذف منها شيء، ويُحمَّل الناقص فقط."]:"لا شيء بعد."));
   if(s.notes.length)out.push(h("h2",null,"آخر الأحداث"),h("ul",{class:"s"},s.notes.slice().reverse().map(n=>h("li",null,when(n.t)," · ",n.text))));
   return out}
 
@@ -345,7 +354,8 @@ function closing(x){const go=h("button",{class:"go red",onclick:async()=>{go.dis
   open(h("h1",null,"إغلاق ",name(x.coin),"؟"),h("p",null,"تُغلق بسعر السوق. النتيجة الآن ",signed(x.pnl,2," USDT"),"."),h("div",{class:"two"},shut(),go))}
 $("#review").onclick=review;$("#none").onclick=()=>{st.picks.clear();draw()};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;scrollTo(0,0);draw();if(st.tab==="past"&&st.past===undefined)load()});
-load();let asked=false;setInterval(async()=>{if(document.hidden||asked)return;asked=true;await load().finally(()=>{asked=false})},8000);
+load();let asked=false,last=Date.now();   // every 8 seconds; while a past test runs, every second
+setInterval(async()=>{const quick=st.tab==="past"&&st.s&&st.s.job.busy;if(document.hidden||asked||Date.now()-last<(quick?900:7900))return;asked=true;await load().finally(()=>{asked=false;last=Date.now()})},500);
 </script>
 </body>
 </html>

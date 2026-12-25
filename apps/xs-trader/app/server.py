@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
-from .desk import HOME, Desk, now, read, write
+from .desk import HOME, Desk, amount, now, read, write
 from .exchange import Refused, Unknown
 from .models import TIMED
 from .past import check
@@ -71,11 +71,13 @@ def serve(desk: Desk, port: int, key: str) -> Server:
             if u.path == "/":
                 return self.answer(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if u.path == "/api/state":
-                return self.say(desk.view())
+                return self.say(desk.view(60 if u.query == "old" else 0))
             if u.path == "/api/signal":
                 return self.say(desk.offered())
             if u.path == "/api/past":
-                return self.say(desk.past.result())
+                return self.say(desk.past.result(parse_qs(u.query).get("key", [""])[0]))
+            if u.path == "/api/tests":
+                return self.say(desk.lib.store.tests())
             if u.path == "/api/chart":
                 try:
                     q = dict(parse_qsl(u.query))
@@ -102,6 +104,8 @@ def serve(desk: Desk, port: int, key: str) -> Server:
                 return {}
             if path == "/api/past":
                 first, last, how = str(d["first"]), str(d["last"]), valid(desk.settings | d)
+                if d.get("capital"):
+                    how["capital"] = amount("capital", d["capital"])
                 check(first, last, now())
                 desk.begin("past", "بدء الاختبار")
                 threading.Thread(target=desk.look_back, args=(first, last, how), daemon=True).start()

@@ -11,7 +11,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import engine as E  # noqa: E402
 from app import models as M  # noqa: E402
-from app.candles import DAY, Candles  # noqa: E402
+from app.candles import DAY, daily  # noqa: E402
 
 
 def main() -> None:
@@ -20,11 +20,11 @@ def main() -> None:
     seeds = [np.load(f)["score"] for f in sorted(scores.glob("s2[0-3].npz"))]
     rows = {c: pd.read_parquet(root / "raw4h" / f"{c}.parquet", columns=["t", "o", "h", "l", "c", "qv"]).to_numpy(float) for c in names}
     for day in map(pd.Timestamp, sys.argv[3:]):
-        end, box = day.value // 10**6, Candles(Path("none.npz"))
+        end = day.value // 10**6
         cut = {c: r[(r[:, 0] < end) & (r[:, 0] >= end - 240 * DAY)] for c, r in rows.items()}
-        box.rows = {c: r for c, r in cut.items() if len(r)}
+        cut = {c: r for c, r in cut.items() if len(r)}
         with E.silent():
-            got = pd.Series(M.DAILY["many"].judge(E.Day(*box.daily(end, []), rows=box.rows)))
+            got = pd.Series(M.DAILY["many"].judge(E.Day(*daily(cut, end, {}), rows=cut)))
         at = (day - pd.Timestamp("2026-04-01")).days
         want = sum(pd.Series(s[at], names).rank(pct=True) for s in seeds).dropna() / len(seeds)
         gap = got.sub(want).abs()

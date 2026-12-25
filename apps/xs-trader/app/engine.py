@@ -14,7 +14,8 @@ import numpy as np
 MODEL = Path(__file__).parents[1] / "model"
 SEEDS, BACK, HOLD, SHARE, CAP, DROP, TARGET = (2, 3, 4, 5), 8, 5, 0.10, 0.05, 0.20, 3.0
 MIN_AGE, MIN_QV, AGE, SHOCK = 90, 3e6, 200, 0.20
-NEED = 205                                                         # days of candles the features look back
+NEED, WINDOW = 205, 225                                            # days of candles the features look back; what a day is judged on
+READ = 60 + BACK                                                   # the days whose universe is read
 
 
 # ---------------------------------------------------------------- helpers (pandas' rules: NaN is skipped, few values: NaN)
@@ -32,10 +33,10 @@ def lag(a: np.ndarray, n: int = 1) -> np.ndarray:
     return out
 
 
-def rolling(a: np.ndarray, n: int, least: int, what) -> np.ndarray:
-    """``what(window)`` over the last ``n`` rows where at least ``least`` values are there."""
+def rolling(a: np.ndarray, n: int, least: int, what, tail: int) -> np.ndarray:
+    """``what(window)`` over the last ``n`` rows where at least ``least`` values are there, for the last ``tail`` rows."""
     out = np.full(a.shape, np.nan)
-    for d in range(len(a)):
+    for d in range(max(0, len(a) - tail), len(a)):
         w = a[max(0, d - n + 1):d + 1]
         ok = np.isfinite(w).sum(0) >= least
         if ok.any():
@@ -67,12 +68,12 @@ def softmax(x: np.ndarray) -> np.ndarray:
 
 # ---------------------------------------------------------------- what the models see
 def universe(m: dict, weekday: np.ndarray) -> np.ndarray:
-    """90 days old, 30-day median turnover of 3 M$ a day, and alive on weekends. ``weekday``: Monday is 0."""
+    """90 days old, 30-day median turnover of 3 M$ a day, and alive on weekends; the last ``READ`` days. ``weekday``: Monday is 0."""
     c = m["c"]
     r = np.abs(np.log(c) - np.log(lag(c)))
     we = np.isin(weekday, (6, 0))[:, None]                         # the bars of Saturday and Sunday
-    end, week = (rolling(np.where(k, r, np.nan), 90, n, mean) for k, n in ((we, 16), (~we, 40)))
-    liquid = rolling(m["qv"], 30, 25, lambda w: np.nanmedian(w, axis=0)) >= MIN_QV
+    end, week = (rolling(np.where(k, r, np.nan), 90, n, mean, READ) for k, n in ((we, 16), (~we, 40)))
+    liquid = rolling(m["qv"], 30, 25, lambda w: np.nanmedian(w, axis=0), READ) >= MIN_QV
     with np.errstate(invalid="ignore"):
         return (np.isfinite(c).cumsum(0) >= MIN_AGE) & liquid & (end / week > 0.45) & np.isfinite(c)
 
@@ -123,7 +124,8 @@ def alpha158(m: dict, d: int) -> dict[str, np.ndarray]:
 
 
 def market(m: dict, uni: np.ndarray, coins: list[str]) -> np.ndarray:
-    """MASTER's 63 gate inputs: Bitcoin, Ether and the basket of ``uni``: return and turnover, now and over 5 to 60 days."""
+    """MASTER's 63 gate inputs: Bitcoin, Ether and the basket of ``uni``: return and turnover, now and over 5 to 60 days; the
+    last ``BACK`` days."""
     c = m["c"].copy()
     for d in range(1, len(c)):                                     # pandas fills a gap before it takes the change
         c[d] = np.where(np.isfinite(c[d]), c[d], c[d - 1])
@@ -134,8 +136,8 @@ def market(m: dict, uni: np.ndarray, coins: list[str]) -> np.ndarray:
         cols.append(ret)
         ret, amt = ret[:, None], amt[:, None]
         for n in (5, 10, 20, 30, 60):
-            cols += [rolling(ret, n, n, mean)[:, 0], rolling(ret, n, n, std)[:, 0], (rolling(amt, n, n, mean) / amt)[:, 0],
-                     (rolling(amt, n, n, std) / amt)[:, 0]]
+            cols += [rolling(ret, n, n, mean, BACK)[:, 0], rolling(ret, n, n, std, BACK)[:, 0],
+                     (rolling(amt, n, n, mean, BACK) / amt)[:, 0], (rolling(amt, n, n, std, BACK) / amt)[:, 0]]
     return np.stack(cols, axis=1)
 
 
@@ -143,7 +145,7 @@ def market(m: dict, uni: np.ndarray, coins: list[str]) -> np.ndarray:
 def master(x: np.ndarray, w: dict) -> np.ndarray:
     """``x``: coins x 8 days x 221 inputs -> one score a coin."""
     def lin(v, name):
-        out = v @ w[name + ".weight"].T
+        out = (v.reshape(-1, v.shape[-1]) @ w[name + ".weight"].T).reshape(*v.shape[:-1], -1)   # one product, not one a coin
         return out + w[name + ".bias"] if name + ".bias" in w else out
 
     def norm(v, name):
@@ -222,17 +224,21 @@ def jump_risk(x: np.ndarray, trees: list[dict]) -> np.ndarray:
 # ---------------------------------------------------------------- one decision
 class Day:
     """What every daily model may read for the decision at 00:00 UTC of ``days[d]`` (datetime64[D]): ``rows`` (each coin's 4 h candles;
-    only those before ``end`` are known), the daily matrices ``m`` up to row ``d``, the judged coins ``u``. Shared parts are made once."""
+    only those before ``end`` are known), the daily matrices ``m`` up to row ``d``, the judged coins ``u``. Shared
+    parts are made once; ``shared``: a dict for several days in a row, whose features overlap."""
 
-    def __init__(self, m: dict, days: np.ndarray, coins: list[str], d: int = -1, rows: dict | None = None):
+    def __init__(self, m: dict, days: np.ndarray, coins: list[str], d: int = -1, rows: dict | None = None,
+                 shared: dict | None = None):
         d = d % len(days)
         if d < NEED - 1:
             raise ValueError(f"{d + 1} days of candles, {NEED} are needed")
-        self.m = {k: v[max(0, d - 229):d + 1] for k, v in m.items()}
-        self.days, self.coins, self.rows = days[max(0, d - 229):d + 1].astype("datetime64[D]"), coins, rows or {}
+        a = max(0, d + 1 - WINDOW)                                 # the same days, however many there are: the same answer
+        self.m = {k: v[a:d + 1] for k, v in m.items()}
+        self.days, self.coins, self.rows = days[a:d + 1].astype("datetime64[D]"), coins, rows or {}
         self.d, self.end = len(self.days) - 1, int(days[d].astype("datetime64[ms]").astype(np.int64))
         self.sealed = set(json.loads((MODEL / "sealed.json").read_text()))
         self.free, self.kept = np.array([c not in self.sealed for c in coins]), {}
+        self.shared = {} if shared is None else shared
         with silent():
             self.uni = universe(self.m, (self.days.astype(int) + 3) % 7)
         self.u = np.flatnonzero(self.uni[self.d])
@@ -242,10 +248,15 @@ class Day:
     def features(self, back: int, names: list[str]) -> np.ndarray:
         """Alpha158 of the judged coins ``back`` days before the decision, not scaled: coins x 158."""
         if back not in self.kept:
-            f = alpha158(self.m, self.d - back)
-            if list(f) != names:
-                raise ValueError("the features are not the ones the model was trained on")
-            x = np.stack([v[self.u] for v in f.values()], 1).astype(np.float32)
+            when = self.days[self.d - back]
+            if when not in self.shared:
+                f = alpha158(self.m, self.d - back)
+                if list(f) != names:
+                    raise ValueError("the features are not the ones the model was trained on")
+                self.shared[when] = np.stack(list(f.values()), 1).astype(np.float32)
+                for old in [k for k in self.shared if k < self.days[self.d - BACK]]:
+                    del self.shared[old]
+            x = self.shared[when][self.u]
             self.kept[back] = np.where(np.isfinite(x), x, np.nan)
         return self.kept[back]
 

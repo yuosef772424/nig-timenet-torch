@@ -1,6 +1,8 @@
 """The register of the models. To add one: a function that gives every coin it knows a score (higher: rather bought) and one ``Model``
 line in ``DAILY``. The page, the signal, the past test (buys, sells or both, any share of the coins), the comparison and
-``./xs check`` take it from here; days already judged are judged by the new model alone. README, "إضافة نموذج"."""
+``./xs check`` take it from here; days already judged are judged by the new model alone, and a model whose files or ``rev`` have changed
+is run again alone. README, "إضافة نموذج"."""
+import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,6 +27,8 @@ class Model:
     learned: str                                                   # the last day it was trained on: before ``past.FIRST``
     judge: Callable[[E.Day], dict[str, float]]
     proof: Callable[[dict], tuple[float, float]]                   # ``check.npz`` -> the gap to the kept answers, the largest allowed
+    files: tuple[str, ...]                                         # what it is made of, in ``model/``
+    rev: int = 1                                                   # to be raised when its code gives other scores with the same files
 
 
 @dataclass(frozen=True)
@@ -37,7 +41,9 @@ class Timed:
     coins: Callable[[], set[str]]                                  # the coins it needs
     look: Callable[[dict, int], tuple[list[dict], int]]            # candles, moment -> rows as ``older.timing`` makes them, width
     span: int
-    file: str
+    back: int                                                      # the candles before a moment that it needs
+    files: tuple[str, ...]
+    rev: int = 1
 
 
 # ---------------------------------------------------------------- the weights are read when first needed
@@ -66,16 +72,35 @@ def net_proof(f, nets, x: str, y: str, most: float) -> Callable[[dict], tuple[fl
 
 DAILY = {m.name: m for m in (
     Model("master", "MASTER", "يرتب كل العملات السائلة. الأقوى بين نماذج هذا التطبيق في الاختبار.", "2025-09-25",
-          lambda day: known(day, E.master_scores(day, master_net())), net_proof(E.master, master_net, "x", "y", 1e-3)),
+          lambda day: known(day, E.master_scores(day, master_net())), net_proof(E.master, master_net, "x", "y", 1e-3),
+          ("weights.npz", "sealed.json")),
     Model("many", "MANY", "16 شبكة صغيرة تصوّت، وترى اليوم الأخير فقط. بمستوى MASTER على أربع سنوات، وأضعف منه على الأشهر الجديدة.",
-          "2025-09-25", lambda day: known(day, N.scores(day, many_net())), net_proof(N.forecast, many_net, "many_x", "many_y", 1e-4)),
-    Model("panel", "PANEL", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("panel"), older_proof("panel")),
-    Model("ir", "IR", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("ir"), older_proof("ir")))}
+          "2025-09-25", lambda day: known(day, N.scores(day, many_net())), net_proof(N.forecast, many_net, "many_x", "many_y", 1e-4),
+          ("many.npz", "sealed.json")),
+    Model("panel", "PANEL", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("panel"), older_proof("panel"),
+          ("older.npz", "sealed.json")),
+    Model("ir", "IR", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("ir"), older_proof("ir"),
+          ("older.npz", "sealed.json")))}
 ALL = "all"                                                        # whatever any of the daily models nominates, on one side
 TIMED = {m.name: m for m in (
     Timed("panel8", "توقيت PANEL", "قاعدة PANEL الأصلية: يفحص كل 4 ساعات، ويشتري كل عملة تجاوز توقعها الحد، ويغلق بعد 8 ساعات بلا هدف.",
-          "2025-12-14", lambda: set(older_net()[1]), lambda rows, t: O.timing(rows, t, BAR, older_net()), O.SPAN, "panel"),)}
+          "2025-12-14", lambda: set(older_net()[1]), lambda rows, t: O.timing(rows, t, BAR, older_net()), O.SPAN, 144, ("older.npz",)),)}
 NAMES = (*DAILY, ALL, *TIMED)
+FACTS, FACT_FILES, FACT_REV = ("risk", "vol", "beta", "atr", "close"), ("up_shock.txt", "sealed.json"), 1
+
+
+@cache
+def digest(files: tuple[str, ...]) -> str:
+    out = hashlib.sha256()
+    for f in files:
+        out.update((E.MODEL / f).read_bytes() if (E.MODEL / f).exists() else b"-")
+    return out.hexdigest()[:12]
+
+
+def version(kind: str) -> str:
+    """Whose answers these are: other files or another ``rev``, another version."""
+    m = DAILY.get(kind) or TIMED.get(kind)
+    return f"{digest(m.files if m else FACT_FILES)}.{m.rev if m else FACT_REV}"
 
 
 def sides(name: str) -> tuple[str, ...]:
@@ -92,25 +117,23 @@ def public() -> list[dict]:
 
 
 # ---------------------------------------------------------------- one day
-def missing(day: dict | None) -> list[str]:
-    """The daily models that have not judged a kept day."""
-    have = (day or {}).get("models")
-    return [n for n in DAILY if not isinstance(have, list) or n not in have]
-
-
-def judge(day: E.Day, kept: dict | None = None) -> dict:
-    """``models`` and ``coins``: a row a coin with its place in each model's order (``at``: 0 the weakest, 1 the strongest) and what the
-    sizes need. ``kept``: the same of an earlier version; only the models it lacks are run."""
-    todo = missing(kept)
-    rows = {r["coin"]: r | {"at": dict(r["at"])} for r in kept["coins"]} if kept and len(todo) < len(DAILY) else {}
+def ask(day: E.Day, kinds: list[str]) -> dict[str, dict]:
+    """The raw answers of the named kinds: a model's score of each coin, or of ``facts`` the numbers in ``FACTS``."""
     with E.silent():
-        facts, at = day.facts(risk_net()), {c: j for j, c in enumerate(day.coins)}
-        for n in todo:
-            score = DAILY[n].judge(day)
-            for i, c in enumerate(sorted(score, key=lambda c: (score[c], at[c]))):
-                j = at[c]
-                if c not in rows and np.isfinite(facts["atr"][j]) and np.isfinite(facts["close"][j]):
-                    rows[c] = {"coin": c, "at": {}} | {k: float(v[j]) if np.isfinite(v[j]) else None for k, v in facts.items()}
-                if c in rows:
-                    rows[c]["at"][n] = round((i + .5) / len(score), 5)
-    return {"models": list(DAILY), "coins": list(rows.values())}
+        out = {n: DAILY[n].judge(day) for n in kinds if n in DAILY}
+        if "facts" in kinds:
+            f = day.facts(risk_net())
+            out["facts"] = {"coins": {c: [float(f[k][j]) if np.isfinite(f[k][j]) else None for k in FACTS]
+                                      for j, c in enumerate(day.coins) if np.isfinite(f["atr"][j]) and np.isfinite(f["close"][j])}}
+    return out
+
+
+def rows(facts: dict[str, list], said: dict[str, dict[str, float]]) -> list[dict]:
+    """A row a coin with its place in each model's order (``at``: 0 the weakest, 1 the strongest) and what the sizes need."""
+    out: dict[str, dict] = {}
+    for n, score in said.items():
+        for i, c in enumerate(sorted(score, key=lambda c: (score[c], c))):
+            if c in facts:
+                row = out.setdefault(c, {"coin": c, "at": {}} | dict(zip(FACTS, facts[c], strict=True)))
+                row["at"][n] = round((i + .5) / len(score), 5)
+    return list(out.values())
