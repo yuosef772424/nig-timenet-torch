@@ -174,6 +174,7 @@ def test_a_probability_arm_is_trained_on_its_side_and_gives_probabilities(tmp_pa
     avg = torch.from_numpy(path[20:22].mean(axis=2)).flatten()                       # the mean of the five prices
     assert torch.allclose(b["mean"], avg) and torch.equal(b["win_mean"], (avg > torch.cat(
         [avg[k].quantile(0.5).expand(coins) for k in (g == 0, g == 1)])).float())
+    assert torch.equal(b["next"], torch.from_numpy(path[20:22, :, 0]).flatten())      # the first day's move
     grids, _, _ = T.train(data, ["many_up", "many_prob"], 0, 30)
     assert grids["many_up"].shape == (10, coins) and np.median(grids["many_up"]) > 0.6     # most rose
     assert abs(np.median(grids["many_prob"]) - 0.5) < 0.1                             # half, by the label
@@ -196,16 +197,20 @@ def test_the_probability_reader_tells_true_probabilities_from_boasts():
 
 def test_the_mean_arms_are_trained_on_the_mean_of_the_five_prices(monkeypatch):
     x, g, n = _rows()
-    y, mean, seen = torch.randn(len(g)), torch.randn(len(g)), {}
+    y, mean, first, seen = torch.randn(len(g)), torch.randn(len(g)), torch.randn(len(g)), {}
 
     class Two:
         dev, full, ok = "cpu", np.ones((1, 9), bool), np.ones((1, 9), bool)
         tr, va, te = np.array([True]), np.array([False]), np.array([False])
 
         def batch(self, days, mask):
-            return N.blocks(x, g, n) | {"mean": mean, "win": (y > 0).float(), "win_mean": (mean > 0).float()}, g, n, y
+            side = {"win": (y > 0).float(), "win_mean": (mean > 0).float()}
+            return N.blocks(x, g, n) | {"mean": mean, "next": first} | side, g, n, y
 
     monkeypatch.setattr(T, "loss_of", lambda p, t, g: seen.setdefault("mse", t) is None or p.sum())
     monkeypatch.setattr(T, "side_loss", lambda p, t, g, n: seen.setdefault("side", t) is None or p.sum())
     T.train(Two(), ["many_mean", "many_prob_mean"], 0, 1)
     assert torch.equal(seen["mse"], mean) and torch.equal(seen["side"], (mean > 0).float())
+    seen.clear()
+    T.train(Two(), ["many_next"], 0, 1)
+    assert torch.equal(seen["mse"], first)

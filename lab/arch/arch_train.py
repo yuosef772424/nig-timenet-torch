@@ -33,7 +33,8 @@ class Data:
         move = pd.DataFrame(np.where(self.full, self.path[..., -1], np.nan))
         mean = pd.DataFrame(np.where(self.full, self.path.mean(axis=2), np.nan))     # of the five prices
         side = {"win": move.gt(move.median(axis=1), axis=0), "up": move > 0,
-                "win_mean": mean.gt(mean.median(axis=1), axis=0), "mean": mean}
+                "win_mean": mean.gt(mean.median(axis=1), axis=0), "mean": mean,
+                "next": pd.DataFrame(self.path[..., 0])}
         self.side = {k: torch.from_numpy(v.to_numpy(np.float32).copy()).to(dev) for k, v in side.items()}
         vol = pd.DataFrame(np.where(self.ok, m["vol"], np.nan))    # the 60-day volatility, as its rank of the day
         self.vol = torch.from_numpy(vol.rank(axis=1, pct=True).to_numpy(np.float32)).to(dev)
@@ -101,7 +102,7 @@ def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, di
                 opts[a].zero_grad()
                 p = nets[a](b, g, n)
                 (side_loss(p, b[N.PROB[a]], g, n) if a in N.PROB else
-                 loss_of(p, b["mean"] if a in N.MEAN5 else y, g)).backward()
+                 loss_of(p, b[N.TARGET[a]] if a in N.TARGET else y, g)).backward()
                 torch.nn.utils.clip_grad_norm_(nets[a].parameters(), 1.0)
                 opts[a].step()
                 with torch.no_grad():
