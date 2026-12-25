@@ -84,12 +84,42 @@ class Token(nn.Module):
         return self.fc((w[..., None] * h).sum(1)).squeeze(-1)
 
 
+class History(nn.Module):
+    """What the last day asks of the eight: attention with four heads and the last day as the query. ``bias``: a learned
+    value a head and distance added to the attention scores (the relative-position bias of the old TransformerBlock). It
+    starts at -distance times 1, 1/2, 1/4, 1/8 (ALiBi, Press et al. 2022), since at this learning rate a start of 0
+    could move by some 0.3 only. The output starts at 0, so the net starts as the one without a history."""
+
+    def __init__(self, bias: bool, use=("own", "z"), width: int = 64, heads: int = 4, drop: float = 0.1):
+        super().__init__()
+        self.use, self.heads, self.drop = use, heads, nn.Dropout(drop)
+        self.embed = nn.Linear(len(use) * FEATS, width)
+        self.q, self.k, self.v = (nn.Linear(width, width, bias=False) for _ in range(3))
+        self.out = nn.Linear(width, width, bias=False)
+        nn.init.zeros_(self.out.weight)
+        far = torch.arange(BACK - 1, -1, -1).float()
+        self.bias = nn.Parameter(-far * 0.5 ** torch.arange(heads).float()[:, None]) if bias else None
+
+    def weights(self, h: torch.Tensor) -> torch.Tensor:
+        """(rows, heads, 8): how much the last day takes from each day, the oldest first."""
+        q = self.q(h[:, -1]).unflatten(1, (self.heads, -1))
+        k = self.k(h).unflatten(2, (self.heads, -1))
+        a = torch.einsum("rhw,rthw->rht", q, k) / q.shape[-1] ** 0.5
+        return torch.softmax(a if self.bias is None else a + self.bias, dim=-1)
+
+    def forward(self, b: dict) -> torch.Tensor:
+        h = self.embed(torch.cat([b[k] for k in self.use], dim=2))
+        v = self.v(h).unflatten(2, (self.heads, -1))
+        return self.out(torch.einsum("rht,rthw->rhw", self.drop(self.weights(h)), v).flatten(1))
+
+
 class Many(nn.Module):
     """TabM (Gorishniy et al. 2024): ``k`` nets that share their matrices and differ by a sign vector on the inputs and
     small vectors on each layer. Each member has its own loss; the score is their mean."""
 
     def __init__(self, use=("own", "dev", "z", "mkt"), days: int = BACK, k: int = 16, width: int = 64,
-                 drop: float = 0.1, centre: bool = False, novol: bool = False, near: int = 0):
+                 drop: float = 0.1, centre: bool = False, novol: bool = False, near: int = 0,
+                 history: str = ""):
         super().__init__()
         self.use, self.days, self.centre, self.novol = use, days, centre, novol
         d = len(use) * days * FEATS
@@ -102,6 +132,7 @@ class Many(nn.Module):
         self.s1, self.s2 = nn.Parameter(torch.ones(k, width)), nn.Parameter(torch.ones(k, width))
         self.fc = nn.Parameter(torch.randn(k, width) / width ** 0.5 / 3)
         self.bias, self.drop = nn.Parameter(torch.zeros(k)), nn.Dropout(drop)
+        self.history = History(history == "bias") if history else None      # last, so the rest starts as in ``many``
 
     def forward(self, b: dict, g: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
         x = torch.cat([b[k][:, -self.days:] for k in self.use], dim=2).flatten(1)
@@ -109,6 +140,8 @@ class Many(nn.Module):
         r = self.r * self.see if hasattr(self, "see") else self.r
         w = (r[:, None] * self.l1.weight).flatten(0, 1)
         h = (x @ w.T).unflatten(1, (len(self.r), -1)) + self.l1.bias
+        if self.history is not None:
+            h = h + self.history(b)[:, None]
         h = self.drop(F.gelu(h * self.s1))
         h = h + self.drop(F.gelu(self.l2(h) * self.s2))
         s = (h * self.fc).sum(-1) + self.bias
@@ -132,5 +165,14 @@ ARMS = {
     "many_lr": lambda: Many(days=1),
     "many_vol": lambda: Many(days=1, novol=True),
     "many_two": lambda: Many(near=8),
+    # Round PROB: probabilities for scores, and a history read by attention without and with a position bias
+    "many_prob": lambda: Many(days=1),
+    "many_up": lambda: Many(days=1),
+    "many_att": lambda: Many(days=1, history="content"),
+    "many_pos": lambda: Many(days=1, history="bias"),
+    "many_prob_pos": lambda: Many(days=1, history="bias"),
 }
+#: arms that give a probability (cross entropy, sigmoid of each member) and of what: ``win`` = the coin's five-day move
+#: is above the day's median coin, ``up`` = it is above 0. The probability of the other side is one less it.
+PROB = {"many_prob": "win", "many_prob_pos": "win", "many_up": "up"}
 LR = {"many_lr": 3e-4}                                             # every other arm: 1e-4

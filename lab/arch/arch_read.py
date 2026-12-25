@@ -27,14 +27,19 @@ def daily(root: str) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     return m, uni, X.label(m, uni)
 
 
-def scores(folder: Path, arm: str, seed: int, uni: pd.DataFrame, span: str) -> pd.DataFrame:
-    """Daily percentile ranks of one net over the quarters of ``span``; a missing quarter stops the reading."""
+def raw(folder: Path, arm: str, seed: int, uni: pd.DataFrame, span: str) -> pd.DataFrame:
+    """What one net gave over the quarters of ``span``; a missing quarter stops the reading."""
     s = pd.DataFrame(np.nan, uni.index, uni.columns, dtype=np.float32)
     for q in pd.period_range(*SPAN[span], freq="Q"):
         k = (s.index >= q.start_time) & (s.index <= q.end_time)
         part = "early" if q < pd.Period(R.JUDGED[0], "Q") else "judged"
         s.loc[k] = np.load(folder / part / f"{arm}_s{seed}" / f"{q}.npy")
-    return s.where(uni).rank(axis=1, pct=True)
+    return s.where(uni)
+
+
+def scores(folder: Path, arm: str, seed: int, uni: pd.DataFrame, span: str) -> pd.DataFrame:
+    """The same as daily percentile ranks."""
+    return raw(folder, arm, seed, uni, span).rank(axis=1, pct=True)
 
 
 def main() -> None:

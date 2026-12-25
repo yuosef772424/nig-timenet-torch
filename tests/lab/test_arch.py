@@ -120,3 +120,57 @@ def test_the_paper_runner_refuses_another_first_day(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["arch_paper.py", "root", "--start", "2026-07-01"])
     with pytest.raises(SystemExit, match="starts on"):
         Q.main()
+
+
+@pytest.mark.parametrize("arm", ["many_att", "many_pos", "many_prob_pos"])
+def test_an_arm_with_a_history_starts_as_many_and_can_read_all_days(arm):
+    x, g, n = _rows()
+    b = N.blocks(x, g, n)
+    torch.manual_seed(5)
+    many = N.ARMS["many"]().eval()
+    torch.manual_seed(5)
+    net = N.ARMS[arm]().eval()
+    with torch.no_grad():
+        assert torch.allclose(net(b, g, n), many(b, g, n), atol=1e-6)
+        torch.nn.init.normal_(net.history.out.weight)
+        far = x.clone()
+        far[:, 0] += 5 * torch.randn_like(far[:, 0])
+        assert (net(b, g, n) - net(N.blocks(far, g, n), g, n)).abs().max() > 1e-3
+
+
+def test_the_position_bias_starts_by_leaning_to_the_near_days_and_learns():
+    h = torch.zeros(2, N.BACK, 64)                                # equal days: the bias alone decides
+    flat, near = (N.History(b) for b in (False, True))
+    assert torch.allclose(flat.weights(h), torch.full((2, 4, N.BACK), 1 / N.BACK))
+    w = near.weights(h)
+    assert (w.diff(dim=2) > 0).all() and torch.allclose((w[0, 0, -1] / w[0, 0, -2]).log(), torch.tensor(1.0))
+    assert near.bias.requires_grad and near.bias.shape == (4, N.BACK)
+
+
+def test_the_loss_of_a_side_is_the_mean_of_the_days_cross_entropies():
+    _, g, n = _rows()
+    p, up = torch.randn(len(g), 3), (torch.rand(len(g)) > 0.5).float()
+    s = torch.sigmoid(p)
+    e = -(up[:, None] * s.log() + (1 - up[:, None]) * (1 - s).log())
+    want = torch.stack([e[g == d].mean() for d in range(3)]).mean()
+    assert torch.allclose(T.side_loss(p, up, g, n), want, atol=1e-5)
+
+
+def test_a_probability_arm_is_trained_on_its_side_and_gives_probabilities(tmp_path, monkeypatch):
+    days, coins = pd.date_range("2025-01-01", periods=60), 12
+    rng = np.random.default_rng(0)
+    ok, path = np.ones((60, coins), bool), rng.normal(0.05, 0.02, (60, coins, 5)).astype(np.float32)
+    ok[:8] = False
+    (tmp_path / "arch").mkdir()
+    np.savez(tmp_path / "arch" / "meta.npz", days=days.to_numpy(), ok=ok, full=ok, path=path, vol=np.ones((60, coins)))
+    np.save(tmp_path / "arch" / "2025Q1.npy", rng.normal(size=(60, coins, N.FEATS)).astype(np.float16))
+    tr, va, te = (np.isin(np.arange(60), k) for k in (range(8, 40), range(40, 50), range(50, 60)))
+    monkeypatch.setattr(T.R, "folds", lambda d: [(pd.Period("2025Q1"), tr, va, te)])
+    data = T.Data(str(tmp_path), pd.Period("2025Q1"))
+    b, g, n, y = data.batch([20, 21], data.full)
+    assert torch.equal(b["up"], (y > 0).float()) and b["up"].mean() > 0.9
+    assert torch.equal(N.day_mean(b["win"], g, n), torch.tensor([0.5, 0.5]))
+    monkeypatch.setattr(N, "LR", {"many_up": 3e-3, "many_prob": 3e-4})                # few steps here
+    grids, _, _ = T.train(data, ["many_up", "many_prob"], 0, 30)
+    assert grids["many_up"].shape == (10, coins) and np.median(grids["many_up"]) > 0.6     # most rose
+    assert abs(np.median(grids["many_prob"]) - 0.5) < 0.1                             # half, by the label

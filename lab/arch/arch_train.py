@@ -30,6 +30,9 @@ class Data:
         self.full = m["full"]
         self.z = torch.from_numpy(np.load(f / f"{q}.npy", mmap_mode="c")).to(dev)
         self.y = torch.from_numpy(self.path[..., -1]).to(dev)
+        move = pd.DataFrame(np.where(self.full, self.path[..., -1], np.nan))
+        side = {"win": move.gt(move.median(axis=1), axis=0), "up": move > 0}
+        self.side = {k: torch.from_numpy(v.to_numpy(np.float32).copy()).to(dev) for k, v in side.items()}
         vol = pd.DataFrame(np.where(self.ok, m["vol"], np.nan))    # the 60-day volatility, as its rank of the day
         self.vol = torch.from_numpy(vol.rank(axis=1, pct=True).to_numpy(np.float32)).to(dev)
 
@@ -41,7 +44,8 @@ class Data:
         g, d, c = torch.from_numpy(at).to(self.dev)
         n = torch.from_numpy(size).to(self.dev, torch.float32)
         x = self.z[d[:, None] - torch.arange(N.BACK - 1, -1, -1, device=self.dev), c[:, None]].float()
-        return N.blocks(x, g, n) | {"vol": self.vol[d, c]}, g, n, self.y[d, c]
+        side = {k: v[d, c] for k, v in self.side.items()}
+        return N.blocks(x, g, n) | {"vol": self.vol[d, c]} | side, g, n, self.y[d, c]
 
 
 def day_batches(days: np.ndarray, size: np.ndarray, rng, rows: int = 1024) -> list[list[int]]:
@@ -61,6 +65,12 @@ def loss_of(p: torch.Tensor, y: torch.Tensor, g: torch.Tensor) -> torch.Tensor:
     k = p.shape[1]                                                 # one loss a member: its days are groups of their own
     gg = (g[:, None] + torch.arange(k, device=g.device) * (g.max() + 1)).T.reshape(-1)
     return xs_loss.day_mse(p.T.reshape(-1), y.repeat(k), gg)
+
+
+def side_loss(p: torch.Tensor, up: torch.Tensor, g: torch.Tensor, n: torch.Tensor) -> torch.Tensor:
+    """The cross entropy of the members' logits with the side, every day of the same weight."""
+    e = torch.nn.functional.binary_cross_entropy_with_logits(p, up[:, None].expand_as(p), reduction="none")
+    return N.day_mean(e, g, n).mean()
 
 
 def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, dict, dict]:
@@ -87,7 +97,8 @@ def train(data: Data, arms: list[str], seed: int, epochs: int) -> tuple[dict, di
                 t = time.time()
                 opts[a].param_groups[0]["lr"] = N.LR.get(a, 1e-4) * part
                 opts[a].zero_grad()
-                loss_of(nets[a](b, g, n), y, g).backward()
+                p = nets[a](b, g, n)
+                (side_loss(p, b[N.PROB[a]], g, n) if a in N.PROB else loss_of(p, y, g)).backward()
                 torch.nn.utils.clip_grad_norm_(nets[a].parameters(), 1.0)
                 opts[a].step()
                 with torch.no_grad():
@@ -121,6 +132,7 @@ def predict(data: Data, nets: dict, ema: dict, days: np.ndarray) -> dict[str, di
             for a, net in nets.items():
                 net.eval()
                 p = torch.func.functional_call(net, ema[a], (b, g, n))
+                p = torch.sigmoid(p) if a in N.PROB else p
                 out[a][int(d)] = (p if p.dim() == 1 else p.mean(1)).cpu().numpy()
                 net.train()
     return out
