@@ -32,3 +32,10 @@ Saved scores, no training. The desk's trades of one side (10 %, MASTER and MANY)
     10-day blocks, CI95, by half.
   - **Expected: it fails.** MARKETTIME (a net for the market's direction) was undecided, 15 known conditions said nothing in BADDAYS, and four years hold about 290 separate five-day moves of the market. It costs minutes, and it is the direct test.
 - **Part A, limit of MASTER:** 150 epochs (its probe on 2023Q4: 0.998 after 4, 0.970 after 12, 0.953 after 19). Written before any score was read. Two Kaggle sessions, four T4.
+
+## Amendment 2 (2026-12-25, after part C was read: `tilt.txt`, `tilt_check.txt`)
+Part C FAILED its rule by the worst run (-114 against -52 and -34), while the forecast of the market held on both halves (rank correlation +0.17, both intervals above 0), against the lead's expectation. These days have been read many times.
+- **EARLIER, a test on days this arm never saw:** the same arm, seeds 20 and 21, trained walk-forward for 2021Q3 .. 2022Q2 (`lab/xs/xs_more.py` with folds from 2021-07-01; nothing else changed). HOLDS if over the four quarters together the rank
+  correlation of the day's forecast with the market's next five days is above 0 AND the tilted fifth earns more a trade than half and half (price to price, 0.16 %). It is weak: about 73 separate five-day moves, few coins and little training
+  data. Failing it lowers the trust in part C; passing it does not prove it.
+- **HALFTILT, chosen after the fact, information only:** the order of the recorded MANY, the share bought = 0.5 + k (f - 0.5) for k = 0, 0.25, 0.5, 1. If a k is kept for a paper book, new days alone judge it.

@@ -1,0 +1,34 @@
+1. LEAK? rank correlation of the day's forecast with the market's move over each single day after the entry (1 = the first), and before it
+   -4:+0.044 -3:+0.030 -2:+0.013 -1:-0.002 +0:-0.044 +1:+0.092 +2:+0.090 +3:+0.075 +4:+0.070 +5:+0.062 +6:+0.060 +7:+0.065 +8:+0.068 +9:+0.052 +10:+0.056 +11:+0.032 +12:+0.009
+   the five days that start 0, 1, 2, 3, 5, 10 days after the entry: +0.180 +0.160 +0.145 +0.146 +0.138 +0.046
+
+2. LUCK? TILT +1.13 % a trade; the same choice with the share f taken from another time (every shift from 30 days on, step 7)
+   197 copies: mean +0.37, highest +1.30; the real one is above 98 %
+
+3. BY QUARTER, % a trade: TILT, FIXED; share called up; all buys
+                      2022Q3     2022Q4     2023Q1     2023Q2     2023Q3    2023Q4     2024Q1    2024Q2     2024Q3     2024Q4     2025Q1    2025Q2     2025Q3     2025Q4     2026Q1     2026Q2
+TILT                   -0.99       0.68       0.52       1.16       0.42      2.38       1.23      2.58       0.73       3.17       3.52      0.44       0.38       1.84      -0.44        0.3
+FIXED                   0.11       0.37       0.01       0.94      -0.04      0.67       0.22      0.41       0.43       0.97      -0.18      0.84       0.63       0.67       0.15       0.82
+called up %        39.980372  38.524575  77.064539  17.971965  12.873872  77.42126  66.947163  33.60224  35.729895  78.104129  25.461959  30.55755  37.946618  28.121182  37.693241  56.899172
+all buys                0.59      -1.45       2.69      -0.89      -0.61      2.95        2.0      -2.7       0.12       2.29      -3.88      0.47       1.05      -2.08      -1.72       0.49
+IC in the quarter      -0.04       0.13      -0.06      -0.04       0.11      0.04       0.14      0.19       0.04       0.19       0.34      0.09       0.07       0.21      -0.21      -0.12
+   TILT less FIXED +0.70; without its best 5 % of days -0.08; without the best and the worst 5 % +0.70
+
+4. SEEDS and the CENTRE: rank correlation with the market, TILT % a trade
+   seed 0: +0.173, +1.13
+   seed 1: +0.176, +1.14
+   no centre (above 0 = up): +0.149, +1.01, called up 53 %
+
+5. WHAT DOES IT FOLLOW? rank correlation of the forecast with the market's past move, its volatility, and what is left without them
+   1 d: -0.07 (its own with the market -0.03); 3 d: -0.03 (its own with the market -0.02); 5 d: +0.01 (its own with the market -0.02); 10 d: +0.05 (its own with the market -0.00); 20 d: +0.13 (its own with the market -0.05); 30 d: +0.43 (its own with the market +0.03); 60 d: +0.38 (its own with the market -0.01); vol 20 d: +0.04 (its own with the market +0.02); BTC 30 d: +0.43 (its own with the market +0.06);
+   the part of the forecast that these nine do not explain, with the market: +0.140
+
+6. ONE SIDE A DAY AS THE OWNER TRADES: books of a fifth of the coins
+                                                  days   net  2022-24  2024-26  spread  days lost %  longest  worst run
+TILT                                            1439.0  1.13     1.00     1.27    6.89        41.28     13.0    -114.50
+FIXED                                           1439.0  0.43     0.34     0.53    2.62        44.75     16.0     -51.84
+MANY half and half                              1439.0  0.44     0.49     0.38    2.45        40.44     12.0     -33.50
+MANY's order, TILT's share                      1439.0  1.11     1.06     1.16    7.01        41.28     12.0    -109.18
+TILT, only days of 80 % agreement               1056.0  1.40     1.22     1.59    7.61        40.91     11.0    -103.48
+all buys if most are called up, else all sells  1439.0  0.82     0.81     0.83    8.41        44.34     16.0    -152.64
+days it is between                               383.0  0.40     0.31     0.48    4.23        42.30      6.0     -40.30
