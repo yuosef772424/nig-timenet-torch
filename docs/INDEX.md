@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-166 notes (rule C7: the failure reading is inside each).
+167 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -150,6 +150,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/n8-account-001.md`: n8-account-001: every saved run on Drive read as a capital account (N8, owner 2026-11-22; exploratory, C5)
 - `docs/results/n9-001.md`: N9: the old model trained on the market's move times the market better than with its old target (Sharpe 1.46 against 1.01), not proven, and earns nothing in 2026
 - `docs/results/n9beside-001.md`: N9BESIDE: the 3-day market timer lifts our daily book from Sharpe 1.32 to 1.70, and misses one bar of the rule (drawdown) by a tenth of a point
+- `docs/results/next1-001.md`: NEXT1: ordering the coins by the next day alone earns much less than by the fifth day, in a five-day book and in a one-day book
 - `docs/results/nig-scale-default-001.md`: NIG label-scale default (MG2, B-071)
 - `docs/results/no-instance-norm-001.md`: The H3 test again without the normalisation layer (owner 2026-11-18) — refuted, the same partial gain as H
 - `docs/results/nocoins-001.md`: NOCOINS: MASTER without the comparison of the coins earns about the same. A simpler base
@@ -262,7 +263,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-25-archcause/`: ARCHCAUSE (2026-12-25, before `base` or `many` is read on these days): which part of `many_vol` failed on 2026-07 to 2026-11? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-25-mean5/`: Round MEAN5 (2026-12-25, before any number of its trainings): `many` told to order the coins by the mean of the next five days (`PREREGISTERED.md`), 7 files
-- `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-25-prob/`: Round PROB (2026-12-25, before any number of its trainings): `many` with probabilities of a rise and a fall, and with a position bias (`PREREGISTERED.md`), 6 files
 
 ## Handoffs

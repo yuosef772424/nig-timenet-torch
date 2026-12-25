@@ -242,6 +242,7 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| NEXT1 | The target is the next day's move alone (owner) | WORSE | `many` -0.048 [-0.069, -0.028] over four years, two seeds; under it in a one-day book too, though it orders the next day better: `docs/results/next1-001.md` |
 | MEAN5 | The target is the mean of the next five days, not the fifth day (owner) | NO GAIN SHOWN | `many` -0.002 [-0.012, 0.010], `many_prob` -0.005 [-0.015, 0.006] over four years: `docs/results/mean5-001.md` |
 | MANYPROB | `many` that gives the probability of a rise and of a fall, as the old models did | TRUE probabilities, poor book | P(beat the median) calibrated, rank IC 0.091, net +0.012 against `many` +0.061; P(up) leans up on 2024-26: `docs/results/prob-001.md` |
 | POSBIAS | A learned position bias in attention over the eight days | NO GAIN SHOWN | -0.002 [-0.013, 0.007] against the same attention without it: `docs/results/prob-001.md` |
