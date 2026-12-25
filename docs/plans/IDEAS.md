@@ -229,14 +229,15 @@ until a review checks it (32 such rows).
 | SPEEDA | The remaining speed-up list: fused AdamW, successive halving across arms, a scaling curve (d_model 16 / 32 / 64 / 128 at equal steps), the Muon optimizer | modular-model appendix A (deferred by the owner 2026-12-06; the data-on-device and vmap items are done). `docs/plans/2026-12-06-modular-model.md` | code | ? | open (deferred) | lead, modular-model plan 2026-12-06 |
 | LASTDAYS | Train up to the test day: the 180 validation days are unused once the last weights are kept | LONGTRAIN chooses nothing by validation | train | one arm | open | lead 2026-12-24 |
 | HORIZONS | The 1 to 4 day returns as auxiliary targets of the shared layers | the labels are there and cost nothing | code + train | one arm | open | lead 2026-12-24 |
-| MANYVOLPAPER | `many_vol` (16 shared members, last day, volatility-neutral score) frozen as a paper book beside MASTER | arch3-001: +0.080 against +0.053 on read days; an accidental look at 2026-06 to 2026-11 gave -0.012 | paper | minutes a week on a CPU | frozen, first day 2026-12-25: `docs/audit/2026-12-25-manyvol-paper/PREREGISTERED.md` | owner 2026-12-24 |
+| MANYVOLPAPER | `many_vol` frozen as a paper book beside MASTER | on 2026-07 to 2026-11, which chose nothing: -0.054 % a day against MASTER's +0.070, CI95 of the difference [-0.256, -0.013] | paper | minutes a week on a CPU | frozen and registered; the lead advises against counting on it, the owner decides | owner 2026-12-24 |
+| ARCHCAUSE | Which part of `many_vol` failed on 2026-07 to 2026-11: the neutral score, the last day alone, or our networks altogether? Read `base`, `many` and MASTER less its volatility part there, once | the days are open for `many_vol` and MASTER; the answer says where to build next | book + one training that keeps its weights | about 10 min, 2 T4 | open: the owner decides, it spends these days for all arms | lead 2026-12-25 |
 | TWOVOL | `many_two` with the volatility-neutral score | arch2-001: the two cures act on different things, `many_two` has the smallest drawdown (9.8 %) | train | about 10 min, 2 T4 | open: would be chosen on read days | lead 2026-12-24 |
 
 ## Answered
 
 | id | idea | verdict | note |
 |---|---|---|---|
-| MANYVOL | `many` whose score has no linear part in the day's volatility rank | ABOVE MASTER ON READ DAYS | ARCH2: under `many` on 2022-24, so no finalist; ARCH3, fresh seeds: +0.080 against MASTER +0.053 and treated MASTER +0.073: `docs/results/arch3-001.md` |
+| MANYVOL | `many` whose score has no linear part in the day's volatility rank | ABOVE MASTER ON READ DAYS, then REFUTED on 2026-07 to 2026-11 (-0.054 against +0.070) | ARCH2: under `many` on 2022-24, so no finalist; ARCH3, fresh seeds: +0.080 against MASTER +0.053 and treated MASTER +0.073: `docs/results/arch3-001.md` |
 | MANYLR | `many` with three times the learning rate | STOPPED | +0.064 over four years, 2022-24 under `many`; the lean falls from -0.32 to -0.24: `docs/results/arch2-001.md` |
 | MANYTWO | `many` with half of the members on the last day and half on all eight | STOPPED | +0.063, 2022-24 under `many`; the smallest drawdown, 9.8 %: `docs/results/arch2-001.md` |
 | ARCH `many` | Our tower on the last day with 16 members that share their matrices (TabM) | LEVEL | four years +0.058 against MASTER's +0.053, 2024-26 +0.042 against +0.064, rank IC 0.087 against 0.072, jump part -0.038: `docs/results/arch-001.md` |

@@ -34,7 +34,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/alphaattr-001.md`: ALPHAATTR: E5's "own edge" was mostly its long leg buying the top-momentum coin, with a few alt rallies (ICP, XLM, XRP, INJ, DOGE) carrying 73 % of the history; the break is spread over many coins (DIFFUSE)
 - `docs/results/arch-001.md`: ARCH: our network on the last day with 16 shared members is steadier and ranks better than MASTER, and earns no more on 2024-26. LEVEL
 - `docs/results/arch2-001.md`: ARCH2: three cures for the lean against volatility. None passes its rule; the volatility-neutral score earns the most
-- `docs/results/arch3-001.md`: ARCH3: 16 shared members on the last day with a volatility-neutral score. ABOVE MASTER ON READ DAYS, not proven
+- `docs/results/arch3-001.md`: ARCH3: 16 shared members on the last day with a volatility-neutral score. Above MASTER on read days, REFUTED on unread ones
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
@@ -256,7 +256,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-n9/`: N9 (2026-12-24, before any number of the new target): the old model that earned from timing, trained on timing (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-n9beside/`: N9BESIDE (2026-12-24, before its run): does the 3-day timer of N9 improve our daily book? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 2 files
-- `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 
 ## Handoffs
 
@@ -346,7 +346,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-150 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+151 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -495,6 +495,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-markettime/readers/why.py`: After the verdict of MARKETTIME, no rule: what the exposure follows, when it is wrong, what it adds to our book.
 - `docs/audit/2026-12-24-n9/readers/why.py`: After the reading of Round N9, information only: is it the target or the holding time, and what is left after
 - `docs/audit/2026-12-24-n9beside/readers/drawdown.py`: After the reading of N9BESIDE, information only: where the drawdown grew, and the same book at the daily book's risk.
+- `docs/audit/2026-12-25-manyvol-paper/readers/late.py`: The owner's question (2026-12-24): 2026-06-01 to 2026-11-30, the open coins, without the worst 10 and the best 10
 - `docs/audit/2026-12-25-manyvol-paper/readers/parity.py`: Known answer of the paper runner of ``many_vol``: 2026Q2 on the open coins, read in Round ARCH3, must come back.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====
 - `docs/results/cpu_smoke_st1_f2.py`: CPU smoke runner of ROADMAP ST1 (staged study) and F2 (rolling study) on the synthetic environment E1 (rule C5: a

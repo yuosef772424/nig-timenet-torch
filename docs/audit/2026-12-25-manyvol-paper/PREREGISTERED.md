@@ -35,3 +35,18 @@ printed and seen, for the open coins from 2026-06-01 to 2026-11-30 (183 days): *
 
 ## Known answer before the first day
 On 2026Q2 and the open coins the runner gives the judged scores of Round ARCH3 back: no cell differs, ranks differ by at most one place, and the net of the quarter is +18.34 % in both (`readers/parity.py`).
+
+## Read further on the owner's request (2026-12-25 00:05 UTC, before the first recorded day)
+The owner asked for those days without the worst and the best 10 trades. `readers/late.py`, `late.txt`; the frozen MASTER on the same days and coins beside it. The rules above are not changed.
+
+| net, % a day | MASTER | `many_vol` | `many_vol` less MASTER, CI95 |
+|---|---|---|---|
+| 2026-06 to 2026-11, the book | +0.075 | -0.012 | -0.086 [-0.207, 0.007] |
+| 2026-07 to 2026-11, days no choice of ours had seen | **+0.070** | **-0.054** | **-0.124 [-0.256, -0.013]** |
+| 2026-06 to 2026-11, by trade, all | +0.080 | -0.016 | |
+| without the worst 10 and the best 10 trades | +0.088 | -0.008 | |
+| without the worst 5 % and the best 5 % | +0.093 | -0.003 | |
+
+- A few bad trades are not the reason: without the extremes `many_vol` earns nothing, and it wins 49.5 % of its trades against MASTER's 51.8 %.
+- On the days that chose nothing MASTER is better, and the interval does not hold 0. That is evidence that the lead of Round ARCH3 came from choosing on read days.
+- It is one stretch of five months. The lead's advice to the owner: do not count `many_vol` as the better model, and do not trade it.
