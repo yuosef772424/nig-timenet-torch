@@ -90,5 +90,38 @@ The daily top 5 % above is not the rule that earned in PANEL's walk-forward. Tha
 (`docs/audit/2026-12-24-xs-battery` on the branch `claude/intelligent-cerf-xafuox`) gives +0.15 % a trade after cost and, as an account, about +17 % a year with a fall of 15 %, by year (seed 0 / 1) 2023 +14 / +18, 2024 +39 / +44, 2025 +8 / +4,
 2026 to June -3 / -4. It earns by when it buys: random coins at its hours keep +0.040 of its +0.047 a day. Entering one hour late takes about two fifths of the profit. Signals of more than 30 coins made +0.31 / +0.34 % a trade, all others -0.10 %.
 
-The desk has it as `panel8`: each seed buys above its own line, half the amount each. The lines (0.001625 and 0.000956) are rebuilt by `readers/panel_line.py` because the recorded validation table is over the connector's size limit; with them fold 6 gives
+The desk has it as `panel8`: each seed buys above its own line, half the amount each. The lines (first 0.001625 and 0.000956, since 2026-12-25 the exact ones, see below) were rebuilt by `readers/panel_line.py` because the recorded validation table is over the connector's size limit; with them fold 6 gives
 -2.84 / -4.06 % as an account where the record has -2.79 / -3.93 %. The desk's past test on 2026-02-01 .. 02-12 enters 1694 of the 1702 recorded trades and 11 others at the edge of the line; the middle gap in the net is 0.017 % (next open against last close).
+
+### PANEL's rule without ever closing a loser (owner 2026-12-25)
+The owner's idea: a losing trade is not closed but forgotten; when its coin is picked again, the position grows by its own loss (down 50 %: half is added). `readers/hold_losers.py`, output `hold_losers.txt`, rules and expectation written before the
+first run; the CASH / SLOT readings were added after ASKED used up the account. The lines of all folds (`panel_lines.json`) are solved from the recorded fold results: the seven folds of both seeds agree to 1e-12 and the number of trades is the recorded
+one (68121 / 65955), so the desk now has the exact lines (0.00163205, 0.00096149) in place of the rebuilt ones. Open losers count at the price of the moment. 2023-01-07 .. 2026-06-15, seed 0 / 1:
+
+| | a year | largest fall | closed trades won | held, mean |
+|---|---|---|---|---|
+| RULE, closed after 8 h | +16.6 / +17.0 % | 20 / 18 % (at 4 h closes) | 52 / 53 % | 9 % of the capital |
+| ASKED, money borrowed when needed | account gone 2024-07 / 2023-06 | 100 % | 99.9 / 100 % | up to 59 / 15 times |
+| CASH, the same without borrowing | -12.3 / -13.3 % | 82 / 80 % | 99.7 % | 97 % |
+| NOADD, losers kept, nothing added | +1.7 / +0.1 % | 50 / 50 % | 99.6 % | 56 % |
+| ANYTIME, closed as soon as it has gained | -14.5 / -13.1 % | 79 / 77 % | 99.9 % | 90 % |
+| BASKET, all coins at CASH's size, no model | -11.0 / -10.9 % | 79 / 79 % | | 102 % |
+
+Read: the share of winners goes to 99.7 % because the losers are never counted, and the money ends in them: about 185 of the 202 slots are open at the end, 68 % down on average, the oldest for 2.3 years. The account becomes a basket of all coins and
+follows it (+84 / +61 % in 2023, about -65 % in 2025). PANEL's profit is in when it is out of the market; a rule that stays in gives that up. The addition makes it worse than keeping the losers alone. Not taken into the desk.
+
+### PANEL's rule with trades kept in an uptrend (owner 2026-12-25)
+`readers/hold_trend.py`, output `hold_trend.txt`, arms and the bar for "better" written before the run. After its 8 h, and every 8 h from then on, a trade is not closed while its coin is in an uptrend on the 4 h candles: close above its mean of 200, or
+Supertrend 10 / 3 up, or either. Seed 0 / 1:
+
+| | a year | largest fall | Sharpe | 2025 | 2026 |
+|---|---|---|---|---|---|
+| RULE, closed after 8 h | +16.6 / +17.0 % | 20 / 18 % | 0.98 / 1.03 | +8.4 / +3.9 % | -2.4 / -3.7 % |
+| losers kept, mean of 200 | +16.7 / +16.3 % | 21 / 19 % | 0.90 / 0.91 | +5.0 / +1.2 % | -3.9 / -4.2 % |
+| losers kept, Supertrend | +16.5 / +15.7 % | 21 / 19 % | 0.92 / 0.92 | +3.2 / -1.6 % | -4.4 / -5.4 % |
+| losers kept and added to, mean of 200 | +17.0 / +16.9 % | 21 / 19 % | 0.89 / 0.93 | +5.1 / +1.4 % | -3.9 / -4.3 % |
+| every trade kept, mean of 200 | +20.8 / +20.1 % | 39 / 36 % | 0.70 / 0.69 | -3.2 / -6.0 % | -7.4 / -10.0 % |
+| every trade kept, Supertrend | +16.1 / +16.9 % | 37 / 38 % | 0.65 / 0.69 | -18.0 / -19.4 % | -9.4 / -12.3 % |
+
+Read: no arm beats the rule in both seeds and in the fall as well. The filter removes the disaster of never closing (above), because a loser is cut when its trend breaks, but what is left is the rule itself: PANEL buys after falls, so few losers are in an
+uptrend and the mean life of a trade goes from 8 to 12 hours. Keeping every trade earns 3 to 4 points more a year for twice the fall, all of it from 2023; 2025 and 2026 are worse in every arm. Not taken into the desk.

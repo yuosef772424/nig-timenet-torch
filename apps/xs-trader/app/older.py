@@ -10,8 +10,8 @@ import numpy as np
 MODEL = Path(__file__).parents[1] / "model" / "older.npz"
 NAMES, SEEDS, BARS, WARM, KERNELS = ("panel", "ir"), (0, 1), 32, 100, (3, 5, 9, 17)
 # PANEL's own rule: buy every coin whose forecast reaches the line of the seed (the 90th percentile of its validation forecasts,
-# 2025-01-30 .. 2025-12-14, rebuilt by ``docs/audit/2026-12-24-pick/readers/panel_line.py``), every four hours, for eight hours
-LINES, SPAN = (0.001625, 0.000956), 2
+# 2025-01-30 .. 2025-12-14; the exact one, ``docs/audit/2026-12-24-pick/panel_lines.json``), every four hours, for eight hours
+LINES, SPAN = (0.00163205, 0.00096149), 2
 TOP = 0.95                                                         # a standing from here on is a nomination: the top 5 %
 
 
