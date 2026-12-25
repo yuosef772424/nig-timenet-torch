@@ -1,12 +1,12 @@
 """Round LOSS080 (owner 2026-12-25): MASTER and MANY trained on until the TRAINING loss is at or under ``--stop``, with
-every epoch kept. ``python lab/xs/xs_more.py ROOT OUT master|many|manyabs SEED QUARTERS [--stop 0.8] [--epochs 120]``.
+every epoch kept. ``python lab/xs/xs_more.py ROOT OUT master|many|manyabs|masterabs SEED QUARTERS [--stop 0.8] [--epochs 120]``.
 QUARTERS: a comma list. Writes OUT/KIND_sSEED/QUARTER/: ``eNNN.npz`` (scores of the test and the validation days after
 that epoch, half precision), ``eNNN.pt`` (weights, half precision) and ``log.jsonl`` (one line an epoch, ``done`` in the
 last). A finished quarter is skipped; an unfinished one starts again.
 MASTER is the training of xs_master.py (the same seed gives the same path), only its stop is moved. MANY is the training
 of lab/arch with a constant rate (the recorded one falls to 0 at epoch 24, so it cannot go on). The training loss is the
 one each script reports: dropout on, mean over the steps of the epoch. ``--probe``: no scores, no weights, the log only.
-``--every K``: scores every K epochs, at the first epoch under each of MARKS and at the last. ``manyabs`` (part C): the
+``--every K``: scores every K epochs, at the first epoch under each of MARKS and at the last. ``manyabs``, ``masterabs`` (part C): the
 label is the coin's own five-day move, the day's mean left in; ``--cosine``: the rate falls to 0 at --epochs."""
 import argparse
 import json
@@ -40,11 +40,11 @@ def grid(scores: dict[int, np.ndarray], days: np.ndarray, u: np.ndarray) -> np.n
 class Master:
     """xs_master.py's fold, one ``epoch`` at a time."""
 
-    def __init__(self, root: str, tmp: Path, dev: str):
+    def __init__(self, root: str, tmp: Path, dev: str, own: bool = False):
         import xs_master as M
         import xs_official
         xs_official.fetch("master", root)
-        self.dev = dev
+        self.dev, self.own = dev, own
         m, uni, _, x, y = R.prepare(root, tmp)
         mk = M.market(m, uni)
         x = np.concatenate([x, np.repeat(mk[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
@@ -67,7 +67,7 @@ class Master:
         for d in self.days:
             c = np.flatnonzero(self.u[d] & np.isfinite(self.y[d]))
             keep, v = drop_extreme(lab[d][c])
-            self.ready[d] = torch.from_numpy(c[keep.numpy()]).to(self.dev), zscore(v).to(self.dev)
+            self.ready[d] = torch.from_numpy(c[keep.numpy()]).to(self.dev), (v / 0.10 if self.own else zscore(v)).to(self.dev)
 
     def epoch(self) -> float:
         self.net.train()
@@ -152,7 +152,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
     ap.add_argument("out", type=Path)
-    ap.add_argument("kind", choices=("master", "many", "manyabs"))
+    ap.add_argument("kind", choices=("master", "many", "manyabs", "masterabs"))
     ap.add_argument("seed", type=int)
     ap.add_argument("quarters")
     ap.add_argument("--stop", type=float, default=0.80)
@@ -170,7 +170,7 @@ def main() -> None:
         w.mkdir(parents=True, exist_ok=True)
         for f in w.iterdir():
             f.unlink()
-        run = run or (Master(a.root, w, dev) if a.kind == "master" else
+        run = run or (Master(a.root, w, dev, a.kind == "masterabs") if a.kind.startswith("master") else
                       Many(a.root, w, dev, a.kind == "manyabs", a.epochs if a.cosine else 0))
         run.fold(q, a.seed)
         t, low = time.time(), 9.0

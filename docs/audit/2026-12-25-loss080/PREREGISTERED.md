@@ -39,3 +39,12 @@ Part C FAILED its rule by the worst run (-114 against -52 and -34), while the fo
   correlation of the day's forecast with the market's next five days is above 0 AND the tilted fifth earns more a trade than half and half (price to price, 0.16 %). It is weak: about 73 separate five-day moves, few coins and little training
   data. Failing it lowers the trust in part C; passing it does not prove it.
 - **HALFTILT, chosen after the fact, information only:** the order of the recorded MANY, the share bought = 0.5 + k (f - 0.5) for k = 0, 0.25, 0.5, 1. If a k is kept for a paper book, new days alone judge it.
+
+## Amendment 3 (2026-12-25, owner: the same idea on MASTER; written before any score of it exists)
+- Arm `masterabs`: MASTER's training (Adam 1e-5, one day a step, its own rows) with ONE change of the label, the coin's own five-day move in units of 10 %, as in `manyabs`. The stop at 0.95 belongs to the old label's scale, so the length is fixed at
+  24 epochs, as in `manyabs`; every epoch is kept. Seed 2 on the 16 quarters first, seed 3 only if seed 2 confirms.
+- Same reading as part C (`tilt_read.py`, epoch 24): the centre, a fifth of the coins, TILT against FIXED and against the recorded MASTER.
+- **CONFIRMS part C if** the rank correlation of its daily mean with the market's next five days is above 0 on both halves with its four-year CI95 above 0, AND TILT earns more than FIXED on both halves. Part C's own rule (with the worst run) is
+  printed beside it. Other epochs are information.
+- The MANY folds of part A were to be paused to make room; the pause did not take effect, so they run beside this arm (slower, nothing else changed).
+- Read before this arm has a score: EARLIER DOES NOT HOLD (`earlier.txt`): on 2021-07 .. 2022-06 the forecast of the market is worth -0.001 [-0.183, +0.188], the tilt -0.34 % a trade against +0.01.

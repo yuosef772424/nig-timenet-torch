@@ -1,0 +1,10 @@
+365 days, 93 coins a day, seeds 2; the market's five days: mean +0.03 %, called up 34 % of the coins
+forecast against the market: -0.001 [-0.183, +0.188]
+        TILT  FIXED  all buys  called up
+2021Q3  0.27   0.83      3.93  42.111532
+2021Q4 -1.36  -0.05      1.08  28.855043
+2022Q1  0.82  -0.71     -0.38  17.857751
+2022Q2 -1.08  -0.05     -5.21  48.591044
+TILT: -0.34 % a trade, spread 9.98, days lost 54 %, longest run 21, worst run -214
+FIXED: +0.01 % a trade, spread 4.22, days lost 47 %, longest run 18, worst run -77
+EARLIER DOES NOT HOLD

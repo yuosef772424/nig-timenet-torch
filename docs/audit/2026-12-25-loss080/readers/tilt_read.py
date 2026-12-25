@@ -1,6 +1,6 @@
 """Round LOSS080, part C (../PREREGISTERED.md): does the arm that keeps the day's mean in its label know the market's side?
-``python -W ignore docs/audit/2026-12-25-loss080/readers/tilt_read.py CACHE.pkl RUNS MANY_DIR [EPOCH=24]`` from the repository root.
-RUNS holds ``manyabs_sSEED/QUARTER/eNNN.npz``. % a trade, the mean over the trades entered on a day."""
+``python -W ignore docs/audit/2026-12-25-loss080/readers/tilt_read.py CACHE.pkl RUNS RECORDED_DIR [EPOCH=24] [ARM=manyabs]`` from the repository root.
+RUNS holds ``ARM_sSEED/QUARTER/eNNN.npz``. % a trade, the mean over the trades entered on a day."""
 import sys
 from pathlib import Path
 
@@ -54,7 +54,9 @@ def main() -> None:
     market = gain["buy"].where(ok).mean(axis=1)
     many = Q.scores(sys.argv[3], uni)[0].loc[days]
     epoch = int(sys.argv[4]) if len(sys.argv) > 4 else 24
-    z, mid, have = runs_of(Path(sys.argv[2]), "manyabs", epoch, uni)
+    arm = sys.argv[5] if len(sys.argv) > 5 else "manyabs"
+    old = arm.removesuffix("abs").upper()
+    z, mid, have = runs_of(Path(sys.argv[2]), arm, epoch, uni)
     print(f"epoch {epoch}, quarters by seed {have}")
     up = sum((v.gt(m, axis=0).where(v.notna())).mean(axis=1) for v, m in zip(z, mid, strict=True)).loc[days] / len(z)
     level = sum(v.mean(axis=1) - m for v, m in zip(z, mid, strict=True)).loc[days] / len(z)
@@ -66,7 +68,7 @@ def main() -> None:
         f"{h} {v[0]:+.3f} [{v[1]:+.3f}, {v[2]:+.3f}]" for h, s in {"all": slice(None), **Q.HALVES}.items()
         for v in [Q.boot_corr(level[j].loc[s].to_numpy(), market[j].loc[s].to_numpy(), 0.95)]))
     half = pd.Series(0.5, days)
-    books = {"TILT": book(sig, up, gain, ok, risk), "FIXED": book(sig, half, gain, ok, risk), "MANY": book(many, half, gain, ok, risk)}
+    books = {"TILT": book(sig, up, gain, ok, risk), "FIXED": book(sig, half, gain, ok, risk), old: book(many, half, gain, ok, risk)}
     rows = {}
     for k, x in books.items():
         x, (share, longest) = x[j], Q.in_runs(x[j])
@@ -74,7 +76,7 @@ def main() -> None:
                    "in runs of 5+ %": share, "longest": longest, "worst run": Q.runs(x)["sum"].min(), "corr. with the market": x.corr(market)}
     t = pd.DataFrame(rows).T
     print(t.round(2).to_string())
-    good = all(t.loc["TILT", h] > t.loc[["FIXED", "MANY"], h].max() for h in Q.HALVES) and t.loc["TILT", "worst run"] >= t.loc[["FIXED", "MANY"], "worst run"].max()
+    good = all(t.loc["TILT", h] > t.loc[["FIXED", old], h].max() for h in Q.HALVES) and t.loc["TILT", "worst run"] >= t.loc[["FIXED", old], "worst run"].max()
     print("TILT", "PASSES" if good else "FAILS")
 
 
