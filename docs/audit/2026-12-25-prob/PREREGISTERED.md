@@ -36,3 +36,8 @@ All of 2022Q3 to 2026Q2 has been read many times, and 2026-07 to 2026-11 is spen
 them, so even ABOVE is a candidate for new days and no proof. The sealed coins stay closed.
 
 Time: about 45 minutes, under the hour of the futility rule, so no look is registered.
+
+## Before the reading (2026-12-25 01:05 UTC)
+All 320 files are there. The registered check asked for the kept file of `many` back; to the last digit it does not come, and cannot: the card's sums are not deterministic. The OLD code run twice differs from itself as much
+as from the new code (four arms trained together, 2026Q2, seed 0: the daily rank correlation is above 0.99999 in every pair). `many` trained alone is at 0.9996, because arms in one process share the dropout draws. So the new code
+trains the old arms as before.
