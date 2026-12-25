@@ -16,6 +16,15 @@ import xs_dev as V  # noqa: E402
 import xs_loss as L  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _no_day_mse_left_behind():
+    """``use_day_mse`` registers its term for the whole process, and docs/MAP.md lists the registry."""
+    yield
+    from nig_timenet_torch.trainer.objectives import OBJECTIVE_TERMS
+    if "day_mse" in OBJECTIVE_TERMS:
+        OBJECTIVE_TERMS.unregister("day_mse")
+
+
 def test_day_mse_is_the_official_loss_averaged_over_the_days():
     rng = np.random.default_rng(0)
     day = torch.tensor(np.repeat([7, 3], [100, 60]))
@@ -44,8 +53,40 @@ def _panel(strength: float) -> tuple:
     return pan, signal, (days < 800, (days >= 806) & (days < 840), days >= 846)
 
 
+def test_abs_mse_by_hand_and_its_weights():
+    rng = np.random.default_rng(1)
+    day = torch.tensor(np.repeat([4, 9, 2], [50, 61, 2]))
+    pred, ret = (torch.tensor(rng.normal(size=113) * s, dtype=torch.float64) for s in (1.0, 0.1))
+    for kind in ("none", "real", "own"):
+        want = []
+        for d in (4, 9):                                           # the day of two coins is left out
+            p, r = pred[day == d].numpy(), ret[day == d].numpy()
+            k, order = int(0.025 * len(r)), np.argsort(r)
+            p, r = p[order][k:len(r) - k], r[order][k:len(r) - k] * 10
+            u = (np.argsort(np.argsort(p if kind == "own" else r)) + 0.5) / len(r)
+            w = np.ones(len(r)) if kind == "none" else 0.25 + 1.5 * np.abs(2 * u - 1)
+            want.append((w * (p - r) ** 2).sum() / w.sum())
+        mixed = torch.randperm(113, generator=torch.Generator().manual_seed(0))
+        for i in (torch.arange(113), mixed):
+            assert float(L.abs_mse(pred[i], ret[i], day[i], kind)) == pytest.approx(np.mean(want), rel=1e-6)
+
+
+def test_only_the_realised_rank_moves_the_best_forecast():
+    """Moves with a long right tail and nothing to know about them: the honest answer is their mean."""
+    rng = np.random.default_rng(0)
+    day = torch.tensor(np.repeat(np.arange(400), 100))
+    ret = torch.tensor(rng.exponential(0.1, 40000) - 0.1)
+    know = torch.tensor(rng.normal(size=40000)) * 1e-6             # a forecast that is flat but has an order
+    best = {}
+    for kind in ("none", "real", "own"):
+        c = torch.zeros((), dtype=torch.float64, requires_grad=True)
+        L.abs_mse(c + know, ret, day, kind, drop=0.0).backward()
+        best[kind] = -float(c.grad) / 2                            # a parabola of curvature 2: one step is the minimum
+    assert abs(best["none"]) < 0.02 and abs(best["own"]) < 0.02 and best["real"] > 0.10
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("change", [None, L.use_day_mse])
+@pytest.mark.parametrize("change", [None, L.use_day_mse, L.USE["abs_none"], L.USE["abs_real"], L.USE["abs_own"]])
 def test_our_model_recovers_a_planted_signal_with_either_loss(change, monkeypatch):
     monkeypatch.setattr(W, "BARS", 8)
     pan, signal, parts = _panel(0.5)

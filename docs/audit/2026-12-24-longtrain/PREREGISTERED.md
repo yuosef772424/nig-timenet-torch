@@ -17,3 +17,8 @@ No futility look: the three seeds run side by side and the round is expected to 
 
 ## Expected
 Longer is better 10 %, new base 40 %, not the cause 40 %, undecided 10 %. In a market this noisy a longer training may also learn the noise.
+
+## Speed change while running (2026-12-24 01:18 UTC, nothing read)
+The loss took a third of the training time, because it looped over the days of a batch and waited for the card at each. It now computes all days at once. Value and gradient agree
+with the old form to the rounding of single precision (largest gradient difference 6e-9 of 7e-3); only which of two equal returns is cut can differ. The first quarter of the three
+seeds was finished with the old form. Six trainings share the card through NVIDIA MPS.

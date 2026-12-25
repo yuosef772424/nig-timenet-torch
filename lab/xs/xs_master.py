@@ -2,7 +2,9 @@
 ``python lab/xs/xs_master.py ROOT OUT --seed 0 [--epochs 60] [--quarters 8] [--early | --shuffle]``; resumes finished
 quarters. ``--early``: the eight quarters before the judged span. ``--shuffle``: training labels permuted inside each
 day (the test must then find nothing). ``--hold K``: Round HOLDCOIN, fold K of the coins is kept out of everything the
-training sees and is scored with the others. Give each its own OUT."""
+training sees and is scored with the others. ``--h8``: Round H8, 4 h candles, a decision every 8 h, the next 8 h as
+the label. ``--group N``: N rows in one step (3 = a day of 8 h rows), only for a net that scores each coin alone
+(xs_dev.py nocoins). Give each its own OUT."""
 import argparse
 import sys
 import time
@@ -13,6 +15,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
+import xs_h8  # noqa: E402
 import xs_official  # noqa: E402
 import xs_run as R  # noqa: E402
 
@@ -58,6 +61,8 @@ def main() -> None:
     ap.add_argument("--early", action="store_true")
     ap.add_argument("--shuffle", action="store_true")
     ap.add_argument("--hold", type=int, default=-1, choices=range(-1, 5))
+    ap.add_argument("--h8", action="store_true")
+    ap.add_argument("--group", type=int, default=1)
     a = ap.parse_args()
     xs_official.fetch("master", a.root)
     from base_model import drop_extreme, zscore
@@ -65,11 +70,12 @@ def main() -> None:
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     out = Path(a.out) / (f"master_s{a.seed}" + (f"_h{a.hold}" if a.hold >= 0 else ""))
     out.mkdir(parents=True, exist_ok=True)
-    m, uni, _, x, y = R.prepare(a.root, out)
+    m, uni, _, x, y = xs_h8.cached(a.root) if a.h8 else R.prepare(a.root, out)
     seen = fold_of(uni.columns) != a.hold                          # all coins unless --hold
     mk = market(m, uni & seen)                                     # Bitcoin and Ether stay: they are indices there
-    x = np.concatenate([x, np.repeat(mk[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
-    x[~np.isfinite(x)] = np.nan
+    if not a.h8:                                                   # three times the rows: the market stays apart
+        x = np.concatenate([x, np.repeat(mk[:, None].astype(np.float32), x.shape[1], 1)], axis=2)
+        x[~np.isfinite(x)] = np.nan
     lab, u = torch.tensor(y.to_numpy(np.float32)), uni.to_numpy()
     if a.shuffle:
         lab = shuffled(lab, u, a.seed)
@@ -79,15 +85,21 @@ def main() -> None:
         done = out / f"{q}.npy"
         if done.exists():
             continue
-        z = torch.from_numpy(R.robust_z(x, tr, None if seen.all() else seen)).to(dev)
+        rows = slice(None) if not a.h8 else slice(0, int(np.flatnonzero(te)[-1]) + 1)
+        kind = np.float16 if a.h8 else np.float32                  # clipped to 3: half precision keeps 0.002
+        z = torch.from_numpy(R.robust_z(x[rows], tr[rows], None if seen.all() else seen, kind)).to(dev)
+        zm = torch.from_numpy(R.robust_z(mk[rows, None].astype(np.float32), tr[rows])[:, 0]).to(dev) if a.h8 else None
         torch.manual_seed(a.seed)
         rng = np.random.default_rng(a.seed)
         net = MASTER(d_feat=158, d_model=256, t_nhead=4, s_nhead=2, T_dropout_rate=0.5, S_dropout_rate=0.5,
                      gate_input_start_index=158, gate_input_end_index=221, beta=5).to(dev)
-        opt = torch.optim.Adam(net.parameters(), 1e-5)
+        if a.group > 1 and "forward" not in vars(net.layers[3]):
+            raise SystemExit("--group mixes the coins of several moments: only for xs_dev.py nocoins")
+        opt = torch.optim.Adam(net.parameters(), 1e-5, fused=True if a.h8 and dev == "cuda" else None)
 
-        def day(d: int, coins: np.ndarray, z=z) -> torch.Tensor:
-            return z[d - BACK + 1:d + 1][:, coins].transpose(0, 1)
+        def day(d: int, coins: np.ndarray, z=z, zm=zm) -> torch.Tensor:
+            v = z[d - BACK + 1:d + 1][:, coins].transpose(0, 1)
+            return v if zm is None else torch.cat([v.float(), zm[d - BACK + 1:d + 1].expand(len(v), -1, -1)], dim=2)
 
         def predict(days: np.ndarray, net=net) -> dict[int, np.ndarray]:
             net.eval()
@@ -100,21 +112,28 @@ def main() -> None:
             c = np.flatnonzero(u[d] & seen & np.isfinite(lab[d].numpy()))
             keep, v = drop_extreme(lab[d][c])
             ready[d] = torch.from_numpy(c[keep.numpy()]).to(dev), zscore(v).to(dev)
+        steps = [days[i:i + a.group] for i in range(0, len(days), a.group)]
         for epoch in range(a.epochs):
             net.train()
             tot = torch.zeros((), dtype=torch.float64, device=dev)
-            for d in rng.permutation(days):
-                loss = ((net(day(d, ready[d][0])) - ready[d][1]) ** 2).mean()
+            for i in rng.permutation(len(steps)):
+                v = torch.cat([day(d, ready[d][0]) for d in steps[i]])
+                want = torch.cat([ready[d][1] for d in steps[i]])
+                loss = ((net(v) - want) ** 2).mean()
                 opt.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_value_(net.parameters(), 3.0)
                 opt.step()
                 tot += loss.detach()
+            over = tot / len(steps) <= 0.95 or epoch == a.epochs - 1
+            if a.h8 and epoch % 6 and not over:                    # printed only, never used to choose: spare the time
+                print(f"{q} epoch {epoch} train {tot / len(steps):.4f} {time.time() - t0:.0f} s", flush=True)
+                continue
             ic = np.mean([pd.Series(p).corr(pd.Series(lab[d][np.flatnonzero(u[d])].numpy()), method="spearman")
                           for d, p in predict(np.flatnonzero(va)).items()])
-            print(f"{q} epoch {epoch} train {tot / len(days):.4f} val rank IC {ic:.4f} "
+            print(f"{q} epoch {epoch} train {tot / len(steps):.4f} val rank IC {ic:.4f} "
                   f"{time.time() - t0:.0f} s", flush=True)
-            if tot / len(days) <= 0.95:
+            if over:
                 break
         s = np.full(y.shape, np.nan, np.float32)
         for d, p in predict(np.flatnonzero(te)).items():

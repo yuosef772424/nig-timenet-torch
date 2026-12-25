@@ -1,0 +1,121 @@
+
+E: 800 coin-days up over 40 % in 5 days, 591 down over 30 %
+               MASTER   many  many_vol  many_two  many_lr
+net             0.041  0.075     0.067     0.062    0.072
+long jump up    0.019  0.017     0.020     0.017    0.018
+long jump dn   -0.003 -0.001    -0.002    -0.001   -0.001
+long vol        0.357  0.316     0.470     0.348    0.331
+long age        0.598  0.659     0.575     0.637    0.646
+long traded     0.514  0.581     0.609     0.585    0.586
+short jump up  -0.015 -0.016    -0.016    -0.018   -0.015
+short jump dn   0.001  0.004     0.005     0.002    0.003
+short vol       0.596  0.652     0.492     0.637    0.644
+short age       0.442  0.395     0.450     0.418    0.414
+short traded    0.525  0.506     0.457     0.530    0.521
+rank of up      0.466  0.452     0.512     0.466    0.462
+rank of dn      0.463  0.445     0.467     0.437    0.459
+corr vol       -0.216 -0.317     0.008    -0.262   -0.286
+ic low vol      0.036  0.043     0.040     0.040    0.043
+ic mid vol      0.049  0.037     0.042     0.052    0.041
+ic high vol     0.035  0.037     0.027     0.046    0.046
+
+J: 1869 coin-days up over 40 % in 5 days, 1604 down over 30 %
+               MASTER   many  many_vol  many_two  many_lr
+net             0.064  0.047     0.099     0.063    0.056
+long jump up    0.039  0.030     0.069     0.040    0.037
+long jump dn   -0.009 -0.009    -0.021    -0.010   -0.008
+long vol        0.327  0.289     0.485     0.360    0.323
+long age        0.630  0.669     0.536     0.611    0.644
+long traded     0.584  0.642     0.618     0.614    0.632
+short jump up  -0.057 -0.074    -0.054    -0.077   -0.075
+short jump dn   0.013  0.017     0.010     0.023    0.020
+short vol       0.588  0.624     0.502     0.592    0.606
+short age       0.432  0.396     0.455     0.418    0.409
+short traded    0.470  0.465     0.435     0.484    0.474
+rank of up      0.471  0.446     0.523     0.463    0.459
+rank of dn      0.470  0.432     0.525     0.458    0.446
+corr vol       -0.240 -0.319     0.017    -0.193   -0.240
+ic low vol      0.066  0.067     0.049     0.065    0.070
+ic mid vol      0.047  0.056     0.048     0.060    0.060
+ic high vol     0.045  0.070     0.061     0.073    0.068
+
+net % by quarter
+        MASTER  many  many_vol  many_two  many_lr
+2024Q3     5.5   0.3       4.7       2.7     -0.3
+2024Q4    10.9  16.4       8.0       5.3      9.8
+2025Q1     7.6   1.6       4.3       3.8      4.1
+2025Q2     8.7   2.8      16.7       9.1      9.3
+2025Q3     6.7  12.9      17.5       8.8      8.8
+2025Q4   -10.3 -10.4      -2.8      -7.7     -5.5
+2026Q1    14.1   6.6       5.1      10.8      6.4
+2026Q2     3.6   3.8      18.8      13.2      8.5
+
+net % a day by the market's day
+             MASTER   many  many_vol  many_two  many_lr
+market down  -0.037 -0.007     0.049     0.003   -0.006
+flat          0.084  0.024     0.067     0.094    0.067
+up            0.145  0.123     0.182     0.093    0.108
+
+many less MASTER, the worst coin-days (% of capital)
+  2025-07-10 OMNIUSDT         -1.81  coin +147.4 %  weight +0.00 against +1.23  vol rank 0.53
+  2025-10-11 ZEREBROUSDT      -1.57  coin +200.1 %  weight -0.79 against +0.00  vol rank 0.65
+  2026-04-01 STOUSDT          -1.57  coin +210.0 %  weight +0.00 against +0.75  vol rank 0.80
+  2024-12-03 TRXUSDT          -1.25  coin  +73.0 %  weight +0.96 against +2.68  vol rank 0.02
+  2024-11-30 RENUSDT          -1.12  coin  +47.9 %  weight -1.70 against +0.47  vol rank 0.76
+  2026-04-14 ENJUSDT          -1.10  coin  +45.0 %  weight -4.12 against -1.99  vol rank 0.65
+  2026-01-24 ENSOUSDT         -1.07  coin  +71.2 %  weight -0.89 against +0.56  vol rank 0.59
+  2025-04-24 ALPACAUSDT       -1.01  coin  +97.7 %  weight -0.68 against +0.25  vol rank 0.94
+  2026-01-23 ENSOUSDT         -0.98  coin  +89.5 %  weight -0.51 against +0.56  vol rank 0.45
+  2025-03-21 LINAUSDT         -0.90  coin  -56.2 %  weight +1.17 against -0.44  vol rank 0.82
+  2025-01-26 SPELLUSDT        -0.90  coin  +42.1 %  weight -2.00 against +0.00  vol rank 0.90
+  2026-06-16 TRIAUSDT         -0.87  coin  +47.8 %  weight +0.70 against +2.51  vol rank 0.64
+  by coin, worst {'BEATUSDT': -2.6, 'ENSOUSDT': -2.6, 'MASKUSDT': -2.4, 'MAGICUSDT': -2.4, 'ALLOUSDT': -2.3, 'CRVUSDT': -2.1, 'XTZUSDT': -2.0, 'OMNIUSDT': -1.9} best {'1000RATSUSDT': 1.5, 'IOTAUSDT': 1.7, 'SUIUSDT': 1.9, 'ALPINEUSDT': 2.3, 'XMRUSDT': 3.1, 'XLMUSDT': 3.3, 'ZECUSDT': 3.4, 'BANANAUSDT': 3.5}
+  the 10 worst days take -16.6 the 10 best give 14.6 of -14.6
+
+many_vol less MASTER, the worst coin-days (% of capital)
+  2025-10-11 ZEREBROUSDT      -1.67  coin +200.1 %  weight -0.84 against +0.00  vol rank 0.65
+  2024-11-30 RENUSDT          -1.26  coin  +47.9 %  weight -1.96 against +0.47  vol rank 0.76
+  2024-12-03 TRXUSDT          -1.24  coin  +73.0 %  weight +0.98 against +2.68  vol rank 0.02
+  2025-08-26 NMRUSDT          -1.19  coin +121.5 %  weight -0.97 against +0.00  vol rank 0.16
+  2026-04-24 TRADOORUSDT      -1.18  coin  -87.3 %  weight +1.34 against +0.00  vol rank 0.76
+  2025-10-10 HIPPOUSDT        -1.12  coin  -63.0 %  weight +1.78 against +0.00  vol rank 0.80
+  2026-01-17 AXSUSDT          -1.01  coin  +48.9 %  weight -1.89 against +0.00  vol rank 0.65
+  2025-10-12 BANANAS31USDT    -1.01  coin  +51.7 %  weight -1.50 against +0.45  vol rank 0.77
+  2026-01-24 ENSOUSDT         -1.00  coin  +71.2 %  weight -0.79 against +0.56  vol rank 0.59
+  2025-11-11 PROMUSDT         -0.99  coin  +18.5 %  weight -2.59 against +2.80  vol rank 0.03
+  2024-11-18 XTZUSDT          -0.95  coin  +34.7 %  weight +0.00 against +2.74  vol rank 0.07
+  2025-10-10 1000RATSUSDT     -0.94  coin  -50.7 %  weight +1.84 against +0.00  vol rank 0.79
+  by coin, worst {'SAGAUSDT': -3.4, 'TRXUSDT': -2.7, 'CRVUSDT': -2.7, 'ENSOUSDT': -2.3, 'QNTUSDT': -2.2, 'HIPPOUSDT': -2.2, 'ALLOUSDT': -2.2, 'NMRUSDT': -2.1} best {'KAVAUSDT': 2.5, 'SIRENUSDT': 2.6, 'BANANAUSDT': 3.1, 'IOTAUSDT': 3.1, 'ZECUSDT': 3.5, 'LABUSDT': 3.8, 'XLMUSDT': 3.8, 'HIFIUSDT': 4.5}
+  the 10 worst days take -23.0 the 10 best give 22.7 of 25.3
+
+many_two less MASTER, the worst coin-days (% of capital)
+  2026-03-18 LYNUSDT          -2.09  coin  +96.5 %  weight -1.94 against +0.24  vol rank 0.97
+  2024-12-03 TRXUSDT          -1.95  coin  +73.0 %  weight +0.00 against +2.68  vol rank 0.02
+  2026-04-01 STOUSDT          -1.67  coin +210.0 %  weight -0.05 against +0.75  vol rank 0.80
+  2025-10-11 ZEREBROUSDT      -1.66  coin +200.1 %  weight -0.83 against +0.00  vol rank 0.65
+  2025-04-22 ZEREBROUSDT      -1.28  coin +190.9 %  weight -0.67 against +0.00  vol rank 0.95
+  2026-03-19 LYNUSDT          -1.25  coin  +60.6 %  weight -1.84 against +0.24  vol rank 0.97
+  2025-05-13 1000SATSUSDT     -0.93  coin  +50.0 %  weight -0.42 against +1.44  vol rank 0.82
+  2025-07-10 OMNIUSDT         -0.92  coin +147.4 %  weight +0.60 against +1.23  vol rank 0.53
+  2026-03-12 LYNUSDT          -0.92  coin  +77.1 %  weight -0.20 against +0.96  vol rank 0.90
+  2025-07-19 XTZUSDT          -0.86  coin  +40.0 %  weight +0.00 against +2.10  vol rank 0.06
+  2025-02-03 TAOUSDT          -0.85  coin  +30.9 %  weight -2.75 against +0.00  vol rank 0.27
+  2025-01-26 SPELLUSDT        -0.85  coin  +42.1 %  weight -1.89 against +0.00  vol rank 0.90
+  by coin, worst {'MAGICUSDT': -3.9, 'CRVUSDT': -3.2, 'ICPUSDT': -2.9, 'ZEREBROUSDT': -2.3, 'MASKUSDT': -2.3, 'DASHUSDT': -2.0, 'BANANAS31USDT': -2.0, 'SIRENUSDT': -1.9} best {'RAVEUSDT': 1.8, 'AXSUSDT': 1.9, 'MYXUSDT': 2.0, 'DYMUSDT': 2.2, 'BASUSDT': 2.4, 'BANANAUSDT': 2.7, 'XLMUSDT': 2.9, 'ALPACAUSDT': 4.1}
+  the 10 worst days take -18.6 the 10 best give 15.8 of -2.0
+
+many_lr less MASTER, the worst coin-days (% of capital)
+  2026-04-01 STOUSDT          -2.39  coin +210.0 %  weight -0.39 against +0.75  vol rank 0.80
+  2024-12-03 TRXUSDT          -1.95  coin  +73.0 %  weight +0.00 against +2.68  vol rank 0.02
+  2025-10-11 ZEREBROUSDT      -1.89  coin +200.1 %  weight -0.95 against +0.00  vol rank 0.65
+  2025-04-22 ZEREBROUSDT      -1.51  coin +190.9 %  weight -0.79 against +0.00  vol rank 0.95
+  2025-07-10 OMNIUSDT         -1.36  coin +147.4 %  weight +0.30 against +1.23  vol rank 0.53
+  2026-01-17 AXSUSDT          -1.29  coin  +48.9 %  weight -2.41 against +0.00  vol rank 0.65
+  2024-11-30 RENUSDT          -1.23  coin  +47.9 %  weight -1.91 against +0.47  vol rank 0.76
+  2026-04-14 ENJUSDT          -0.94  coin  +45.0 %  weight -3.80 against -1.99  vol rank 0.65
+  2025-03-21 LINAUSDT         -0.90  coin  -56.2 %  weight +1.17 against -0.44  vol rank 0.82
+  2026-06-11 HUSDT            -0.89  coin +112.7 %  weight -0.78 against +0.00  vol rank 0.99
+  2026-01-13 DASHUSDT         -0.87  coin  +30.9 %  weight -2.69 against +0.00  vol rank 0.78
+  2025-01-26 SPELLUSDT        -0.87  coin  +42.1 %  weight -1.93 against +0.00  vol rank 0.90
+  by coin, worst {'ZEREBROUSDT': -4.3, 'HUSDT': -2.6, 'QNTUSDT': -2.6, 'DASHUSDT': -2.6, 'ICPUSDT': -2.6, 'STOUSDT': -2.4, '1000SATSUSDT': -2.4, 'MAGICUSDT': -2.2} best {'CELOUSDT': 1.7, 'ALPINEUSDT': 1.8, 'HIFIUSDT': 1.9, 'XMRUSDT': 1.9, 'DYMUSDT': 2.0, 'ZECUSDT': 2.0, 'BANANAUSDT': 3.4, 'XLMUSDT': 4.4}
+  the 10 worst days take -21.0 the 10 best give 15.0 of -6.8

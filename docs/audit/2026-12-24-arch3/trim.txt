@@ -1,0 +1,78 @@
+
+ALL ('2022-07-01', '2026-06-30'): % of capital a day
+                          MASTER   many_vol
+trades                48232.0000 48232.0000
+book                      0.0528     0.0801
+all                       0.0528     0.0801
+less 1% by pnl            0.0558     0.0711
+less 1% by ret            0.0567     0.0708
+less 5% by pnl            0.0560     0.0647
+  worst 5 %              -0.2561    -0.2690
+  best 5 %                0.2530     0.2844
+  lo95                    0.0403     0.0472
+  hi95                    0.0716     0.0820
+  won, kept               0.5168     0.5183
+  gain/loss, kept         1.0489     1.0499
+  profit factor, kept     1.1220     1.1295
+  quarters               13.0000    15.0000
+less 5% by ret            0.0617     0.0667
+less 10% by pnl           0.0495     0.0568
+less 10% by ret           0.0566     0.0623
+won, all                  0.5152     0.5164
+long, kept               -0.0128    -0.0213
+short, kept               0.0688     0.0860
+kept, less ref               NaN     0.0088
+  d_lo95                     NaN    -0.0069
+  d_hi95                     NaN     0.0247
+
+E ('2022-07-01', '2024-06-30'): % of capital a day
+                          MASTER   many_vol
+trades                19540.0000 19540.0000
+book                      0.0415     0.0663
+all                       0.0421     0.0669
+less 1% by pnl            0.0453     0.0562
+less 1% by ret            0.0467     0.0533
+less 5% by pnl            0.0445     0.0465
+  worst 5 %              -0.2273    -0.2291
+  best 5 %                0.2249     0.2495
+  lo95                    0.0225     0.0232
+  hi95                    0.0654     0.0696
+  won, kept               0.5176     0.5172
+  gain/loss, kept         1.0319     1.0314
+  profit factor, kept     1.1074     1.1050
+  quarters                6.0000     7.0000
+less 5% by ret            0.0496     0.0479
+less 10% by pnl           0.0401     0.0401
+less 10% by ret           0.0440     0.0414
+won, all                  0.5159     0.5155
+long, kept                0.0157     0.0142
+short, kept               0.0289     0.0323
+kept, less ref               NaN     0.0020
+  d_lo95                     NaN    -0.0192
+  d_hi95                     NaN     0.0237
+
+J ('2024-07-01', '2026-06-30'): % of capital a day
+                          MASTER   many_vol
+trades                28692.0000 28692.0000
+book                      0.0642     0.0940
+all                       0.0635     0.0934
+less 1% by pnl            0.0673     0.0865
+less 1% by ret            0.0678     0.0874
+less 5% by pnl            0.0677     0.0831
+  worst 5 %              -0.2824    -0.3068
+  best 5 %                0.2781     0.3171
+  lo95                    0.0434     0.0569
+  hi95                    0.0897     0.1087
+  won, kept               0.5163     0.5191
+  gain/loss, kept         1.0624     1.0642
+  profit factor, kept     1.1341     1.1485
+  quarters                7.0000     8.0000
+less 5% by ret            0.0742     0.0875
+less 10% by pnl           0.0581     0.0737
+less 10% by ret           0.0677     0.0803
+won, all                  0.5147     0.5171
+long, kept               -0.0361    -0.0508
+short, kept               0.1039     0.1338
+kept, less ref               NaN     0.0153
+  d_lo95                     NaN    -0.0074
+  d_hi95                     NaN     0.0407

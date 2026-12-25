@@ -1,0 +1,38 @@
+
+=== late
+
+MASTER: 42% of the wanted trades wait; the daily grid gives +0.0528
+  2022-24    base +0.0397 timed +0.0406 difference +0.0009 [-0.0056, +0.0077]
+  2024-26    base +0.0598 timed +0.0562 difference -0.0036 [-0.0111, +0.0044]
+  four years base +0.0498 timed +0.0484 difference -0.0014 [-0.0064, +0.0039]
+  base  {'gross': 0.0784, 'fund': -0.0089, 'cost': -0.0198, 'net': 0.0498} Sharpe 1.45 max DD 12.5
+  timed {'gross': 0.0772, 'fund': -0.0093, 'cost': -0.0195, 'net': 0.0484} Sharpe 1.39 max DD 12.8
+  placebo: mean -0.0006, highest +0.0057; beaten 16 of 40
+
+LONGTRAIN: 43% of the wanted trades wait; the daily grid gives +0.0527
+  2022-24    base +0.0548 timed +0.0542 difference -0.0007 [-0.0085, +0.0082]
+  2024-26    base +0.0399 timed +0.0394 difference -0.0006 [-0.0086, +0.0074]
+  four years base +0.0474 timed +0.0468 difference -0.0006 [-0.0062, +0.0053]
+  base  {'gross': 0.078, 'fund': -0.0091, 'cost': -0.0215, 'net': 0.0474} Sharpe 1.4 max DD 13.6
+  timed {'gross': 0.0776, 'fund': -0.0097, 'cost': -0.0211, 'net': 0.0468} Sharpe 1.35 max DD 13.9
+  placebo: mean -0.0015, highest +0.0029; beaten 31 of 40
+
+=== kind
+
+MASTER: 42% of the wanted trades wait; the daily grid gives +0.0528
+  2022-24    base +0.0417 timed +0.0441 difference +0.0024 [-0.0042, +0.0091]
+  2024-26    base +0.0643 timed +0.0620 difference -0.0023 [-0.0103, +0.0057]
+  four years base +0.0530 timed +0.0531 difference +0.0001 [-0.0052, +0.0052]
+  base  {'gross': 0.0821, 'fund': -0.0093, 'cost': -0.0198, 'net': 0.053} Sharpe 1.56 max DD 12.9
+  timed {'gross': 0.0823, 'fund': -0.0097, 'cost': -0.0195, 'net': 0.0531} Sharpe 1.54 max DD 13.0
+  placebo: mean -0.0030, highest -0.0002; beaten 10 of 10
+
+LONGTRAIN: 44% of the wanted trades wait; the daily grid gives +0.0527
+  2022-24    base +0.0585 timed +0.0645 difference +0.0060 [-0.0010, +0.0135]
+  2024-26    base +0.0465 timed +0.0476 difference +0.0011 [-0.0073, +0.0097]
+  four years base +0.0525 timed +0.0560 difference +0.0035 [-0.0021, +0.0091]
+  base  {'gross': 0.0833, 'fund': -0.0093, 'cost': -0.0215, 'net': 0.0525} Sharpe 1.55 max DD 11.7
+  timed {'gross': 0.0871, 'fund': -0.0099, 'cost': -0.0211, 'net': 0.056} Sharpe 1.64 max DD 12.0
+  placebo: mean -0.0034, highest -0.0005; beaten 10 of 10
+
+VERDICT: NOT WORTH IT

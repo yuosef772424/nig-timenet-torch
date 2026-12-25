@@ -5,21 +5,33 @@ import pandas as pd
 SHARE, CAP, COST, HOLD = 0.10, 0.05, 0.0008, 5
 
 
-def weights(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, share: float = SHARE, hold: int = HOLD) -> pd.DataFrame:
+def weights(sig: pd.DataFrame, m: dict, uni: pd.DataFrame, share: float = SHARE, hold: int = HOLD,
+            window: int = 60, stay: float = 0.0) -> pd.DataFrame:
+    """``window``: the rows of the volatility and the beta (60 = 60 days of a daily signal). ``stay``: a coin that is
+    held leaves only when it falls out of the best (or worst) ``stay`` of the coins; its place goes to the best one
+    not held. 0 = every row starts anew."""
+    least = window * 2 // 3
     r = np.log(m["c"]).diff()
-    vol = r.rolling(60, min_periods=40).std().to_numpy()
+    vol = r.rolling(window, min_periods=least).std().to_numpy()
     basket = r.where(uni).mean(axis=1)
-    beta = r.rolling(60, min_periods=40).cov(basket).div(basket.rolling(60, min_periods=40).var(), axis=0).to_numpy()
+    beta = r.rolling(window, min_periods=least).cov(basket)
+    beta = beta.div(basket.rolling(window, min_periods=least).var(), axis=0).to_numpy()
     s = sig.where(uni).to_numpy()
-    out = np.zeros(s.shape)
+    out, had = np.zeros(s.shape), [np.array([], int)] * 2
     for d in range(len(s)):
         ok = np.flatnonzero(np.isfinite(s[d]) & np.isfinite(vol[d]) & np.isfinite(beta[d]) & (vol[d] > 0))
         k = int(round(len(ok) * share))
         if k < 4:
             continue
         order = ok[np.argsort(s[d, ok], kind="stable")]
-        legs = []
-        for j in (order[-k:], order[:k]):
+        legs, sides = [], [order[-k:], order[:k]]
+        if stay:
+            wide = int(round(len(ok) * stay))
+            for i, best in enumerate((order[::-1], order)):
+                old = best[:wide][np.isin(best[:wide], had[i])][:k]
+                sides[i] = np.concatenate([old, best[~np.isin(best, old)][:k - len(old)]])
+            had = sides
+        for j in sides:
             w = 1 / vol[d, j]
             w = np.minimum(w / w.sum() * 0.5, CAP)
             legs.append((j, w, max(float((w * beta[d, j]).sum()), 0.05)))

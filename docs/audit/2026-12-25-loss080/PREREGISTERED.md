@@ -1,0 +1,22 @@
+# LOSS080: MASTER and MANY trained on until the training loss is 0.80, every epoch kept; and one side with the market taken out
+
+Written 2026-12-25, before any profit, rank IC or test score of this round was seen. Seen before: `baddays-001.md`, and the TRAINING loss alone of one fold (2023Q4): MANY 0.950 after 20 epochs, 0.891 after 100, 0.868 after 153;
+MASTER about 9 s an epoch. Owner 2026-12-25: improve the model, do not only say why it fails; one side alone should not lose day after day even in a trend; train MASTER on, stop at 0.8 and keep every epoch; MANY too.
+
+## A. Training on
+- Code `lab/xs/xs_more.py`. MASTER: seeds 2 and 3, the recorded training, stop at a training loss of 0.80 in the place of 0.95. MANY: seeds 20 and 21, the recorded training with a constant rate (the recorded one is 0 at epoch 24).
+- 16 quarters 2022Q3 .. 2026Q2, walk-forward, open coins only; nothing from 2026-07-01 on. Every epoch leaves its weights and its scores of the test and validation days. A limit of epochs is set from the loss probe alone and written here
+  as an amendment before the first score is read; a fold that meets the limit above 0.80 counts with its last epoch and is named.
+- **Decides:** the epoch at which the loss first reaches 0.80, mean of the two seeds' daily ranks, net in % a day of capital in the book of XS1 (`xs_book.py`: 10 % a side, 0.08 % a side, funding). Control: MASTER at 0.95 on the same path;
+  MANY's recorded training. BETTER: above the control on both halves and the CI95 of the daily difference (5-day blocks) above 0. WORSE: the interval below 0. Else NO DIFFERENCE SHOWN.
+- **Information, chooses nothing:** the first epochs at 0.95, 0.90 and 0.85; the correlation with volatility; the jump part.
+- **The owner's measure:** one side alone, 10 % of the coins, as in BADDAYS: days lost, share of the lost days in runs of five or more, longest run, for buys and sells at each stop.
+- **Futility look** after the first seed of a model on all 16 quarters: if 0.80 is more than 0.02 a day under the control, its second seed is not trained and the verdict is WORSE ON ONE SEED. A good look ends nothing.
+- **Expected:** the training label has each day's mean taken out, so a longer training cannot teach the direction of the market: the runs of one side stay. The ranking may gain (LONGTRAIN: 24 epochs beat 8) or start to learn the training days by
+  heart. The lead's guess: a little gain to 0.90, a loss at 0.80.
+
+## B. One side without the market
+Saved scores, no training. The desk's trades of one side (10 %, MASTER and MANY), each day together with the opposite trade in the market, sized by the beta of the chosen coins (60 days, known at 00:00 UTC):
+- HEDGE-BTC: the opposite side in BTCUSDT for the same five days, 0.16 % cost and funding; HEDGE-ALL: the opposite side in all open coins (the desk's own trades of that side).
+- Read: result a trade, days lost, share of lost days in runs of five or more, longest run, worst run (sum), against the bare side. **SOLVES if, for both sides of both models, the worst run loses less than half of the bare side's and the net a trade
+  stays above 0 on both halves.** These years have been read many times: a pass is a design for the paper desk and not a proof of profit.
