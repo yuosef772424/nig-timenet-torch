@@ -57,3 +57,14 @@ Part C FAILED its rule by the worst run (-114 against -52 and -34), while the fo
 - Part A, MASTER seed 2 on 16 quarters (`more_master_s2.txt`): 0.80 less 0.95 is -0.001 a day, NO DIFFERENCE SHOWN; the futility look says go on, so seed 3 is trained.
 - **Read (`earlier_master.txt`): EARLIER DOES NOT HOLD for MASTER either:** market +0.000 [-0.192, +0.229], TILT +0.42 % a trade (worst run -304) against half and half +0.51 (worst run -55). The direction part is closed for money, whatever seed 3 of
   `masterabs` says.
+
+## Amendment 5 (2026-12-25, the owner's question: does `masterabs` hold another information than `manyabs`? Written before the reading; no training)
+Seen before: each arm's own correlation with the market, its TILT and its quarters, and both EARLIER results. Not seen: anything that puts the two arms together. `readers/view_read.py`, epoch 24, all the seeds there are (named in the output).
+- **1. Another information?** The partial rank correlation of MASTER's daily level with the market's next five days, MANY's level taken out (ranks, 10-day blocks, CI95). **YES if** the four-year interval is above 0 and both halves are above 0.
+  Beside it the same with nine plain conditions taken out (the market's return over 1, 5, 20 and 60 days, its spread over 20 and 60, BTC's return over 5 and 20, the breadth of the day) and the correlation of each level with each condition: what the view is made of.
+- **2. Of use?** Book AGREE, MASTER's order: where both arms are on the same side of one half the share bought is the mean of theirs, else half and half. **YES if** on both halves it earns more a trade than the recorded MASTER, its worst run loses no more than twice
+  the recorded one's, AND on 2021-07 .. 2022-06 it earns more than half and half. BOTH (the mean share every day) is printed beside it.
+- **3. Where** (information, chooses nothing): the correlation by calm and wild market, by rising and falling market, by the strength of the view, and with the market's move over 1 to 20 days.
+- These are about 40 numbers on days read many times: one good cell of part 3 is not a finding. Only 1 and 2 are answers. **Expected:** 1 no or undecided, 2 no (EARLIER failed for both arms).
+- **Read (`view_main.txt`, `view_early.txt`; `masterabs` seed 2 alone on 2022-26):** 1. NOT SHOWN: with MANY's view taken out MASTER keeps +0.044 [-0.041, +0.124]; the other way round MANY keeps +0.147 [+0.053, +0.242]. 2. NO: AGREE +0.81 a trade but worst run -128, and on
+  2021-07 .. 2022-06 +0.27 against half and half +0.51. The two views are made differently (rank correlation 0.36; MASTER leans against the last five days, MANY leans with the last sixty). Read once more with seed 3, by the same rules.

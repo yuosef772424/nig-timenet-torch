@@ -1,0 +1,35 @@
+masterabs {'masterabs_s2': 4, 'masterabs_s3': 4}
+manyabs {'manyabs_s20': 4, 'manyabs_s21': 4}
+
+1. rank correlation with the market's next five days
+the two views with each other: all +0.76
+MASTER                         all -0.001 [-0.194, +0.229]
+MANY                           all -0.002 [-0.185, +0.193]
+MASTER, MANY taken out         all +0.001 [-0.182, +0.236]
+MANY, MASTER taken out         all -0.001 [-0.202, +0.161]
+MASTER, conditions taken out   all +0.033 [-0.154, +0.242]
+MANY, conditions taken out     all +0.017 [-0.203, +0.234]
+mean of the two views          all -0.003 [-0.193, +0.211]
+what the views are made of (rank correlation)
+             market 1 d  market 5 d  market 20 d  market 60 d  spread 20 d  spread 60 d  BTC 5 d  BTC 20 d  breadth
+MASTER            -0.27       -0.52        -0.39         0.05         0.21        -0.01    -0.49     -0.52    -0.27
+MANY              -0.37       -0.50        -0.21         0.12         0.08        -0.04    -0.53     -0.37    -0.37
+market next        0.03        0.06         0.03         0.00        -0.02         0.24     0.04      0.12     0.03
+
+2. MASTER's order, % a trade; the arms agree on 79 % of days
+        all  spread  days lost %  longest  worst run
+TILT   0.41   10.54        48.77     27.0    -303.98
+BOTH   0.33    9.36        49.59     27.0    -263.29
+AGREE  0.27    9.29        50.41     28.0    -266.09
+FIXED  0.51    3.62        46.03     12.0     -54.75
+                      days  market next five days  share of days up %
+MASTER down, MANY up    15                  -5.11               26.67
+MASTER up, MANY down    61                   1.73               59.02
+both down              207                  -0.01               55.07
+both up                 82                  -0.89               47.56
+AGREE on the earlier days: NOT of use
+
+3. where (information): rank correlation of the view with the market
+        calm  wild  market fell 20 d  market rose 20 d  weak view  strong view   1 d   2 d   3 d  5 d  10 d  20 d
+MASTER -0.10  0.09              0.02              0.05       0.05         0.04  0.02  0.01  0.02 -0.0 -0.02  0.04
+MANY   -0.03  0.04             -0.02              0.06       0.01         0.01  0.02  0.00 -0.00 -0.0  0.01  0.01
