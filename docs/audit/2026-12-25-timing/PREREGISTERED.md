@@ -68,3 +68,17 @@ full pass, with rule 1 the likeliest to fail (2.5 years need a Sharpe near 1.05)
 - **Judged: ENS, H = 2, q = 20 %, with that size rule**, by the six rules above. The same book without it is printed beside it.
 - Checks: CAUSAL passed (inputs move by 3e-12, windows and weights by 0); SHUFFLE IC between -0.019 and +0.012; PLANT (oracle 0.10): RIDGE
   0.03 to 0.06, LGB 0.06 to 0.08, SET 0.04 to 0.06.
+
+## Outcome of the judged read (2026-12-25): FAIL, rules 1 and 4; see `docs/results/timing-001.md`
+
+## Round 2 (2026-12-25, written after JUDGED was read and before any number below): why did it stop, and would a guard have seen it?
+JUDGED is spent. **Everything here is exploratory on read data; it can only name a candidate for bars from 2026-07-01 on.**
+What was seen: IC 0.04 to 0.15 in the seven half-years 2022H1 .. 2025H1, about 0 in the two after, for every arm.
+1. **BASKETCHECK (a fault first):** the same forecasts against BTC and against ten fixed majors, by half-year, and the age of the basket's coins. If
+   the majors kept the skill after 2025-07, the basket's composition is the cause, not the signal.
+2. **GUARD:** skill that lasts years and stops for a year can be watched. Trade only while the book's own paper result (it is always kept on
+   paper, net of cost) over the last L days is above 0; L = 60, 120, 180, all three printed. Refuted if two of three L do not beat the plain book's Sharpe
+   over 2022-01 .. 2026-06, or if they do not cut the loss of 2025-07 .. 2026-06 by half.
+3. **RECENT:** fit on the last two years only instead of all data (LGB, SET, RIDGE; same settings). Refuted if the IC of 2025-07 .. 2026-06 of the
+   mean forecast stays below 0.02.
+Book in all: ENS, H = 2, q = 20 %, not sized and sized, both printed.
