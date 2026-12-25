@@ -230,13 +230,15 @@ until a review checks it (32 such rows).
 | LASTDAYS | Train up to the test day: the 180 validation days are unused once the last weights are kept | LONGTRAIN chooses nothing by validation | train | one arm | open | lead 2026-12-24 |
 | HORIZONS | The 1 to 4 day returns as auxiliary targets of the shared layers | the labels are there and cost nothing | code + train | one arm | open | lead 2026-12-24 |
 | MANYVOLPAPER | `many_vol` frozen as a paper book beside MASTER | on 2026-07 to 2026-11, which chose nothing: -0.054 % a day against MASTER's +0.070, CI95 of the difference [-0.256, -0.013] | paper | minutes a week on a CPU | frozen and registered; the lead advises against counting on it, the owner decides | owner 2026-12-24 |
-| ARCHCAUSE | Which part of `many_vol` failed on 2026-07 to 2026-11: the neutral score, the last day alone, or our networks altogether? Read `base`, `many` and MASTER less its volatility part there, once | the days are open for `many_vol` and MASTER; the answer says where to build next | book + one training that keeps its weights | about 10 min, 2 T4 | open: the owner decides, it spends these days for all arms | lead 2026-12-25 |
+| MANYMASTER | Half of the capital in MASTER, half in `many` | archcause-001: `many` has the higher rank IC twice, other errors, and needs no further choice | paper | minutes a week on a CPU | open: only new days can judge it, the owner decides | lead 2026-12-25 |
+| JUMPSIZE | `many` as it is, with single shorts made smaller where a jump would hurt the most | archcause-001: the lean against volatility pays in some periods, the jumps are its price | code + book | CPU minutes | open: fix the measure before any profit is read; needs new days | lead 2026-12-25 |
 | TWOVOL | `many_two` with the volatility-neutral score | arch2-001: the two cures act on different things, `many_two` has the smallest drawdown (9.8 %) | train | about 10 min, 2 T4 | open: would be chosen on read days | lead 2026-12-24 |
 
 ## Answered
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| ARCHCAUSE | Which part of `many_vol` failed on 2026-07 to 2026-11? | LIKELY the neutral score | -0.082 [-0.175, 0.001] of a gap of -0.124; `many` +0.028 is above `base` -0.010 and under MASTER +0.070: `docs/results/archcause-001.md` |
 | MANYVOL | `many` whose score has no linear part in the day's volatility rank | ABOVE MASTER ON READ DAYS, then REFUTED on 2026-07 to 2026-11 (-0.054 against +0.070) | ARCH2: under `many` on 2022-24, so no finalist; ARCH3, fresh seeds: +0.080 against MASTER +0.053 and treated MASTER +0.073: `docs/results/arch3-001.md` |
 | MANYLR | `many` with three times the learning rate | STOPPED | +0.064 over four years, 2022-24 under `many`; the lean falls from -0.32 to -0.24: `docs/results/arch2-001.md` |
 | MANYTWO | `many` with half of the members on the last day and half on all eight | STOPPED | +0.063, 2022-24 under `many`; the smallest drawdown, 9.8 %: `docs/results/arch2-001.md` |

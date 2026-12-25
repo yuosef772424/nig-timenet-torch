@@ -27,7 +27,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Results notes
 
-163 notes (rule C7: the failure reading is inside each).
+164 notes (rule C7: the failure reading is inside each).
 
 - `docs/results/add-001.md`: Round ADD: adding the window's std (ADDSTD) or std + rms (ADDSTDRMS) beside the year-anchored input lifts SR / day on 3 folds (0.103 / 0.088 against 0.042), but fold 4 is lost on the ensemble -> both PROMISING; ADDSTDRMS's three seeds agree closely, and all three lose fold 4
 - `docs/results/agedecay-001.md`: AGEDECAY: no sign that the model ages inside a test window (FLAT); and the premise was wrong: validation grows with the expanding window, so the prod model's newest trained day is about 2025-09-18
@@ -35,6 +35,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/results/arch-001.md`: ARCH: our network on the last day with 16 shared members is steadier and ranks better than MASTER, and earns no more on 2024-26. LEVEL
 - `docs/results/arch2-001.md`: ARCH2: three cures for the lean against volatility. None passes its rule; the volatility-neutral score earns the most
 - `docs/results/arch3-001.md`: ARCH3: 16 shared members on the last day with a volatility-neutral score. Above MASTER on read days, REFUTED on unread ones
+- `docs/results/archcause-001.md`: ARCHCAUSE: on 2026-07 to 2026-11 the neutral score lost the most; the last day and the 16 members helped, and MASTER stays ahead
 - `docs/results/arm-i-001.md`: arm-i-001: arm I of rolling-ind-001 (7 indicator channels, lr 1e-5) read against R (exploratory, rule C5)
 - `docs/results/b1-btc-timing-001.md`: b1-btc-timing-001: buy BTC at the times the model is bullish across coins (owner 2026-11-19; exploratory, rule C5)
 - `docs/results/balance-collapse-001.md`: Direction lean at the start of training and the collapse of the mean: causes, and two fixes that force nothing (a look, rule C5)
@@ -195,7 +196,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-60 audit folders.
+61 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -256,6 +257,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-n9/`: N9 (2026-12-24, before any number of the new target): the old model that earned from timing, trained on timing (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-n9beside/`: N9BESIDE (2026-12-24, before its run): does the 3-day timer of N9 improve our daily book? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-24-trendls/`: TRENDLS (2026-12-24, before its run): does a market timer, long and short at 20 %, improve our daily book? (`PREREGISTERED.md`), 2 files
+- `docs/audit/2026-12-25-archcause/`: ARCHCAUSE (2026-12-25, before `base` or `many` is read on these days): which part of `many_vol` failed on 2026-07 to 2026-11? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 
 ## Handoffs
@@ -346,7 +348,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-151 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+152 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -495,6 +497,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-markettime/readers/why.py`: After the verdict of MARKETTIME, no rule: what the exposure follows, when it is wrong, what it adds to our book.
 - `docs/audit/2026-12-24-n9/readers/why.py`: After the reading of Round N9, information only: is it the target or the holding time, and what is left after
 - `docs/audit/2026-12-24-n9beside/readers/drawdown.py`: After the reading of N9BESIDE, information only: where the drawdown grew, and the same book at the daily book's risk.
+- `docs/audit/2026-12-25-archcause/readers/cause.py`: ARCHCAUSE: which step from MASTER to ``many_vol`` lost on 2026-07-01 to 2026-11-30 (PREREGISTERED.md beside).
 - `docs/audit/2026-12-25-manyvol-paper/readers/late.py`: The owner's question (2026-12-24): 2026-06-01 to 2026-11-30, the open coins, without the worst 10 and the best 10
 - `docs/audit/2026-12-25-manyvol-paper/readers/parity.py`: Known answer of the paper runner of ``many_vol``: 2026Q2 on the open coins, read in Round ARCH3, must come back.
 - `docs/cells/backtest_single_coin.py`: ==== nig_backtest on the SINGLE-COIN model (4h bars, horizon 8h), traded on 15m candles ====

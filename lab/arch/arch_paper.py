@@ -42,7 +42,8 @@ def signal(m: dict, uni: pd.DataFrame, x: np.ndarray, names: list[str], days: np
             g, n = torch.zeros(len(c), dtype=torch.long), torch.tensor([float(len(c))])
             b = N.blocks(w, g, n) | {"vol": torch.from_numpy(lean[d, c])}
             for s, net in zip(out, nets, strict=True):
-                s[d, c] = net(b, g, n).mean(1).numpy()
+                p = net(b, g, n)
+                s[d, c] = (p if p.dim() == 1 else p.mean(1)).numpy()
     return [pd.DataFrame(s, uni.index, uni.columns).where(uni).rank(axis=1, pct=True) for s in out]
 
 
