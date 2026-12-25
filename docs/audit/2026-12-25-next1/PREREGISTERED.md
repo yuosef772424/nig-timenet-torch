@@ -10,3 +10,8 @@ The owner's request of 2026-12-25, after Round MEAN5: the same test with the ord
 - Expected by the lead: no gain. `many` orders one day at a rank IC of 0.030 and 0.061 and five days at 0.055 and 0.087 (`docs/results/mean5-001.md`), and a one-day book pays about five times the fees.
 
 These days have been read many times: even HELPS is a candidate for new days and no proof. 2026-07 on and the sealed coins stay closed.
+
+## Amendment (02:13 UTC, nothing read)
+The lent card went away at about 01:44 UTC with 20 of the 64 files done and none fetched. The round trains anew on this session's CPU. Four seeds would take over an hour there, so, as in Round MEAN5's first plan, seeds 0 and 1
+go first (32 files, read once against `many` with the same two seeds). If the net is not above `many`'s on 2022-24 AND on 2024-26, the verdict is NO GAIN SHOWN and the round ends. If it is above on both, seeds 2 and 3 follow and
+the four-seed rule above decides.
