@@ -83,3 +83,11 @@ Seen before: each arm's own correlation with the market, its TILT and its quarte
   -0.053 against -0.103. Over five days the same forecasts know nothing (-0.014).
 - **After the fact (`panel_tilt_check.txt`, chooses nothing):** four hours later +0.025 is left and eight hours later nothing, so it needs an entry at the close of the bar. The market's own last moves explain about a third of it (+0.066 to +0.046). The gain sits in the strongest views:
   in the strongest 5 % of the moments (ranked among the 1000 before) TILT earns +0.33 % after cost, above 0 in 7 of 7 folds; in the strongest tenth +0.20 [+0.02, +0.51] by days, and +0.005 without its best 5 % of days. Five bands were looked at on days already read: a hypothesis (STRONGVIEW), not a result.
+
+## Part E, STRONGVIEW (2026-12-26, written before the days are opened; the owner allowed ONE reading of 2026-06-20 .. 2026-09-26)
+- **Rule, fixed:** panel-001's own arm `relative_rank_loss`, seeds 0 and 1, its saved forecasts of its test days. Centre = the mean forecast of its validation moments (2026-02-24 .. 2026-06-15); view = the mean over the seeds of the moment's mean forecast less its centre. A moment is traded only if
+  the size of its view ranks above 0.95 among the 1000 moments up to and with it (at least 300; the validation moments come before the test ones). Then TILT as in part D: a fifth of the coins, held 8 hours, entry at the close, 0.16 %.
+- **HOLDS if** the traded moments together earn above 0 after cost a trade AND more than half and half on the same moments AND the rank correlation of the view with the market's next 8 hours over all test moments is above 0. **DOES NOT HOLD** otherwise. Fewer than 15 traded moments: UNDECIDED.
+- **Weak by its size:** 588 moments, so about 30 traded ones in clusters of a few days: passing is a reason for a paper book and no proof; failing takes the rule out of the plan. The strongest tenth and all moments are printed as information. Nothing is tuned and nothing is read again.
+- These days were read once before for the arm itself (`docs/results/panel-001.md`: rank IC, the whole book, always below 0 after cost), never by the view of the market. No coin or day beyond these saved forecasts is opened.
+- The code is run first on fold 6 of `panel-rolling-ref-002` (days already open).
