@@ -106,3 +106,12 @@ Seen before: each arm's own correlation with the market, its TILT and its quarte
 - **Futility look** after seed 0 on all 7 folds: seed 1 is not trained if half and half is at or below 0 after cost AND the view's correlation is at or below 0.
 - **Expected:** a rank IC of 0.06 to 0.10, ORDER undecided, SIDE no.
 - **Amendment 1 (2026-12-26, before any score was read):** the owner opened an L4 and asked for speed. All 14 runs (7 folds, seeds 0 and 1) train there side by side from the start; the unfinished CPU runs are dropped. The futility look saved time only and is therefore not used; the rules above are read once, on both seeds.
+
+## Part G, PANELOWN (2026-12-26, owner: "add a fold 0 trained on the target with the direction added; if it gives a result, complete the rest"; written while part F still trains, before any score of either)
+- **Why:** part F's label holds the market, but its rank term compares coins inside one moment only and the likelihood reaches the trunk with weight 0.3, so little teaches the net the market's side.
+- **One change against part F:** MANY's own-move term of part C (squared error against the coin's own move in units of 10 %) is ADDED to the rank term with weight 1 (`lab/xs/panel_own.py`, kind `rank_ic_own`). Data, seeds 0 and 1, epochs, and the epoch choice (`val_rank_ic_reg`, blind to the side: a named limit) stay.
+- **Gate on fold 0 only** (test 2023-01 .. 2023-06, about 36 separate five-day windows, so it can only stop or go on, it proves nothing). GO ON to folds 1 to 6 if: the view's rank correlation with the market's next five days is above 0 on both seeds and, seeds averaged, above part F's on the same fold; AND TILT after cost
+  is above 0 and above the half-and-half books of both arms on this fold. Otherwise STOP.
+- **If it goes on:** part F's rules for SIDE and ORDER decide on folds 1 to 6 alone, since fold 0 chose the arm; the difference to part F on the same moments is given with its CI95.
+- **Amendment 1 (2026-12-26, before any score, owner: "by the same way as MANY's direction"):** in MANY the own-move term took the PLACE of the relative loss. So two arms run on fold 0, seeds 0 and 1: **OWN** (kind `own`, the term in the place of the rank term, as in MANY; the panel's likelihood stays in both) and
+  **RANKOWN** (kind `rank_ic_own`, both terms). Each meets the gate above by itself; if both pass, OWN goes on. The gate reads two arms, so a pass is weaker still; folds 1 to 6 decide.
