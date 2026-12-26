@@ -1,0 +1,27 @@
+halves meet at 2024-09-25
+
+== 8 hours, every 4 hours (decides): 7322 moments, 89 coins, rank IC 0.087; calls up 56 % of the coins (10th to 90th 21 to 87), rose 49 %
+forecast against the market: all +0.067 [+0.041, +0.092] first half +0.069 [+0.034, +0.110] second half +0.066 [+0.030, +0.101]
+each seed: {'seed 0': np.float64(0.064), 'seed 1': np.float64(0.066)} | by fold: {0: np.float64(0.08), 1: np.float64(0.09), 2: np.float64(0.08), 3: np.float64(0.01), 4: np.float64(0.11), 5: np.float64(0.06), 6: np.float64(0.04)}
+          a trade  before cost  first half  second half  days lost %  longest  worst run
+TILT       -0.053        0.107      -0.059       -0.048       51.347      7.0     -9.682
+FIXED      -0.103        0.057      -0.107       -0.100       59.020     12.0     -8.447
+all buys   -0.147        0.013      -0.106       -0.189       53.551      9.0    -12.459
+by fold
+fold      0     1     2     3     4     5     6
+TILT  -0.06 -0.08 -0.04 -0.04  0.03 -0.09 -0.09
+FIXED -0.10 -0.14 -0.09 -0.09 -0.09 -0.11 -0.10
+KNOWS | DOES NOT WORK
+
+== the day's mean forecast, five days (information): 1190 moments, 89 coins, rank IC 0.097; calls up 60 % of the coins (10th to 90th 37 to 83), rose 47 %
+forecast against the market: all -0.014 [-0.067, +0.058] first half -0.027 [-0.105, +0.078] second half -0.003 [-0.088, +0.095]
+each seed: {'seed 0': np.float64(-0.004), 'seed 1': np.float64(-0.017)} | by fold: {0: np.float64(-0.12), 1: np.float64(-0.0), 2: np.float64(0.02), 3: np.float64(-0.03), 4: np.float64(-0.01), 5: np.float64(0.17), 6: np.float64(-0.15)}
+          a trade  before cost  first half  second half  days lost %  longest  worst run
+TILT       -0.052        0.108       0.004       -0.109       48.739     13.0   -113.780
+FIXED      -0.052        0.108      -0.039       -0.065       46.975     20.0   -113.322
+all buys    0.002        0.162       0.628       -0.628       49.664     22.0   -180.115
+by fold
+fold      0     1     2     3     4     5     6
+TILT  -0.12 -0.03  0.02  0.09  0.08 -0.51  0.11
+FIXED -0.01 -0.30  0.11 -0.20  0.31 -0.72  0.46
+DOES NOT KNOW | DOES NOT WORK

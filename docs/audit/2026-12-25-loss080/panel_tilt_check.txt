@@ -1,0 +1,17 @@
+1. entry later (the forecast is known at the close it is priced at)
+   0 h later: market +0.067 [+0.041, +0.092]; before cost TILT +0.107, FIXED +0.057 % a trade
+   4 h later: market +0.025 [+0.002, +0.051]; before cost TILT +0.030, FIXED +0.018 % a trade
+   8 h later: market -0.021 [-0.046, +0.008]; before cost TILT -0.031, FIXED -0.005 % a trade
+  12 h later: market -0.020 [-0.044, +0.006]; before cost TILT -0.026, FIXED +0.003 % a trade
+  24 h later: market -0.007 [-0.032, +0.020]; before cost TILT +0.004, FIXED +0.008 % a trade
+2. is it only the last move turning back? rank correlation, the market's own last moves taken out
+  bare +0.066, taken out +0.046; the view with the last 8, 24, 72 h: -0.38 -0.56 -0.25 | the last 8, 24, 72 h with the next 8 h: -0.027 -0.049 -0.022
+3. by the strength of the view, ranked among the 1000 moments before it
+               moments  TILT net  first half  second half  FIXED net  folds > 0
+weak half       3619.0    -0.101      -0.099       -0.103     -0.103        0.0
+50-80           2059.0    -0.092      -0.089       -0.095     -0.116        2.0
+80-90            676.0     0.054      -0.036        0.131     -0.055        4.0
+90-95            304.0     0.045       0.145       -0.054     -0.116        4.0
+strongest 5 %    365.0     0.328       0.208        0.449     -0.138        7.0
+  the market's next 8 h by the view's place: {'(0.0, 0.05]': -0.249, '(0.05, 0.2]': -0.139, '(0.2, 0.5]': -0.049, '(0.5, 0.8]': 0.022, '(0.8, 0.95]': 0.096, '(0.95, 1.0]': 0.5}
+  strongest tenth: +0.200 net a trade on 396 days, CI95 of the days +0.024 to +0.513; without its best 5 % of days +0.005; longest run of lost days 8
