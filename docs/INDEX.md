@@ -205,7 +205,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## Audits
 
-72 audit folders.
+73 audit folders.
 
 - `docs/audit/2026-11-14-model-first/`: Model-first audit — running notes (2026-11-14) (`NOTES.md`), 12 files
 - `docs/audit/2026-11-16-panel/`: Report A: architecture of the panel model (panel audit 2026-11-16) (`A_architecture.md`), 6 files
@@ -275,6 +275,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
 - `docs/audit/2026-12-25-archcause/`: ARCHCAUSE (2026-12-25, before `base` or `many` is read on these days): which part of `many_vol` failed on 2026-07 to 2026-11? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-25-bad-days/`: BADDAYS: why do MASTER and MANY lose on many days in a row when one side alone is traded? (`PREREGISTERED.md`), 4 files
+- `docs/audit/2026-12-25-loss080/`: LOSS080: MASTER and MANY trained on until the training loss is 0.80, every epoch kept; and one side with the market taken out (`PREREGISTERED.md`), 31 files
 - `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-25-mean5/`: Round MEAN5 (2026-12-25, before any number of its trainings): `many` told to order the coins by the mean of the next five days (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 7 files
@@ -368,7 +369,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-181 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+194 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -544,6 +545,19 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-25-archcause/readers/cause.py`: ARCHCAUSE: which step from MASTER to ``many_vol`` lost on 2026-07-01 to 2026-11-30 (PREREGISTERED.md beside).
 - `docs/audit/2026-12-25-bad-days/readers/bad_prep.py`: Round BADDAYS (../PREREGISTERED.md), the slow part once: ``python bad_prep.py ROOT CACHE.pkl`` from the repository root. The net result of a buy
 - `docs/audit/2026-12-25-bad-days/readers/bad_read.py`: Round BADDAYS (../PREREGISTERED.md): ``python bad_read.py CACHE.pkl MASTER_DIR MANY_DIR`` (``QUARTER_sSEED.npy``, or arch_train's
+- `docs/audit/2026-12-25-loss080/readers/earlier.py`: Round LOSS080, amendment 2, EARLIER: ``python -W ignore docs/audit/2026-12-25-loss080/readers/earlier.py ROOT prep/train SEED [ARM]/read RUNS [ARM]``
+- `docs/audit/2026-12-25-loss080/readers/freeze_abs.py`: Round LOSS080: the nets of part C in one file. ``python -W ignore .../freeze_abs.py ROOT RUNS OUT.npz [ARM=manyabs]`` from the repository root.
+- `docs/audit/2026-12-25-loss080/readers/halftilt.py`: Round LOSS080, amendment 2, HALFTILT (after the fact, information): ``python -W ignore .../halftilt.py CACHE.pkl RUNS MANY_DIR``.
+- `docs/audit/2026-12-25-loss080/readers/hedge_read.py`: Round LOSS080, part B (../PREREGISTERED.md): one side of MASTER or MANY with the market taken out by an opposite trade.
+- `docs/audit/2026-12-25-loss080/readers/interim.py`: Round LOSS080, part A, an interim look the owner asked for (2026-12-25): MANY's long training at its newest weights on the quarters there are,
+- `docs/audit/2026-12-25-loss080/readers/more_read.py`: Round LOSS080, part A (../PREREGISTERED.md): MASTER or MANY at the first epoch whose training loss is under each stop.
+- `docs/audit/2026-12-25-loss080/readers/panel_tilt.py`: Round LOSS080, part D: the direction rule on the panel arm's saved walk-forward forecasts. ``python -W ignore .../panel_tilt.py SLIM.parquet``
+- `docs/audit/2026-12-25-loss080/readers/panel_tilt_check.py`: Round LOSS080, part D, written AFTER ``panel_tilt.txt`` was seen (information, chooses nothing): is the view real, can it be traded, does its strength
+- `docs/audit/2026-12-25-loss080/readers/strongview.py`: Round LOSS080, part E: ``python -W ignore .../strongview.py TABLE.parquet`` with time, coin, mu, y_ret, seed, part (val or test).
+- `docs/audit/2026-12-25-loss080/readers/tilt_check.py`: Round LOSS080, part C, checks added AFTER its verdict was read (labelled so in the note): is the market forecast of ``manyabs`` a leak
+- `docs/audit/2026-12-25-loss080/readers/tilt_quarters.py`: Round LOSS080: a direction arm by quarter, information only. ``python -W ignore .../tilt_quarters.py CACHE.pkl RUNS RECORDED_DIR ARM`` (epoch 24).
+- `docs/audit/2026-12-25-loss080/readers/tilt_read.py`: Round LOSS080, part C (../PREREGISTERED.md): does the arm that keeps the day's mean in its label know the market's side?
+- `docs/audit/2026-12-25-loss080/readers/view_read.py`: Round LOSS080, amendment 5: do MASTER's and MANY's views of the market hold different information?
 - `docs/audit/2026-12-25-manyvol-paper/readers/late.py`: The owner's question (2026-12-24): 2026-06-01 to 2026-11-30, the open coins, without the worst 10 and the best 10
 - `docs/audit/2026-12-25-manyvol-paper/readers/parity.py`: Known answer of the paper runner of ``many_vol``: 2026Q2 on the open coins, read in Round ARCH3, must come back.
 - `docs/audit/2026-12-25-mean5/readers/order.py`: Round MEAN5: which move does each arm order best? The rank IC with the move after 1 to 5 days and with the mean of

@@ -22,6 +22,7 @@ until a review checks it (32 such rows).
 
 | id | idea | why | needs | cost | status | source |
 |---|---|---|---|---|---|---|
+| HEDGEEARLY | One side held against the opposite trade in all coins, sized by beta (HEDGE-ALL), read on 2021-07 .. 2022-06 | `docs/audit/2026-12-25-loss080/PREREGISTERED.md` part B: it cut the worst run by 60 to 77 % on 2022-07 .. 2026-06 with both halves above 0; the earlier year has not been read | book | CPU minutes | open | lead 2026-12-25 |
 | BALDESK | The phone desk opens on the balanced book and warns that one side alone, or 100 % of the coins, is a bet on the market and not on the model | `docs/results/baddays-001.md`: 85 to 99 % of the variance of a one-sided book is the market's; balanced, the correlation is 0.00 and -0.03 | code | no training | open | lead 2026-12-25 |
 | RISELEAN | Sells held to the same volatility place as the buys, read on the days on which coins rise | `docs/results/baddays-001.md`: both models sell volatile coins and lose with both sides when coins rise more than 10 % | book | CPU minutes | open, low prior (the balanced book does most of it) | lead 2026-12-25 |
 | SCALEFIRST | Build the relative label by scaling first and demeaning after (or a trailing-beta residual), with the payoff graded the same way | blind audit 2026-12-22, findings 1 and 2, repeated by the lead: the label pays low volatility when the market falls and charges it when it rises | code + train | 1 fold x 3 seeds | open | blind audit + lead 2026-12-22 |
@@ -250,6 +251,9 @@ until a review checks it (32 such rows).
 
 | id | idea | verdict | note |
 |---|---|---|---|
+| OWNSIDE | The model chooses the side: the market left in the label, the share of buys from the day's forecasts (owner, 2026-12-25; MANY and MASTER, two seeds each) | CLOSED FOR MONEY: knows the market on 2022-07 .. 2026-06 (rank correlation +0.17 and +0.11, more a trade) but the worst run is 3 to 4 times the balanced one's, and on 2021-07 .. 2022-06 neither knows anything (0.00) | `docs/audit/2026-12-25-loss080/PREREGISTERED.md` part C, amendments 2 to 5 |
+| PANELSIDE | The same rule on the panel arm's saved 8-hour forecasts (owner, 2026-12-26) | KNOWS, DOES NOT WORK: +0.067 [+0.041, +0.092], 7 of 7 folds, but +0.107 % a trade before a cost of 0.16; nothing left eight hours later | `docs/audit/2026-12-25-loss080/PREREGISTERED.md` part D |
+| STRONGVIEW | PANELSIDE only in the strongest 5 % of the moments | DOES NOT HOLD on 2026-06-20 .. 2026-09-26, read once: -0.36 % a trade on 33 moments | `docs/audit/2026-12-25-loss080/PREREGISTERED.md` part E |
 | BADDAYS | Why MASTER and MANY lose on many days in a row, read on the validation days (owner, 2026-12-25) | READ: the market, not the ranking (85 to 99 % of a one-sided book's variance); the runs come from the five-day hold; in strong rises the ranking itself fades and the sells of volatile coins cost; no warning known beforehand (0 of 45) | `docs/results/baddays-001.md` |
 | NEXT1 | The target is the next day's move alone (owner) | WORSE | `many` -0.048 [-0.069, -0.028] over four years, two seeds; under it in a one-day book too, though it orders the next day better: `docs/results/next1-001.md` |
 | MEAN5 | The target is the mean of the next five days, not the fifth day (owner) | NO GAIN SHOWN | `many` -0.002 [-0.012, 0.010], `many_prob` -0.005 [-0.015, 0.006] over four years: `docs/results/mean5-001.md` |
