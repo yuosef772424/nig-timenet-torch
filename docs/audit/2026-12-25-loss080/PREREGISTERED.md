@@ -105,3 +105,4 @@ Seen before: each arm's own correlation with the market, its TILT and its quarte
 - **SIDE:** KNOWS if the view's rank correlation with the market's next five days is above 0 on both halves, its CI95 above 0. WORKS if also TILT is above 0 and above half and half on both halves and its worst run is no more than twice as deep. WORKS is no money: MANY and MASTER passed KNOWS and failed on other days.
 - **Futility look** after seed 0 on all 7 folds: seed 1 is not trained if half and half is at or below 0 after cost AND the view's correlation is at or below 0.
 - **Expected:** a rank IC of 0.06 to 0.10, ORDER undecided, SIDE no.
+- **Amendment 1 (2026-12-26, before any score was read):** the owner opened an L4 and asked for speed. All 14 runs (7 folds, seeds 0 and 1) train there side by side from the start; the unfinished CPU runs are dropped. The futility look saved time only and is therefore not used; the rules above are read once, on both seeds.
