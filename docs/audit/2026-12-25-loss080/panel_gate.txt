@@ -1,0 +1,6 @@
+         view s0  view s1   view  rank IC    up %   TILT  TILT worst run  FIXED  FIXED worst run  all buys  moments
+plain      0.028   -0.008  0.016    0.100  55.087  0.147         -54.297  0.052          -62.428     0.581   1018.0
+OWN       -0.025    0.001 -0.015    0.083  48.257 -0.070         -55.201 -0.079          -62.073     0.581   1018.0
+RANKOWN   -0.029   -0.027 -0.029    0.095  52.393  0.129         -58.942  0.071          -61.947     0.581   1018.0
+OWN STOP {'both seeds above 0': False, 'above part F': False, 'TILT pays most': False}
+RANKOWN STOP {'both seeds above 0': False, 'above part F': False, 'TILT pays most': True}

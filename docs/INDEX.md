@@ -275,7 +275,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-24-when-fails/`: Round WHENFAILS (2026-12-24, written before any number is read): when do the trained models fail, and could it be known? (`PREREGISTERED.md`), 13 files
 - `docs/audit/2026-12-25-archcause/`: ARCHCAUSE (2026-12-25, before `base` or `many` is read on these days): which part of `many_vol` failed on 2026-07 to 2026-11? (`PREREGISTERED.md`), 3 files
 - `docs/audit/2026-12-25-bad-days/`: BADDAYS: why do MASTER and MANY lose on many days in a row when one side alone is traded? (`PREREGISTERED.md`), 4 files
-- `docs/audit/2026-12-25-loss080/`: LOSS080: MASTER and MANY trained on until the training loss is 0.80, every epoch kept; and one side with the market taken out (`PREREGISTERED.md`), 31 files
+- `docs/audit/2026-12-25-loss080/`: LOSS080: MASTER and MANY trained on until the training loss is 0.80, every epoch kept; and one side with the market taken out (`PREREGISTERED.md`), 35 files
 - `docs/audit/2026-12-25-manyvol-paper/`: `many_vol` on paper beside MASTER (written 2026-12-24, before any day of the book exists) (`PREREGISTERED.md`), 4 files
 - `docs/audit/2026-12-25-mean5/`: Round MEAN5 (2026-12-25, before any number of its trainings): `many` told to order the coins by the mean of the next five days (`PREREGISTERED.md`), 7 files
 - `docs/audit/2026-12-25-next1/`: Round NEXT1 (2026-12-25, before any number of its training): `many` told to order the coins by the next day alone (`PREREGISTERED.md`), 7 files
@@ -369,7 +369,7 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 
 ## One-off scripts under docs/
 
-194 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
+196 scripts kept under docs/ (one-off analyses next to the note or audit they belong to; not run by CI).
 
 - `docs/audit/2026-11-14-model-first/colab_follow.py`: Follow, resume and read the multi-coin (panel) arms on a Colab runtime, without the bridge.
 - `docs/audit/2026-11-14-model-first/quick_arms.py`: Small-sample arms on a contract artifact: encoder (gru / transformer) x learning rate, same rows and seed.
@@ -551,6 +551,8 @@ Also `CLAUDE.md` (the reading order), `NOTES.md`, `docs/MAP.md` (code map, gener
 - `docs/audit/2026-12-25-loss080/readers/hedge_read.py`: Round LOSS080, part B (../PREREGISTERED.md): one side of MASTER or MANY with the market taken out by an opposite trade.
 - `docs/audit/2026-12-25-loss080/readers/interim.py`: Round LOSS080, part A, an interim look the owner asked for (2026-12-25): MANY's long training at its newest weights on the quarters there are,
 - `docs/audit/2026-12-25-loss080/readers/more_read.py`: Round LOSS080, part A (../PREREGISTERED.md): MASTER or MANY at the first epoch whose training loss is under each stop.
+- `docs/audit/2026-12-25-loss080/readers/panel5d.py`: Round LOSS080, part F: ``python -W ignore .../panel5d.py NEW.parquet OLD.parquet``: the panel trained on five days against the recorded 8-hour one, both held five days.
+- `docs/audit/2026-12-25-loss080/readers/panel_gate.py`: Round LOSS080, part G, the gate on fold 0: ``python -W ignore .../panel_gate.py PLAIN.parquet OWN.parquet RANKOWN.parquet`` (tables of ``lab/xs/panel_long_table.py``).
 - `docs/audit/2026-12-25-loss080/readers/panel_tilt.py`: Round LOSS080, part D: the direction rule on the panel arm's saved walk-forward forecasts. ``python -W ignore .../panel_tilt.py SLIM.parquet``
 - `docs/audit/2026-12-25-loss080/readers/panel_tilt_check.py`: Round LOSS080, part D, written AFTER ``panel_tilt.txt`` was seen (information, chooses nothing): is the view real, can it be traded, does its strength
 - `docs/audit/2026-12-25-loss080/readers/strongview.py`: Round LOSS080, part E: ``python -W ignore .../strongview.py TABLE.parquet`` with time, coin, mu, y_ret, seed, part (val or test).
