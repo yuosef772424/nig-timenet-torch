@@ -55,11 +55,12 @@ def read(name: str, mu: dict, gain: pd.DataFrame, block: int) -> pd.DataFrame:
     return t
 
 
-print("halves meet at", cut.date())
-read("8 hours, every 4 hours (decides)", mu, y, 60)
-# information: the day's mean forecast, entered at its last moment and held five days (15 steps of 8 hours)
-full = y.reindex(pd.date_range(y.index[0], y.index[-1], freq="4h"))
-five = 100 * (np.exp(sum(np.log1p(full.shift(-2 * k) / 100) for k in range(15))) - 1)
-last = pd.Series(y.index, y.index).groupby(y.index.normalize()).max()
-day = {s: m.groupby(m.index.normalize()).mean().set_axis(last.to_numpy()) for s, m in mu.items()}
-read("the day's mean forecast, five days (information)", day, five.reindex(last.to_numpy()), 10)
+if __name__ == "__main__":
+    print("halves meet at", cut.date())
+    read("8 hours, every 4 hours (decides)", mu, y, 60)
+    # information: the day's mean forecast, entered at its last moment and held five days (15 steps of 8 hours)
+    full = y.reindex(pd.date_range(y.index[0], y.index[-1], freq="4h"))
+    five = 100 * (np.exp(sum(np.log1p(full.shift(-2 * k) / 100) for k in range(15))) - 1)
+    last = pd.Series(y.index, y.index).groupby(y.index.normalize()).max()
+    day = {s: m.groupby(m.index.normalize()).mean().set_axis(last.to_numpy()) for s, m in mu.items()}
+    read("the day's mean forecast, five days (information)", day, five.reindex(last.to_numpy()), 10)

@@ -94,3 +94,14 @@ Seen before: each arm's own correlation with the market, its TILT and its quarte
 - **Dry run on fold 6 (open days), before the reading:** the code gives part D's numbers for all moments (-0.091 against -0.096, view +0.040), but the strongest 5 % earn -0.030 there on 34 moments, where part D's check had this fold above 0: there the 1000 moments before came from the fold before, here
   from the fold's own validation days. So the rule already leans on how "strong" is measured. It is read as registered.
 - **Part E read once (`strongview.txt`): STRONGVIEW DOES NOT HOLD.** 588 moments, 33 traded: -0.362 % a trade after cost (half and half on the same moments -0.409); view against the market -0.031 [-0.160, +0.074]. The order of the coins held (rank IC 0.108). The rule leaves the plan; these days are used up for it.
+
+## Part F, PANEL5D (2026-12-26, owner: train the panel on a five-day target; written before any score of it)
+- **One change:** the label's length, 30 bars of 4 h in the place of 2 (high, low and close alike). All else is `panel-rolling-ref-002` (relative inputs, rank term, GRU, lr 3e-4, 400,000 rows, 8 epochs, patience 3, `val_rank_ic_reg`, 7 folds of 180 days, embargo 2 days on top of the purge by label end,
+  now five days), seeds 0 and 1. It runs on the CPU of this machine: no GPU session answers.
+- **Data:** the November artifact was overwritten; `lab/xs/panel_long.py` builds it from the raw candles for the 101 coins the recorded run traded. Check: with the old label all 654,487 recorded test rows are found and their labels agree within 6e-8. Difference named: the recorded run chose each fold's
+  100 coins among 535, here among those 101. Nothing from 2026-07-01 on is read.
+- **Book:** at every 4-hour moment a fifth of the coins, held five days, 0.16 % a trade, no funding, no stop, seeds' mean ranks; centre, share and TILT as in part D. Control: the recorded 8-hour forecasts on the same moments, held five days. Intervals: blocks of 20 days.
+- **ORDER:** EARNS if half and half is above 0 after cost on both halves with the CI95 above 0; BETTER if its difference to the control has a CI95 above 0.
+- **SIDE:** KNOWS if the view's rank correlation with the market's next five days is above 0 on both halves, its CI95 above 0. WORKS if also TILT is above 0 and above half and half on both halves and its worst run is no more than twice as deep. WORKS is no money: MANY and MASTER passed KNOWS and failed on other days.
+- **Futility look** after seed 0 on all 7 folds: seed 1 is not trained if half and half is at or below 0 after cost AND the view's correlation is at or below 0.
+- **Expected:** a rank IC of 0.06 to 0.10, ORDER undecided, SIDE no.
