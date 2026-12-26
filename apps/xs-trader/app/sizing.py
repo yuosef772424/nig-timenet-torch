@@ -6,7 +6,7 @@ import numpy as np
 
 from . import engine as E
 from .exchange import cut, smallest
-from .models import ALL, DAILY, LEANS, SIDES, TIMED, sides
+from .models import ALL, DAILY, LEANS, SIDES, TIMED, TOGETHER, sides
 
 CHOICE = {"model": "master", "side": "both", "share": 10.0}        # ``share``: % of the coins on each side; 0: the best coin alone
 OLD = {"both": ("master", "both", 10.0), "nominees": (ALL, "buy", 5.0), "buy5": ("master", "buy", 5.0), "panel5": ("panel", "buy", 5.0),
@@ -33,7 +33,7 @@ def choose(coins: list[dict], model: str, side: str, share: float) -> list[dict]
     calls up, in equal amounts (Round LOSS080). One side alone: equal amounts, a fifth of the capital in all. Of the sells the
     riskiest fifth is dropped. ``by``: the models that nominate the coin; ``turn``: which goes first (it takes from every model in
     turn)."""
-    names, two, lists = tuple(DAILY) if model == ALL else (model,), side == "both", {}
+    names, two, lists = TOGETHER if model == ALL else (model,), side == "both", {}
     for n in DAILY:
         leans = two and n in LEANS
         able = (r for r in coins if n in r["at"] and (not two or leans or r["vol"] and r["beta"] is not None))
@@ -64,7 +64,7 @@ def choose(coins: list[dict], model: str, side: str, share: float) -> list[dict]
     cut_, dropped = E.drop_riskiest(w, np.array([np.nan if r["risk"] is None else r["risk"] for r in mine], float))
     out = []
     for r, before, now, gone, t in zip(mine, w.tolist(), cut_.tolist(), dropped.tolist(), turn.tolist(), strict=True):
-        by = [n for n in DAILY if r["coin"] in lists.get((n, 1 if before > 0 else -1), ())] if before else []
+        by = [n for n in (names if model == ALL else DAILY) if r["coin"] in lists.get((n, 1 if before > 0 else -1), ())] if before else []
         out.append(r | {"weight": now, "plain": before, "dropped": gone, "by": by, "turn": len(by) / 10 + t if before else -1e9,
                         "against": bool(before) and (r["at"].get("master", .5) <= .1 if before > 0 else r["at"].get("master", .5) >= .9)})
     return sorted(out, key=lambda r: (-r["turn"], -max(r["at"].get(n, 0) for n in names)))

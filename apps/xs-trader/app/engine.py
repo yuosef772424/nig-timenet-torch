@@ -283,18 +283,40 @@ class Day:
         return {"risk": risk, "vol": vol, "beta": beta, "atr": atr(self.m, self.d), "close": self.m["c"][self.d]}
 
 
-def master_scores(day: Day, net: dict) -> np.ndarray:
-    """MASTER's score of every coin: the mean of its four seeds' percentile ranks."""
+def master_said(day: Day, net: dict) -> list[np.ndarray]:
+    """What each seed of a MASTER net says of the coins ``day.u``."""
     mk = market({k: v[:, day.free] for k, v in day.m.items()}, day.uni[:, day.free],
                 [c for c, k in zip(day.coins, day.free, strict=True) if k])
     x = np.stack([np.concatenate([day.features(b, net["names"]), np.repeat(mk[day.d - b][None], len(day.u), 0)], 1)
                   for b in range(BACK - 1, -1, -1)], 1).astype(np.float32)
     x[~np.isfinite(x)] = np.nan
     x = np.nan_to_num(np.clip((x - net["med"]) / net["mad"], -3, 3)).astype(np.float32)
-    ranks = np.full((len(SEEDS), len(day.coins)), np.nan)
-    for r, w in zip(ranks, net["nets"], strict=True):
-        r[day.u] = pct_rank(master(x, w))
-    return sum(ranks[1:], ranks[0]) / len(ranks)
+    return [master(x, w) for w in net["nets"]]
+
+
+def master_scores(day: Day, net: dict) -> np.ndarray:
+    """MASTER's score of every coin: the mean of its seeds' percentile ranks."""
+    ranks = [pct_rank(y) for y in master_said(day, net)]
+    out = np.full(len(day.coins), np.nan)
+    out[day.u] = sum(ranks[1:], ranks[0]) / len(ranks)
+    return out
+
+
+def master_lean(day: Day, net: dict) -> tuple[np.ndarray, np.ndarray]:
+    """The MASTER that leans (``lab`` arm ``masterabs``), by coin: the mean of its seeds' percentile ranks, and the share of the
+    seeds whose forecast is above their centre, which calls the coin up."""
+    said = master_said(day, net)
+    out, up = (np.full(len(day.coins), np.nan) for _ in range(2))
+    out[day.u] = np.mean([pct_rank(y) for y in said], axis=0)
+    up[day.u] = np.mean([y > c for y, c in zip(said, net["centre"], strict=True)], axis=0)
+    return out, up
+
+
+def load_side(folder: Path = MODEL) -> dict:
+    """``master_side.npz``: two seeds, kept in half precision as the research scored them."""
+    z = np.load(folder / "master_side.npz")
+    return {"names": [str(n) for n in z["names"]], "med": z["med"], "mad": z["mad"], "centre": z["centre"],
+            "nets": [{n.split("/", 1)[1]: z[n].astype(np.float32) for n in z.files if n.startswith(f"s{k}/")} for k in (2, 3)]}
 
 
 # ---------------------------------------------------------------- the day's trades

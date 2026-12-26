@@ -226,7 +226,7 @@ def test_what_earlier_versions_kept_is_taken_over_and_then_removed(tmp_path, mon
     (tmp_path / "state-paper.json").write_text("{}")
     lib = L.Library(tmp_path, m)
     assert sorted(f.name for f in tmp_path.iterdir() if "data.db" not in f.name) == ["state-paper.json"]
-    old = [r | {"at": {n: v for n, v in r["at"].items() if n != "many"}} for r in rows]    # the old MANY is not the new one
+    old = [r | {"at": {n: v for n, v in r["at"].items() if n not in M.LEANS}} for r in rows]    # models that lean are newer
     assert lib.day(P.ms("2026-11-20"))["coins"] == old and not lib.day(P.ms("2026-11-19")) and lib.latest()["day"] == "2026-11-20"
     assert lib.looked(M.TIMED["panel8"])["coins"] == [{"coin": "AUSDT", "weight": .1}]
     assert lib.store.fees(0, END)["OLDUSDT"] == [[END - DAY + 5, .01]]

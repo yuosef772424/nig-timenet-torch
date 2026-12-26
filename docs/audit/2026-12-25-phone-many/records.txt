@@ -1,4 +1,4 @@
-{'master': '100% of the days, 173 coins', 'many': '100% of the days, 173 coins', 'panel': '97% of the days, 87 coins', 'ir': '97% of the days, 87 coins'}
+{'master': '100% of the days, 173 coins', 'masterside': '100% of the days, 173 coins', 'many': '100% of the days, 173 coins', 'panel': '97% of the days, 87 coins', 'ir': '97% of the days, 87 coins'}
 master both   0 % |   2.0 a day | net +0.21 % a trade, won 55 % |   -2 % a year, fall  49 % | by year +14 +22 +6 -48
 master both   5 % |  15.3 a day | net +0.64 % a trade, won 52 % |  +27 % a year, fall  10 % | by year +13 +35 +35 +10
 master both  10 % |  30.8 a day | net +0.47 % a trade, won 51 % |  +22 % a year, fall   7 % | by year +8 +32 +24 +13
@@ -14,6 +14,21 @@ master sell   5 % |   6.6 a day | net +0.93 % a trade, won 57 % |  +51 % a year,
 master sell  10 % |  13.5 a day | net +0.74 % a trade, won 56 % |  +38 % a year, fall  95 % | by year -60 +26 +111 +53
 master sell  20 % |  27.3 a day | net +0.60 % a trade, won 55 % |  +28 % a year, fall 100 % | by year -66 +7 +103 +53
 master sell 100 % | 138.3 a day | net +0.16 % a trade, won 53 % |   -2 % a year, fall 100 % | by year -78 -35 +77 +30
+masterside both   0 % |   2.0 a day | net +0.72 % a trade, won 53 % |  +53 % a year, fall  41 % | by year +64 +51 +91 -24
+masterside both   5 % |  15.4 a day | net +0.98 % a trade, won 53 % |  +68 % a year, fall  31 % | by year +37 +25 +111 +59
+masterside both  10 % |  30.9 a day | net +0.93 % a trade, won 52 % |  +66 % a year, fall  33 % | by year +37 +18 +106 +63
+masterside both  20 % |  61.9 a day | net +0.82 % a trade, won 52 % |  +56 % a year, fall  37 % | by year +24 +11 +104 +54
+masterside both 100 % | 155.1 a day | net +0.71 % a trade, won 52 % |  +47 % a year, fall  39 % | by year +13 +3 +98 +47
+masterside buy    0 % |   1.0 a day | net -0.23 % a trade, won 44 % |  -17 % a year, fall  91 % | by year +98 +57 -91 -121
+masterside buy    5 % |   8.7 a day | net +0.09 % a trade, won 46 % |  +16 % a year, fall  46 % | by year +69 +59 -41 -32
+masterside buy   10 % |  17.4 a day | net +0.05 % a trade, won 46 % |  +14 % a year, fall  49 % | by year +69 +53 -52 -24
+masterside buy   20 % |  34.7 a day | net +0.01 % a trade, won 46 % |  +13 % a year, fall  50 % | by year +77 +47 -63 -18
+masterside buy  100 % | 173.4 a day | net -0.20 % a trade, won 46 % |   -3 % a year, fall  63 % | by year +64 +32 -80 -24
+masterside sell   0 % |   1.0 a day | net +0.17 % a trade, won 56 % |  +12 % a year, fall  66 % | by year +9 -4 +109 -72
+masterside sell   5 % |   6.6 a day | net +0.70 % a trade, won 55 % |  +36 % a year, fall  92 % | by year -50 +9 +101 +64
+masterside sell  10 % |  13.5 a day | net +0.57 % a trade, won 55 % |  +30 % a year, fall  86 % | by year -39 -9 +90 +61
+masterside sell  20 % |  27.3 a day | net +0.54 % a trade, won 54 % |  +27 % a year, fall  90 % | by year -50 -7 +93 +56
+masterside sell 100 % | 138.3 a day | net +0.16 % a trade, won 53 % |   -2 % a year, fall 100 % | by year -78 -35 +77 +30
 many   both   0 % |   2.0 a day | net +1.55 % a trade, won 57 % | +113 % a year, fall  19 % | by year +115 +150 +93 +29
 many   both   5 % |  15.2 a day | net +1.40 % a trade, won 55 % | +103 % a year, fall  17 % | by year +87 +140 +126 +0
 many   both  10 % |  30.5 a day | net +1.39 % a trade, won 55 % | +100 % a year, fall  14 % | by year +88 +141 +116 -3

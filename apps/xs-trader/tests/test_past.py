@@ -261,3 +261,10 @@ def test_a_model_that_leans_buys_the_share_it_calls_up_and_the_same_number_of_tr
     assert picks(5, share=100)[0] == "01234" and len(picks(5, share=100)[1]) == 4  # of the five sells the riskiest is dropped
     assert picks(7, share=0)[:2] == ("0", "9") and picks(9, share=0)[:2] == ("01", "")
 
+
+def test_all_models_together_leaves_out_the_experiment_beside_master():
+    coins = [row(f"C{i}USDT", {"master": (9.5 - i) / 10, "masterside": (i + .5) / 10}) | {"up": {"masterside": 1.0}} for i in range(10)]
+    got = {r["coin"][1]: r for r in choose(coins, "all", "buy", 10) if r["weight"]}
+    assert set(got) == {"0"} and got["0"]["by"] == ["master"]
+    assert {r["coin"][1] for r in choose(coins, "masterside", "both", 10) if r["weight"]} == {"9", "8"}
+

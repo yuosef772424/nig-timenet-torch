@@ -50,6 +50,22 @@ def one(job: tuple) -> tuple:
                  "year": round(100 * float(np.sum(pay)) * 365.25 / len(pay))}, sum(n) / len(n), [round(100 * v) for v in year]
 
 
+def master_side(runs: Path, uni: pd.DataFrame) -> tuple:
+    """The MASTER that leans, by day and coin, from the training runs' own saved scores (``masterabs_sN/QUARTER/e024.npz``: ``test``
+    and ``val``, days x the coins of the universe): the mean of the seeds' percentile ranks, and the share of seeds calling up."""
+    ranks, calls = {}, {}
+    for f in sorted(runs.glob("masterabs_s*/*/e024.npz")):
+        q = pd.Period(f.parent.name)
+        d = uni.index[(uni.index >= q.start_time) & (uni.index <= q.end_time)]
+        z = np.load(f)
+        test, val = z["test"].astype(np.float32), z["val"].astype(np.float64)
+        centre = np.nanmean(np.nanmean(val, axis=1))
+        ranks.setdefault(q, []).append(pd.DataFrame(test, d, uni.columns).rank(axis=1, pct=True))
+        calls.setdefault(q, []).append(pd.DataFrame(test > centre, d, uni.columns).where(np.isfinite(test)))
+    both = [pd.concat([sum(v) / len(v) for _, v in sorted(got.items())]).reindex(uni.index) for got in (ranks, calls)]
+    return both[0], both[1].to_numpy(float)
+
+
 def load() -> tuple:
     """Fills DAYS from the files of the command line; the candles, the universe and every model's places."""
     root = Path(sys.argv[1])
@@ -69,8 +85,12 @@ def load() -> tuple:
     for n, f in zip(("panel", "ir"), sys.argv[4:6], strict=True):
         t = pd.read_parquet(f)
         score[n] = t[t["end_time"].dt.hour == 0].pivot(index="end_time", columns="coin", values="mu").reindex(index=uni.index, columns=uni.columns)
-    up = pd.concat([sum(v) / len(v) for _, v in sorted(calls.items())]).reindex(uni.index).to_numpy(float) if calls else None
-    at = {n: place(score[n]) for n in DAILY}
+    up = {}
+    if calls:
+        up["many"] = pd.concat([sum(v) / len(v) for _, v in sorted(calls.items())]).reindex(uni.index).to_numpy(float)
+    if len(sys.argv) > 8:
+        score["masterside"], up["masterside"] = master_side(Path(sys.argv[8]), uni)
+    at = {n: place(score[n]) for n in DAILY if n in score}
     lc = np.log(m["c"])
     r = lc.diff()
     vol, b = r.rolling(60, min_periods=40).std(), r.where(uni).mean(axis=1)
@@ -92,8 +112,7 @@ def load() -> tuple:
         rows = [{"coin": names[j], "at": {n: float(v[d, j]) for n, v in at.items() if np.isfinite(v[d, j])},
                  **{k: float(v[d, j]) if np.isfinite(v[d, j]) else None for k, v in num.items()}} for j in np.flatnonzero(ok[d])]
         for r, j in zip(rows, np.flatnonzero(ok[d]), strict=True):
-            if up is not None and np.isfinite(up[d, j]):
-                r["up"] = {"many": float(up[d, j])}
+            r["up"] = {n: float(v[d, j]) for n, v in up.items() if np.isfinite(v[d, j])}
         DAYS.append((rows, {names[j]: (gain[0][d, j], gain[1][d, j]) for j in np.flatnonzero(ok[d])}))
     return m, uni, at, span
 
@@ -103,7 +122,7 @@ def main() -> None:
     print({n: f"{np.isfinite(v[span]).any(1).mean():.0%} of the days, {np.isfinite(v[span]).sum(1).mean():.0f} coins" for n, v in at.items()})
     out: dict = {}
     with Pool(4) as p:
-        for (n, s, k), v, many, year in p.imap(one, [(n, s, k) for n in (*DAILY, "all") for s in sides(n) for k in SHARES]):
+        for (n, s, k), v, many, year in p.imap(one, [(n, s, k) for n in (*at, "all") for s in sides(n) for k in SHARES]):
             out.setdefault(n, {}).setdefault(s, {})[str(k)] = v
             print(f"{n:6s} {s:4s} {k:3d} % | {many:5.1f} a day | net {v['net']:+.2f} % a trade, won {v['won']} % | {v['year']:+4d} % a year, "
                   f"fall {v['fall']:3d} % | by year {' '.join(f'{x:+d}' for x in year)}", flush=True)

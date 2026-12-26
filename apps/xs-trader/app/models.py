@@ -31,6 +31,8 @@ class Model:
     rev: int = 1                                                   # to be raised when its code gives other scores with the same files
     leans: bool = False                                            # chooses the split of a two-sided book itself: a coin's
                                                                    # answer is then [score, share of its nets that call it up]
+    together: bool = True                                          # a part of ``ALL``
+    caution: str = ""                                              # shown beside a past test of a model that leans
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,7 @@ class Timed:
 
 # ---------------------------------------------------------------- the weights are read when first needed
 master_net, many_net, older_net, risk_net = cache(E.load_model), cache(N.load), cache(O.load), cache(E.load_risk)
+side_net = cache(E.load_side)
 
 
 def known(day: E.Day, score: np.ndarray) -> dict[str, float]:
@@ -80,16 +83,24 @@ DAILY = {m.name: m for m in (
     Model("master", "MASTER", "يرتب كل العملات السائلة. الأقوى بين نماذج هذا التطبيق في الاختبار.", "2025-09-25",
           lambda day: known(day, E.master_scores(day, master_net())), net_proof(E.master, master_net, "x", "y", 1e-3),
           ("weights.npz", "sealed.json")),
+    Model("masterside", "MASTER اتجاه", "MASTER دُرّب على حركة العملة نفسها فيختار الاتجاه: في «شراء وبيع» تشتري أكثر إذا توقع صعودًا. "
+          "تجربة ورقية لا للمال: أسوأ سلسلة خسارة له نحو أربعة أضعاف MASTER، ولم يعرف اتجاه السوق في 2021-2022.",
+          "2025-09-25", lambda day: leaning(day, *E.master_lean(day, side_net())), net_proof(E.master, side_net, "side_x", "side_y", 1e-3),
+          ("master_side.npz", "sealed.json"), leans=True, together=False,
+          caution="على 2021-2022 التي لم يرها لم يعرف اتجاه السوق، وأسوأ سلسلة خسارة له أربعة إلى خمسة أضعاف التوزيع الثابت، "
+                  "وبدون أفضل 5% من الأيام يزول تفوقه."),
     Model("many", "MANY", "16 شبكة تصوّت وتختار الاتجاه: في «شراء وبيع» تشتري أكثر إذا توقعت صعود عملات أكثر، وتبيع أكثر في العكس. "
           "تجربة ورقية لا للمال: ربحها المتوسط أعلى لكن أسوأ سلسلة خسارة لها نحو ثلاثة أضعاف، ولم تعرف اتجاه السوق في 2021-2022.",
           "2025-09-25", lambda day: leaning(day, *N.scores(day, many_net())), net_proof(N.forecast, many_net, "many_x", "many_y", 1e-4),
-          ("many.npz", "sealed.json"), leans=True),
+          ("many.npz", "sealed.json"), leans=True,
+          caution="على 2021-2022 التي لم يرها خسر 0.34% للصفقة، ومعظم تفوقه من أيام قليلة."),
     Model("panel", "PANEL", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("panel"), older_proof("panel"),
           ("older.npz", "sealed.json")),
     Model("ir", "IR", "يعرف 86 عملة قديمة فقط، ودُرّب على توقع 8 ساعات.", "2025-12-14", older("ir"), older_proof("ir"),
           ("older.npz", "sealed.json")))}
 ALL = "all"                                                        # whatever any of the daily models nominates, on one side
 LEANS = tuple(n for n, m in DAILY.items() if m.leans)
+TOGETHER = tuple(n for n, m in DAILY.items() if m.together)
 TIMED = {m.name: m for m in (
     Timed("panel8", "توقيت PANEL", "قاعدة PANEL الأصلية: يفحص كل 4 ساعات، ويشتري كل عملة تجاوز توقعها الحد، ويغلق بعد 8 ساعات بلا هدف.",
           "2025-12-14", lambda: set(older_net()[1]), lambda rows, t: O.timing(rows, t, BAR, older_net()), O.SPAN, 144, ("older.npz",)),)}
@@ -119,9 +130,11 @@ def public() -> list[dict]:
     """The register as the page needs it, with what each choice did in the past (``model/records.json``)."""
     f = E.MODEL / "records.json"
     seen = json.loads(f.read_text()) if f.exists() else {}
-    rest = {ALL: ("كل النماذج", "ما يرشحه أي نموذج من النماذج اليومية.")}
+    rest = {ALL: ("كل النماذج", "ما يرشحه أي من MASTER وMANY وPANEL وIR.")}
     return [{"name": n, "label": m.label if m else rest[n][0], "about": m.about if m else rest[n][1], "sides": sides(n),
-             "timed": n in TIMED, "leans": n in LEANS, "record": seen.get(n, {})} for n in NAMES for m in (DAILY.get(n) or TIMED.get(n),)]
+             "timed": n in TIMED, "leans": n in LEANS, "apart": n in DAILY and n not in TOGETHER,
+             "caution": m.caution if n in DAILY else "",
+             "record": seen.get(n, {})} for n in NAMES for m in (DAILY.get(n) or TIMED.get(n),)]
 
 
 # ---------------------------------------------------------------- one day

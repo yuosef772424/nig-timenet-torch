@@ -38,8 +38,7 @@ def make(tmp_path, monkeypatch, mode):
                                                          "models": list(D.M.DAILY), "coins": rows}))
     desk = D.Desk()
     # an old file holds the old MANY: the new one's answer goes into the store as it keeps it, [place, share that calls it up]
-    said = {r["coin"]: [r["at"]["many"], 0.5] for r in rows}
-    desk.lib.store.keep(end, {("many", D.M.version("many")): said})
+    desk.lib.store.keep(end, {(n, D.M.version(n)): {r["coin"]: [r["at"][n], 0.5] for r in rows} for n in D.M.LEANS})
     desk.set({"capital": 1000, "share": 38})                       # three coins a side: .25 .125 .125
     return desk, fake
 
