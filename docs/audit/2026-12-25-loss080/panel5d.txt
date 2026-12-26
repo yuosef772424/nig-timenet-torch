@@ -1,0 +1,34 @@
+halves meet at 2024-09-23 | seeds [0, 1]
+
+== trained on 5 days, held 5 days (decides): 7126 moments, 97 coins, rank IC 0.102; calls up 59 % of the coins (10th to 90th 38 to 77), rose 45 %
+forecast against the market: all +0.044 [-0.030, +0.116] first half +0.017 [-0.091, +0.097] second half +0.056 [-0.056, +0.162]
+each seed: {'seed 0': np.float64(0.033), 'seed 1': np.float64(0.056)} | by fold: {0: np.float64(0.02), 1: np.float64(-0.09), 2: np.float64(0.11), 3: np.float64(0.16), 4: np.float64(0.06), 5: np.float64(0.07), 6: np.float64(-0.13)}
+          a trade  before cost  first half  second half  days lost %  longest  worst run
+TILT        0.206        0.366       0.168        0.245       46.617     21.0    -93.353
+FIXED       0.090        0.250      -0.000        0.179       45.447     22.0    -70.370
+all buys    0.041        0.201       0.609       -0.526       50.543     26.0   -175.887
+by fold
+fold      0     1     2     3     4     5     6
+TILT   0.15 -0.17  0.45  0.65  0.61 -0.39  0.15
+FIXED  0.05 -0.22  0.14 -0.02  0.54 -0.34  0.48
+DOES NOT KNOW | DOES NOT WORK
+
+== control: trained on 8 hours, held 5 days: 7126 moments, 89 coins, rank IC 0.086; calls up 56 % of the coins (10th to 90th 21 to 87), rose 45 %
+forecast against the market: all +0.006 [-0.024, +0.043] first half -0.007 [-0.055, +0.046] second half +0.019 [-0.026, +0.069]
+each seed: {'seed 0': np.float64(0.009), 'seed 1': np.float64(0.004)} | by fold: {0: np.float64(-0.04), 1: np.float64(0.0), 2: np.float64(-0.01), 3: np.float64(-0.01), 4: np.float64(0.04), 5: np.float64(0.1), 6: np.float64(-0.06)}
+          a trade  before cost  first half  second half  days lost %  longest  worst run
+TILT        0.005        0.165       0.022       -0.013       46.700     14.0    -86.549
+FIXED      -0.006        0.154      -0.054        0.043       45.781     21.0    -93.225
+all buys    0.041        0.201       0.609       -0.526       50.543     26.0   -175.887
+by fold
+fold      0     1     2     3     4     5     6
+TILT  -0.01 -0.08  0.05 -0.01  0.23 -0.44  0.30
+FIXED  0.04 -0.30  0.03 -0.09  0.22 -0.56  0.63
+DOES NOT KNOW | DOES NOT WORK
+
+half and half after cost: +0.090 [-0.189, +0.410] | control -0.006 [-0.275, +0.277] | difference +0.095 [-0.040, +0.260]
+ORDER: NOT SHOWN TO EARN | NOT SHOWN BETTER | worst run TILT within twice half and half: True
+
+Added after the reading (information, not in the rules), intervals as above:
+TILT (0.206, array([-0.13 ,  0.559])) TILT-FIXED (0.117, array([-0.123,  0.334]))
+buy leg over the market (0.172, array([-0.15 ,  0.528])) sell leg over the market (0.327, array([-0.184,  0.846]))

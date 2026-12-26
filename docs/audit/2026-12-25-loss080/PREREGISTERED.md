@@ -106,6 +106,9 @@ Seen before: each arm's own correlation with the market, its TILT and its quarte
 - **Futility look** after seed 0 on all 7 folds: seed 1 is not trained if half and half is at or below 0 after cost AND the view's correlation is at or below 0.
 - **Expected:** a rank IC of 0.06 to 0.10, ORDER undecided, SIDE no.
 - **Amendment 1 (2026-12-26, before any score was read):** the owner opened an L4 and asked for speed. All 14 runs (7 folds, seeds 0 and 1) train there side by side from the start; the unfinished CPU runs are dropped. The futility look saved time only and is therefore not used; the rules above are read once, on both seeds.
+- **Reading of part F (2026-12-26, once, both seeds, 14 of 14 runs; `panel5d.txt`):** ORDER: **NOT SHOWN TO EARN, NOT SHOWN BETTER.** Half and half +0.090 % a trade after cost [-0.189, +0.410], 0.000 in the first half and +0.179 in the second; the 8-hour forecasts held five days -0.006, difference +0.095 [-0.040, +0.260].
+  The rank IC over five days is 0.102 (0.086 for the 8-hour forecasts). SIDE: **DOES NOT KNOW** the market: +0.044 [-0.030, +0.116]. TILT +0.206 % a trade [-0.13, +0.56], above half and half on both halves, but the difference is +0.117 [-0.12, +0.33], and its worst run is -93 against -70.
+  In words: the longer label moves the book from nothing to a small gain, all in the right direction and none of it proven. The table was read before part G's arms ended.
 
 ## Part G, PANELOWN (2026-12-26, owner: "add a fold 0 trained on the target with the direction added; if it gives a result, complete the rest"; written while part F still trains, before any score of either)
 - **Why:** part F's label holds the market, but its rank term compares coins inside one moment only and the likelihood reaches the trunk with weight 0.3, so little teaches the net the market's side.
